@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1000" viewBox="0 0 760 1000" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker><marker id="ahg" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1B7A4B" stroke-width="1.8" stroke-linecap="round"/></marker><marker id="ahr" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#C92A2A" stroke-width="1.8" stroke-linecap="round"/></marker></defs>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="46" y="29" font-size="16" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Modulith · Event Publication Registry 生命周期与重投</text>
+<text x="46" y="49" font-size="10.2" fill="#495057" letter-spacing="0.2">业务事务内落库 → AFTER_COMMIT 异步监听 → 监听器事务内完成 → FAILED / staleness / resubmit / ABANDONED</text>
+<rect x="32" y="64" width="696" height="148" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="82" font-size="11" fill="#2B4674" font-weight="600">① 发布：publication 必须与业务数据同事务落库</text>
+<rect x="46" y="94" width="148" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="46.8" y="94" width="3.4" height="68" rx="1.5" fill="#A8D5BA" opacity="0.92"/>
+<text x="120.0" y="125.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">业务事务开始</text>
+<text x="120.0" y="138.0" font-size="6.6" fill="#566270" text-anchor="middle">保存订单 / 领域状态</text>
+<line x1="194" y1="128" x2="218" y2="128" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="218" y="94" width="168" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="218.8" y="94" width="3.4" height="68" rx="1.5" fill="#A8D5BA" opacity="0.92"/>
+<text x="302.0" y="125.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">PersistentMulticaster</text>
+<text x="302.0" y="138.0" font-size="6.6" fill="#566270" text-anchor="middle">解析 AFTER_COMMIT 监听器 ID</text>
+<line x1="386" y1="128" x2="410" y2="128" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="410" y="94" width="176" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="410.8" y="94" width="3.4" height="68" rx="1.5" fill="#F2C94C" opacity="0.92"/>
+<text x="498.0" y="125.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">repository.store(...)</text>
+<text x="498.0" y="138.0" font-size="6.6" fill="#566270" text-anchor="middle">每个 listener 一条 INSERT</text>
+<line x1="586" y1="128" x2="610" y2="128" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="610" y="94" width="104" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="610.8" y="94" width="3.4" height="68" rx="1.5" fill="#7FB3D5" opacity="0.92"/>
+<text x="662.0" y="125.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">COMMIT</text>
+<text x="662.0" y="138.0" font-size="6.6" fill="#566270" text-anchor="middle">PUBLISHED 随事务可见</text>
+<text x="46" y="187" font-size="6.8" fill="#495057" text-anchor="start">payload 若被 PayloadApplicationEvent 包装，持久化内部 payload；只有真正匹配的监听器才建记录，id = publication UUID + listenerId。</text>
+<text x="46" y="202" font-size="6.8" fill="#495057" text-anchor="start">若业务事务回滚，publication 一并回滚，不会有“业务失败却发事件”的孤儿记录。</text>
+<rect x="32" y="224" width="696" height="282" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="242" font-size="11" fill="#1B7A4B" font-weight="600">② 投递与完成：监听器拦截器 + 监听器事务</text>
+<text x="46" y="262" font-size="7.6" fill="#1B7A4B" font-weight="600" text-anchor="start">成功路径（默认 completion = in-listener）</text>
+<rect x="46" y="274" width="122" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="46.8" y="274" width="3.4" height="56" rx="1.5" fill="#A8D5BA" opacity="0.92"/>
+<text x="107.0" y="299.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">AFTER_COMMIT</text>
+<text x="107.0" y="312.0" font-size="6.6" fill="#566270" text-anchor="middle">@Async 线程</text>
+<line x1="168" y1="302" x2="190" y2="302" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="190" y="274" width="134" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="190.8" y="274" width="3.4" height="56" rx="1.5" fill="#7FB3D5" opacity="0.92"/>
+<text x="257.0" y="299.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">markProcessing</text>
+<text x="257.0" y="312.0" font-size="6.6" fill="#566270" text-anchor="middle">REQUIRES_NEW -&gt; PROCESSING</text>
+<line x1="324" y1="302" x2="346" y2="302" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="346" y="274" width="154" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="346.8" y="274" width="3.4" height="56" rx="1.5" fill="#A8D5BA" opacity="0.92"/>
+<text x="423.0" y="299.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">监听器业务逻辑</text>
+<text x="423.0" y="312.0" font-size="6.6" fill="#566270" text-anchor="middle">REQUIRES_NEW 事务</text>
+<line x1="500" y1="302" x2="522" y2="302" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="522" y="274" width="170" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="522.8" y="274" width="3.4" height="56" rx="1.5" fill="#F2C94C" opacity="0.92"/>
+<text x="607.0" y="299.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">beforeCommit: markCompleted</text>
+<text x="607.0" y="312.0" font-size="6.6" fill="#566270" text-anchor="middle">REQUIRED：加入监听器事务</text>
+<path d="M 607 330 L 607 346 L 106 346 L 106 330" fill="none" stroke="-" stroke-width="1.6" stroke-linecap="round"/>
+<text x="356" y="361" font-size="7.0" fill="#1B7A4B" font-weight="600" text-anchor="middle">监听器事务提交成功 → COMPLETED（终态）；写入与完成标记原子提交</text>
+<text x="46" y="388" font-size="7.6" fill="#C92A2A" font-weight="600" text-anchor="start">失败路径</text>
+<rect x="46" y="400" width="174" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="46.8" y="400" width="3.4" height="54" rx="1.5" fill="#F2A4A4" opacity="0.92"/>
+<text x="133.0" y="424.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">异常 / 返回 failed future</text>
+<text x="133.0" y="437.0" font-size="6.6" fill="#566270" text-anchor="middle">监听器事务回滚</text>
+<line x1="220" y1="427" x2="244" y2="427" stroke="#C92A2A" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ahr)"/>
+<rect x="244" y="400" width="152" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="244.8" y="400" width="3.4" height="54" rx="1.5" fill="#F2A4A4" opacity="0.92"/>
+<text x="320.0" y="424.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">markFailed</text>
+<text x="320.0" y="437.0" font-size="6.6" fill="#566270" text-anchor="middle">REQUIRES_NEW：失败状态必须落库</text>
+<line x1="396" y1="427" x2="420" y2="427" stroke="#C92A2A" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ahr)"/>
+<rect x="420" y="400" width="140" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="420.8" y="400" width="3.4" height="54" rx="1.5" fill="#BFC5CC" opacity="0.92"/>
+<text x="490.0" y="424.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">FAILED / ABANDONED</text>
+<text x="490.0" y="437.0" font-size="6.6" fill="#566270" text-anchor="middle">立即应用放弃策略</text>
+<line x1="560" y1="427" x2="584" y2="427" stroke="#C92A2A" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ahr)"/>
+<rect x="584" y="400" width="130" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="584.8" y="400" width="3.4" height="54" rx="1.5" fill="#D6C4F0" opacity="0.92"/>
+<text x="649.0" y="424.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">等待重投或人工处置</text>
+<text x="649.0" y="437.0" font-size="6.6" fill="#566270" text-anchor="middle">不会自动定时重试</text>
+<rect x="46" y="464" width="668" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c70"><rect x="46" y="464" width="668" height="30" rx="9.5"/></clipPath>
+<rect x="46.8" y="464" width="3.8" height="30" fill="#93A5BE" opacity="0.92" clip-path="url(#c69)"/>
+<text x="58" y="478" font-size="6.5" fill="#495057">completion = in-interceptor：监听器方法及事务结束后，另起新事务 markCompleted / markFailed（兼容旧行为，有重复执行窗口）</text>
+<rect x="32" y="522" width="696" height="232" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="540" font-size="11" fill="#8A5A00" font-weight="600">③ 悬挂兜底、条件抢占与放弃决策</text>
+<rect x="46" y="552" width="170" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="46.8" y="552" width="3.4" height="62" rx="1.5" fill="#F2C94C" opacity="0.92"/>
+<text x="131.0" y="580.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">Staleness Monitor</text>
+<text x="131.0" y="593.0" font-size="6.6" fill="#566270" text-anchor="middle">fixedDelay 默认 1 分钟</text>
+<text x="56" y="602" font-size="5.9" fill="#495057" text-anchor="start">需配置 published / processing / resubmitted 至少一项</text>
+<line x1="216" y1="583" x2="240" y2="583" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="240" y="552" width="186" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="240.8" y="552" width="3.4" height="62" rx="1.5" fill="#F2A4A4" opacity="0.92"/>
+<text x="333.0" y="580.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">超时记录 → markFailed</text>
+<text x="333.0" y="593.0" font-size="6.6" fill="#566270" text-anchor="middle">只扫 PUBLISHED / PROCESSING / RESUBMITTED</text>
+<line x1="426" y1="583" x2="450" y2="583" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="450" y="552" width="132" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="450.8" y="552" width="3.4" height="62" rx="1.5" fill="#F2A4A4" opacity="0.92"/>
+<text x="516.0" y="580.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">FAILED</text>
+<text x="516.0" y="593.0" font-size="6.6" fill="#566270" text-anchor="middle">completion_attempts 保留</text>
+<line x1="426" y1="583" x2="450" y2="583" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="46" y="632" width="180" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="46.8" y="632" width="3.4" height="60" rx="1.5" fill="#7FB3D5" opacity="0.92"/>
+<text x="136.0" y="659.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">FailedEventPublications</text>
+<text x="136.0" y="672.0" font-size="6.6" fill="#566270" text-anchor="middle">resubmit(ResubmissionOptions)</text>
+<line x1="226" y1="662" x2="250" y2="662" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="250" y="632" width="224" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="250.8" y="632" width="3.4" height="60" rx="1.5" fill="#D6C4F0" opacity="0.92"/>
+<text x="362.0" y="659.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">筛选 + 抢占</text>
+<text x="362.0" y="672.0" font-size="6.6" fill="#566270" text-anchor="middle">maxInFlight / batchSize / minAge / filter</text>
+<line x1="474" y1="662" x2="498" y2="662" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="498" y="632" width="112" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="498.8" y="632" width="3.4" height="60" rx="1.5" fill="#F2C94C" opacity="0.92"/>
+<text x="554.0" y="659.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">条件 UPDATE</text>
+<text x="554.0" y="672.0" font-size="6.6" fill="#566270" text-anchor="middle">STATUS != RESUBMITTED</text>
+<line x1="610" y1="662" x2="634" y2="662" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="634" y="632" width="80" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="634.8" y="632" width="3.4" height="60" rx="1.5" fill="#D6C4F0" opacity="0.92"/>
+<text x="674.0" y="659.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">RESUBMITTED</text>
+<text x="674.0" y="672.0" font-size="6.6" fill="#566270" text-anchor="middle">attempts+1</text>
+<rect x="46" y="704" width="668" height="36" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c111"><rect x="46" y="704" width="668" height="36" rx="9.5"/></clipPath>
+<rect x="46.8" y="704" width="3.8" height="36" fill="#BFC5CC" opacity="0.92" clip-path="url(#c110)"/>
+<text x="58" y="718" font-size="6.4" fill="#495057">放弃决策链：用户 AbandonPolicy（按 @Order）→ 首个 ABANDON / RETAIN 短路；全 DEFAULT → abandon-after-attempts（默认 -1 不按次数放弃）→ ABANDONED</text>
+<text x="46" y="748" font-size="6.5" fill="#C92A2A" text-anchor="start">ABANDONED 与 COMPLETED 都是终态，但语义不同：前者停止自动重试，仍需 AbandonedEventPublications 巡检与补偿。</text>
+<rect x="32" y="768" width="696" height="196" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="786" font-size="11" fill="#6B3FA0" font-weight="600">④ JDBC V2 记录与并发抢占：不是分布式锁，是行级条件更新</text>
+<rect x="46" y="798" width="76" height="26" rx="5" fill="#EDF2FA" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="84.0" y="815" font-size="5.9" font-family="Consolas, Menlo, monospace" fill="#1e1e1e" font-weight="600" text-anchor="middle">ID (UUID)</text>
+<rect x="122" y="798" width="100" height="26" rx="5" fill="#EDF2FA" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="172.0" y="815" font-size="5.9" font-family="Consolas, Menlo, monospace" fill="#1e1e1e" font-weight="600" text-anchor="middle">LISTENER_ID</text>
+<rect x="222" y="798" width="118" height="26" rx="5" fill="#EDF2FA" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="281.0" y="815" font-size="5.9" font-family="Consolas, Menlo, monospace" fill="#1e1e1e" font-weight="600" text-anchor="middle">SERIALIZED_EVENT</text>
+<rect x="340" y="798" width="110" height="26" rx="5" fill="#EDF2FA" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="395.0" y="815" font-size="5.9" font-family="Consolas, Menlo, monospace" fill="#1e1e1e" font-weight="600" text-anchor="middle">PUBLICATION_DATE</text>
+<rect x="450" y="798" width="88" height="26" rx="5" fill="#EDF2FA" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="494.0" y="815" font-size="5.9" font-family="Consolas, Menlo, monospace" fill="#1e1e1e" font-weight="600" text-anchor="middle">STATUS</text>
+<rect x="538" y="798" width="68" height="26" rx="5" fill="#EDF2FA" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="572.0" y="815" font-size="5.9" font-family="Consolas, Menlo, monospace" fill="#1e1e1e" font-weight="600" text-anchor="middle">ATTEMPTS</text>
+<rect x="606" y="798" width="108" height="26" rx="5" fill="#EDF2FA" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="660.0" y="815" font-size="5.9" font-family="Consolas, Menlo, monospace" fill="#1e1e1e" font-weight="600" text-anchor="middle">LAST_RESUBMISSION</text>
+<text x="46" y="846" font-size="6.6" fill="#495057" text-anchor="start">一行 = 一个事件 × 一个监听器；STATUS 记录状态机；COMPLETION_ATTEMPTS 用于放弃策略；LAST_RESUBMISSION 参与 staleness 计算。</text>
+<text x="46" y="866" font-size="6.6" font-family="Consolas, Menlo, monospace" fill="#1e1e1e" text-anchor="start">UPDATE event_publication SET STATUS=&#x27;RESUBMITTED&#x27;, COMPLETION_ATTEMPTS=COMPLETION_ATTEMPTS+1,</text>
+<text x="64" y="880" font-size="6.6" font-family="Consolas, Menlo, monospace" fill="#1e1e1e" text-anchor="start">LAST_RESUBMISSION_DATE=? WHERE ID=? AND COMPLETION_DATE IS NULL AND STATUS!=&#x27;RESUBMITTED&#x27;</text>
+<text x="46" y="902" font-size="6.6" fill="#495057" text-anchor="start">影响行数 = 1 的实例才调用监听器，其它实例自动跳过；completion-mode=UPDATE / DELETE / ARCHIVE 控制完成记录的去向。</text>
+<text x="46" y="922" font-size="6.8" fill="#C92A2A" font-weight="600" text-anchor="start">投递语义仍为 at-least-once：监听器必须按事件 ID / 业务键幂等；崩溃窗口重复执行是正常现象，不是 bug。</text>
+<text x="46" y="946" font-size="6.6" fill="#495057" text-anchor="start">重启自动补发：spring.modulith.events.republish-outstanding-events-on-restart=true（默认 false）。</text>
+</svg>

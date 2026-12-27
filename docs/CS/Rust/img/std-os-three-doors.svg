@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">std::os 只有三扇门，别把 platform 代码写成满地 cfg</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">扩展 trait 给现有类型加平台方法 → 原始句柄做底层系统调用 → cfg 分支兜住语义差异</text>
+
+  <rect x="40" y="62" width="880" height="168" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">三扇门的分工</text>
+
+  <rect x="56" y="96" width="270" height="76" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="68" y="114" font-size="8.6" fill="#2f6b45">① 平台扩展 trait（最常用）</text>
+  <text x="68" y="132" font-size="8" fill="#3f6b52">std::os::unix::fs::PermissionsExt、OsStrExt、</text>
+  <text x="68" y="146" font-size="8" fill="#3f6b52">FileExt、MetadataExt、CommandExt</text>
+  <text x="68" y="164" font-size="7.6" fill="#6b7d95">给标准类型补平台独有的方法，不改类型。</text>
+
+  <rect x="344" y="96" width="270" height="76" rx="6" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="356" y="114" font-size="8.6" fill="#7a5a14">② 原始句柄 trait</text>
+  <text x="356" y="132" font-size="8" fill="#5d5228">AsRawFd / FromRawFd / AsFd、</text>
+  <text x="356" y="146" font-size="8" fill="#5d5228">AsRawHandle（Windows）</text>
+  <text x="356" y="164" font-size="7.6" fill="#8a7333">交出 fd 给 ioctl / fcntl / 三方库用。</text>
+
+  <rect x="632" y="96" width="272" height="76" rx="6" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1"/>
+  <text x="644" y="114" font-size="8.6" fill="#553a72">③ cfg 分支兜语义</text>
+  <text x="644" y="132" font-size="8" fill="#5a4a6b">#[cfg(unix)] / #[cfg(windows)]，</text>
+  <text x="644" y="146" font-size="8" fill="#5a4a6b">把「做不到」写成返回错误而不是假装成功</text>
+  <text x="644" y="164" font-size="7.6" fill="#8d867a">权限位、符号链接、进程组在 Windows 上没有对应物。</text>
+
+  <text x="56" y="194" font-size="8.8" fill="#2b4a72">顺序很重要：能用 ② 就不用 ③——把 fd 交给平台库，比自己写一套 cfg 分支更稳；能用 ① 就不用自己拼 syscall 参数。</text>
+  <text x="56" y="214" font-size="8.4" fill="#8d867a">std::os 的扩展 trait 都在真机做平台行为，没有中间层，所以版本差异直接就是系统 API 差异。</text>
+
+  <rect x="40" y="244" width="430" height="146" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="264" font-size="10.2" fill="#7a5a14">真正需要下到平台层的场景</text>
+  <text x="56" y="286" font-size="8.6" fill="#5d5228">文件权限与属主：权限位、setuid、umask。</text>
+  <text x="56" y="306" font-size="8.6" fill="#5d5228">socket 与文件描述符选项：非阻塞、SO_REUSEPORT、TCP_NODELAY 以外的东西。</text>
+  <text x="56" y="326" font-size="8.6" fill="#5d5228">进程控制：进程组、信号、daemon 化、资源限制（rlimit）。</text>
+  <text x="56" y="346" font-size="8.6" fill="#5d5228">原子替换与目录语义：rename 覆盖行为、硬链接、稀疏文件。</text>
+  <text x="56" y="368" font-size="8.4" fill="#8d867a">反过来说：纯读写文件、起子进程、拿 metadata 基本不需要下平台层。</text>
+
+  <rect x="482" y="244" width="438" height="146" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="264" font-size="10.2" fill="#a03b33">下到平台层要还的四笔债</text>
+  <text x="498" y="286" font-size="8.6" fill="#96322a">① 所有权：裸 fd 不许被 close 两次；优先用 OwnedFd / BorrowedFd 表达。</text>
+  <text x="498" y="306" font-size="8.6" fill="#96322a">② EINTR：系统调用可能被信号打断，循环重试要自己写。</text>
+  <text x="498" y="326" font-size="8.6" fill="#96322a">③ 语义不对等：同一个函数在两个平台上语义不同，要用文档写清差异。</text>
+  <text x="498" y="346" font-size="8.6" fill="#96322a">④ 可移植性成本：每多一个 cfg 分支，CI 矩阵就要多一台机器验证。</text>
+  <text x="498" y="368" font-size="8.4" fill="#8d867a">这四笔债都不会在编译期提醒你，只在生产环境的某个平台上暴露。</text>
+
+  <rect x="40" y="404" width="880" height="118" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="424" font-size="10" fill="#2f6b45">写法建议</text>
+  <text x="56" y="446" font-size="8.8" fill="#3f6b52">把平台差异收在一个小模块里（如 sys/unix.rs 与 sys/windows.rs），上层只调用统一的函数签名，cfg 只出现在这一层。</text>
+  <text x="56" y="466" font-size="8.8" fill="#3f6b52">对外 API 不暴露 fd 类型：用 OwnedFd 之类的抽象，让调用方拿到的是「有所有权的资源」而不是一个整数。</text>
+  <text x="56" y="486" font-size="8.8" fill="#3f6b52">确实做不到的功能返回 std::io::ErrorKind::Unsupported，而不是静默降级或 panic——调用方才有机会分支处理。</text>
+  <text x="56" y="506" font-size="8.8" fill="#8d867a">测试时至少要有一个「非目标平台」的编译检查（cargo check --target），否则 cfg 分支能编译过但从未被验证。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面三格是 std::os 的三类入口（按推荐顺序），中间两块是「什么时候真要下去」与「下去要还的债」，底部是收拢写法。</text>
+</svg>

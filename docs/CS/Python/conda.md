@@ -70,7 +70,7 @@ c.ServerApp.root_dir = "/path/to/workdir"
 - [uv](/docs/CS/Python/uv.md)
 - [Jupyter](/docs/CS/Python/Jupyter.md)
 - [Packaging](/docs/CS/Python/Packaging.md)
-- [README](/docs/CS/Python/README.md)
+- [Python](/docs/CS/Python/Python.md)
 
 ## References
 

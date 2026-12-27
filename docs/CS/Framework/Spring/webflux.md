@@ -323,75 +323,7 @@ route()
 
 ## WebClient
 
-`WebClient` 是响应式 HTTP 客户端，用来调用下游服务。7.x 一代它已从 WebFlux starter 中独立出去，需单独引入 `spring-boot-starter-webclient`；同步场景则改用 [RestClient](/docs/CS/Framework/Spring/RestClient.md)（原 `RestTemplate` 在 7.1 弃用、8.0 移除）。
-
-```java
-WebClient client = WebClient.builder()
-        .baseUrl("https://api.example.com")
-        .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
-        .build();
-
-Mono<Person> person = client.get()
-        .uri("/person/{id}", id)
-        .retrieve()
-        .bodyToMono(Person.class);
-```
-
-### retrieve and exchange
-
-| 方法 | 语义 | 状态 |
-| :-- | :-- | :-- |
-| `retrieve()` | 直接声明"我要 body"，4xx/5xx 默认抛 `WebClientResponseException` | 首选 |
-| `exchangeToMono` / `exchangeToFlux` | 拿到完整响应再自行决定如何映射，包括按状态码分派 | 需要精细控制时用 |
-| `exchange()` | 早期 API，会把响应体留在内存中且需手动释放 | 已弃用，不要再用 |
-
-按状态码分派的典型写法：
-
-```java
-client.get().uri("/orders/{id}", id)
-      .exchangeToMono(response -> {
-          if (response.statusCode().is2xxSuccessful()) {
-              return response.bodyToMono(Order.class);
-          }
-          if (response.statusCode() == HttpStatus.NOT_FOUND) {
-              return Mono.empty();
-          }
-          return response.createException().flatMap(Mono::error);
-      });
-```
-
-### Error Handling, Timeout and Retry
-
-```java
-client.get().uri("/orders/{id}", id)
-      .retrieve()
-      .onStatus(HttpStatus::is4xxClientError,
-              resp -> resp.bodyToMono(ProblemDetail.class).flatMap(Mono::error))   // 与服务端 ProblemDetail 对齐
-      .onStatus(HttpStatus::is5xxServerError,
-              resp -> Mono.error(new DownstreamException()))
-      .bodyToMono(Order.class)
-      .timeout(Duration.ofSeconds(2))                       // 单个请求超时
-      .retryWhen(Retry.backoff(3, Duration.ofMillis(200))   // 退避重试
-                      .filter(ex -> ex instanceof WebClientRequestException));
-```
-
-`timeout` 只切断当前订阅，不会取消下游已发出的连接，写操作要慎用重试（非幂等接口重试可能造成重复）。
-
-### Connection Layer Configuration
-
-超时、连接池、SSL 等属于 `HttpClient`（Reactor Netty）而非 `WebClient` 本身：
-
-```java
-HttpClient httpClient = HttpClient.create()
-        .responseTimeout(Duration.ofSeconds(2))
-        .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 1000);
-
-WebClient client = WebClient.builder()
-        .clientConnector(new ReactorClientHttpConnector(httpClient))
-        .build();
-```
-
-Boot 提供了预配置的 `WebClient.Builder` Bean，注入它即可继承编解码器、指标与观测配置。
+`WebClient` 是响应式 HTTP 客户端，7.x 起由 `spring-boot-starter-webclient` 独立提供；同步场景用 [RestClient](/docs/CS/Framework/Spring/RestClient.md)。它从构建、过滤链、`retrieve()` / `exchangeTo*` 状态处理，到流式背压、超时重试与 Boot 4 自动配置的完整机制，统一见 [WebClient](/docs/CS/Framework/Spring/WebClient.md)；WebFlux 服务端本身不依赖客户端。
 
 ## Reactive Exception Handling
 
@@ -444,6 +376,7 @@ WebFlux 已把 `ServerRequest`、`ExchangeContext`（承载 `SecurityContext`）
 - [Spring](/docs/CS/Framework/Spring/Spring.md)
 - [Netty](/docs/CS/Framework/Netty/Netty.md)
 - [Reactive](/docs/CS/Framework/Spring/Reactive.md)
+- [WebClient](/docs/CS/Framework/Spring/WebClient.md)
 - [Spring MVC](/docs/CS/Framework/Spring/MVC.md)
 - [统一异常处理](/docs/CS/Framework/Spring/Exception.md)
 

@@ -14,7 +14,7 @@ OpenClaw 的安全模型只有一句话：**任何执行前先认领权限，任
 
 <p style="text-align: center;">图 1. 九道校验的完整链路：左侧是消息推进的九个阶段，中间节点编号对应校验点，右侧写该关校验的是什么；底部三块是 scope、审批与审计中最容易记错的口径。</p>
 
-## 三条不等式
+## Three Inequalities
 
 这套范式可以压缩成三条不等式，读任何一处源码都可以拿它们对照：
 
@@ -24,7 +24,7 @@ OpenClaw 的安全模型只有一句话：**任何执行前先认领权限，任
 
 这三条之所以值得单独列出，是因为它们不是某个模块的实现细节，而是**每个模块都要各自遵守**的公共纪律。任何一处偷懒都会变成整条链的短板。
 
-## 九道校验
+## Nine Checks
 
 一条入站消息从平台事件到出站投递，沿途有九个校验点（图 1）：
 
@@ -44,7 +44,7 @@ OpenClaw 的安全模型只有一句话：**任何执行前先认领权限，任
 
 第 1 条与第 5 条的差别也值得注意：第 1 条决定「要不要开始」，第 5 条决定「要不要继续」。前者是准入，后者是防跑飞，混在一起会让「用户问了一句无关的话」被当成「攻击」处理。
 
-## 认证与设备身份
+## Auth and Device Identity
 
 Gateway 认证支持多源：显式 token、bootstrap token、password、已存 device token。认证优先级是 explicit token → bootstrapToken → password → stored device token。
 
@@ -59,7 +59,7 @@ Gateway 认证支持多源：显式 token、bootstrap token、password、已存 
 
 一条容易被忽略的连接策略（`connect-policy.ts`）：**既不是 control-ui、也不是 loopback 上的 gateway-client+backend、又没完成设备配对的连接，scope 直接被剥成空集**。也就是说，远程 / Tailscale 访问只有「设备配对」一条路，没有「我有 token 所以我什么都能做」这种捷径。
 
-## 授权：13 个 scope
+## Authorization: 13 Scopes
 
 `src/gateway/operator-scopes.ts` 里的 scope 是**闭集，共 13 个**，且都带 `operator.` 前缀：
 
@@ -91,7 +91,7 @@ admin, read, write, approvals, questions, pairing, talk.secrets
 
 也就是说 **CLI 默认拿的是含 admin 的七件套**。这条对安全评审很关键：如果按「未分类即拒绝」去推理，会得出「新增方法默认安全」的错误结论，实际是「新增方法默认继承 CLI 的大权限」。新增 Gateway 方法时**必须显式登记 scope**，这不是风格问题。
 
-## 审批
+## Approvals
 
 `operator-approval-store` 是审批状态转换的**唯一 durable owner**：纯状态机 + 持久，且 **first-answer-wins**（先到的答复生效，后来的丢弃）。
 
@@ -105,7 +105,7 @@ admin, read, write, approvals, questions, pairing, talk.secrets
 
 执行身份伴随表只记 provenance，**永不授予权限**。这条边界很细但如果搞错会很危险：把「有个身份记录」当成「有权限」，等于给审计表提权。
 
-## 审计
+## Audit
 
 `src/audit/` 是真正的审计事件系统，落在 per-agent state DB 的 `audit_events` 表。
 
@@ -121,7 +121,7 @@ admin, read, write, approvals, questions, pairing, talk.secrets
 
 出站抑制的原因码里会出现 `cancelled_by_message_sending_hook` / `empty_after_message_sending_hook`——那是 hooks 在广播前取消或清空出站消息的**落盘证据**。这类字段的价值在于：当用户问「为什么这条消息没发出去」，答案是确定的一条记录，而不是一串猜测。
 
-### execution identity 的形态
+### Shape of the Execution Identity
 
 执行身份令牌分三层描述：
 
@@ -133,7 +133,7 @@ admin, read, write, approvals, questions, pairing, talk.secrets
 
 令牌在**权威 run admission 处捕获**，与会话写路径的写前校验同源——不是事后补记。这一点决定了它能不能用于追责：事后补记的身份只能说明「系统以为是谁」，准入时捕获的身份才是「当时确实是谁」。
 
-## 巡检与密钥
+## Scans and Secrets
 
 `src/security/` 里大量 `audit-*` 前缀文件是**安全自检扫描器，不是运行时权限执行点**。真正的执行点在写路径、压缩与授权层；扫描器负责告诉你「你的配置现在长什么样、哪里危险」。
 
@@ -171,7 +171,7 @@ Secrets 的 `SecretRef` 语义是 fail-closed：provider 必须 enabled、未被
 
 **TLS 指纹随 payload 下发**这一步很关键：配对即钉证书。否则首次连接就是 TOFU，中间人可以在这个窗口里完成一次完美伪装。
 
-## 相对旧页的修正
+## Corrections
 
 | 旧页断言 | 现基线（v2026.12.20） |
 | :--- | :--- |
@@ -181,6 +181,12 @@ Secrets 的 `SecretRef` 语义是 fail-closed：provider 必须 enabled、未被
 | 配对码「8 位大写、去掉 0O1I」 | 正确，字母表实为 `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`；TTL 1h、每 account 上限 3 已核实 |
 | 审计常量（v1 / 3 类 / 4096 / 30 天 / 10 万行 / metadata_only） | 全部核实一致 |
 | 「execution identity 12 ingress / 5 runtime / 10 assurance」 | 三个维度与三档强度成立；本轮未逐条重数 ingress 与 assurance 的枚举项数，正文因此只列举代表值 |
+
+## 读这一册要记住的三件事
+
+1. **三条不等式是公共纪律，不是某个模块的细节**：匹配标识 ≠ live authority、等待不授予权限、已持久化的 verdict 也不能直接执行。所以「先校验」之外必须「执行前再校验一次」。
+2. **第 9 道（execution identity）刻意不阻断执行**。审计失败不该让业务停摆，代价是必须接受「存在没有审计记录的 run」，靠巡检发现。
+3. **未分类方法不是 default-deny**。它回落到含 `admin` 的 `CLI_DEFAULT_OPERATOR_SCOPES` 七件套——新增 Gateway 方法必须显式登记 scope，否则默认继承大权限。
 
 ## Links
 
@@ -194,3 +200,8 @@ Secrets 的 `SecretRef` 语义是 fail-closed：provider 必须 enabled、未被
 
 - [OpenClaw Gateway Client V3 Device Auth Reference](https://github.com/KangCaijun/openclaw-gateway-client)
 - [OpenClaw Assistant Device Identity and Pairing（DeepWiki）](https://deepwiki.com/yuga-hashimoto/openclaw-assistant/3.3-device-identity-and-pairing)
+- [RFC 8032: EdDSA（Ed25519 签名的规范定义）](https://www.rfc-editor.org/rfc/rfc8032)
+- [NIST FIPS 186-5: ECDSA / P-256（Secure Enclave 那条路径的规范）](https://csrc.nist.gov/pubs/fips/186-5/final)
+- [OWASP ASVS v4：Authentication 与 Access Control 章节（scope 闭集与最小权限的对照）](https://owasp.org/www-project-application-security-verification-standard/)
+- [SQLite CHECK 约束（审批状态机写进 DDL 的机制）](https://sqlite.org/lang_createtable.html)
+- [SLSA / npm provenance（插件供应链检查所对应的上游规范）](https://slsa.dev/spec/v1.0/provenance)

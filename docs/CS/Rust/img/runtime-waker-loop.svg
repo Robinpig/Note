@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+    <marker id="ahr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#c2413a"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">Runtime = Reactor + Executor + Timer</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">语言只提供 Future 与 Waker 两个接口；谁去等 IO、谁排队、谁叫醒，全在运行时里</text>
+
+  <!-- loop -->
+  <rect x="40" y="62" width="880" height="250" rx="8" fill="#fbfbf8" stroke="#d8d4c8" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.4" fill="#444">一次 IO 等待的完整回路</text>
+
+  <!-- executor -->
+  <rect x="56" y="96" width="176" height="82" rx="8" fill="#e7f0ff" stroke="#7aa3d8" stroke-width="1"/>
+  <text x="68" y="116" font-size="9.6" fill="#2b4a72">Executor</text>
+  <text x="68" y="134" font-size="8.6" fill="#41556f">一个可运行任务队列</text>
+  <text x="68" y="150" font-size="8.6" fill="#41556f">取出 → poll → 放回</text>
+  <text x="68" y="168" font-size="8.4" fill="#6b7d95">不抢占：只在一个 await 点让出</text>
+
+  <!-- future poll -->
+  <rect x="286" y="96" width="186" height="82" rx="8" fill="#eef7f0" stroke="#8fbf9c" stroke-width="1"/>
+  <text x="298" y="116" font-size="9.6" fill="#2f6b45">Future::poll</text>
+  <text x="298" y="134" font-size="8.6" fill="#3f6b52">poll(Pin&lt;&amp;mut Self&gt;, &amp;Context)</text>
+  <text x="298" y="150" font-size="8.6" fill="#3f6b52">Ready(v) 结束 / Pending 让出</text>
+  <text x="298" y="168" font-size="8.4" fill="#5b7a66">唯一由语言定义的入口</text>
+
+  <!-- reactor -->
+  <rect x="526" y="96" width="176" height="82" rx="8" fill="#fff7e6" stroke="#d3b06a" stroke-width="1"/>
+  <text x="538" y="116" font-size="9.6" fill="#7a5a14">Reactor</text>
+  <text x="538" y="134" font-size="8.6" fill="#5d5228">epoll / kqueue / IOCP</text>
+  <text x="538" y="150" font-size="8.6" fill="#5d5228">「fd 可读了」→ 唤醒任务</text>
+  <text x="538" y="168" font-size="8.4" fill="#8a7333">Pending 时的注册就落在这里</text>
+
+  <!-- os -->
+  <rect x="756" y="96" width="148" height="82" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1"/>
+  <text x="768" y="116" font-size="9.6" fill="#553a72">内核事件源</text>
+  <text x="768" y="134" font-size="8.6" fill="#5a4a6b">socket、pipe、</text>
+  <text x="768" y="150" font-size="8.6" fill="#5a4a6b">信号、定时器</text>
+  <text x="768" y="168" font-size="8.4" fill="#7d6a66">就绪通知的唯一来源</text>
+
+  <!-- arrows forward -->
+  <line x1="234" y1="120" x2="282" y2="120" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="250" y="112" font-size="8" fill="#666">poll</text>
+  <line x1="474" y1="120" x2="522" y2="120" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="474" y="112" font-size="8" fill="#666">注册 waker</text>
+  <line x1="704" y1="120" x2="752" y2="120" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="712" y="112" font-size="8" fill="#666">订阅</text>
+
+  <!-- return path -->
+  <path d="M830 186 L830 216 L144 216 L144 186" fill="none" stroke="#c2413a" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#ahr)"/>
+  <text x="356" y="232" font-size="9" fill="#c2413a">waker.wake()：把任务重新塞回队列，等下一次 poll —— 整条链上没有线程阻塞，只有"重排"</text>
+
+  <!-- timer -->
+  <rect x="56" y="250" width="440" height="50" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1"/>
+  <text x="68" y="268" font-size="9.4" fill="#a03b33">第三个来源：Timer</text>
+  <text x="68" y="286" font-size="8.6" fill="#96322a">sleep / timeout 也走同一条「注册到唤醒」的路：到期由定时器线程 wake，不占线程等待。</text>
+
+  <rect x="516" y="250" width="388" height="50" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="528" y="268" font-size="9.4" fill="#2f6b45">所以"async 快"的准确说法</text>
+  <text x="528" y="286" font-size="8.6" fill="#3f6b52">不是少做事，而是等待期间不占线程：并发度 = 同时在飞的 future 数，不是线程数。</text>
+
+  <!-- bottom -->
+  <rect x="40" y="326" width="430" height="170" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="346" font-size="10.2" fill="#2b4a72">三条常被搞混的边界</text>
+  <text x="56" y="368" font-size="9" fill="#41556f">① Future 是状态机，不是线程：async 块编成一个</text>
+  <text x="56" y="384" font-size="9" fill="#41556f">　　实现 Future 的匿名类型，await 就是"存下状态返回"。</text>
+  <text x="56" y="406" font-size="9" fill="#41556f">② 没有运行时就没有执行：block_on、spawn、定时器</text>
+  <text x="56" y="422" font-size="9" fill="#41556f">　　全部来自 runtime crate，std 一个都不提供。</text>
+  <text x="56" y="444" font-size="9" fill="#41556f">③ 阻塞调用会卡住整个 worker：std::fs、std::net、</text>
+  <text x="56" y="460" font-size="9" fill="#41556f">　　CPU 密集循环都不该出现在 async 体里。</text>
+  <text x="56" y="482" font-size="9" fill="#6b7d95">出路：spawn_blocking 交给阻塞池，或用通道把结果送回 async 侧。</text>
+
+  <rect x="492" y="326" width="428" height="170" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="508" y="346" font-size="10.2" fill="#7a5a14">选型时的四个问题</text>
+  <text x="508" y="368" font-size="9" fill="#5d5228">① 调度：多线程 work-stealing 还是单线程（current_thread）？</text>
+  <text x="508" y="388" font-size="9" fill="#5d5228">② 每任务是否需要 Send：跨线程就要，单线程可省（但会传染）。</text>
+  <text x="508" y="408" font-size="9" fill="#5d5228">③ 取消点在哪：取消 = drop future，未完成的中间态会丢。</text>
+  <text x="508" y="428" font-size="9" fill="#5d5228">④ 阻塞活往哪放：阻塞池、独立线程，还是干脆拆成进程。</text>
+  <text x="508" y="452" font-size="9" fill="#8a7333">四个问题里没有"用哪个 runtime"——它通常在最后一个才需要拍板，</text>
+  <text x="508" y="468" font-size="9" fill="#8a7333">而前三问的答案会直接决定这个 runtime 能不能用。</text>
+  <text x="508" y="488" font-size="9" fill="#8d867a">任务泄漏同理：drop JoinHandle 是 detach 而不是取消，别指望它停。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：黑箭头是"往下走"的注册与控制流，红虚线是"往回走"的唤醒；把红虚线记住，async 的并发语义就清楚了。</text>
+</svg>

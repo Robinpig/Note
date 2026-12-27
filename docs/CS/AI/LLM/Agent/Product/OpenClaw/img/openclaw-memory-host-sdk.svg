@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="826" viewBox="0 0 880 826" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <rect width="880" height="826" fill="#ffffff"/>
+
+  <text x="24" y="38" font-size="16" font-weight="700" fill="#1F2A3A">MemoryHostSdk：两类语料走进十张 STRICT 表</text>
+  <text x="24" y="58" font-size="9.5" fill="#566270">基线 OpenClaw v2026.12.20 · packages/memory-host-sdk 93 个非测试文件 / 304 KB · 本册只看“怎么把已有内容变成可检索的块，并判断这份索引还算不算数”</text>
+
+  <!-- A -->
+  <rect x="24" y="74" width="400" height="146" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="86" width="158" height="19" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="99.5" font-size="10.5" font-weight="700" fill="#1F2A3A">① 十个 subpath，三件事</text>
+  <text x="44" y="126" font-size="9.6" fill="#1F2A3A"><tspan font-weight="700">宿主事实</tspan> runtime-core / runtime-files</text>
+  <text x="44" y="140" font-size="9.6" fill="#1F2A3A">　engine-foundation —— 配置·路径·日志·密钥</text>
+  <text x="44" y="158" font-size="9.6" fill="#1F2A3A"><tspan font-weight="700">索引能力</tspan> engine-storage / -embeddings</text>
+  <text x="44" y="172" font-size="9.6" fill="#1F2A3A">　engine-sessions —— 转录枚举与渲染</text>
+  <text x="44" y="190" font-size="9.6" fill="#1F2A3A"><tspan font-weight="700">薄门面</tspan> status / query / secret / multimodal</text>
+  <text x="44" y="207" font-size="9.4" fill="#566270">后端插件不 import src/config、src/sessions</text>
+
+  <!-- B -->
+  <rect x="448" y="74" width="408" height="146" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="464" y="86" width="176" height="19" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="472" y="99.5" font-size="10.5" font-weight="700" fill="#1F2A3A">② 同名两处，先分清</text>
+  <rect x="464" y="112" width="196" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="472" y="128" font-size="9.2" fill="#1F2A3A">src/memory-host-sdk/  <tspan font-weight="700">10</tspan> 文件</text>
+  <text x="472" y="141" font-size="9.0" fill="#566270">dreaming 17 KB · event-store 11.7 KB</text>
+  <text x="472" y="152" font-size="9.0" fill="#566270">+ 4 个 62–132 B 反向桥</text>
+  <rect x="672" y="112" width="168" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="680" y="128" font-size="9.2" fill="#1F2A3A">packages/…/  <tspan font-weight="700">93</tspan> 文件</text>
+  <text x="680" y="141" font-size="9.0" fill="#566270">host/ 82 · 根上 11</text>
+  <text x="680" y="152" font-size="9.0" fill="#566270">本册讲这一层</text>
+  <text x="464" y="177" font-size="9.4" fill="#1F2A3A">宿主侧只多两件真东西：dreaming 与事件流（归 Memory 册）</text>
+  <text x="464" y="193" font-size="9.2" fill="#566270">engine-storage / secret / status / multimodal</text>
+  <text x="464" y="207" font-size="9.2" fill="#566270">四个桥文件把包的 subpath 转回进程内</text>
+
+  <!-- C -->
+  <rect x="24" y="236" width="832" height="252" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="248" width="170" height="19" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="261.5" font-size="10.5" font-weight="700" fill="#1F2A3A">③ 流水：剥 → 切 → 落表</text>
+
+  <rect x="40" y="280" width="150" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="50" y="297" font-size="9.8" font-weight="700" fill="#1F2A3A">两类语料</text>
+  <text x="50" y="313" font-size="9.4" fill="#1F2A3A">memory = 工作区 md</text>
+  <text x="50" y="327" font-size="9.4" fill="#1F2A3A">sessions = 会话转录</text>
+  <text x="50" y="345" font-size="9.2" fill="#566270">共用一张 chunks 表</text>
+  <text x="50" y="358" font-size="9.2" fill="#566270">UNIQUE (path, source)</text>
+
+  <rect x="210" y="280" width="250" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="220" y="297" font-size="9.8" font-weight="700" fill="#1F2A3A">剥洗 sanitizeSessionText</text>
+  <text x="220" y="313" font-size="9.3" fill="#1F2A3A">丢 5 类：System 信封 / [cron:…] / 心跳消息</text>
+  <text x="220" y="326" font-size="9.3" fill="#1F2A3A">／心跳 token 回复／exec 完成事件</text>
+  <text x="220" y="341" font-size="9.3" fill="#1F2A3A">origin 4 类 · sessionKind 5 类（cron 闭包）</text>
+  <text x="220" y="356" font-size="9.3" fill="#8A6D3B">无痕会话 → 抛 IncognitoSessionSyncAccessError</text>
+
+  <rect x="480" y="280" width="180" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="490" y="297" font-size="9.8" font-weight="700" fill="#1F2A3A">切块 v7</text>
+  <text x="490" y="313" font-size="9.3" fill="#1F2A3A">curated：- 起条目、# 起小节</text>
+  <text x="490" y="327" font-size="9.3" fill="#1F2A3A">maxChars 下限 32 · CJK 加权</text>
+  <text x="490" y="345" font-size="9.2" fill="#566270">hash = sha256(text)</text>
+  <text x="490" y="358" font-size="9.2" fill="#566270">remapChunkLines 回真实行号</text>
+
+  <rect x="680" y="280" width="160" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="690" y="297" font-size="9.8" font-weight="700" fill="#1F2A3A">落表</text>
+  <text x="690" y="313" font-size="9.3" fill="#1F2A3A">10 张表，一律 STRICT</text>
+  <text x="690" y="327" font-size="9.3" fill="#1F2A3A">embedding BLOB；旧库 TEXT</text>
+  <text x="690" y="345" font-size="9.2" fill="#566270">state 单行 CHECK(id=1)</text>
+  <text x="690" y="358" font-size="9.2" fill="#566270">revision 随增删改 +1</text>
+
+  <path d="M190 323 L206 323" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M460 323 L476 323" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M660 323 L676 323" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+
+  <text x="44" y="392" font-size="9.4" fill="#1F2A3A">十张表：<tspan fill="#566270">meta · sources｜chunks · chunks_vec · fts · paths_fts｜chunk_recall_metadata · chunk_provenance｜state｜embedding_cache</tspan></text>
+  <text x="44" y="409" font-size="9.3" fill="#1F2A3A">curated 注释  <tspan font-family="Consolas, monospace" font-size="8.8">&lt;!-- trigger: / importance: 1..10 / project: --&gt;</tspan>  是载体：先剥出正文，值进 recall_metadata 列</text>
+  <text x="44" y="427" font-size="9.3" fill="#1F2A3A">Postgres 变体：normalize→NFC→basename→stem 各算 md5，建 exact_path / basename / stem 三个表达式索引；缺 catalog 抛 <tspan font-family="Consolas, monospace" font-size="8.6">pnpm db:postgres:gen</tspan></text>
+  <text x="44" y="446" font-size="9.3" fill="#1F2A3A">流式渲染：每页 512 KiB（每行 +32 B 开销）、每 250 行让出一次；单条向量迁移上限 1 MiB</text>
+  <text x="44" y="466" font-size="9.2" fill="#566270">判据：这层不决定“记什么”，只决定“怎么把已经存在的东西变成可检索的块，并判断索引还算不算数”</text>
+
+  <!-- D -->
+  <rect x="24" y="504" width="400" height="124" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="516" width="150" height="19" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="529.5" font-size="10.5" font-weight="700" fill="#1F2A3A">④ 检索：词法 + deadline</text>
+  <text x="44" y="554" font-size="9.5" fill="#1F2A3A"><tspan font-weight="700">中文</tspan> 单字 + 双字滑窗（trigram 分词器时整段）</text>
+  <text x="44" y="570" font-size="9.5" fill="#1F2A3A"><tspan font-weight="700">日文</tspan> 假名段 / 汉字段 / 拉丁段分开切</text>
+  <text x="44" y="586" font-size="9.5" fill="#1F2A3A"><tspan font-weight="700">韩文</tspan> 去尾助词，词干与全词都留；其余过停用词</text>
+  <text x="44" y="606" font-size="9.4" fill="#1F2A3A">deadline 是引用计数：两层 pause 只广播一次，</text>
+  <text x="44" y="619" font-size="9.4" fill="#1F2A3A">最后一次 resume 才恢复；晚订阅若 depth&gt;0 立即收到 pause</text>
+
+  <!-- E -->
+  <rect x="448" y="504" width="408" height="124" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="464" y="516" width="186" height="19" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="472" y="529.5" font-size="10.5" font-weight="700" fill="#1F2A3A">⑤ 嵌入：字节预算与批处理</text>
+  <text x="464" y="554" font-size="9.5" fill="#1F2A3A"><tspan font-weight="700">maxInputTokens 是字节</tspan>：比的是 Buffer.byteLength</text>
+  <text x="464" y="570" font-size="9.4" fill="#566270">超限二分切分 + avoidTrailingHighSurrogateBreak，每片重算 hash</text>
+  <text x="464" y="588" font-size="9.4" fill="#1F2A3A">批：按 maxRequests / maxJsonlBytes 分组，<tspan font-weight="700">失败对半递归</tspan>，</text>
+  <text x="464" y="601" font-size="9.4" fill="#1F2A3A">到单条才抛；shouldSplitGroupOnError 留“不值得拆”的闸</text>
+  <text x="464" y="619" font-size="9.4" fill="#8A6D3B">出站只有一条路：fetchWithSsrFGuard；私网须显式 allowPrivateNetwork</text>
+
+  <!-- F -->
+  <rect x="24" y="644" width="832" height="92" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="656" width="150" height="19" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="669.5" font-size="10.5" font-weight="700" fill="#1F2A3A">⑥ 失配了该怪谁</text>
+  <text x="44" y="690" font-size="9.4" fill="#1F2A3A"><tspan font-weight="700">owner: openclaw</tspan> provenance_version / embedding_input_format / embedding_weights /</text>
+  <text x="44" y="705" font-size="9.4" fill="#1F2A3A">chunking_version —— 宿主升级只得重建；纯 chunking 变化带 lexicalCompatible，FTS 可留、只重建向量</text>
+  <text x="44" y="723" font-size="9.4" fill="#566270"><tspan font-weight="700" fill="#1F2A3A">owner: configuration</tspan> model / provider / provider_settings / sources / scope / chunking / vector_dims / fts_tokenizer</text>
+
+  <text x="24" y="756" font-size="5.9" fill="#566270">读图纪律：先看 ③ 的箭头顺序（语料 → 剥 → 切 → 表），再回头读 ① 的 subpath 分工；② 提醒同名两处不要混，⑥ 是重建索引前的第一判断。</text>
+  <text x="24" y="770" font-size="5.9" fill="#566270">数字均可回源核对：93 个非测试文件 = 94 个 .ts 减 1 个 test-harness；CHARS_PER_TOKEN_ESTIMATE 与 CHUNKING_VERSION = 7 见 packages/memory-host-sdk/src/host/markdown-chunks.ts。</text>
+  <text x="24" y="784" font-size="5.9" fill="#566270">出处：OpenClaw v2026.12.20（commit 23b5b23c）packages/memory-host-sdk/src/{host/*, engine-*.ts, runtime-*.ts}、src/memory-host-sdk/{dreaming,event-store,*.ts}。</text>
+
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1e1e1e"/></marker></defs>
+</svg>

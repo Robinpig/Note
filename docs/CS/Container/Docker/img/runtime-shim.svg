@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2147" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2156" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">containerd-shim：谁在守容器，谁在收退出</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">runc 只完成 create/start；shim 常驻托管 IO、退出码与事件，dockerd 只做管理面</text>
+  <rect x="36" y="92" width="170" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="146" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="12.5" fill="#22303C" font-weight="700">① containerd</text>
+  <text x="49" y="146" font-size="10" fill="#33414F">namespace = moby</text>
+  <text x="49" y="167" font-size="10" fill="#33414F">启动 shim start 助手</text>
+  <text x="49" y="188" font-size="10" fill="#33414F">TTRPC 发 Task 请求</text>
+  <text x="49" y="209" font-size="10" fill="#33414F">订阅 /tasks/ 事件</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">任务与事件中枢</text>
+  <rect x="220" y="92" width="170" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="232" y="92" width="146" height="4" rx="2" fill="#C08A2E"/>
+  <text x="233" y="120" font-size="12.5" fill="#22303C" font-weight="700">② shim 常驻进程</text>
+  <text x="233" y="146" font-size="10" fill="#33414F">subreaper 收养孤儿</text>
+  <text x="233" y="167" font-size="10" fill="#33414F">SIGCHLD → Reaper</text>
+  <text x="233" y="188" font-size="10" fill="#33414F">FIFO/TTY 与退出码</text>
+  <text x="233" y="209" font-size="10" fill="#33414F">退出码写回 bundle</text>
+  <text x="233" y="326" font-size="10" fill="#8A6A4F">Docker 一容器一个</text>
+  <rect x="404" y="92" width="170" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="416" y="92" width="146" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="417" y="120" font-size="12.5" fill="#22303C" font-weight="700">③ runc 一次性</text>
+  <text x="417" y="146" font-size="10" fill="#33414F">先挂 snapshot rootfs</text>
+  <text x="417" y="167" font-size="10" fill="#33414F">runc create 暂停 init</text>
+  <text x="417" y="188" font-size="10" fill="#33414F">runc start 放行</text>
+  <text x="417" y="209" font-size="10" fill="#33414F">完成后退出</text>
+  <text x="417" y="326" font-size="10" fill="#8A6A4F">OCI runtime</text>
+  <rect x="588" y="92" width="170" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="600" y="92" width="146" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="601" y="120" font-size="12.5" fill="#22303C" font-weight="700">④ dockerd 主进程</text>
+  <text x="601" y="146" font-size="10" fill="#33414F">组装 OCI spec</text>
+  <text x="601" y="167" font-size="10" fill="#33414F">task 建好才配网络</text>
+  <text x="601" y="188" font-size="10" fill="#33414F">ProcessEvent 收退出</text>
+  <text x="601" y="209" font-size="10" fill="#33414F">重启策略/健康检查</text>
+  <text x="601" y="326" font-size="10" fill="#8A6A4F">管理面</text>
+  <rect x="772" y="92" width="170" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="784" y="92" width="146" height="4" rx="2" fill="#7B5EA7"/>
+  <text x="785" y="120" font-size="12.5" fill="#22303C" font-weight="700">⑤ exec 进程</text>
+  <text x="785" y="146" font-size="10" fill="#33414F">task.Exec 注册 execID</text>
+  <text x="785" y="167" font-size="10" fill="#33414F">runc exec --detach</text>
+  <text x="785" y="188" font-size="10" fill="#33414F">加入已有 netns/pidns</text>
+  <text x="785" y="209" font-size="10" fill="#33414F">TaskExit 单独上报</text>
+  <text x="785" y="326" font-size="10" fill="#8A6A4F">随容器 init 收尾</text>
+  <path d="M208 214 L218 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M392 214 L402 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M576 214 L586 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M760 214 L770 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">读法：一条启动链，两种常驻者</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">create 阶段 runc 只创建暂停的 init 进程并退出；start 后容器 init 才真正运行，shim 负责 wait、IO 与事件转发</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">dockerd 重启只丢管理连接：containerd 里 task 仍在，shim 继续持有退出码与 FIFO；network sandbox 由 live-restore 恢复</text>
+</svg>

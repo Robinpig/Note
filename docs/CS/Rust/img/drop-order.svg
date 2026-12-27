@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">同一个作用域里，三种相反的方向</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">局部变量逆声明序、结构体字段按声明序、元组从左到右；rustc 1.98.1 / aarch64-apple-darwin 实测输出</text>
+
+  <!-- column A: locals -->
+  <rect x="40" y="62" width="282" height="330" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.6" fill="#a03b33">A · 局部变量：逆声明序</text>
+  <rect x="56" y="92" width="250" height="66" rx="6" fill="#fbfbf8" stroke="#ddd8ca" stroke-width="1"/>
+  <text x="66" y="110" font-size="9" fill="#555">let a = No("a");</text>
+  <text x="66" y="126" font-size="9" fill="#555">let b = No("b");</text>
+  <text x="66" y="146" font-size="8.6" fill="#8d867a">// 作用域结束，倒着退场</text>
+
+  <rect x="56" y="170" width="250" height="22" rx="6" fill="#f7d3cd" stroke="#d98a82" stroke-width="1"/>
+  <text x="66" y="185" font-size="9" fill="#96322a">① drop b　（后声明，先释放）</text>
+  <line x1="181" y1="192" x2="181" y2="208" stroke="#555" stroke-width="1" marker-end="url(#ah)"/>
+  <rect x="56" y="210" width="250" height="22" rx="6" fill="#f7d3cd" stroke="#d98a82" stroke-width="1"/>
+  <text x="66" y="225" font-size="9" fill="#96322a">② drop a</text>
+  <text x="56" y="254" font-size="8.8" fill="#7d6a66">为什么反过来：后声明的变量可能</text>
+  <text x="56" y="270" font-size="8.8" fill="#7d6a66">借用早声明的变量，先释放它才</text>
+  <text x="56" y="286" font-size="8.8" fill="#7d6a66">不会留下悬垂引用。</text>
+  <text x="56" y="312" font-size="8.8" fill="#7d6a66">临时量（语句末的表达式结果）在</text>
+  <text x="56" y="328" font-size="8.8" fill="#7d6a66">语句结束时就释放，不进这个队列；</text>
+  <text x="56" y="344" font-size="8.8" fill="#7d6a66">edition 2024 收紧了 if let 的临时量</text>
+  <text x="56" y="360" font-size="8.8" fill="#7d6a66">作用域，锁在 if 分支内释放。</text>
+
+  <!-- column B: struct fields -->
+  <rect x="339" y="62" width="282" height="330" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="355" y="82" font-size="10.6" fill="#7a5a14">B · 结构体字段：声明序</text>
+  <rect x="355" y="92" width="250" height="66" rx="6" fill="#fbfbf8" stroke="#ddd8ca" stroke-width="1"/>
+  <text x="365" y="110" font-size="9" fill="#555">struct Pair { first: No,</text>
+  <text x="365" y="126" font-size="9" fill="#555">              second: No }</text>
+  <text x="365" y="146" font-size="8.6" fill="#8d867a">// 值本身按字段顺序拆开释放</text>
+
+  <rect x="355" y="170" width="250" height="22" rx="6" fill="#f6e2b8" stroke="#d3b06a" stroke-width="1"/>
+  <text x="365" y="185" font-size="9" fill="#6d4f10">① drop first</text>
+  <line x1="480" y1="192" x2="480" y2="208" stroke="#555" stroke-width="1" marker-end="url(#ah)"/>
+  <rect x="355" y="210" width="250" height="22" rx="6" fill="#f6e2b8" stroke="#d3b06a" stroke-width="1"/>
+  <text x="365" y="225" font-size="9" fill="#6d4f10">② drop second</text>
+  <text x="355" y="254" font-size="8.8" fill="#7d6a66">这一点最容易记反：字段按声明</text>
+  <text x="355" y="270" font-size="8.8" fill="#7d6a66">顺序释放，与局部变量的方向恰好</text>
+  <text x="355" y="286" font-size="8.8" fill="#7d6a66">相反。原因是字段是一个聚合体，</text>
+  <text x="355" y="302" font-size="8.8" fill="#7d6a66">按"声明即布局"的顺序拆解，而</text>
+  <text x="355" y="318" font-size="8.8" fill="#7d6a66">局部变量是"栈上依次压入"。</text>
+  <text x="355" y="344" font-size="8.8" fill="#7d6a66">手动 Drop::drop 先跑，然后才是</text>
+  <text x="355" y="360" font-size="8.8" fill="#7d6a66">字段的 drop glue——顺序不因你</text>
+  <text x="355" y="376" font-size="8.8" fill="#7d6a66">实现了 Drop 而改变。</text>
+
+  <!-- column C: tuple + args -->
+  <rect x="638" y="62" width="282" height="330" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="654" y="82" font-size="10.6" fill="#2f6b45">C · 元组：从左到右</text>
+  <rect x="654" y="92" width="250" height="66" rx="6" fill="#fbfbf8" stroke="#ddd8ca" stroke-width="1"/>
+  <text x="664" y="110" font-size="9" fill="#555">let t = (No("t1"), No("t2"));</text>
+  <text x="664" y="126" font-size="9" fill="#555">f(Arg("x"), Arg("y"));</text>
+  <text x="664" y="146" font-size="8.6" fill="#8d867a">// 元组左→右；实参在调用结束时逆序</text>
+
+  <rect x="654" y="170" width="250" height="22" rx="6" fill="#cfe8d6" stroke="#8fbf9c" stroke-width="1"/>
+  <text x="664" y="185" font-size="9" fill="#2f6b45">① drop t1　→　② drop t2</text>
+  <line x1="779" y1="192" x2="779" y2="208" stroke="#555" stroke-width="1" marker-end="url(#ah)"/>
+  <rect x="654" y="210" width="250" height="34" rx="6" fill="#cfe8d6" stroke="#8fbf9c" stroke-width="1"/>
+  <text x="664" y="224" font-size="9" fill="#2f6b45">实参：drop arg y</text>
+  <text x="664" y="238" font-size="9" fill="#2f6b45">　　　drop arg x　（调用结束时逆序）</text>
+  <text x="654" y="266" font-size="8.8" fill="#5b6f60">元组是最"没惊喜"的形状：等价于</text>
+  <text x="654" y="282" font-size="8.8" fill="#5b6f60">字段名为 0、1、2 的结构体，所以</text>
+  <text x="654" y="298" font-size="8.8" fill="#5b6f60">按字段序 = 从左到右。</text>
+  <text x="654" y="324" font-size="8.8" fill="#5b6f60">数组同理逐元素前进；Vec/HashMap</text>
+  <text x="654" y="340" font-size="8.8" fill="#5b6f60">等容器按自身迭代顺序释放元素，</text>
+  <text x="654" y="356" font-size="8.8" fill="#5b6f60">顺序未文档化，不该依赖。</text>
+
+  <!-- bottom rule strip -->
+  <rect x="40" y="404" width="880" height="112" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="424" font-size="10.4" fill="#2b4a72">记成一句话</text>
+  <text x="56" y="446" font-size="9.4" fill="#41556f">作用域是"往上叠"的，所以拆的时候从顶上拿（逆序）；聚合体是"平铺"的，所以按声明序从左往右拆。</text>
+  <text x="56" y="466" font-size="9.4" fill="#41556f">唯一违反直觉的是"结构体字段与局部变量方向相反"，而它恰恰是第一条规则的镜像，不是例外。</text>
+  <text x="56" y="490" font-size="9.2" fill="#6b7d95">三条推论：① 释放顺序是确定的，可以写测试断言（上面的输出逐行可复现）；</text>
+  <text x="56" y="508" font-size="9.2" fill="#6b7d95">② panic 展开时同样按这些顺序跑 drop glue，只有 extern "C" 边界立刻 abort；③ 想推迟释放就 ManuallyDrop，别指望顺序。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：每列上半是代码、下半是同一份代码实测的释放序列；三个① ② 的位置就是方向差异的全部内容。</text>
+</svg>

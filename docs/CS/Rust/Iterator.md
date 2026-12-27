@@ -130,6 +130,14 @@ after building+drop, side=0
 after for_each, side=3
 ```
 
+<div style="text-align: center;">
+
+![图 1. 一条链就是一层层包装](./img/adapter-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 一条链就是一层层包装：读法——黑箭头是元素前进方向，红虚线是 `next()` 的回拉方向，两者相反正是「拉」式迭代的本质；下方两条实测说明同一个 `map` / `filter` 在有无消费者时执行次数是 0 与 5。</p>
+
 判别式很简单：**数一下链尾有没有消费者**。`inspect` / `map` / `filter` 都不是消费者，`count` / `sum` / `collect` / `for_each` / `fold` / `any` / `find` 才是。想让副作用一定发生，就别用 `inspect`，用 `for_each`（或先 `collect` 再遍历）。
 
 ## Consumers

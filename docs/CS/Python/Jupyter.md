@@ -108,7 +108,7 @@ print("Predictions", pred_species)
 - [conda](/docs/CS/Python/conda.md)
 - [uv](/docs/CS/Python/uv.md)
 - [AI](/docs/CS/AI/AI.md)
-- [README](/docs/CS/Python/README.md)
+- [Python](/docs/CS/Python/Python.md)
 
 ## References
 

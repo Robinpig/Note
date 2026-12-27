@@ -87,66 +87,225 @@ if (StringDedup::is_enabled() &&
 
 ## Deduplication Pipeline
 
-### 双 OopStorage 与后台线程
+### 双 OopStorage、StorageUse 与后台线程
 
-共享框架把请求存储拆成两套弱 `OopStorage`：
+GC 暂停期间绝不能做哈希表查找或数组比较，否则会把不确定的耗时带进 safepoint。G1 与共享框架的分工因此很硬：**GC 只负责把候选 String 写成弱引用请求，去重线程在安全点之外慢慢处理**。请求存储用两套弱 `OopStorage` 轮流承担“写入”和“处理”，外层各包一层 `StorageUse`：
 
-- `_storage_for_requests`：GC 线程正在填充的请求条目；
-- `_storage_for_processing`：去重线程正在处理的条目。
+- `_storage_for_requests`：当前 GC 线程填充的请求桶；
+- `_storage_for_processing`：去重线程正在消费的请求桶；
+- `StorageUse::_use_count`：标记当前请求桶还有多少个 GC worker 正在使用。`Requests` 懒分配时通过 `StorageUse::obtain()` 在 `GlobalCounter::CriticalSection` 内把计数加一；`flush()` 结束时 `relinquish()` 把计数减一。这样去重线程只凭一个原子计数，就能判断“换下来的旧桶是否还有 GC 用户在使用”。
 
-`StringDedupThread`（线程名 `"StringDedupThread"`，`is_hidden_from_external_view() == true`）循环执行：
+后台线程名是 `"StringDedupThread"`，由 `StringDedupThread::initialize()` 以普通优先级 daemon JavaThread 启动，入口直接调用 `StringDedup::_processor->run(thread)`。它的等待与换桶逻辑集中在 `Processor::wait_for_requests()`：
 
-1. **等待**：在 `StringDedup_lock` 上等待当前请求 storage 非空，或 Table 通知需要清理死项。
-2. **交换**：`Atomic::xchg(&_storage_for_requests, _storage_for_processing)`，再 `GlobalCounter::write_synchronize()`；随后等待“旧的请求 storage 不再被正在进行的 GC 使用”（`is_used_acquire()`），避免和并发进入的 GC 冲突。
-3. **处理请求**：`process_requests()` 并发扫描 `_storage_for_processing` 中的弱引用（`OopStorage::ParState`）；每个弱引用对应一个待去重 String。
-4. **表维护**：`cleanup_table()` 根据需要扩容、缩容或清理死项。
-5. **输出统计**：记录 inspected / known / shared / replaced / deduplicated 等计数到日志，随后回到等待。
+```cpp
+// src/hotspot/share/gc/shared/stringdedup/stringDedupProcessor.cpp（JDK 25 摘录）
+void StringDedup::Processor::wait_for_requests() const {
+  assert(Thread::current() == _thread, "precondition");
+  // Wait for the current request storage object to be non-empty, or for the
+  // table to need cleanup.  The num-dead notification from the Table notifies
+  // the monitor.
+  {
+    ThreadBlockInVM tbivm(_thread);
+    MonitorLocker ml(StringDedup_lock, Mutex::_no_safepoint_check_flag);
+    OopStorage* storage = Atomic::load(&_storage_for_requests)->storage();
+    while ((storage->allocation_count() == 0) &&
+           !Table::is_dead_entry_removal_needed()) {
+      ml.wait();
+    }
+  }
+  // Swap the request and processing storage objects.
+  log_trace(stringdedup)("swapping request storages");
+  _storage_for_processing = Atomic::xchg(&_storage_for_requests, _storage_for_processing);
+  GlobalCounter::write_synchronize();
+  // Wait for the now current processing storage object to no longer be used
+  // by an in-progress GC.  Again here, the num-dead notification from the
+  // Table notifies the monitor.
+  {
+    log_trace(stringdedup)("waiting for storage to process");
+    ThreadBlockInVM tbivm(_thread);
+    MonitorLocker ml(StringDedup_lock, Mutex::_no_safepoint_check_flag);
+    while (_storage_for_processing->is_used_acquire()) {
+      ml.wait();
+    }
+  }
+}
+```
+
+这里有三个容易读错的地方：
+
+1. **等待条件不只看请求数**：`allocation_count() == 0` 还要与 `!Table::is_dead_entry_removal_needed()` 一起判断。即使没有新请求，只要表里死项多到需要清理，`num_dead_callback` 也会唤醒线程。
+2. **交换发生在上锁循环之外，但计数已经保护了并发**：`Atomic::xchg` 把请求桶与处理桶对调；此后新进入的 GC 会 `obtain()` 到新的请求桶，而旧请求桶的 `use_count` 在换桶前已经可能大于 0，因此线程随后用 `is_used_acquire()` 等旧桶的 GC 用户全部 `relinquish()`。`GlobalCounter::write_synchronize()` 则保证 xchg 之前离开临界区的写者对所有线程可见。
+3. **线程在 `ThreadBlockInVM` 中等待**：`wait_for_requests()` 的两次 wait 都包在 `ThreadBlockInVM` 里，线程处于可安全点状态，不会因为去重线程阻塞而拖住整个 VM 的 safepoint。
+
+`Processor::run()` 的主循环很薄：等待 → `process_requests()` → `cleanup_table(false, StringDeduplicationResizeALot)` → `log_statistics()`。真正的复杂度在请求处理和表维护里。
 
 ### 单个请求的处理
 
-`Processor::ProcessRequest::do_oop()` 对每个请求的步骤：
+`process_requests()` 用 `OopStorage::ParState<true, false>` 遍历 `_storage_for_processing` 中的弱引用，每遇到一个条目就调用 `ProcessRequest::do_oop(oop* ref)`。模板参数里 `true` 表示允许并发迭代（这里只有去重线程自己），`false` 表示非 const 访问——迭代时要往条目槽写 `nullptr` 并批量释放条目。
 
-1. 读取弱引用 `NativeAccess<ON_PHANTOM_OOP_REF>::oop_load(ref)`，并立刻释放该 OopStorage 条目（批量归还）。
-2. 如果 String 已经不可达（弱引用被清空），记 `skipped_dead`。
-3. 如果 `java_lang_String::value(java_string) == nullptr`（对象还在构造/初始化过程中），记 `skipped_incomplete`。
-4. 否则调用 `StringDedup::Table::deduplicate(java_string)`。
-5. 当 `Table::is_grow_needed()` 时，暂停请求处理并执行 `cleanup_table(grow_only=true)` 扩容，再继续。
+```cpp
+// src/hotspot/share/gc/shared/stringdedup/stringDedupProcessor.cpp（JDK 25 摘录）
+virtual void do_oop(oop* ref) {
+  _processor->yield();
+  oop java_string = NativeAccess<ON_PHANTOM_OOP_REF>::oop_load(ref);
+  release_ref(ref);
+  // Dedup java_string, after checking for various reasons to skip it.
+  if (java_string == nullptr) {
+    // String became unreachable before we got a chance to process it.
+    _cur_stat.inc_skipped_dead();
+  } else if (java_lang_String::value(java_string) == nullptr) {
+    // Request during String construction, before its value array has
+    // been initialized.
+    _cur_stat.inc_skipped_incomplete();
+  } else {
+    Table::deduplicate(java_string);
+    if (Table::is_grow_needed()) {
+      _cur_stat.report_process_pause();
+      _processor->cleanup_table(true /* grow_only */, false /* force */);
+      _cur_stat.report_process_resume();
+    }
+  }
+}
+```
+
+逐行解释：
+
+- **`yield()` 先于一切**：每个请求进来先 `ThreadBlockInVM` 让出一个安全点窗口。一个 String 的内容可能很长，`deduplicate()` 里的哈希与 `memcmp` 都可能是大块内存操作；在每条请求边界主动让出，保证去重线程不会长时间挡住进入 safepoint 的 mutator 线程。
+- **读取后立刻释放条目**：`release_ref(ref)` 先 `NativeAccess<ON_PHANTOM_OOP_REF>::oop_store(ref, nullptr)`，再把 `ref` 指针放进批量数组 `_bulk_release`；凑满 `OopStorage::bulk_allocate_limit` 就一次性 `_storage->release(...)`，析构时释放剩余。条目在真正处理前被释放，但 `java_string` 这个局部 oop 在本次 `do_oop` 返回前不会再遇到 safepoint（下一次让出在下一个请求的 `yield()`），所以后续读写安全；同时 OopStorage 条目能尽快回到可分配状态。
+- **两种跳过**：`java_string == nullptr` 表示弱引用在 GC 后已经空了，记 `skipped_dead`；`value == nullptr` 表示请求来自尚未完成构造的 String（`value` 字段还没写入），记 `skipped_incomplete`。这解释了为什么候选筛选处要强调“value 可能为空，coder 可能还没设”。
+- **边处理边扩容**：每处理完一个 String 就检查 `Table::is_grow_needed()`。若表负载已经超过增长阈值，立即在请求处理循环里 `cleanup_table(grow_only=true, force=false)`，然后继续；因此不会等整批请求处理完、表已经严重过载才扩容。
+- **`release_ref` 为什么存 nullptr**：OopStorage 的条目释放需要条目槽里是一个合法的 oop 或 null；先写 null 再批量 release，避免把已经处理过的 String 误留成弱引用。
+
+回到 GC 一侧，`Requests` 的缓冲与释放细节见上文 [Requests 缓冲](#requests-缓冲)；去重线程这一侧只需要保证 `flush()` 最终把 `StorageUse` 的 `use_count` 减回去，交换与等待才能继续推进。
 
 ### Table 的去重逻辑
 
-`StringDedup::Table::deduplicate(oop java_string)` 的高层逻辑如下（对应 `stringDedupTable.cpp`）：
+`StringDedup::Table` 的手感更像一个“带弱引用值的分段哈希表”，而不是 `HashMap`：
+
+- **桶是数组，不是链表**：`Bucket` 内部是并排的两个 `GrowableArrayCHeap`：`_hashes`（`uint`）与 `_values`（`TableValue`，即 `WeakHandle`）。第 `i` 个哈希码与第 `i` 个值组成一个表项。源码注释算了账：64 位平台链表节点每项约 24 字节（next + value + padded hash），双数组结构每项只需 12 字节；缺点是有多余容量，但扩容摊还后仍划算。桶的容量按“2 的幂或相邻 2 的幂的中点”增长（`Bucket::needed_capacity`），并在删除后允许 `shrink_to_fit()`。
+- **哈希码与值一起存**：`find()` 先比较 `uint` 哈希码，只有相等才去 `peek()` 弱引用并做 `value_equals`；哈希码在 resize 搬桶时也不必重算。哈希函数是 `AltHashing::halfsiphash_32(Config::hash_seed(), data, length)`，注释明确说明选它是为了抵抗哈希表 flooding（恶意构造大量碰撞键），种子默认随机生成，也可用 `StringDeduplicationHashSeed` 固定复现。
+- **桶索引直接取模**：`hash_to_index(hash_code) = hash_code % _number_of_buckets`。桶数取自 `good_sizes` 质数表（503、751、1009…最大约 1.57G），因此取模分布足够均匀。
+
+`Bucket::find()` 只做“同哈希 + 同字节序列”的判定：
 
 ```cpp
-// src/hotspot/share/gc/shared/stringdedup/stringDedupTable.cpp（JDK 25 结构归纳）
+// src/hotspot/share/gc/shared/stringdedup/stringDedupTable.cpp（JDK 25 摘录）
+StringDedup::Table::TableValue
+StringDedup::Table::Bucket::find(typeArrayOop obj, uint hash_code) const {
+  int index = 0;
+  for (uint cur_hash : _hashes) {
+    if (cur_hash == hash_code) {
+      typeArrayOop value = cast_from_oop<typeArrayOop>(_values.at(index).peek());
+      if ((value != nullptr) &&
+          java_lang_String::value_equals(obj, value)) {
+        return _values.at(index);
+      }
+    }
+    ++index;
+  }
+  return TableValue();
+}
+```
+
+`value_equals` 的实现就是先比长度再 `memcmp` 字节数组，完全不看 String 的 coder——这正是源码注释说的“dedup 只关心两个数组是否是同一串字节；coder 相同与否不影响能否共享”。`peek()` 得到 `nullptr` 说明该弱引用已经被 GC 清空，这条死项会在扫描时跳过，等 Cleaner 统一删除。
+
+真正入口是 `Table::deduplicate(oop java_string)`：
+
+```cpp
+// src/hotspot/share/gc/shared/stringdedup/stringDedupTable.cpp（JDK 25 摘录）
 void StringDedup::Table::deduplicate(oop java_string) {
-  if (StringTable::shared_entry_count() > 0 && try_deduplicate_shared(java_string)) {
-    return;                               // 与 CDS 共享字符串表去重成功
+  assert(java_lang_String::is_instance(java_string), "precondition");
+  _cur_stat.inc_inspected();
+  if ((StringTable::shared_entry_count() > 0) &&
+      try_deduplicate_shared(java_string)) {
+    return;                     // Done if deduplicated against shared StringTable.
   }
   typeArrayOop value = java_lang_String::value(java_string);
   uint hash_code = compute_hash(value);
   TableValue tv = find(value, hash_code);
   if (tv.is_empty()) {
-    install(value, hash_code);            // 表中无相同内容：插入本 value
+    // Not in table.  Create a new table entry.
+    install(value, hash_code);
   } else {
+    _cur_stat.inc_known();
     typeArrayOop found = cast_from_oop<typeArrayOop>(tv.resolve());
-    if (found != value) {                 // 内容相同但数组对象不同
+    assert(found != nullptr, "invariant");
+    // Deduplicate if value array differs from what's in the table.
+    if (found != value) {
       if (deduplicate_if_permitted(java_string, found)) {
-        // java_string.value = found，旧数组等待 GC 回收
+        _cur_stat.inc_deduped(found->size() * HeapWordSize);
       } else {
-        tv.replace(value);                // 禁止修改该 String，改用当前 value 作为表项
+        // If string marked deduplication_forbidden then we can't update its
+        // value.  Instead, replace the array in the table with the new one,
+        // as java_string is probably in the StringTable.  That makes it a
+        // good target for future deduplications as it is probably intended
+        // to live for some time.
+        tv.replace(value);
+        _cur_stat.inc_replaced();
       }
     }
   }
 }
 ```
 
-关键点：
+按分支读：
 
-- **表保存的是 `byte[] value` 的弱引用**，不是 String 本身；String 被回收后，其数组若不再被任何 String 共享，会从表中清掉。表使用单独的弱 OopStorage，以便维护 dead 计数、决定扩容/清理。
-- **按内容相等去重，不关心 String 的编码/coder**：比较的是 `byte[]` 的字节序列与长度；即使一个 Latin-1、一个 UTF-16 的字节恰好完全一样，也满足共享条件（共享后语义仍由原 String 自己维护的 coder 解释——实现上只共享内容完全相同的 byte[]）。
-- **intern 过的 String 受保护**：`StringTable::intern()` 会调用 `StringDedup::notify_intern()`，在 String 上设置 `deduplication_forbidden` 标志；此后它可把自己的 value 加入表，但**不能替换**自己的 value，否则会破坏 C2 对字符串字面量的优化假设（literal 的 value 必须稳定）。
-- **构造中的 String 不处理**：`value` 尚未写入时跳过；`shared` 字符串比较时记 `skipped_shared`。
-- **表扩容/缩容/清理**：`StringDedup::Config` 维护一组“好尺寸”质数（503, 751, …, 最大约 1.5G 桶），目标负载因子默认 `7.0`，超过 `GrowTableLoad=14.0` 扩容，低于 `ShrinkTableLoad=1.0` 缩容；死项清理阈值为 `dead > CleanupDeadMinimum(100)` 且 `dead > entry_count × CleanupDeadPercent(5%)`。扩容/缩容/清理都是分步的 `Resizer` / `Cleaner` 任务，每次处理一小批后 `yield()`，避免去重线程长时间独占锁或让 GC 线程等待过久。
+1. **先查 CDS 共享字符串表**：若 `StringTable::shared_entry_count() > 0`，先尝试 `try_deduplicate_shared()`；成功直接返回，不向本表插入条目。这条路径只在 `INCLUDE_CDS_JAVA_HEAP` 编译进来且运行时存在共享表项时启用，用 `StringTable::lookup_shared(chars, len)` 查共享字符串，找到后把它的 `value` 数组共享给当前 String。实现上还要处理“当前 String 的 coder 不可信”的问题：如果数组长度为偶数，先按 UTF-16 `jchar*` 查一次，要求命中项必须是非 Latin-1；若不行且 `CompactStrings` 打开，再把每个字节扩充成 `jchar` 按 Latin-1 查一次。两路都只是在确认字节序列一致，避免因为 coder 未设好而误判。
+2. **本表未命中**：`install(value, hash_code)` 创建 `TableValue(_table_storage, obj)`（在该表专用弱 OopStorage 里占一个条目），`add()` 到对应桶并把 `_number_of_entries` 加一；统计里记 `New unknown` 与数组字节数。
+3. **本表命中但数组相同**：`found == value`，什么都不做——这个 String 已经共享了表里的数组。
+4. **本表命中且数组不同**：进入 `deduplicate_if_permitted()`。它在 `StringDedupIntern_lock` 保护下检查 `deduplication_forbidden`，没有标记就 `set_value(java_string, found)`，真正把 String 指向表里的数组（统计 `Deduplicated` 与节省字节数）。如果被禁止替换（例如已 intern 进入 StringTable，C2 假设其 value 稳定），则反过来 `tv.replace(value)` 把当前 String 的数组换进表里成为新的规范值（统计 `Replaced`），让后续 String 共享它——源码注释的理由是：被 intern 的 String 大概率长期存活，适合当共享目标。
+
+锁的粒度也值得注意：`deduplicate_if_permitted()` 只锁“检查 `deduplication_forbidden` + 写入 `value` 字段”这一小段，哈希计算、桶内查找与 `memcmp` 都在锁外；`StringDedupIntern_lock` 是专门为“去重替换 value”和“intern 设置 forbidden”之间的竞争设置的互斥量。`forbid_deduplication()` 用一次 acquire 读做 double-check：若标志已置位只需 acquire 保证后续读取 value 不会先于检查；未置位则在 `StringDedupIntern_lock` 下设置。`StringDedup::notify_intern()` 除了调用 `forbid_deduplication()`，还会直接 `Processor::storage_for_requests()` 取一个请求条目写入这个 String，再 `relinquish()`——因此被 intern 的 String 虽然自己不能换 `value`，仍会把它的数组送进去重表，成为其他 String 的共享目标。
+
+### 表维护：死项计数与增量 Cleanup
+
+表里的值全是弱引用，String 的数组一旦不再被任何 String 引用，对应条目就会变成死项（`peek() == nullptr`）。死项不是由去重线程主动发现的，而是 GC 的弱引用处理结束后通过 `_table_storage->register_num_dead_callback(num_dead_callback)` 上报。麻烦在于 **并发引用处理下上报的 dead 计数可能不准**：某次 GC 上报时，清理线程可能已经删掉了一部分它统计到的条目；紧接着下一次上报又可能包含重复统计。G1 的选择不是加锁精确维护，而是引入 `DeadState` 四态，只在“死项计数可信”时决定扩容或清理：
+
+| 状态 | 含义 | 收到 `num_dead_callback` 后 |
+| :--- | :--- | :--- |
+| `good` | 当前 `_dead_count` 可信 | 直接更新 `_dead_count` |
+| `wait1` | 清理后已收到第一次上报，但计数可能包含清理前启动的引用处理，暂不采信 | 存储新计数并转 `good`（release store） |
+| `wait2` | 刚清理完，还没收到清理后的任何上报 | 转 `wait1`，不采用这次计数 |
+| `cleaning` | 正在 resize/clean | 忽略上报，只唤醒等待者 |
+
+`is_grow_needed()` 与 `is_dead_entry_removal_needed()` 都先检查 `is_dead_count_good_acquire()`，不满足就返回 false；扩容只看“活条目数”（总条目减死项）是否超过 `grow_threshold`，清理看 `dead > CleanupDeadMinimum(100)` 且 `dead > entries × 5%`。这样即使 dead 计数有滞后，最坏也只是晚一点扩容，不会因为错误计数把表缩坏。
+
+Cleanup 由 `CleanupState` 的三个方法驱动：`step()` 做一小步、`find()` 在清理期间兼顾旧表查询、`report_end()` 收尾。`Processor::cleanup_table()` 每次 `cleanup_step()` 前调用 `yield()`（进入 `ThreadBlockInVM`），所以即便表有几百万条目，resize/clean 也被切成可安全点的小步：
+
+- **`Resizer`**：先按 `desired_table_size(entries)` 算新桶数并新建桶数组，`_cleanup_state` 指向旧表。每个 `step()` 从旧桶尾部弹出一个条目：仍存活就 `Table::add(tv, hash_code)` 放进新表，已死就释放并记 deleted；旧桶清空后 `shrink()` 释放多余容量；所有桶搬完后，再逐桶 `shrink()` 新表。搬迁期间 `Table::find()` 必须先查 `_cleanup_state->find()` 再查新表——旧表里还有没搬完的条目，如果只查新表，会把一个已经存在的老数组重复插入。
+- **`Cleaner`**：不换桶数组，逐桶扫描条目；遇到 `values.at(_entry_index).peek() == nullptr` 就 `delete_at()` 并递减 `_number_of_entries`，桶扫完后 `bucket.shrink()` 释放空洞容量。
+
+`Cleaner::step()` 能看清“增量一步”的粒度：
+
+```cpp
+// src/hotspot/share/gc/shared/stringdedup/stringDedupTable.cpp（JDK 25 摘录）
+bool StringDedup::Table::Cleaner::step() {
+  if (_bucket_index == Table::_number_of_buckets) {
+    return false;               // All buckets processed, so done.
+  }
+  Bucket& bucket = Table::_buckets[_bucket_index];
+  const GrowableArrayView<TableValue>& values = bucket.values();
+  assert(_entry_index <= values.length(), "invariant");
+  if (_entry_index == values.length()) {
+    // End of current bucket.  Shrink the bucket if oversized for current
+    // usage, and continue at the start of the next bucket.
+    bucket.shrink();
+    ++_bucket_index;
+    _entry_index = 0;
+  } else if (values.at(_entry_index).peek() == nullptr) {
+    // Current entry is dead.  Remove and continue at same index.
+    bucket.delete_at(_entry_index);
+    --Table::_number_of_entries;
+    _cur_stat.inc_deleted();
+  } else {
+    // Current entry is live.  Continue with the next entry.
+    ++_entry_index;
+  }
+  return true;
+}
+```
+
+清理结束 `cleanup_end()` 把 `_dead_state` 置为 `wait2`；在下一次 GC 上报 dead 计数前，`is_dead_count_good_acquire()` 为 false，去重线程不会连续触发第二轮清理。`Resizer`/`Cleaner` 析构时还要确保旧桶里的 `TableValue` 都被 `release(_table_storage)`，否则弱 OopStorage 条目会泄漏；`Bucket::~Bucket()` 与 `delete_at()`、`Resizer::step()` 的 dead 分支分别承担这件事。
 
 ## Configuration and Observability
 

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3118" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3127" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Docker 架构：客户端、守护进程与运行时分层</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">CLI 只发 REST 请求；dockerd 管对象与 API；镜像与容器真正落地靠 containerd / runc；镜像来自 registry</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">Docker CLI / API 客户端</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">docker run / build / compose</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">调用 REST API（unix socket）</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">可连本机或远端 daemon</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">不创建进程，只发请求</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">只做客户端</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">dockerd（守护进程）</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">对象模型与元数据落盘</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">生成 OCI spec、组装 rootfs</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">管理网络 / 卷 / 日志驱动</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">Engine 29 默认 containerd 存储</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">可重启不丢对象</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">containerd / shim / runc</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">containerd 管生命周期与快照</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">shim 每容器常驻</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">runc 一次性创建进程</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">OCI Runtime Spec 约束</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">容器真正跑在这一层</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">Registry 与本地存储</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">OCI Distribution 拉/推镜像</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">content store 按 digest 寻址</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">overlay2 / snapshotter 解层</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">volume 持有持久数据</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">镜像与数据都在这里</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">记这一张图的顺序</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">请求从上往下走：CLI → dockerd → containerd → shim → runc；镜像从右往左来：registry 按层下载，digest 校验后落到本地内容存储</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">每条 docker 命令都只触达其中一段：pull 停在镜像存储，run 一路到底，exec 进到 shim 管理的已有任务里</text>
+</svg>

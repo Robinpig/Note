@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.021" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <rect x="0" y="0" width="960" height="566" fill="#fdfdfb"/>
+  <rect x="26" y="24" width="8" height="518" rx="4" fill="#E8833A"/>
+
+  <text x="52" y="56" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="22" fill="#222">三种序列化格式：六个维度上谁更优</text>
+  <text x="52" y="78" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b6b6b">实测数据来自同一份 1000 条含中文的记录（CPython 3.13.16 / Windows）</text>
+
+  <!-- 表头 -->
+  <g filter="url(#rough)">
+    <rect x="60" y="100" width="300" height="52" rx="8" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.4"/>
+    <rect x="372" y="100" width="180" height="52" rx="8" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.4"/>
+    <rect x="564" y="100" width="180" height="52" rx="8" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.4"/>
+    <rect x="756" y="100" width="160" height="52" rx="8" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.4"/>
+  </g>
+  <text x="80" y="132" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14" fill="#8a4a12">维度</text>
+  <text x="392" y="126" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14" fill="#8a4a12">json</text>
+  <text x="392" y="144" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11" fill="#6b4a2a">83.2 KB（默认）</text>
+  <text x="584" y="126" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14" fill="#8a4a12">pickle（协议 5）</text>
+  <text x="584" y="144" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11" fill="#6b4a2a">35.9 KB</text>
+  <text x="776" y="126" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14" fill="#8a4a12">带 schema 的二进制</text>
+  <text x="776" y="144" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11" fill="#6b4a2a">protobuf / Arrow</text>
+
+  <!-- 六行 -->
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#2a2a2a">
+    <text x="80" y="186">人可读</text>
+    <text x="392" y="186">优</text>
+    <text x="584" y="186">差（二进制）</text>
+    <text x="776" y="186">差</text>
+
+    <text x="80" y="222">跨语言</text>
+    <text x="392" y="222">优</text>
+    <text x="584" y="222">差（仅 Python）</text>
+    <text x="776" y="222">优（需 .proto）</text>
+
+    <text x="80" y="258">体积</text>
+    <text x="392" y="258">中</text>
+    <text x="584" y="258">优</text>
+    <text x="776" y="258">优</text>
+
+    <text x="80" y="294">速度</text>
+    <text x="392" y="294">中（0.58 / 0.52 ms）</text>
+    <text x="584" y="294">优（0.36 / 0.38 ms）</text>
+    <text x="776" y="294">优</text>
+
+    <text x="80" y="330">不可信输入</text>
+    <text x="392" y="330">安全</text>
+    <text x="584" y="330">危险（等于执行代码）</text>
+    <text x="776" y="330">安全</text>
+
+    <text x="80" y="366">模式演化</text>
+    <text x="392" y="366">中（无类型约束）</text>
+    <text x="584" y="366">差（绑定类路径）</text>
+    <text x="776" y="366">优（字段编号）</text>
+  </g>
+
+  <line x1="72" y1="200" x2="908" y2="200" stroke="#dcdcdc" stroke-width="1"/>
+  <line x1="72" y1="236" x2="908" y2="236" stroke="#dcdcdc" stroke-width="1"/>
+  <line x1="72" y1="272" x2="908" y2="272" stroke="#dcdcdc" stroke-width="1"/>
+  <line x1="72" y1="308" x2="908" y2="308" stroke="#dcdcdc" stroke-width="1"/>
+  <line x1="72" y1="344" x2="908" y2="344" stroke="#dcdcdc" stroke-width="1"/>
+
+  <!-- 底部结论 -->
+  <g filter="url(#rough)">
+    <rect x="60" y="394" width="420" height="112" rx="10" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.5"/>
+    <rect x="496" y="394" width="416" height="112" rx="10" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.4"/>
+  </g>
+  <text x="78" y="420" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14" fill="#1f1f1f">为什么 JSON 默认更大</text>
+  <text x="78" y="444" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a4a4a">ensure_ascii=True 把中文转成 \uXXXX：83.2 KB</text>
+  <text x="78" y="466" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a4a4a">改成 ensure_ascii=False：73.4 KB（省 12%）</text>
+  <text x="78" y="488" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a4a4a">pickle 协议 0 → 5 的体积差接近一倍</text>
+
+  <text x="514" y="420" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14" fill="#8a4a12">一句话结论</text>
+  <text x="514" y="446" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#4a3a2a">跨信任域只能用纯数据格式；</text>
+  <text x="514" y="468" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#4a3a2a">pickle 只用于自己写、自己读的短期缓存；</text>
+  <text x="514" y="490" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#4a3a2a">要长期可演化就上 schema。</text>
+
+  <text x="52" y="540" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b6b6b">读法：先定"谁读、能不能信、会不会改"，再看这张表——三个答案定下来，格式几乎没有第二种选择。</text>
+</svg>

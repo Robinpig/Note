@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">同一个类型，两种字节排法</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">上：repr(Rust) 按对齐降序堆叠 vs repr(C) 照抄声明序；下：enum 的 tag 与 niche 两条路线（rustc 1.98.1 实测）</text>
+
+  <!-- LEFT: repr comparison -->
+  <rect x="40" y="62" width="440" height="228" rx="8" fill="#fbfbf8" stroke="#d8d4c8" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.4" fill="#444">struct Reorder { a: u16, b: u32, c: u8 }</text>
+
+  <text x="56" y="106" font-size="9.6" fill="#2b4a72">repr(Rust)：8 字节（字段被重排）</text>
+  <g stroke="#9db4cf" stroke-width="1">
+    <rect x="150" y="114" width="52" height="20" fill="#dfeaf8"/>
+    <rect x="202" y="114" width="52" height="20" fill="#dfeaf8"/>
+    <rect x="254" y="114" width="26" height="20" fill="#f4d8a8"/>
+    <rect x="280" y="114" width="26" height="20" fill="#f6f2e6" stroke-dasharray="3 2"/>
+    <rect x="306" y="114" width="52" height="20" fill="#d6ecd9"/>
+  </g>
+  <text x="156" y="128" font-size="8.6" fill="#334d70">b 0-3</text>
+  <text x="208" y="128" font-size="8.6" fill="#334d70">c 4</text>
+  <text x="258" y="128" font-size="8" fill="#8a6b28">pad</text>
+  <text x="312" y="128" font-size="8.6" fill="#2f6b45">a 6-7</text>
+  <text x="372" y="128" font-size="9" fill="#666">共 8</text>
+
+  <text x="56" y="158" font-size="9.6" fill="#7a5a14">repr(C)：12 字节（顺序锁死 + 两处 padding）</text>
+  <g stroke="#c9b99a" stroke-width="1">
+    <rect x="150" y="166" width="52" height="20" fill="#d6ecd9"/>
+    <rect x="202" y="166" width="52" height="20" fill="#f6f2e6" stroke-dasharray="3 2"/>
+    <rect x="254" y="166" width="104" height="20" fill="#dfeaf8"/>
+    <rect x="358" y="166" width="26" height="20" fill="#f4d8a8"/>
+    <rect x="384" y="166" width="78" height="20" fill="#f6f2e6" stroke-dasharray="3 2"/>
+  </g>
+  <text x="156" y="180" font-size="8.6" fill="#2f6b45">a 0-1</text>
+  <text x="208" y="180" font-size="8" fill="#8a6b28">pad 2-3</text>
+  <text x="296" y="180" font-size="8.6" fill="#334d70">b 4-7</text>
+  <text x="362" y="180" font-size="8.6" fill="#8a6b28">c 8</text>
+  <text x="392" y="180" font-size="8" fill="#8a6b28">padding 9-11</text>
+
+  <text x="56" y="212" font-size="9.2" fill="#555">重排算法是当前实现，不是规范：1.95.0 与 1.98.1 上偏移完全相同，</text>
+  <text x="56" y="228" font-size="9.2" fill="#555">但你不能依赖它不变。要冻结就写 repr(C) / repr(transparent) /</text>
+  <text x="56" y="244" font-size="9.2" fill="#555">repr(整数) 显式声明，代价是多花 4 字节。</text>
+  <text x="56" y="268" font-size="9" fill="#8d867a">跨语言传结构、共享裸内存、字节级快照回归，都必须走右边这行。</text>
+
+  <!-- RIGHT: enum tag vs niche -->
+  <rect x="492" y="62" width="428" height="228" rx="8" fill="#fbfbf8" stroke="#d8d4c8" stroke-width="1" filter="url(#rough)"/>
+  <text x="508" y="82" font-size="10.4" fill="#444">enum 的两条路线</text>
+
+  <!-- route 1: external tag -->
+  <rect x="508" y="92" width="396" height="86" rx="6" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1"/>
+  <text x="520" y="110" font-size="9.8" fill="#a03b33">路线一：外挂 tag（类型没有空闲位模式）</text>
+  <g stroke="#c99a94" stroke-width="1">
+    <rect x="520" y="118" width="34" height="20" fill="#f7c9c2"/>
+    <rect x="554" y="118" width="34" height="20" fill="#e8e4d8"/>
+  </g>
+  <text x="524" y="132" font-size="8.4" fill="#96322a">tag</text>
+  <text x="558" y="132" font-size="8.4" fill="#555">u8</text>
+  <text x="600" y="126" font-size="9" fill="#96322a">Option&lt;u8&gt; = 2（u8 全位合法，只能另开一字节）</text>
+  <text x="600" y="142" font-size="9" fill="#96322a">Option&lt;(u8,u8)&gt; = 3（元组同样无 niche）</text>
+  <text x="520" y="164" font-size="8.8" fill="#7d6a66">tag 摆在载荷前还是后、塞在哪段 padding，都是实现细节。</text>
+
+  <!-- route 2: niche -->
+  <rect x="508" y="186" width="396" height="112" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="520" y="204" font-size="9.8" fill="#2f6b45">路线二：挤进 niche（借类型的合法性不变式）</text>
+  <g stroke="#8fbf9c" stroke-width="1">
+    <rect x="520" y="212" width="68" height="20" fill="#d6ecd9"/>
+  </g>
+  <text x="528" y="226" font-size="8.4" fill="#2f6b45">0x0 = None</text>
+  <text x="596" y="226" font-size="9" fill="#2f6b45">其余位模式 = Some(ptr)</text>
+  <text x="520" y="248" font-size="9" fill="#2f6b45">Option&lt;&amp;u8&gt; = 8 = &amp;u8　·　Option&lt;bool&gt; = 1 = bool</text>
+  <text x="520" y="264" font-size="9" fill="#2f6b45">Option&lt;NonZeroU8&gt; = 1　·　Option&lt;Option&lt;&amp;u8&gt;&gt; = 16（名额已用掉）</text>
+  <text x="520" y="282" font-size="8.8" fill="#7d6a66">Option&lt;MaybeUninit&lt;u8&gt;&gt; = 2：全位合法 → niche 被消灭。</text>
+
+  <!-- bottom: decision strip -->
+  <rect x="40" y="310" width="880" height="126" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="330" font-size="10.4" fill="#2b4a72">三条判定，按顺序问下去就知道会不会免费</text>
+
+  <circle cx="66" cy="352" r="8" fill="#fff" stroke="#7aa3d8" stroke-width="1"/>
+  <text x="63" y="355" font-size="8.6" fill="#33507a">1</text>
+  <text x="82" y="347" font-size="9.2" fill="#41556f">这个类型有没有"不可能出现的位模式"？引用、Box、fn 有 null；NonZero 排除 0；bool 有 254 个；char 有上百万个。</text>
+
+  <circle cx="66" cy="376" r="8" fill="#fff" stroke="#7aa3d8" stroke-width="1"/>
+  <text x="63" y="379" font-size="8.6" fill="#33507a">2</text>
+  <text x="82" y="371" font-size="9.2" fill="#41556f">这个名额是不是已经被内层用掉了？Option&lt;Option&lt;&amp;u8&gt;&gt; 只能外层再付一个整字（16）。</text>
+
+  <circle cx="66" cy="400" r="8" fill="#fff" stroke="#7aa3d8" stroke-width="1"/>
+  <text x="63" y="403" font-size="8.6" fill="#33507a">3</text>
+  <text x="82" y="395" font-size="9.2" fill="#41556f">这个类型是不是声明了"任意位模式都合法"？MaybeUninit 的契约就是这样，于是它一个名额都不留。</text>
+
+  <text x="56" y="428" font-size="9" fill="#6b7d95">推论：布局优化不是编译器的善意，而是类型不变式的副产品——你把不变式放松（MaybeUninit），省下的字节就还回去。</text>
+
+  <!-- footer note -->
+  <rect x="40" y="450" width="880" height="76" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="470" font-size="10.4" fill="#7a5a14">因此"多大"是可以测的，"怎么排"是不能承诺的</text>
+  <text x="56" y="488" font-size="9.2" fill="#5d5228">size_of / align_of / offset_of! 是 const fn，可以直接写成编译期断言；但断言的对象要是你显式声明过 repr 的类型，</text>
+  <text x="56" y="504" font-size="9.2" fill="#5d5228">否则它只是"当前这个编译器恰好这么排"。1.65.0 起多数据变体也能做 niche 填充，同样是算法红利而非承诺。</text>
+  <text x="56" y="518" font-size="9.2" fill="#5d5228">跨版本回归的正确姿势：断言 size（规范层面稳定得多），不要断言字段偏移。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：左半边数格子看字节，右半边看 tag 有没有被省掉；底部三条判定就是"这 4 字节能不能省"的决策树。</text>
+</svg>
+
+

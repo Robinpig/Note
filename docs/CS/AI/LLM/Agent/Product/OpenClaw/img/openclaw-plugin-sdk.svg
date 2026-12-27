@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="778" viewBox="0 0 880 778">
+  <rect width="880" height="778" fill="#ffffff"/>
+
+  <text x="26" y="32" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="16.5" fill="#1F2A3A">plugin-sdk：窄门牌、宽 api、可调深度，兼容靠哈希不靠版本号</text>
+  <text x="26" y="52" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#566270">packages/plugin-sdk 58 个壳文件、合计 6,462 B；实现面在 src/plugin-sdk 的 498 个非测试文件</text>
+
+  <!-- A: subpaths -->
+  <rect x="24" y="66" width="278" height="238" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="60" width="168" height="17" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">① 58 个窄门牌（切面）</text>
+
+  <text x="40" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">exports 里没有“.”：无全量入口</text>
+  <text x="46" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">只能按子路径拿：plugin-entry / core</text>
+  <text x="46" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">provider-http / security-runtime …</text>
+
+  <text x="40" y="150" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">55 个是一行 export *：自动跟随</text>
+  <text x="46" y="166" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">src 加一个导出，次日就在公共面上</text>
+  <text x="46" y="180" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">风险不靠人盯，靠基线闸兜</text>
+
+  <text x="40" y="202" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">3 个写成白名单：人工圈定</text>
+  <text x="46" y="218" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">security-runtime 60 个名字 / runtime-env</text>
+  <text x="46" y="232" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">plugin-runtime；最长 1,544 B</text>
+
+  <rect x="40" y="246" width="246" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="50" y="262" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#1F2A3A">粒度：provider-* 15 · plugin-* 3 · 其余 27</text>
+  <text x="50" y="276" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#8A6D3B">字节数 = 这块被人工审过多深</text>
+
+  <!-- B: api -->
+  <rect x="318" y="66" width="264" height="238" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="318" y="60" width="160" height="17" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="326" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">② 一个 api，60 个成员</text>
+
+  <text x="334" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">56 个 register* + 4 个非注册</text>
+  <text x="340" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">inlineView · on · resolvePath</text>
+  <text x="340" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">onConversationBindingResolved</text>
+
+  <text x="334" y="150" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">两个 hook 入口并存</text>
+  <text x="340" y="166" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">on(name)：按 HandlerMap 推签名</text>
+  <text x="340" y="180" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">registerHook(string)：留给旧插件</text>
+
+  <text x="334" y="202" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">5 个老 register* 转命名空间</text>
+  <text x="340" y="218" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">session.state / workflow / controls</text>
+  <text x="340" y="232" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">agent.events · lifecycle</text>
+
+  <rect x="334" y="246" width="232" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="343" y="262" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#1F2A3A">别名 = 引用新成员的函数类型</text>
+  <text x="343" y="276" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#8A6D3B">类型上永不分叉，签名自动跟上</text>
+
+  <!-- C: modes -->
+  <rect x="598" y="66" width="258" height="238" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="598" y="60" width="176" height="17" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="606" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">③ 7 档 registrationMode</text>
+
+  <text x="614" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">cli-metadata：不加载插件模块</text>
+  <text x="620" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">只跑 registerCliMetadata 就 return</text>
+
+  <text x="614" y="136" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">tool-discovery：full + capabilities</text>
+  <text x="620" y="152" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">偏不注册 channel，省一次模块加载</text>
+
+  <text x="614" y="174" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">setup-only / setup-runtime</text>
+  <text x="620" y="190" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">channel + runtime 即止（memory-backend 同）</text>
+
+  <text x="614" y="212" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">discovery：channel + cliMeta + caps</text>
+  <text x="620" y="228" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">不跑 registerFull；full 才全跑</text>
+
+  <rect x="614" y="240" width="226" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="623" y="256" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#1F2A3A">六个延迟槽 + configSchema 的</text>
+  <text x="623" y="270" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">cached lazy getter：只算一次</text>
+  <text x="623" y="284" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#8A6D3B">不是权限等级，是加载深度</text>
+
+  <!-- band 1: baseline gate -->
+  <rect x="24" y="320" width="832" height="110" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="314" width="150" height="17" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="326.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">④ 兼容闸（哈希对基线）</text>
+
+  <text x="40" y="352" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">version 恒为 0.0.0-private：没有语义版本可用</text>
+  <text x="40" y="370" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">declaration closure 把签名可达的类型全走一遍再哈希</text>
+  <text x="40" y="384" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">所以“我只改了个内部接口”在这里不成立</text>
+  <text x="40" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#8A6D3B">55 个 export * 的自动跟随，正是靠这道闸兜住</text>
+
+  <text x="440" y="352" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">两份清单定公共面：entrypoints / private-local-only</text>
+  <text x="440" y="370" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">diff 报告上限 40 条 · 20 行 · 64 KiB</text>
+  <text x="440" y="384" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">给人看的闸，不是给人翻的日志</text>
+  <text x="440" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#8A6D3B">本副本 sparse 无 scripts/：清单内容未实测</text>
+
+  <!-- band 2: security + hooks -->
+  <rect x="24" y="446" width="832" height="112" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="440" width="196" height="17" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="452.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">⑤ 安全底座 / ⑥ hook 纪律</text>
+
+  <text x="40" y="478" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">security-runtime：60 个导出，五组</text>
+  <text x="46" y="494" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">路径 isPathInside · 符号链接父目录 · 原子替换</text>
+  <text x="46" y="508" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">网络 SsrFPolicy · 固定解析地址 · 端口可用性</text>
+  <text x="46" y="522" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">文本 redact · 截断 · 外部内容围栏</text>
+  <text x="46" y="540" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#8A6D3B">围栏带随机 8 字节 id；折叠检测 + 特殊 token 清除</text>
+
+  <text x="430" y="478" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">43 个 hook = 38 字面量 + 5 个 model hook</text>
+  <text x="436" y="494" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">默认 fail-open；只有 3 个 fail-closed：</text>
+  <text x="436" y="508" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">before_agent_run · before_channel_ingress ·</text>
+  <text x="436" y="520" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">before_model_request</text>
+  <text x="436" y="540" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#8A6D3B">同步改写只两个；超时 15s / 10s / 30s·5s·2s</text>
+
+  <!-- band 3: service + config -->
+  <rect x="24" y="572" width="832" height="90" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="566" width="210" height="17" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="578.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">⑦ service 加宽 / ⑧ 配置三条路</text>
+
+  <text x="40" y="604" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">V2 = V1 + 必填 scheduler；V3 = V2 + sessionWork</text>
+  <text x="40" y="620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">apiVersion 缺省 1；invokeNode 摘掉 scopes</text>
+  <text x="40" y="638" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#8A6D3B">ctx 靠版本加宽，不靠改名；老代码只留可选链</text>
+
+  <text x="440" y="604" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">Zod：_zod 探测 + draft-07 io:input → 反推 schema</text>
+  <text x="440" y="620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">JSON Schema：cacheKey + applyDefaults；空：严格空</text>
+  <text x="440" y="638" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#8A6D3B">探测不到 _zod 即退成宽 schema：兼容路，不是推荐路</text>
+
+  <line x1="26" y1="678" x2="854" y2="678" stroke="#566270" stroke-width="0.8" stroke-dasharray="5 4"/>
+  <text x="26" y="696" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">读图纪律：① 先认两层——门牌在 packages（58 个壳、6 KB），屋子在 src（498 个文件）。</text>
+  <text x="26" y="714" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">② 再认时机——同一份 register 有七种深度，两处不对称是目的不同，不是缺陷。</text>
+  <text x="26" y="732" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">③ 最后认闸门——兼容看哈希不看版本号，安全与配置都不给默认放宽。</text>
+  <text x="26" y="750" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="5.9" fill="#566270">出处：openclaw v2026.12.20 · packages/plugin-sdk/{package.json, src/*.ts} · src/plugin-sdk/{core, plugin-entry, channel-entry-contract, provider-entry,</text>
+  <text x="26" y="760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="5.9" fill="#566270">　　　api-baseline, api-diff, lazy-value, core-service.types}.ts · src/plugins/{plugin-api.types, plugin-registration.types, hook-types, hook-model.types, hooks, config-schema}.ts · src/security/external-content.ts</text>
+</svg>

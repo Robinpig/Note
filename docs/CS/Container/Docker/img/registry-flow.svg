@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3109" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3118" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">pull 与 push：manifest 和 blob 是两段传输</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">registry 只做三件事：存 blob（按 digest）、存 manifest（按 tag 或 digest）、鉴权；其余都是客户端的事</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">GET /v2/</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">探测是否 registry v2</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">401 时读 WWW-Authenticate</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">决定去哪个域换 token</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">裸 registry:2 默认无认证</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">协议入口</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">认证 token</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">realm / service / scope</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">scope 形如 repository:repo:pull</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">Authorization: Bearer</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">401/403 要分清层</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">鉴权不是 registry 做的</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">pull 流程</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">拿 manifest（tag→digest）</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">读 config 得 rootfs 各层</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">并发拉 blob，已存在跳过</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">本地按 digest 校验组装</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">按 digest 去重</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">push 流程</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">先传 blob（POST→PUT）</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">已有则 HEAD 跳过</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">最后 PUT manifest</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">引用未上传的层会 400</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">先数据后索引</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">排障与取舍</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">一、push 413 / 超时：看反向代理的 client_max_body_size 与超时，不是 registry 本身；二、GC 语义：registry 只认 manifest 引用，删 tag 后要跑 GC 才释放 blob</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">三、加速器与 pull-through 缓存只是镜像源，不改变协议；需要 RBAC、复制、扫描、审计时用 Harbor</text>
+</svg>

@@ -21,6 +21,14 @@ Rust 没有隐式转换——`1u8 + 1` 不编译，`&String` 不自动变成 `&s
 
 经验法则：**能从高层解决就别下底层**。`as` 与 `transmute` 是逃生门，不是工具箱。
 
+<div style="text-align: center;">
+
+![图 1. 四种转换，四种承诺](./img/conversion-four-promises.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 四种转换，四种承诺：读法——最上面四档按「承诺强度」排（From 无损不失败、TryFrom 可失败、AsRef 只是换视角、as 责任自负），中间两块是「实现哪侧」与「as 的四个语义」，底部是两个高频边界。</p>
+
 ## From and Into: The Infallible Pair
 
 ```rust
@@ -85,6 +93,26 @@ Deref coercion 是 Rust 唯一的隐式引用转换：编译器在方法调用�
 2. **它是方法解析的候选而非万能药**：`v.len()` 在 `Vec<T>` 与 `[T]` 都有 `len` 时，选的是 `Vec` 的——deref 是"本类型没有才下沉"，不是"优先用内层的"。
 3. **智能指针滥用它的代价**：给新类型实现 `Deref` 到内部类型，会让新类型"继承"内部类型的全部方法，封装漏光。标准库自己只对 `Box` / `String` / `Vec` / `Rc` / `Arc` 这类真智能指针实现 `Deref`；自定义包装类型应该显式 `impl` 需要的几个方法，而不是 `Deref` 一放了之（[Smart_Pointers](/docs/CS/Rust/Smart_Pointers.md)）。
 
+## Where Implicit Conversion Actually Happens
+
+开头那句"Rust 没有隐式转换"严格说只对**值**成立。编译器确实会自动插入五类转换，合起来叫 coercion：
+
+| 场景 | 例子 | 触发条件 |
+| :--- | :--- | :--- |
+| deref coercion | `&String -> &str`、`&Vec<T> -> &[T]` | 目标是引用类型，源的 `Deref` 链能走到 |
+| unsized coercion | `&[T; N] -> &[T]`、`Box<T> -> Box<dyn Trait>`、`&T -> &dyn Trait` | 目标要求 `?Sized`，源是 `Sized` |
+| 指针弱化 | `&mut T -> &T`、`*mut T -> *const T` | 只改类型，不动数据 |
+| 生命周期子类型 | `&'long T -> &'short T` | 方差允许（见 [Lifetime](/docs/CS/Rust/Lifetime.md)） |
+| 无捕获闭包 → 函数指针 | 赋给 `fn(i32) -> i32` 类型的变量 | 闭包不捕获环境 |
+
+三条由此推出的判断：
+
+1. **coercion 只发生在"目标类型已知"的位置**：函数实参、`let` 带标注、返回位置、结构体字段初始化。`let x = v;` 不写类型时不会发生任何 coercion——"这里明明能编、那里为什么不编"多半就是这个差别。
+2. **coercion 永不改变所有权**：`String` 不会自动变成 `str`，因为那是一个 unsized 值；只有引用层的弱化（unsized coercion）存在。
+3. **`&mut T -> &T` 与 reborrow 不是一回事**：前者是类型层的弱化，后者是借用层的重借，二者常同时出现但机制不同（见 [Ownership](/docs/CS/Rust/Ownership.md) 的重借一节）。
+
+理解这张表的用处：它划定了"哪些转换可以完全不写"，剩下的一律要显式——这就是后面那条阶梯存在的原因。
+
 ## as: The Lossy Cast
 
 `as` 覆盖的场景比想象多，但**几乎不检查**：
@@ -127,6 +155,18 @@ Deref coercion 是 Rust 唯一的隐式引用转换：编译器在方法调用�
 | 截断是故意的 | `as` + 注释 |
 | 位模式转换 | `to_bits` / `from_bytes` 家族 |
 | 延长生命周期 | `transmute` + 最强注释 |
+
+## Writing Conversion Impls: Two Hard Constraints
+
+写 `From` 实现时有两道约束，都来自 trait 系统而不是转换语义：
+
+1. **本地类型必须出现在参数位**（孤儿规则）。`impl From<MyType> for Vec<u8>` 合法，因为本地类型 `MyType` 占住了 `From` 的实参位置；`impl From<u8> for Vec<u8>` 非法，因为两边都是外部类型。要给外部类型加"从别处来"的转换，只能 newtype 包一层。
+2. **blanket 实现与具体实现互斥**。`impl<T> From<T> for MyType` 和 `impl From<&str> for MyType` 不能共存——取 `T = &str` 时两者重叠，编译器报 conflicting implementations。所以"既想接受任意 `T`、又想对某个类型特化"这条路在 `From` 上走不通。
+
+两条 API 设计推论：
+
+- **参数宽、返回明确**：只读参数用 `impl AsRef<T>`（不夺所有权，也不引入 `Into` 的推断负担）；确实需要所有权才用 `impl Into<T>`；返回值一律给具体类型，让调用方自己决定要不要 `into()`。
+- **失败要带上下文**：`TryFrom` 的错误应指出"哪个值违反了哪条约束"，而不是笼统的 `InvalidInput`。这条与 [Error_Handling](/docs/CS/Rust/Error_Handling.md) 的错误转换链是同一件事的两端。
 
 ## Pitfall Checklist
 

@@ -57,6 +57,14 @@ error[E0761]: file for module `foo` found at both "src/foo.rs" and "src/foo/mod.
 
 `#[path]` 是逃生舱：它**覆盖**目录查找规则，让模块名与文件位置彻底解耦。实测 `#[path = "weird/place.rs"] mod foo;` 后面用 `foo::A` 访问 `src/weird/place.rs` 里的项，编译通过。它的合法用途很少（主要是把 `#[cfg]` 分平台的实现塞进不同文件），滥用会让读者无法从模块名推断文件位置。
 
+<div style="text-align: center;">
+
+![图 1. 文件树不等于模块树](./img/module-tree-paths.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 文件树不等于模块树：读法——左上两棵树讲「挂在哪」（mod 决定模块树，文件位置只是默认查找规则），右上是「谁能看见」（四级可见性），中间是 use 的三件事，底部是文件布局的坑。</p>
+
 ## Paths
 
 ### Prefixes and Absolute vs Relative

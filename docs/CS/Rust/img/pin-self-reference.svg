@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+    <marker id="ahr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#c2413a"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">Pin 钉住的是地址，不是值</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">自引用结构一旦被 memcpy 搬走，内部指针就悬空；Pin 把「不许搬」写进类型，代价只落在 !Unpin 上</text>
+
+  <!-- panel A: self reference -->
+  <rect x="40" y="62" width="470" height="196" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">自引用结构怕的只有一件事：搬家</text>
+
+  <rect x="56" y="100" width="160" height="88" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="66" y="116" font-size="8" fill="#6b7d95">移动前</text>
+  <rect x="66" y="122" width="140" height="24" rx="4" fill="#dfeaf8" stroke="#9db4cf" stroke-width="0.8"/>
+  <text x="74" y="138" font-size="7.8" fill="#33507a">buf: [u8; 32]</text>
+  <rect x="66" y="154" width="140" height="24" rx="4" fill="#fdf3cf" stroke="#d3b06a" stroke-width="0.8"/>
+  <text x="74" y="170" font-size="7.8" fill="#7a5a14">ptr: *const u8</text>
+  <path d="M74 156 L74 148" stroke="#c2413a" stroke-width="1.1" marker-end="url(#ahr)"/>
+
+  <line x1="222" y1="144" x2="268" y2="144" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="226" y="136" font-size="8" fill="#666">memcpy</text>
+
+  <rect x="276" y="100" width="200" height="88" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="286" y="116" font-size="8" fill="#6b7d95">移动后（新地址）</text>
+  <rect x="286" y="122" width="180" height="24" rx="4" fill="#dfeaf8" stroke="#9db4cf" stroke-width="0.8"/>
+  <text x="294" y="138" font-size="7.8" fill="#33507a">buf: [u8; 32]（内容被复制）</text>
+  <rect x="286" y="154" width="180" height="24" rx="4" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="0.8"/>
+  <text x="294" y="170" font-size="7.8" fill="#96322a">ptr：仍然保存旧地址</text>
+  <text x="286" y="200" font-size="8.2" fill="#96322a">读 ptr 得到的是别人家的内存——UB 不是「可能出错」</text>
+  <text x="56" y="200" font-size="8.2" fill="#6b7d95">字段顺序一变、栈帧一换，</text>
+  <text x="56" y="216" font-size="8.2" fill="#6b7d95">同一段代码就时对时错（红箭头＝ptr 指向自己的 buf）。</text>
+  <text x="56" y="242" font-size="8.4" fill="#2b4a72">编译器视角：move 是逐字节复制，它不知道「某个字段其实是个指针」。</text>
+
+  <!-- panel B: three facts -->
+  <rect x="522" y="62" width="398" height="196" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="538" y="84" font-size="10.4" fill="#7a5a14">Pin 只做三件事</text>
+  <text x="538" y="108" font-size="8.8" fill="#5d5228">① 把承诺写进类型：Pin&lt;&amp;mut T&gt; 表示「在它被</text>
+  <text x="538" y="124" font-size="8.8" fill="#5d5228">　 drop 之前，指向的值不会被移动」。</text>
+  <text x="538" y="148" font-size="8.8" fill="#5d5228">② 对 T: Unpin 完全零成本：Pin&lt;&amp;mut T&gt; 与</text>
+  <text x="538" y="164" font-size="8.8" fill="#5d5228">　 &amp;mut T 同大小、同机器码，可以随便 get_mut。</text>
+  <text x="538" y="188" font-size="8.8" fill="#8a7333">③ 只有 !Unpin 才需要 unsafe：投影字段、拿裸指针</text>
+  <text x="538" y="204" font-size="8.8" fill="#8a7333">　 都要自己保证「之后不再移动那个字段」。</text>
+  <text x="538" y="230" font-size="8.6" fill="#8d867a">所以 Pin 不是「锁」，也不是「堆分配」——它是一份</text>
+  <text x="538" y="246" font-size="8.6" fill="#8d867a">类型级合同，绝大多数类型根本感觉不到它存在。</text>
+
+  <!-- panel C: three ways -->
+  <rect x="40" y="274" width="880" height="152" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="294" font-size="10.4" fill="#2f6b45">三种把值钉住的方式，各有各的适用面</text>
+
+  <rect x="56" y="306" width="270" height="104" rx="6" fill="#fbfbf8" stroke="#b7d3bf" stroke-width="1"/>
+  <text x="68" y="324" font-size="9" fill="#2f6b45">Box::pin（堆上）</text>
+  <text x="68" y="344" font-size="8.4" fill="#3f6b52">最常用：堆地址一旦分配就不再</text>
+  <text x="68" y="360" font-size="8.4" fill="#3f6b52">变，Pin&lt;Box&lt;T&gt;&gt; 天然成立。</text>
+  <text x="68" y="382" font-size="8.4" fill="#6b7d95">代价是一次分配；适合放进集合、</text>
+  <text x="68" y="398" font-size="8.4" fill="#6b7d95">需要 'static 或跨任务存放的场景。</text>
+
+  <rect x="338" y="306" width="270" height="104" rx="6" fill="#fbfbf8" stroke="#b7d3bf" stroke-width="1"/>
+  <text x="350" y="324" font-size="9" fill="#2f6b45">std::pin::pin!（栈上）</text>
+  <text x="350" y="344" font-size="8.4" fill="#3f6b52">把局部变量钉在栈上，零分配；</text>
+  <text x="350" y="360" font-size="8.4" fill="#3f6b52">1.68 起稳定，async 测试常用。</text>
+  <text x="350" y="382" font-size="8.4" fill="#6b7d95">限制：生命周期到语句/作用域为止，</text>
+  <text x="350" y="398" font-size="8.4" fill="#6b7d95">不能带着跑出当前函数。</text>
+
+  <rect x="620" y="306" width="284" height="104" rx="6" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1"/>
+  <text x="632" y="324" font-size="9" fill="#a03b33">Pin::new_unchecked（unsafe）</text>
+  <text x="632" y="344" font-size="8.4" fill="#96322a">自己发这份承诺：要么类型本身</text>
+  <text x="632" y="360" font-size="8.4" fill="#96322a">从未被移动过，要么是 Box 之类</text>
+  <text x="632" y="376" font-size="8.4" fill="#96322a">不动的容器。写错即 UB，没有兜底。</text>
+  <text x="632" y="398" font-size="8.4" fill="#8d867a">第三方 Future 适配器最常这么写。</text>
+
+  <rect x="40" y="442" width="880" height="84" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="462" font-size="10" fill="#553a72">两个容易被忽略的边角</text>
+  <text x="56" y="484" font-size="8.8" fill="#5a4a6b">Drop 与 Pin：合同延续到 drop 那一刻——值仍钉在原地址，Drop::drop 拿到的是 &amp;mut Self，解构必须自己保证不再移动。</text>
+  <text x="56" y="506" font-size="8.8" fill="#5a4a6b">结构性 pin：只有真正「被指向」的字段需要保持不动，其余字段可以自由投影——这层取舍写在 pin-project 这类宏里。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：左边一眼看懂「为什么怕搬家」，右上是 Pin 的全部语义，中间是三种落点，底部是两个边角。</text>
+</svg>

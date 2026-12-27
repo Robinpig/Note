@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="612" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Media：两条路互不相干，一座底座四组预算</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · 生成走 capability-provider，理解走入站能力回退；core 薄的只有 web 选择层（4 / 5 个文件）。</text>
+
+    <!-- left: layers -->
+    <rect x="40" y="60" width="228" height="286" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 三层，但只有一层薄</text>
+
+    <rect x="54" y="88" width="200" height="58" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="88" width="4" height="58" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="104" font-size="6.2" font-weight="bold">共享底座 src/media（124）</text>
+    <text x="64" y="118" font-size="6">probe · transcode · inline-image · attachment</text>
+    <text x="64" y="132" font-size="6">ffmpeg 沙箱 + media store，两侧同时复用</text>
+    <text x="64" y="143" font-size="5.9" fill="#566270">渠道插件不得直接 import，只走 core.channel.media.*</text>
+
+    <rect x="54" y="154" width="200" height="62" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="170" font-size="6.2" font-weight="bold">生成侧 54</text>
+    <text x="64" y="184" font-size="6">media-generation 11（共享 registry + fallback）</text>
+    <text x="64" y="198" font-size="6">image 15 · video 17 · music 11</text>
+    <text x="64" y="212" font-size="5.9" fill="#566270">vendor（OpenAI / Google / fal / 百炼）全在 extensions</text>
+
+    <rect x="54" y="224" width="200" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="240" font-size="6.2" font-weight="bold">理解侧 media-understanding（93）</text>
+    <text x="64" y="254" font-size="6">不是薄封装：门控、早转写、document 抽取都在这</text>
+
+    <rect x="54" y="272" width="200" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="288" font-size="6.2" font-weight="bold">网页 16</text>
+    <text x="64" y="302" font-size="6">web-fetch 4 · web-search 7 · link-understanding 5</text>
+
+    <text x="54" y="330" font-size="5.9" fill="#566270">工具本体在 core，这三处只负责「选哪个 provider」。</text>
+
+    <!-- middle: two paths -->
+    <rect x="284" y="60" width="300" height="286" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="298" y="78" font-size="7.4" fill="#566270">② 生成与理解：两条完全不同的调用路径</text>
+
+    <text x="298" y="94" font-size="6.4" font-weight="bold">生成：工具 → 候选 fallback → provider.generateX()</text>
+    <rect x="298" y="100" width="272" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="308" y="115" font-size="6">image_generate / video_generate / music_generate</text>
+    <text x="308" y="128" font-size="5.9" fill="#8A6D3B">没有配置能力模型时 creator 返回 null，工具根本不注册</text>
+
+    <path d="M434 134 L434 142" stroke="#1e1e1e" stroke-width="1.2"/><path d="M430 138 L434 144 L438 138" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="298" y="144" width="272" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="308" y="160" font-size="6">runMediaGenerationCandidates：prepare → skip/invoke</text>
+    <text x="308" y="174" font-size="6">候选 = mediaModels + override + 跨 provider auto fallback</text>
+
+    <text x="298" y="202" font-size="6" fill="#8A6D3B">关键：这条路不经过 streamText，与 chat stream loop 并行无关</text>
+
+    <text x="298" y="224" font-size="6.4" font-weight="bold">理解：入站 turn → runCapability 门控</text>
+    <rect x="298" y="230" width="272" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="298" y="230" width="4" height="46" rx="2" fill="#A8D5BA"/>
+    <text x="308" y="246" font-size="6">CAPABILITY_ORDER = image → audio → video，pMap 并发</text>
+    <text x="308" y="260" font-size="6">audio 有早转写：先转写再判 mention</text>
+    <text x="308" y="272" font-size="5.9" fill="#8A6D3B">native-vision skip：模型自带视觉就跳过理解，图直接进上下文</text>
+
+    <text x="298" y="294" font-size="6" fill="#566270">「理解」是回退而非默认；document 抽取 plugin-owned，core 只 dispatch。</text>
+    <text x="298" y="308" font-size="6" fill="#566270">模型主动拉的是另一条：view_image / pdf，复用同一 provider 注册表。</text>
+    <text x="298" y="330" font-size="5.9" fill="#8A6D3B">所以生成与理解不是二分：生成侧的下载 helper 反向 import 理解侧 shared。</text>
+
+    <!-- right: budgets -->
+    <rect x="596" y="60" width="244" height="286" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="610" y="78" font-size="7.4" fill="#566270">③ 四组预算 + 两道护栏</text>
+
+    <rect x="610" y="88" width="216" height="60" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="620" y="104" font-size="6.2" font-weight="bold">ffmpeg 沙箱</text>
+    <text x="620" y="118" font-size="6">buffer 10 MiB · ffprobe 10 s · ffmpeg 45 s</text>
+    <text x="620" y="132" font-size="6">audio 时长 20 min</text>
+    <text x="620" y="144" font-size="5.9" fill="#566270">超了宁可失败，也不吃内存</text>
+
+    <rect x="610" y="156" width="216" height="54" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="620" y="172" font-size="6.2" font-weight="bold">远程抓取</text>
+    <text x="620" y="186" font-size="6">总预算 15 min · 单跳 10 s · 重定向 ≤ 3</text>
+    <text x="620" y="200" font-size="5.9" fill="#566270">整体预算与单请求预算是两个数</text>
+
+    <rect x="610" y="218" width="216" height="60" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="620" y="234" font-size="6.2" font-weight="bold">图像归一</text>
+    <text x="620" y="248" font-size="6">输入 ≤ 25 MP，源图可缩 ≤ 64 MP</text>
+    <text x="620" y="262" font-size="6">降质六档 85→75→65→55→45→35</text>
+    <text x="620" y="274" font-size="5.9" fill="#8A6D3B">用户宁可要压过的图，也不要「图片太大」</text>
+
+    <rect x="610" y="286" width="216" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="610" y="286" width="4" height="52" rx="2" fill="#F0B58B"/>
+    <text x="620" y="302" font-size="6.2" font-weight="bold">内联 / 卸载</text>
+    <text x="620" y="316" font-size="6">内联 ≤ 4 MiB · offload 阈值 2 MB</text>
+    <text x="620" y="330" font-size="5.9" fill="#566270">media://inbound/&lt;id&gt;：媒体不内联进存储</text>
+
+    <!-- band -->
+    <rect x="40" y="360" width="800" height="140" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="378" font-size="7.4" fill="#566270">语音与会议：输出 / 输入是对偶的两个 owner，会议靠浏览器真入会</text>
+
+    <rect x="54" y="390" width="248" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="406" font-size="6.2" font-weight="bold">tts 是 reply→audio 的 owner（66）</text>
+    <text x="64" y="420" font-size="6">synthesizeSpeech / TalkSpeech / telephony 三入口</text>
+    <text x="64" y="434" font-size="5.9" fill="#566270">talk:speech 要 assertSecretOwnerAvailable</text>
+
+    <rect x="314" y="390" width="248" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="324" y="406" font-size="6.2" font-weight="bold">realtime-transcription 是 STT owner（6）</text>
+    <text x="324" y="420" font-size="6">{connect, sendAudio, close, isConnected}</text>
+    <text x="324" y="434" font-size="5.9" fill="#566270">重连 + 有界队列 + generation guard；g711_ulaw 8 kHz</text>
+
+    <rect x="574" y="390" width="252" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="584" y="406" font-size="6.2" font-weight="bold">meeting-bot（105）三模式</text>
+    <text x="584" y="420" font-size="6">agent / bidi / transcribe，CDP 驱动真浏览器入会</text>
+    <text x="584" y="434" font-size="5.9" fill="#566270">能不能开口是显式健康断言，不是尽力而为</text>
+
+    <text x="54" y="462" font-size="6.2" fill="#566270">talk（94）：激活名 ≤ 2 词；语音 turn 近上下文 32 条——比文本侧小得多，因为语音 turn 短且实时优先。</text>
+    <text x="54" y="478" font-size="6.2" fill="#566270">SSRF 只有一个 owner：src/infra/net/ssrf.ts + fetch-guard 三档（strict / trusted_env_proxy / trusted_explicit_proxy），web 与 link 共用。</text>
+    <text x="54" y="492" font-size="6.2" fill="#8A6D3B">文档里写的 src/browser/src/infra/net/ssrf.ts 并不存在，browser 插件只留 re-export shim。</text>
+
+    <text x="40" y="518" font-size="6.9" fill="#8A6D3B">读图纪律：① 生成不走 streamText，它是独立 capability-provider 契约，别在 chat loop 里找它；</text>
+    <text x="40" y="533" font-size="6.9" fill="#8A6D3B">② 理解是回退——模型能看图就不做 caption，判断顺序决定你会不会白花一次调用；</text>
+    <text x="40" y="548" font-size="6.9" fill="#8A6D3B">③ 四组预算是四条独立的线（时间 / 字节 / 像素 / 内联），不是一个大「大小限制」。</text>
+    <text x="40" y="566" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/media/{ffmpeg-limits,input-file-limits,input-validation,image-processor-config,image-ops,attachment-processor.runtime,fetch,store}.ts</text>
+    <text x="40" y="579" font-size="6.1" fill="#566270">· src/{media-generation,image-generation,video-generation,music-generation,media-understanding,tts,realtime-transcription,talk,meeting-bot,web-fetch,web-search,link-understanding}/* · src/infra/net/ssrf.ts</text>
+    <text x="40" y="598" font-size="6.1" fill="#566270">相关册：Runtime（工具注册与 streamText 的边界）/ Channels（渠道不得直连 src/media）/ Observability（meeting-bot 转录桥的落点）/ Security（SSRF 与 secret owner）</text>
+  </g>
+</svg>

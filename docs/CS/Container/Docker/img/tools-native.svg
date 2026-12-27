@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3217" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3226" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Docker 原生工具链：先看命令在哪一层执行</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">同一个 docker 命令可能来自 Engine API、BuildKit、CLI 插件或 Docker Desktop；先判断责任层与目标 daemon，再选工具</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">Engine / API 核心</text>
+  <text x="49" y="144" font-size="11" fill="#33414F">inspect / diff / history / stats</text>
+  <text x="49" y="163" font-size="11" fill="#33414F">context 切换目标 daemon</text>
+  <text x="49" y="182" font-size="11" fill="#33414F">checkpoint：CRIU 冻结/恢复（实验）</text>
+  <text x="49" y="201" font-size="11" fill="#33414F">状态在目标 daemon 侧，不在 CLI 本机</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">数据源：daemon 元数据与运行时任务</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">BuildKit / buildx 构建</text>
+  <text x="280" y="144" font-size="11" fill="#33414F">build --check：Dockerfile 静态检查</text>
+  <text x="280" y="163" font-size="11" fill="#33414F">buildx：多平台、驱动、导出与缓存</text>
+  <text x="280" y="182" font-size="11" fill="#33414F">--sbom / --provenance 生成证明</text>
+  <text x="280" y="201" font-size="11" fill="#33414F">imagetools：按 digest 看 manifest</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">数据源：BuildKit 构建器 + registry</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">CLI 插件 / Desktop</text>
+  <text x="511" y="144" font-size="11" fill="#33414F">init：按项目生成构建脚手架</text>
+  <text x="511" y="163" font-size="11" fill="#33414F">debug：给无 shell 容器注入工具</text>
+  <text x="511" y="182" font-size="11" fill="#33414F">scout：SBOM/CVE 比较与建议</text>
+  <text x="511" y="201" font-size="11" fill="#33414F">model：把模型当 OCI 制品运行</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">边界：随插件/Desktop/许可证变化</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">制品与插件治理</text>
+  <text x="742" y="144" font-size="11" fill="#33414F">DHI：硬化基础镜像目录</text>
+  <text x="742" y="163" font-size="11" fill="#33414F">SBOM、provenance、签名按 digest 留档</text>
+  <text x="742" y="182" font-size="11" fill="#33414F">cli-plugins 目录里的可执行文件</text>
+  <text x="742" y="201" font-size="11" fill="#33414F">daemon socket 访问 ≈ root 权限</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">先确认：docker &lt;cmd&gt; --help 是否可用</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">读法</text>
+  <text x="54" y="396" font-size="11" fill="#4B5B6B">先判断命令在哪一层执行，再判断它看的是「镜像/构建上下文」还是「目标 daemon 的运行态」。</text>
+  <text x="54" y="416" font-size="11" fill="#4B5B6B">切了 context、连了远端 daemon，或跑在 Desktop 的 Linux VM 里时，本机文件与远端状态不要混为一谈。</text>
+  <text x="54" y="435" font-size="10.5" fill="#6C7A88">checkpoint、debug、init、scout、model 的可用性取决于插件、Desktop 打包与许可证，最终以本机 docker &lt;cmd&gt; --help 为准。</text>
+</svg>

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="450" viewBox="0 0 980 450" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2402" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2416" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="450" fill="#FCFBF6"/>
+  <rect width="980" height="450" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Podman：没有常驻 daemon，每个容器一个 conmon</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">podman 命令自己 fork 出容器进程就退出；真正常驻的是每容器一个 conmon，它替容器守日志、PTY 和退出码</text>
+  <rect x="36" y="92" width="170" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="146" height="4" rx="2" fill="#C8553D"/>
+  <text x="50" y="120" font-size="14" fill="#22303C" font-weight="700">入口：CLI / Quadlet</text>
+  <text x="50" y="142" font-size="11" fill="#33414F">podman run / pod 子命令</text>
+  <text x="50" y="160" font-size="11" fill="#33414F">podman-compose 兼容层</text>
+  <text x="50" y="178" font-size="11" fill="#33414F">Quadlet：.container 文件</text>
+  <text x="50" y="196" font-size="11" fill="#33414F">交给 systemd 生成 unit</text>
+  <text x="50" y="330" font-size="10.5" fill="#8A6A4F">没有 docker.sock</text>
+  <rect x="224" y="92" width="170" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="236" y="92" width="146" height="4" rx="2" fill="#C08A2E"/>
+  <text x="238" y="120" font-size="14" fill="#22303C" font-weight="700">一次性进程</text>
+  <text x="238" y="142" font-size="11" fill="#33414F">命令进程 fork/exec</text>
+  <text x="238" y="160" font-size="11" fill="#33414F">干完就退出，不常驻</text>
+  <text x="238" y="178" font-size="11" fill="#33414F">没有需要保活的 daemon</text>
+  <text x="238" y="196" font-size="11" fill="#33414F">持有 root 的常驻进程=0</text>
+  <text x="238" y="330" font-size="10.5" fill="#8A6A4F">rootless 是默认姿态</text>
+  <rect x="412" y="92" width="170" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="424" y="92" width="146" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="426" y="120" font-size="14" fill="#22303C" font-weight="700">conmon（每容器一个）</text>
+  <text x="426" y="142" font-size="11" fill="#33414F">容器主进程的父进程</text>
+  <text x="426" y="160" font-size="11" fill="#33414F">接管 stdout/stderr 日志</text>
+  <text x="426" y="178" font-size="11" fill="#33414F">维护 PTY 与退出码</text>
+  <text x="426" y="196" font-size="11" fill="#33414F">OOM / 重启由它上报</text>
+  <text x="426" y="330" font-size="10.5" fill="#8A6A4F">替代 dockerd 的那一段</text>
+  <rect x="600" y="92" width="170" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="612" y="92" width="146" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="614" y="120" font-size="14" fill="#22303C" font-weight="700">runtime：runc / crun</text>
+  <text x="614" y="142" font-size="11" fill="#33414F">照 OCI runtime-spec 起进程</text>
+  <text x="614" y="160" font-size="11" fill="#33414F">crun（C）更轻，常作默认</text>
+  <text x="614" y="178" font-size="11" fill="#33414F">containers/storage 管层</text>
+  <text x="614" y="196" font-size="11" fill="#33414F">overlay 或 fuse-overlayfs</text>
+  <text x="614" y="330" font-size="10.5" fill="#8A6A4F">与 Docker 同用 runc/crun</text>
+  <rect x="788" y="92" width="170" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="800" y="92" width="146" height="4" rx="2" fill="#7B5EA7"/>
+  <text x="802" y="120" font-size="14" fill="#22303C" font-weight="700">网络：Netavark</text>
+  <text x="802" y="142" font-size="11" fill="#33414F">默认网络栈 Netavark + Aardvark</text>
+  <text x="802" y="160" font-size="11" fill="#33414F">（早期是 CNI）</text>
+  <text x="802" y="178" font-size="11" fill="#33414F">rootless 走 pasta / slirp4netns</text>
+  <text x="802" y="196" font-size="11" fill="#33414F">端口转发与 DNS 由它接管</text>
+  <text x="802" y="330" font-size="10.5" fill="#8A6A4F">podman network ls</text>
+  <path d="M208 200 L222 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M396 200 L410 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M584 200 L598 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M772 200 L786 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="364" width="908" height="72" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="388" font-size="12.5" fill="#22303C" font-weight="700">和 Docker 的差别，落在三处</text>
+  <text x="54" y="410" font-size="11" fill="#4B5B6B">一、没有 daemon：单条命令的权限边界就是它自己的权限；Docker 的 /var/run/docker.sock 等于 root，Podman 默认不提供这个常驻面</text>
+  <text x="54" y="430" font-size="11" fill="#4B5B6B">二、pod 是一等公民：podman pod 与 Kubernetes 的 Pod 同构，kube play / kube generate 双向转换 YAML；三、构建交给 Buildah，搬运交给 Skopeo</text>
+</svg>

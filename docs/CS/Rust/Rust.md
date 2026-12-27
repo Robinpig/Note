@@ -20,6 +20,9 @@ Rust 的全部设计可以压成一句话：**把内存安全从运行时挪到�
 - **Rust 没有隐式转换**：唯一的例外是 deref coercion，而它是为智能指针设计的，不是给普通类型的福利
 - **`const` 是值，不是变量**：每个使用点复制一份，把 `AtomicU32` 放进 `const` 会让计数器永远是 0（实测），要共享状态必须 `static`
 - **release 不是"关掉检查"而是"换成回绕"**：除零与 `i32::MIN / -1` 在任何 profile 下都 panic，因为回绕对它们没有定义
+- **std 只提供原语，不提供策略**：没有 TLS、没有文件锁、没有事件循环、没有 DNS 缓存，这些都是 crate 的事
+- **取消安全取决于状态存在哪里**：`read` 与 `read_line` 可以放进 `select!`，`read_exact` 与 `write_all` 不行——被 drop 时已读已写的部分跟着消失（实测：丢 3 字节、4 MiB 只发出 0.8–2.1 MiB）
+- **写成功只等于"交给内核"**：对端优雅关闭后仍能写满 200 KiB 全部返回 `Ok`，只有 RST 才会让写报错
 
 ## Mental Model
 
@@ -120,6 +123,16 @@ cargo fmt                     # 只重排格式，不改语义
 
 两个世界之间有桥（`spawn_blocking`、`block_on`），但语义不通用——比如 `std::sync::Mutex` 的 guard 跨 `.await` 是典型事故，它不是"性能不好"，而是把线程世界的阻塞原语带进了协作式调度。差别不在语法而在**谁负责推进**。
 
+## From Futures to Sockets
+
+`Future` 只回答"怎么被推进"，不回答"数据从哪来"。真正把异步接到操作系统上的那一层单独拆成了两篇，因为它们各自有一套必须背下来的契约。
+
+[Async_IO](/docs/CS/Rust/Async_IO.md) 讲 trait 层：`AsyncRead` / `AsyncWrite` / `AsyncBufRead` 的 poll 形状、`ReadBuf` 为什么存在（未初始化内存不能当 `&mut [u8]` 用）、缓冲与分帧、以及最重要的一张**取消安全表**。三条实测值得先记住：`poll_read` 的 `Pending` 背后是一次 `WouldBlock` 的失败系统调用（macOS 上 `os error 35`），这个错误永远不会冒到业务代码；`read_exact` 被 `select!` 取消时，已读的字节随 future 一起消失（实测丢 3 字节后第二次永远凑不满）；`write_all` 被取消时对端只收到一部分（实测 4 MiB 只发出 0.8–2.1 MiB，且无从得知边界）。判据只有一句：**状态在 reader 身上就取消安全，状态在 future 里就不安全**。
+
+[Networking](/docs/CS/Rust/Networking.md) 讲 socket 层：backlog 与 accept 的关系、`connect` 的阻塞 DNS、socket 选项的默认值、以及字节流的边界问题。四个默认值/行为经常被说错：mio（以及 std）的默认 backlog 是 **128 不是 1024**，队列满时客户端表现为超时而不是报错（实测 `listen(1)` 时 8 个连接只有 1 个成功）；主机名解析走**阻塞线程池**，因为 `getaddrinfo` 没有异步版；`TCP_NODELAY` **默认是关的**；而"写成功"只等于"交给内核"——对端优雅关闭后仍能写满 200 KiB 全部成功，只有 RST 才会让写立刻报 `BrokenPipe`。
+
+两篇合起来的判断法是：**异步 IO 只保证"不阻塞线程"，不保证"数据完整到达对方"**。取消、半关闭、背压、对端消失这四件事都得在应用层显式处理。
+
 ## Where Safety Ends
 
 第三条主线是边界。 [Unsafe](/docs/CS/Rust/Unsafe.md) 讲清 `unsafe` 到底开放了什么：解引用裸指针、调用 unsafe 函数、访问可变静态、实现 unsafe trait、访问 union 字段，仅此五项。它不是"关闭检查"而是"此处由人担保"——普通引用在经过 `unsafe` 块时照样受借用检查管辖。UB 清单与 C/C++ 的逐条对照、两种别名模型（Stacked / Tree Borrows）、指针 provenance、`static mut` 的退场，以及 edition 2024 对 unsafe 生态的一次性收紧，都在这一页。
@@ -127,6 +140,16 @@ cargo fmt                     # 只重排格式，不改语义
 再往外一步是跨语言。 [FFI](/docs/CS/Rust/FFI.md) 把 Rust 侧的类型契约翻译成对端能执行的形式：ABI 谱系（`"C"` / `"system"` / `"C-unwind"`）、哪些类型能穿过边界、三种所有权契约（借用 / 移交 / 回调归还）、panic 越过边界为什么只能 abort。它和 `unsafe` 是同一条边界的内外两面，两篇的交点单独记在 [Unsafe_FFI](/docs/CS/Rust/Unsafe_FFI.md)：provenance 既是别名模型的输入、也是"地址能不能带出国界"的判据；`Box::into_raw` / `from_raw` 既是指针运算、也是跨边界所有权移交的标准形状；而 bindgen、cxx 这类工具只能让边界变窄，翻译不了契约。
 
 再往外一步是连 `std` 都不存在的场景， [No_Std](/docs/CS/Rust/No_Std.md) 处理：`core` / `alloc` / `std` 三层能力边界、`#[panic_handler]` 与 `#[global_allocator]` 为什么必须由你自己提供、裸机上的 MMIO 为什么非用 volatile 读写不可。嵌入式是它最主流的落地场景，但那里的知识密度不在语言里而在一套分层的 crate 栈里——PAC 描述寄存器、HAL 用 trait 描述外设行为、BSP 固化板级事实、驱动只依赖中间那层，于是"驱动 × 芯片"的组合数从乘积变成和，见 [Embedded](/docs/CS/Rust/Embedded.md)。
+
+## The Standard Library Boundary
+
+`std` 是"语言自带的那半个运行时"，它的设计原则是**提供原语、不提供策略**。这条边界在写业务代码时天天碰到，所以单独拆成两篇。
+
+[Std_IO](/docs/CS/Rust/Std_IO.md) 讲 `Read` / `Write` / `Seek` / `BufRead` 四个 trait 与它们提供的免费方法（`read_exact`、`write_all`、`take`、`lines`）。三条实测结论值得先记住：`write` 只保证"收下一些"，大块数据必须 `write_all`；`BufWriter` 的 `Drop` 会**吞掉刷写错误**——写 5 字节到一个"磁盘满"的写入器，退出作用域静默无事，`into_inner()` 才报 `StorageFull`，而单次写超过 8192 字节时错误会当场出现；`ErrorKind::Interrupted` 必须重试，std 的便捷方法内部已经处理，自己写循环就得自己处理。同页还有三个标准流的缓冲差异——stdout 是 `LineWriter`，重定向到文件也按行刷，所以逐行 `println!` 到文件比想象中慢。
+
+[Std_OS](/docs/CS/Rust/Std_OS.md) 讲 `path` / `fs` / `net` / `process` / `time` 这五个与系统打交道的模块。它们都只是薄封装：`Path::join` 不规范化，`canonicalize` 会解符号链接（实测 `/tmp` → `/private/tmp`），`File::create` 截断而 `OpenOptions::write(true)` 不截断（实测留下尾部字节），`Stdio::piped()` 只读一个管道会与子进程互等，`Instant` 单调而 `SystemTime` 会被校时改跳。std 刻意不提供的那些能力——文件锁、`mmap`、事件循环、inotify、信号处理、TLS——在同页收成了一张"该用哪个 crate"的表。
+
+一条贯穿两篇的判断法：**std 只回答"这个系统调用怎么调"，不回答"该不该缓存、要不要重试、并发多少"**。凡是策略问题，答案在 crate 里，不在语言里。
 
 ## Building Real Projects
 
@@ -136,9 +159,29 @@ cargo fmt                     # 只重排格式，不改语义
 
 最后往上接到真实世界—— [Ecosystem](/docs/CS/Rust/Ecosystem.md) 按职能分层给出 crate 选型，核心方法论是看 MSRV、看依赖树宽度、看维护活跃度，并且牢记 0.x 版本的 minor 就是破坏性变更。 [Serde](/docs/CS/Rust/Serde.md) 在这张图里占一个特殊位置：它接近"标准库之一"，原因是三分法——trait 归语言层、实现生成归编译期、格式归生态，于是换格式通常只改一行 `Cargo.toml`。交付目标也不止本机二进制：编译进浏览器或 WASI 运行时要换一套宿主能力模型与体积纪律，见 [WASM](/docs/CS/Rust/WASM.md)。
 
+还有两个"每天在用、却很少被当成主题"的形态各占一篇。 [CLI](/docs/CS/Rust/CLI.md) 讲参数解析：`clap` 的 derive 不是编译期魔法，`Parser::try_parse_from` 每次调用都重建 `Command` 树（实测 5.65 µs 一次），而一次进程启动要 6 ms——解析成本比启动低三个数量级，所以"用 clap 会不会让工具变慢"这个担心不成立，真正要盘的是体积（默认特性 827 KB、最小特性 758 KB、手写解析 393 KB、空 `main` 374 KB）与冷构建（9.8 s 对 0.4 s）。同页还有退出码的分工（用法错 2、运行错 1、`--help` 走 stdout）、`value_parser` 接住的取值错误、环境变量的优先级，以及一个静默错误：变长位置参数会把拼错的子命令当文件名吞掉。 [Text_Processing](/docs/CS/Rust/Text_Processing.md) 讲 `regex`：它承诺 `O(m·n)` 线性时间，所以 `^(a+)+b$` 这类 ReDoS 样本在 10 万个字符上 270 µs 就返回 `false`；但 `find_iter` 不在承诺里（`O(m·n²)`，实测 16 000 字节 259 ms），Unicode 默认打开让 `.` 与 `\w` 按字符而不是字节走，偏移全是字节下标，而 lookaround 与反向引用直接编译失败。两篇的共同结论是：**语言不替你决定边界在哪，但会把代价的形式写得很清楚**。
+
 ## Version Changes
 
 Rust 的"版本"是三根正交的轴，混谈是升级前最常犯的错：编译器版本每六周一个 release（patch 也可能带行为修正）、edition 是单个 crate 可选进的语言层重定义、`rust-version`（MSRV）是 crate 自己声明的兼容下限。同一段代码能不能编，三根轴必须同时回答；完整规则与迁移流水线见 [Edition_MSRV](/docs/CS/Rust/Edition_MSRV.md)。
+
+三根轴在工程里各有承载文件，别只靠口头约定：
+
+```toml
+# rust-toolchain.toml：钉住工具链（第一根轴）
+[toolchain]
+channel = "1.98.1"
+components = ["clippy", "rustfmt"]
+```
+
+```toml
+# Cargo.toml：crate 自己声明的兼容下限（第三根轴）
+[package]
+edition = "2024"        # 第二根轴：语言层
+rust-version = "1.85"   # MSRV：低于它的编译器会直接报错，而不是编出怪东西
+```
+
+`rust-version` 不是文档字段而是**编译期闸门**：cargo 在解析依赖阶段就拒绝过旧的编译器，早于任何一行代码被解析。同理，`rust-toolchain.toml` 让 `cargo` 自动切换到钉住的版本——这两处一旦与实际 CI 不一致，"我这里能编"就是最没信息量的一句话。
 
 下面只列**会推翻本子树旧结论**的变更：
 
@@ -150,8 +193,8 @@ Rust 的"版本"是三根正交的轴，混谈是升级前最常犯的错：编�
 | 1.95.0 | 原子读-改-写的新命名 `try_update` / `update` 稳定 | [Atomics](/docs/CS/Rust/Atomics.md) |
 | 1.97.0 | 默认切到 v0 符号修饰方案：backtrace 文本变化，旧版 debugger / profiler 可能反解失败 | [Performance](/docs/CS/Rust/Performance.md) 的符号名一节，以及任何按符号名过滤的剖析脚本 |
 | 1.99.0 | `Atomic*::fetch_update` 弃用，提示改用 `try_update` | [Atomics](/docs/CS/Rust/Atomics.md) |
-| 1.100.0 | `!`（never type）转正，并改动 2015 / 2018 / 2021 三个 edition 的 never type fallback；核心 `Allocator` trait 稳定，`Vec` / `Box` 可用自定义分配器；Cargo 增加未使用依赖报告与可选的 `min-publish-age` | 尚未回收核对 |
-| 1.101.0 | `#[optimize]` 属性稳定（按函数调 size / speed / none）；`Fn` 系列对任意 ABI 的 safe fn 实现；`extern "C"` 与 `extern "C-unwind"` 的互操作被写进保证 | 尚未回收核对 |
+| 1.100.0 | `!`（never type）转正，`Infallible` 变成它的别名，never type fallback 由 `()` 改为 `!`（2015 / 2018 / 2021 一并生效）；核心 `Allocator` trait 与 `Vec<T, A>` / `Box<T, A>` 稳定；新增 `mem::DropGuard`、`mem::conjure_zst`；Cargo 增加未使用依赖报告、`min-publish-age` 与统一的 build-dir 布局 | [Stable_Surface](/docs/CS/Rust/Stable_Surface.md)，并回核 [Memory_Layout](/docs/CS/Rust/Memory_Layout.md)、[Drop](/docs/CS/Rust/Drop.md) |
+| 1.101.0 | `#[optimize(size\|speed\|none)]` 稳定；`sync::SyncView` 让「共享只读 + 独占可写」不必加锁；Cargo 增加 `build.profile` / `install.profile`、`trim-paths`，git 依赖默认走 git CLI | [Stable_Surface](/docs/CS/Rust/Stable_Surface.md)，并回核 [Concurrency](/docs/CS/Rust/Concurrency.md)、[Performance](/docs/CS/Rust/Performance.md) |
 
 ### Known Drift
 
@@ -160,7 +203,7 @@ Rust 的"版本"是三根正交的轴，混谈是升级前最常犯的错：编�
 | 主题 | 已知漂移 |
 | :--- | :--- |
 | 所有"实测"结论（[Async](/docs/CS/Rust/Async.md)、[Atomics](/docs/CS/Rust/Atomics.md)、[Unsafe](/docs/CS/Rust/Unsafe.md)、[FFI](/docs/CS/Rust/FFI.md)、[Proc_Macro](/docs/CS/Rust/Proc_Macro.md)、[Cargo](/docs/CS/Rust/Cargo.md) 等） | 实测跑在 `rustc 1.98.1`（`aarch64-apple-darwin`）；标"自 1.99.0 起"的条目是照 release notes 写的，本机编不过是常态（E0658），两处互证已在原文给出 |
-| 1.100 / 1.101 新能力（never type、自定义 `Allocator`、`DropGuard`、`#[optimize]`、`Fn` 的任意 ABI 实现） | 本子树尚未展开，任何分册的默认值都不能反推到这两个版本 |
+| 1.100 / 1.101 新能力（never type、`Allocator`、`DropGuard`、`conjure_zst`、`SyncView`、`#[optimize]`） | 已单独收在 [Stable_Surface](/docs/CS/Rust/Stable_Surface.md)：接口事实照 1.100.0 / 1.101.0 的公告与 `stable` 文档写，实测跑在 `1.103.0-nightly` 上（本机 stable 是 1.98.1，这批接口在那里一律 `E0658`）。判据始终是本地 `rustc --version` |
 | 依赖 crate 的版本（tokio、serde、clap 之类） | 各分册自报日期与版本号（例如 tokio 1.54.1、serde 1.0.229），以分册开头那行为准，本页不复述 |
 
 ## Where Rust Sits Among Languages
@@ -192,6 +235,9 @@ Rust 的"版本"是三根正交的轴，混谈是升级前最常犯的错：编�
 10. **`static mut` 取引用编译不过**：它正在被整体退场，edition 2024 起连 `&static mut` 都是硬错误，改用 `AtomicXxx` 或 `OnceLock`。
 11. **写了 `rust-version` 就以为用了新 API 会被拦住**：它只声明 MSRV，不禁止源码调用更高版本才有的 API，真正的验证要放到 CI（多工具链跑一遍 `cargo check`）；resolver v3 只是让*依赖选择*优先挑 MSRV 兼容的版本，选不到时仍会退回不兼容版本。
 12. **edition 升上去以为代码就会变**：edition 只改语言层的默认与语法可用性，不改变已有语义；行为变化藏在每个 release 的 Compatibility Notes 里。
+13. **以为 clap 拖慢了命令行工具**：解析 5.65 µs、进程启动 6 ms，差三个数量级；要优化就优化体积与冷构建，别在解析层找。
+14. **拿 `regex` 解析嵌套结构或做逐字节处理**：没有回溯栈就没有嵌套匹配，JSON/HTML 该用解析器；字节语义要用 `regex::bytes`，而不是在 `&str` 上赌编码。详见 [Text_Processing](/docs/CS/Rust/Text_Processing.md)。
+15. **把 `!` 当成 `()` 用**：`!` 没有值，`Vec<!>` 只能为空；`Infallible` 变成它的别名只意味着"同一个类型"，不意味着"能拿到值"。1.100 起还能把它写进 `Result<T, !>` 这类位置，见 [Stable_Surface](/docs/CS/Rust/Stable_Surface.md)。
 
 ## How to Read This Subtree
 
@@ -199,7 +245,7 @@ Rust 的"版本"是三根正交的轴，混谈是升级前最常犯的错：编�
 
 第二条主线从 [Trait_System](/docs/CS/Rust/Trait_System.md) 起，经 [Generics](/docs/CS/Rust/Generics.md) 到 [compile](/docs/CS/Rust/compile.md) 看这笔账记在哪；[Iterator](/docs/CS/Rust/Iterator.md)、[Closures](/docs/CS/Rust/Closures.md)、[Pattern_Matching](/docs/CS/Rust/Pattern_Matching.md)、[Type_Conversion](/docs/CS/Rust/Type_Conversion.md) 是四个日均使用量最高的入口，[Macros](/docs/CS/Rust/Macros.md) 与 [Proc_Macro](/docs/CS/Rust/Proc_Macro.md) 通向元编程，[Collections](/docs/CS/Rust/Collections.md) 与 [Performance](/docs/CS/Rust/Performance.md) 负责把"零成本"变成可测的数字。[Const_Eval](/docs/CS/Rust/Const_Eval.md)、[Numeric_Semantics](/docs/CS/Rust/Numeric_Semantics.md)、[Trait_Contracts](/docs/CS/Rust/Trait_Contracts.md) 是这三条主线的共同地面——分别管编译期能算到哪、运行期数值会怎么错、trait 的语义契约由谁守。
 
-第三条主线最薄也最容易读错：[Unsafe](/docs/CS/Rust/Unsafe.md) 讲语言内的契约，[FFI](/docs/CS/Rust/FFI.md) 讲跨语言翻译，两篇的交点在 [Unsafe_FFI](/docs/CS/Rust/Unsafe_FFI.md)；再往外是 [No_Std](/docs/CS/Rust/No_Std.md) 与它最主流的落地场景 [Embedded](/docs/CS/Rust/Embedded.md)。工程侧自成一条线：[Cargo](/docs/CS/Rust/Cargo.md) → [Module_System](/docs/CS/Rust/Module_System.md) → [Testing](/docs/CS/Rust/Testing.md) → [Tooling](/docs/CS/Rust/Tooling.md) → [Serde](/docs/CS/Rust/Serde.md) → [Ecosystem](/docs/CS/Rust/Ecosystem.md) → [WASM](/docs/CS/Rust/WASM.md)。版本与时效的一切问题，回到 [Edition_MSRV](/docs/CS/Rust/Edition_MSRV.md) 与上文 [Version Changes](#version-changes)。
+第三条主线最薄也最容易读错：[Unsafe](/docs/CS/Rust/Unsafe.md) 讲语言内的契约，[FFI](/docs/CS/Rust/FFI.md) 讲跨语言翻译，两篇的交点在 [Unsafe_FFI](/docs/CS/Rust/Unsafe_FFI.md)；再往外是 [No_Std](/docs/CS/Rust/No_Std.md) 与它最主流的落地场景 [Embedded](/docs/CS/Rust/Embedded.md)。工程侧自成一条线：[Cargo](/docs/CS/Rust/Cargo.md) → [Module_System](/docs/CS/Rust/Module_System.md) → [Testing](/docs/CS/Rust/Testing.md) → [Tooling](/docs/CS/Rust/Tooling.md) → [Serde](/docs/CS/Rust/Serde.md) → [Ecosystem](/docs/CS/Rust/Ecosystem.md) → [WASM](/docs/CS/Rust/WASM.md)。系统侧另有一条短链：[Std_IO](/docs/CS/Rust/Std_IO.md) 定下读写、缓冲与错误的语义，[Std_OS](/docs/CS/Rust/Std_OS.md) 给出路径、文件、网络、进程、时间的原语；异步那一套 trait 就建在这层原语之上，见 [Async](/docs/CS/Rust/Async.md)，再往上才是 [Async_IO](/docs/CS/Rust/Async_IO.md) 的 poll 契约与 [Networking](/docs/CS/Rust/Networking.md) 的 socket 语义。版本与时效的一切问题，回到 [Edition_MSRV](/docs/CS/Rust/Edition_MSRV.md) 与上文 [Version Changes](#version-changes)；1.100 / 1.101 之后新稳定的接口面——`!`、`Allocator`、`DropGuard`、`conjure_zst`、`SyncView`、`#[optimize]`——单独收在 [Stable_Surface](/docs/CS/Rust/Stable_Surface.md)，那里给的判据是"本地 `rustc --version` 能不能编过"，而不是发布日期。
 
 带着具体目的进来时，不必按因果顺序读，直接走这张表：
 
@@ -215,10 +261,17 @@ Rust 的"版本"是三根正交的轴，混谈是升级前最常犯的错：编�
 | 溢出 panic、release 结果不对、`as` 截断 | [Numeric_Semantics](/docs/CS/Rust/Numeric_Semantics.md) → [Cargo](/docs/CS/Rust/Cargo.md?id=profiles-and-code-generation) |
 | `HashMap` 查不到、排序结果怪 | [Trait_Contracts](/docs/CS/Rust/Trait_Contracts.md) → [Collections](/docs/CS/Rust/Collections.md) |
 | `const fn` 编不过、想把计算挪到编译期 | [Const_Eval](/docs/CS/Rust/Const_Eval.md) → [compile](/docs/CS/Rust/compile.md) |
+| 读写文件/管道报 `Interrupted`、`BufWriter` 丢了数据 | [Std_IO](/docs/CS/Rust/Std_IO.md) → [Error_Handling](/docs/CS/Rust/Error_Handling.md) |
+| 路径比较不对、子进程卡死、阻塞 TCP 不响应 | [Std_OS](/docs/CS/Rust/Std_OS.md) → [Std_IO](/docs/CS/Rust/Std_IO.md) |
+| `select!` 超时后数据少了、写了一半 | [Async_IO](/docs/CS/Rust/Async_IO.md) → [Async](/docs/CS/Rust/Async.md) |
+| 连不上、accept 卡住、写成功但对端没收到 | [Networking](/docs/CS/Rust/Networking.md) → [Std_OS](/docs/CS/Rust/Std_OS.md) |
+| 参数解析难写、退出码不对、发布体积大 | [CLI](/docs/CS/Rust/CLI.md) → [Cargo](/docs/CS/Rust/Cargo.md) |
+| 正则慢、担心 ReDoS、匹配偏移对不上 | [Text_Processing](/docs/CS/Rust/Text_Processing.md) → [Performance](/docs/CS/Rust/Performance.md) |
 | 准备给 C / Python / Java 调用 | [FFI](/docs/CS/Rust/FFI.md) → [Unsafe_FFI](/docs/CS/Rust/Unsafe_FFI.md) → [Memory_Layout](/docs/CS/Rust/Memory_Layout.md) |
 | 要上单片机、没有操作系统 | [No_Std](/docs/CS/Rust/No_Std.md) → [Embedded](/docs/CS/Rust/Embedded.md) |
 | 选依赖、评供应链风险 | [Ecosystem](/docs/CS/Rust/Ecosystem.md?id=choosing-a-dependency-a-checklist) → [Cargo](/docs/CS/Rust/Cargo.md?id=lockfile-policy) |
 | 升级工具链前评估影响 | [Version Changes](#version-changes) → [Edition_MSRV](/docs/CS/Rust/Edition_MSRV.md) → [Tooling](/docs/CS/Rust/Tooling.md) |
+| 1.100 / 1.101 之后哪些接口能用 | [Stable_Surface](/docs/CS/Rust/Stable_Surface.md) → [Edition_MSRV](/docs/CS/Rust/Edition_MSRV.md) |
 
 ## Links
 

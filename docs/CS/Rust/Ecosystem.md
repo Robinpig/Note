@@ -18,6 +18,14 @@ Rust 的语言特性只负责「能写出安全且快的代码」，真正决定
 >
 > 凡实测写到「实测」，凡取自文档或 release notes 写明出处，不谎称实测。
 
+<div style="text-align: center;">
+
+![图 1. 生态的四层结构](./img/ecosystem-four-layers.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 生态的四层结构：读法——上面四层按「稳定性递减」排（越往上越稳），左下是选 crate 的五条判据，右下是三类隐性成本，底部解释为什么这样分层。</p>
+
 ## crates.io as the Single Default Registry
 
 一次 `cargo build` 的依赖链路是：读 `Cargo.toml` 的版本需求 → 向 `index.crates.io`（sparse index，HTTPS 上按 crate 名取一个 JSON-lines 文件）拉该 crate 的全量版本列表 → resolver 挑一组满足所有约束的版本 → 下载 `.crate` 源码包并校验校验和 → 写入 `Cargo.lock` → 本地编译。

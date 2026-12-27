@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Tools：Plugin 供、Tool 做、Skill 教</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/agents/tools 444 文件（238 非测试，扁平目录）· 策略族 tool-policy*.ts 十余个 · 结果预算 tool-result-limits.ts。</text>
+
+    <!-- families -->
+    <rect x="40" y="60" width="252" height="360" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 238 个工具，按名字即可分组</text>
+
+    <text x="54" y="96" font-size="6.1" font-weight="bold">会话与子代理（权限最强）</text>
+    <text x="54" y="109" font-size="5.9">sessions_* / subagents / agents_list / agents_wait</text>
+    <text x="54" y="121" font-size="5.9" fill="#566270">跨会话读写与派生，最常被策略收窄</text>
+
+    <text x="54" y="140" font-size="6.1" font-weight="bold">多模态生成</text>
+    <text x="54" y="153" font-size="5.9">image_generate / video_generate / music_generate / tts</text>
+    <text x="54" y="165" font-size="5.9" fill="#566270">走 Media 的 capability-provider 契约</text>
+
+    <text x="54" y="184" font-size="6.1" font-weight="bold">外部信息</text>
+    <text x="54" y="197" font-size="5.9">web_search / web_fetch / pdf</text>
+    <text x="54" y="209" font-size="5.9" fill="#566270">独立域名策略与抓取预算</text>
+
+    <text x="54" y="228" font-size="6.1" font-weight="bold">系统与执行（高副作用）</text>
+    <text x="54" y="241" font-size="5.9">exec / terminal / computer / mobile_ui / nodes</text>
+    <text x="54" y="253" font-size="5.9" fill="#8A6D3B">必须过审批桶，不是「有工具就能用」</text>
+
+    <text x="54" y="272" font-size="6.1" font-weight="bold">知识与人设</text>
+    <text x="54" y="285" font-size="5.9">skills_read / skills_search / skill_library</text>
+    <text x="54" y="297" font-size="5.9">personal_instructions / structured_output</text>
+
+    <text x="54" y="316" font-size="6.1" font-weight="bold">调度与协作</text>
+    <text x="54" y="329" font-size="5.9">cron / progress_card / ask_user / presence</text>
+
+    <text x="54" y="348" font-size="6.1" font-weight="bold">平台杂项</text>
+    <text x="54" y="361" font-size="5.9">message / transcripts / secrets / plugins / github_*</text>
+    <text x="54" y="378" font-size="5.9" fill="#566270">每个高危工具都配一个专用 policy 文件</text>
+    <text x="54" y="398" font-size="5.8" fill="#566270">扁平目录是刻意的：新增工具＝新增文件＋一处注册，</text>
+    <text x="54" y="410" font-size="5.8" fill="#566270">工具之间没有层级依赖，不需要子目录分层。</text>
+
+    <!-- pipeline -->
+    <rect x="304" y="60" width="300" height="360" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="318" y="78" font-size="7.4" fill="#566270">② 八步 allowlist：每步只许变窄</text>
+
+    <rect x="318" y="86" width="272" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="105" font-size="5.9">1 tools.profile（按 profile 的整体能力档）</text>
+    <rect x="318" y="120" width="272" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="139" font-size="5.9">2 tools.byProvider.profile（按 provider 再档）</text>
+    <rect x="318" y="154" width="272" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="173" font-size="5.9">3 tools.allow（全局）</text>
+    <rect x="318" y="188" width="272" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="207" font-size="5.9">4 tools.byProvider.allow（全局按 provider）</text>
+    <rect x="318" y="222" width="272" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="318" y="222" width="4" height="30" rx="2" fill="#A8C8E8"/>
+    <text x="330" y="241" font-size="5.9">5 agents.&lt;id&gt;.tools.allow（单 agent）</text>
+    <rect x="318" y="256" width="272" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="275" font-size="5.9">6 agents.&lt;id&gt;.tools.byProvider.allow</text>
+    <rect x="318" y="290" width="272" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="309" font-size="5.9">7 group tools.allow（会话组）</text>
+    <rect x="318" y="324" width="272" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="318" y="324" width="4" height="30" rx="2" fill="#F0B58B"/>
+    <text x="330" y="343" font-size="5.9">8 tools.toolsBySender（按发送者）</text>
+
+    <text x="318" y="372" font-size="5.9" fill="#8A6D3B">交集语义：配了第 5 步不会因为第 3 步没写而放开</text>
+    <text x="318" y="386" font-size="5.9" fill="#566270">写「取并集」的人会得到越配越多的安全事故</text>
+    <text x="318" y="402" font-size="5.9" fill="#566270">插件默认集用 →__openclaw_default_plugin_tools__ 占位</text>
+    <text x="318" y="415" font-size="5.9" fill="#566270">未知名字只进 unknownAllowlist 并去重告警（≤256 条）</text>
+
+    <!-- execution -->
+    <rect x="616" y="60" width="224" height="360" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="628" y="78" font-size="7.4" fill="#566270">③ 执行侧三道预算</text>
+
+    <rect x="628" y="88" width="200" height="66" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="638" y="104" font-size="6.1" font-weight="bold">调用次数</text>
+    <text x="638" y="118" font-size="5.9">agent 级：budget exhausted</text>
+    <text x="638" y="131" font-size="5.9">code mode：DEFAULT 5 次</text>
+    <text x="638" y="146" font-size="5.8" fill="#8A6D3B">前者的正确反应是收尾</text>
+
+    <rect x="628" y="162" width="200" height="80" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="628" y="162" width="4" height="80" rx="2" fill="#A8D5BA"/>
+    <text x="638" y="178" font-size="6.1" font-weight="bold">单次结果字符数</text>
+    <text x="638" y="192" font-size="5.9">默认 16,000</text>
+    <text x="638" y="205" font-size="5.9">大窗口 32,000 / 64,000</text>
+    <text x="638" y="218" font-size="5.9">阈值 100k / 200k tokens</text>
+    <text x="638" y="233" font-size="5.8" fill="#566270">先截断，再进上下文</text>
+
+    <rect x="628" y="250" width="200" height="64" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="638" y="266" font-size="6.1" font-weight="bold">占上下文比例 ≤ 30%</text>
+    <text x="638" y="280" font-size="5.9">min(窗口×0.3×4 字符, 硬上限)</text>
+    <text x="638" y="293" font-size="5.9">同时防「撑爆」与「太保守」</text>
+    <text x="638" y="306" font-size="5.8" fill="#566270">固定值在 8k 与 1M 上都不对</text>
+
+    <text x="628" y="332" font-size="6.1" font-weight="bold">并发与来源</text>
+    <text x="628" y="345" font-size="5.8">MCP 需显式 --parallel 才并发</text>
+    <text x="628" y="358" font-size="5.8">无标记默认串行（多数工具带副作用）</text>
+    <text x="628" y="374" font-size="5.8">来源守卫随工具复制，继承≠重新授权</text>
+    <text x="628" y="390" font-size="5.8" fill="#566270">与 inheritedToolPolicyVersion=1 是同一机制两面</text>
+    <text x="628" y="406" font-size="5.8" fill="#566270">子代理取「信封」与「agent 策略」更窄者</text>
+
+    <!-- band -->
+    <rect x="40" y="436" width="800" height="104" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="454" font-size="7.4" fill="#566270">④ 与其它子系统的接缝（谁最终说了算）</text>
+
+    <rect x="54" y="464" width="188" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="480" font-size="6">可见性：八步 ∩ 子代理信封</text>
+    <text x="64" y="494" font-size="5.9">取更窄的那一个</text>
+
+    <rect x="254" y="464" width="188" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="264" y="480" font-size="6">审批：Security / 八桶</text>
+    <text x="264" y="494" font-size="5.9">exec / computer 必过</text>
+
+    <rect x="454" y="464" width="188" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="464" y="480" font-size="6">进上下文：ContextEngine</text>
+    <text x="464" y="494" font-size="5.9">截断后仍计入窗口</text>
+
+    <rect x="654" y="464" width="172" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="664" y="480" font-size="6">Cron：toolsAllow</text>
+    <text x="664" y="494" font-size="5.9">任务声明与 agent 取交</text>
+
+    <text x="54" y="524" font-size="5.9" fill="#8A6D3B">同一批工具在不同上下文里可见性不同：沙箱、定时触发、可信插件、harness、CLI 后端各有独立 policy 文件。</text>
+
+    <text x="40" y="566" font-size="6.9" fill="#8A6D3B">读图纪律：① 看不见某个工具先查八步链，而不是查是否注册；② 两种预算耗尽要分开处理——agent 级该收尾，code mode 该续段；③ 30% 是上限不是目标，工具应自己先分页/摘要，把截断当兜底。</text>
+    <text x="40" y="588" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/agents/{tool-policy-pipeline,tool-policy,tool-result-limits,agent-tool-source-execution-guard,sandbox-tool-policy,</text>
+    <text x="40" y="601" font-size="6.1" fill="#566270">scheduled-tool-policy}.ts · src/code-mode/code-mode-runtime.ts · src/mcp-cli.ts · packages/gateway-protocol/src/schema/worker-protocol-primitives.ts</text>
+  </g>
+</svg>

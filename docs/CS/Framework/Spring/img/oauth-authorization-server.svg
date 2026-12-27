@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="91" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Security 7 · Authorization Server</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Security 7 · Authorization Server</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">内置授权服务器的端点和核心组件，以及默认令牌生成器与 TTL 口径</text>
+  <rect x="40" y="66" width="800" height="158" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="82" font-size="9.6" fill="#C92A2A" font-weight="600">① 协议端点：OAuth2AuthorizationServerConfigurer 把它们统一纳入 endpointsMatcher</text>
+
+  <rect x="56" y="90" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp75"><rect x="56" y="90" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="56.8" y="90" width="3.6" height="33" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp75)"/>
+<text x="147.0" y="102.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">授权 / 同意</text>
+<text x="147.0" y="109.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/oauth2/authorize</text>
+
+  <rect x="250" y="90" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp76"><rect x="250" y="90" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="250.8" y="90" width="3.6" height="33" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp76)"/>
+<text x="341.0" y="102.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">PAR</text>
+<text x="341.0" y="109.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/oauth2/par</text>
+
+  <rect x="444" y="90" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp77"><rect x="444" y="90" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="444.8" y="90" width="3.6" height="33" fill="#93A5BE" opacity="0.9" clip-path="url(#cp77)"/>
+<text x="535.0" y="102.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Token</text>
+<text x="535.0" y="109.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/oauth2/token</text>
+
+  <rect x="638" y="90" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp78"><rect x="638" y="90" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="638.8" y="90" width="3.6" height="33" fill="#93A5BE" opacity="0.9" clip-path="url(#cp78)"/>
+<text x="729.0" y="102.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">JWKS</text>
+<text x="729.0" y="109.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/oauth2/jwks</text>
+
+  <rect x="56" y="130" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp79"><rect x="56" y="130" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="56.8" y="130" width="3.6" height="33" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp79)"/>
+<text x="147.0" y="142.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Revoke</text>
+<text x="147.0" y="149.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/oauth2/revoke</text>
+
+  <rect x="250" y="130" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp80"><rect x="250" y="130" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="250.8" y="130" width="3.6" height="33" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp80)"/>
+<text x="341.0" y="142.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Introspect</text>
+<text x="341.0" y="149.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/oauth2/introspect</text>
+
+  <rect x="444" y="130" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp81"><rect x="444" y="130" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="444.8" y="130" width="3.6" height="33" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp81)"/>
+<text x="535.0" y="142.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">设备授权</text>
+<text x="535.0" y="149.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/oauth2/device_authorization</text>
+
+  <rect x="638" y="130" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp82"><rect x="638" y="130" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="638.8" y="130" width="3.6" height="33" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp82)"/>
+<text x="729.0" y="142.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">设备确认</text>
+<text x="729.0" y="149.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/oauth2/device_verification</text>
+
+  <rect x="56" y="170" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp83"><rect x="56" y="170" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="56.8" y="170" width="3.6" height="33" fill="#93A5BE" opacity="0.9" clip-path="url(#cp83)"/>
+<text x="147.0" y="182.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">客户端注册</text>
+<text x="147.0" y="189.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/oauth2/register · /connect/register</text>
+
+  <rect x="250" y="170" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp84"><rect x="250" y="170" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="250.8" y="170" width="3.6" height="33" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp84)"/>
+<text x="341.0" y="182.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OIDC</text>
+<text x="341.0" y="189.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/userinfo · /connect/logout</text>
+
+  <rect x="444" y="170" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp85"><rect x="444" y="170" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="444.8" y="170" width="3.6" height="33" fill="#93A5BE" opacity="0.9" clip-path="url(#cp85)"/>
+<text x="535.0" y="182.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">发现文档</text>
+<text x="535.0" y="189.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/.well-known/openid-configuration</text>
+
+  <rect x="638" y="170" width="182" height="33" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp86"><rect x="638" y="170" width="182" height="33" rx="9.5"/></clipPath>
+  <rect x="638.8" y="170" width="3.6" height="33" fill="#93A5BE" opacity="0.9" clip-path="url(#cp86)"/>
+<text x="729.0" y="182.2" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">元数据</text>
+<text x="729.0" y="189.7" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/.well-known/oauth-authorization-server</text>
+
+  <rect x="40" y="248" width="800" height="152" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="264" font-size="9.6" fill="#2B4674" font-weight="600">② 组件：注册客户端、保存授权、签名密钥、设置端点</text>
+
+  <rect x="56" y="274" width="192" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp87"><rect x="56" y="274" width="192" height="56" rx="9.5"/></clipPath>
+  <rect x="56.8" y="274" width="3.6" height="56" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp87)"/>
+<text x="152.0" y="293.7" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RegisteredClientRepository</text>
+<text x="152.0" y="301.6" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">RegisteredClient：clientId / grant / scope</text>
+<text x="152.0" y="309.4" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">InMemory / Jdbc 实现</text>
+
+  <rect x="272" y="274" width="192" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp88"><rect x="272" y="274" width="192" height="56" rx="9.5"/></clipPath>
+  <rect x="272.8" y="274" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp88)"/>
+<text x="368.0" y="293.7" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OAuth2AuthorizationService</text>
+<text x="368.0" y="301.6" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">授权记录与 token 存储</text>
+<text x="368.0" y="309.4" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">InMemory / Jdbc 实现</text>
+
+  <rect x="488" y="274" width="192" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp89"><rect x="488" y="274" width="192" height="56" rx="9.5"/></clipPath>
+  <rect x="488.8" y="274" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp89)"/>
+<text x="584.0" y="293.7" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OAuth2AuthorizationConsentService</text>
+<text x="584.0" y="301.4" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">用户同意记录</text>
+<text x="584.0" y="309.2" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">InMemory / Jdbc 实现</text>
+
+  <rect x="704" y="274" width="120" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp90"><rect x="704" y="274" width="120" height="56" rx="9.5"/></clipPath>
+  <rect x="704.8" y="274" width="3.6" height="56" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp90)"/>
+<text x="764.0" y="293.7" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">JWKSource</text>
+<text x="764.0" y="301.7" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">签名密钥源</text>
+<text x="764.0" y="309.5" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">RSA / EC</text>
+
+  <rect x="40" y="426" width="800" height="112" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="442" font-size="9.6" fill="#1E6B52" font-weight="600">③ 令牌生成：DelegatingOAuth2TokenGenerator 与 OAuth2TokenCustomizer</text>
+
+  <rect x="56" y="450" width="200" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp91"><rect x="56" y="450" width="200" height="44" rx="9.5"/></clipPath>
+  <rect x="56.8" y="450" width="3.6" height="44" fill="#93A5BE" opacity="0.9" clip-path="url(#cp91)"/>
+<text x="156.0" y="467.4" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">JwtGenerator</text>
+<text x="156.0" y="475.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">access token + ID token（JWT）</text>
+
+  <rect x="278" y="450" width="200" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp92"><rect x="278" y="450" width="200" height="44" rx="9.5"/></clipPath>
+  <rect x="278.8" y="450" width="3.6" height="44" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp92)"/>
+<text x="378.0" y="467.4" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OAuth2RefreshTokenGenerator</text>
+<text x="378.0" y="475.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">refresh token（默认不透明串）</text>
+
+  <rect x="500" y="450" width="310" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp93"><rect x="500" y="450" width="310" height="44" rx="9.5"/></clipPath>
+  <rect x="500.8" y="450" width="3.6" height="44" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp93)"/>
+<text x="655.0" y="467.4" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OAuth2TokenCustomizer&lt;JwtEncodingContext&gt;</text>
+<text x="655.0" y="475.5" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">按 token_type / grant 定制 claims 与 headers</text>
+
+  <line x1="256" y1="472" x2="276" y2="472" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<text x="56" y="510" font-size="6.3" fill="#566270" font-weight="400" text-anchor="start">默认值：authorizationCode 5m · accessToken 5m · refreshToken 60m · reuseRefreshTokens=true · requireProofKey=true · requireAuthorizationConsent=false</text>
+
+<text x="56" y="526" font-size="6.3" fill="#566270" font-weight="400" text-anchor="start">ID Token TTL 在 7.2.1 仍硬编码为 30 分钟；ID Token 签名算法由 TokenSettings.idTokenSignatureAlgorithm 控制（默认 RS256）。</text>
+
+</svg>

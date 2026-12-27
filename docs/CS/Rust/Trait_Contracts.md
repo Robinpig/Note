@@ -9,6 +9,14 @@ Rust 的 trait 有两种：一种编译器替你检查（类型对不对、方�
 > [!NOTE]
 > 本篇输出均实测于 `rustc 1.98.1`，宿主 `aarch64-apple-darwin`。
 
+<div style="text-align: center;">
+
+![图 1. trait 契约的四个层次](./img/trait-four-layers.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. trait 契约的四个层次：读法——上面四格按「检查强度递减」排契约层次，中间两块是违约后果与写法建议，底部是 review 与设计时的两种用法。</p>
+
 ## Contracts the Compiler Cannot Check
 
 先看全景。下表左列是 trait，中间是文档里的契约，右列是违反后的真实代价：
@@ -193,6 +201,16 @@ Cfg { mode: Fast, retries: 0, flag: None }
 - **`Send` / `Sync`**：`unsafe impl` 的含义就是"我担保无数据竞争"。auto trait 由编译器推导，手写等于把整个类型的线程安全论证接到自己肩上，见 [Concurrency](/docs/CS/Rust/Concurrency.md)。
 
 判断某个 trait 契约"违反后会怎样"，有个简单办法：看它是否被 `unsafe` 代码消费。`Eq`/`Ord`/`Borrow` 只影响 safe 算法，最坏是结果错；`size_hint` 与 `Send` 这类被 `unsafe` 消费的，最坏是 UB。
+
+契约既然编译器查不了，就得自己造证据。三种手段的成本与覆盖面差别很大：
+
+| 手段 | 能抓到什么 | 抓不到什么 | 代价 |
+| :--- | :--- | :--- | :--- |
+| `assert_eq!` 定点断言 | 具体输入上的违约（如"这两个 id 相同的键必须同哈希"） | 没写到的输入组合 | 最低，但覆盖率靠人想 |
+| 属性测试（`proptest` / `quickcheck`） | 生成出的输入空间里的反例，且会缩到最小反例 | 稀有结构（如"等价但字段顺序不同的两条记录"） | 要写策略；跑得慢 |
+| 类型层强制 | 根本写不出违约实现（newtype 隔离身份字段、`Copy` 与 `Drop` 互斥的 `E0184`） | 语义层面的错（如 `Ord` 不传递） | 前期设计成本 |
+
+读法：**能上移到第三行的，不要留在前两行**。`E0184` 那种"编译器直接拒绝"的契约最划算；newtype 让"按 id 判等"变成唯一的写法，等于把第一行的断言变成了不需要写的断言。剩下的语义一致性（`Ord` 的传递性、`Hash` 与 `Eq` 的耦合）才需要属性测试兜底，而定点断言只应该出现在"已知踩过一次"的位置。
 
 ## Designing Types That Keep Their Contracts
 

@@ -70,6 +70,14 @@ RMW 上的**降级**是这里最容易踩的一处，std 每一档都写了 Noti
 
 例外只有一条：`compare_and_swap` / `compare_exchange` 用 `AcqRel` 时，如果比较失败根本没发生写，那这次操作实际只有 `Acquire` 语义——文档同样写明"`AcqRel` will never perform `Relaxed` accesses"，即它不会比 `Acquire` 更弱，只是可能没用满。
 
+<div style="text-align: center;">
+
+![图 1. 五个 ordering，一条「我能看见什么」的梯度](./img/ordering-ladder.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 五个 ordering，一条「我能看见什么」的梯度：读法——上面四档是「承诺强度」（Relaxed 只管不撕裂，Acquire/Release 才建立跨线程先后），左中三条是「它不保证什么」，右中是「按用途对号」，底部是三个错法。</p>
+
 ## Publish-Subscribe Needs Acquire and Release
 
 发布-订阅（一个线程写数据后置标志，另一个线程见标志后读数据）是唯一必须自己论证内存序的常见模式：

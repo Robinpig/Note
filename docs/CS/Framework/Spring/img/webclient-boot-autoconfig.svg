@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="730" viewBox="0 0 760 730" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="71" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<title>Spring Boot 4.2.1 · WebClient 自动配置与 HTTP Service Group</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Boot 4.2.1 · WebClient 自动配置与 HTTP Service Group</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">prototype Builder 每次注入新建；连接器、编解码器、观测、HTTP Interface 分组都通过 Builder 与配置器汇合</text>
+
+<rect x="32" y="64" width="696" height="252" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="84" font-size="10.5" fill="#2B4674" font-weight="600">① WebClient.Builder：prototype Bean + 有序 Customizer</text>
+
+<rect x="46" y="100" width="128" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp1"><rect x="46" y="100" width="128" height="66" rx="9.5"/></clipPath>
+<rect x="46.8" y="100" width="3.4" height="66" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="110" y="118" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">注入 WebClient.Builder</text>
+<text x="110" y="132" font-size="5.6" fill="#495057" text-anchor="middle">@Scope(prototype)</text>
+<text x="110" y="144" font-size="5.6" fill="#495057" text-anchor="middle">@ConditionalOnMissingBean</text>
+<text x="110" y="156" font-size="5.5" fill="#566270" text-anchor="middle">每次注入都新建 Builder</text>
+<line x1="174" y1="133" x2="188" y2="133" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="190" y="100" width="142" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="261" y="118" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">WebClient.builder()</text>
+<text x="261" y="132" font-size="5.6" fill="#495057" text-anchor="middle">原始 Builder</text>
+<text x="261" y="144" font-size="5.6" fill="#495057" text-anchor="middle">无 Boot 默认配置</text>
+<text x="261" y="156" font-size="5.5" fill="#566270" text-anchor="middle">下面按 orderedStream 叠加</text>
+<line x1="332" y1="133" x2="346" y2="133" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="348" y="100" width="168" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp2"><rect x="348" y="100" width="168" height="66" rx="9.5"/></clipPath>
+<rect x="348.8" y="100" width="3.4" height="66" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="432" y="118" font-size="6.5" fill="#1e1e1e" font-weight="600" text-anchor="middle">WebClientCustomizer（ordered）</text>
+<text x="432" y="132" font-size="5.6" fill="#495057" text-anchor="middle">connector customizer @Order(0)</text>
+<text x="432" y="144" font-size="5.6" fill="#495057" text-anchor="middle">WebClientCodecCustomizer @Order(0)</text>
+<text x="432" y="156" font-size="5.5" fill="#566270" text-anchor="middle">ObservationWebClientCustomizer / 用户定制</text>
+<line x1="516" y1="133" x2="530" y2="133" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="532" y="100" width="182" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp3"><rect x="532" y="100" width="182" height="66" rx="9.5"/></clipPath>
+<rect x="532.8" y="100" width="3.4" height="66" fill="#D8C3E8" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="623" y="118" font-size="6.5" fill="#1e1e1e" font-weight="600" text-anchor="middle">业务代码接收 Builder</text>
+<text x="623" y="132" font-size="5.6" fill="#495057" text-anchor="middle">baseUrl(...) / defaultHeader(...)</text>
+<text x="623" y="144" font-size="5.6" fill="#495057" text-anchor="middle">构建 WebClient（不可变、线程安全）</text>
+<text x="623" y="156" font-size="5.5" fill="#566270" text-anchor="middle">不要把该 Builder 存成可变单例</text>
+
+<rect x="46" y="184" width="668" height="116" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp4"><rect x="46" y="184" width="668" height="116" rx="9.5"/></clipPath>
+<rect x="46.8" y="184" width="3.4" height="116" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="60" y="202" font-size="6.8" fill="#1e1e1e" font-weight="600">装配顺序与退让规则</text>
+<text x="60" y="218" font-size="5.9" fill="#495057">• WebClientAutoConfiguration 在 ReactiveHttpClientAutoConfiguration 与 CodecsAutoConfiguration 之后执行。</text>
+<text x="60" y="232" font-size="5.9" fill="#495057">• 仅当容器中没有 WebClient.Builder Bean 时才创建；自定义 Builder 会让 Boot 的自动配置整体退让。</text>
+<text x="60" y="246" font-size="5.9" fill="#495057">• 存在 ClientHttpConnector Bean 时，@Order(0) 的 customizer 把它装入 Builder；CodecCustomizer 汇入 WebClientCodecCustomizer。</text>
+<text x="60" y="260" font-size="5.8" fill="#566270">• ObservationWebClientCustomizer 注入 ObservationRegistry 与 ClientRequestObservationConvention，客户端交换从订阅时开始记录。</text>
+<text x="60" y="274" font-size="5.8" fill="#566270">• 所有 customizer 按 Ordered 排序后依次 apply；需要覆盖默认值时注册更高优先级的 customizer 或直接自定义 Builder。</text>
+<text x="60" y="288" font-size="5.8" fill="#566270">• prototype Builder 只在注入时新建，拿到后仍是可变对象；在构造器里一次性 build 成 WebClient 再共享。</text>
+
+<rect x="32" y="330" width="696" height="190" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="350" font-size="10.5" fill="#2B4674" font-weight="600">② ReactiveHttpClientAutoConfiguration：连接器与全局设置</text>
+
+<rect x="46" y="368" width="178" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp5"><rect x="46" y="368" width="178" height="92" rx="9.5"/></clipPath>
+<rect x="46.8" y="368" width="3.4" height="92" fill="#F5C99B" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="135" y="386" font-size="6.4" fill="#1e1e1e" font-weight="600" text-anchor="middle">spring.http.clients.*</text>
+<text x="135" y="401" font-size="5.6" fill="#495057" text-anchor="middle">connect-timeout / read-timeout</text>
+<text x="135" y="414" font-size="5.6" fill="#495057" text-anchor="middle">redirects / cookie-handling</text>
+<text x="135" y="427" font-size="5.6" fill="#495057" text-anchor="middle">ssl.bundle</text>
+<text x="135" y="442" font-size="5.5" fill="#566270" text-anchor="middle">reactive.connector: reactor / jetty</text>
+<text x="135" y="453" font-size="5.5" fill="#566270" text-anchor="middle">/ http-components / jdk</text>
+<line x1="224" y1="414" x2="238" y2="414" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="240" y="368" width="176" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="328" y="386" font-size="6.4" fill="#1e1e1e" font-weight="600" text-anchor="middle">ClientHttpConnectorBuilder</text>
+<text x="328" y="401" font-size="5.6" fill="#495057" text-anchor="middle">显式 connector 或 detect(classLoader)</text>
+<text x="328" y="414" font-size="5.6" fill="#495057" text-anchor="middle">默认探测：Reactor Netty → Jetty</text>
+<text x="328" y="426" font-size="5.6" fill="#495057" text-anchor="middle">→ HttpComponents → JDK</text>
+<text x="328" y="440" font-size="5.5" fill="#566270" text-anchor="middle">JDK + spring.threads.virtual.enabled</text>
+<text x="328" y="452" font-size="5.5" fill="#566270" text-anchor="middle">→ VirtualThreadTaskExecutor</text>
+<line x1="416" y1="414" x2="430" y2="414" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="432" y="368" width="128" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp6"><rect x="432" y="368" width="128" height="92" rx="9.5"/></clipPath>
+<rect x="432.8" y="368" width="3.4" height="92" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="496" y="386" font-size="6.4" fill="#1e1e1e" font-weight="600" text-anchor="middle">ClientHttpConnector</text>
+<text x="496" y="401" font-size="5.6" fill="#495057" text-anchor="middle">@Lazy / 可被用户 Bean 替换</text>
+<text x="496" y="415" font-size="5.6" fill="#495057" text-anchor="middle">settings + builder 构建</text>
+<text x="496" y="431" font-size="5.5" fill="#566270" text-anchor="middle">Reactor Netty 还注入</text>
+<text x="496" y="443" font-size="5.5" fill="#566270" text-anchor="middle">ReactorResourceFactory</text>
+<text x="496" y="455" font-size="5.5" fill="#566270" text-anchor="middle">共享事件循环 / 连接池</text>
+<line x1="560" y1="414" x2="574" y2="414" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="576" y="368" width="138" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp7"><rect x="576" y="368" width="138" height="92" rx="9.5"/></clipPath>
+<rect x="576.8" y="368" width="3.4" height="92" fill="#D8C3E8" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="645" y="386" font-size="6.4" fill="#1e1e1e" font-weight="600" text-anchor="middle">WebClientCustomizer</text>
+<text x="645" y="402" font-size="5.6" fill="#495057" text-anchor="middle">@Order(0)</text>
+<text x="645" y="417" font-size="5.6" fill="#495057" text-anchor="middle">把 connector 装入</text>
+<text x="645" y="430" font-size="5.6" fill="#495057" text-anchor="middle">WebClient.Builder</text>
+<text x="645" y="446" font-size="5.5" fill="#566270" text-anchor="middle">支持 BuilderCustomizer 扩展</text>
+
+<text x="60" y="486" font-size="5.8" fill="#566270">• 全局 HttpClientSettings 由 HttpClientAutoConfiguration 从 spring.http.clients.* 绑定；可用自定义 HttpClientSettings Bean 整体替换。</text>
+<text x="60" y="502" font-size="5.8" fill="#566270">• 连接超时 / 读超时设置发生在连接器构建阶段；Mono.timeout 只是订阅级业务超时，两者不能互相替代。</text>
+
+<rect x="32" y="534" width="696" height="180" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="554" font-size="10.5" fill="#2B4674" font-weight="600">③ HTTP Service Group：接口分组、每服务属性与代理注册</text>
+
+<rect x="46" y="570" width="168" height="84" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp8"><rect x="46" y="570" width="168" height="84" rx="9.5"/></clipPath>
+<rect x="46.8" y="570" width="3.4" height="84" fill="#F5C99B" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="130" y="587" font-size="6.3" fill="#1e1e1e" font-weight="600" text-anchor="middle">@ImportHttpServices</text>
+<text x="130" y="601" font-size="5.5" fill="#495057" text-anchor="middle">group = "billing"</text>
+<text x="130" y="613" font-size="5.5" fill="#495057" text-anchor="middle">types = BillingApi.class</text>
+<text x="130" y="628" font-size="5.5" fill="#566270" text-anchor="middle">spring.http.serviceclient.billing.*</text>
+<text x="130" y="640" font-size="5.5" fill="#566270" text-anchor="middle">base-url / headers / apiversion</text>
+<text x="130" y="650" font-size="5.5" fill="#566270" text-anchor="middle">timeout / ssl.bundle / redirects</text>
+<line x1="214" y1="612" x2="228" y2="612" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="230" y="570" width="168" height="84" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="314" y="587" font-size="6.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">PropertiesWebClient…</text>
+<text x="314" y="600" font-size="5.5" fill="#495057" text-anchor="middle">HttpServiceGroupConfigurer</text>
+<text x="314" y="614" font-size="5.5" fill="#495057" text-anchor="middle">每组构建 ClientHttpConnector</text>
+<text x="314" y="627" font-size="5.5" fill="#495057" text-anchor="middle">设置 baseUrl / defaultHeader</text>
+<text x="314" y="640" font-size="5.5" fill="#495057" text-anchor="middle">设置 defaultApiVersion 与 inserter</text>
+<text x="314" y="651" font-size="5.5" fill="#566270" text-anchor="middle">order = HIGHEST_PRECEDENCE + 10</text>
+<line x1="398" y1="612" x2="412" y2="612" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="414" y="570" width="150" height="84" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp9"><rect x="414" y="570" width="150" height="84" rx="9.5"/></clipPath>
+<rect x="414.8" y="570" width="3.4" height="84" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="489" y="587" font-size="6.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">每组 WebClient.Builder</text>
+<text x="489" y="601" font-size="5.5" fill="#495057" text-anchor="middle">再应用全局 WebClientCustomizer</text>
+<text x="489" y="614" font-size="5.5" fill="#495057" text-anchor="middle">order = 0</text>
+<text x="489" y="628" font-size="5.5" fill="#495057" text-anchor="middle">构建 WebClient</text>
+<text x="489" y="641" font-size="5.5" fill="#566270" text-anchor="middle">经 WebClientHttpServiceGroupAdapter</text>
+<text x="489" y="652" font-size="5.5" fill="#566270" text-anchor="middle">转成 WebClientAdapter</text>
+<line x1="564" y1="612" x2="578" y2="612" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="580" y="570" width="134" height="84" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp10"><rect x="580" y="570" width="134" height="84" rx="9.5"/></clipPath>
+<rect x="580.8" y="570" width="3.4" height="84" fill="#D8C3E8" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="647" y="587" font-size="6.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">HttpServiceProxyRegistry</text>
+<text x="647" y="601" font-size="5.5" fill="#495057" text-anchor="middle">生成接口代理 Bean</text>
+<text x="647" y="615" font-size="5.5" fill="#495057" text-anchor="middle">每次调用走</text>
+<text x="647" y="628" font-size="5.5" fill="#495057" text-anchor="middle">WebClientAdapter.newRequest</text>
+<text x="647" y="642" font-size="5.5" fill="#495057" text-anchor="middle">→ retrieve()</text>
+<text x="647" y="652" font-size="5.5" fill="#566270" text-anchor="middle">状态与异常规则一致</text>
+
+<text x="60" y="680" font-size="5.8" fill="#566270">• ReactiveHttpServiceClientAutoConfiguration 只在存在 HttpServiceProxyRegistry 时生效；没有 HTTP Interface 分组时不会参与。</text>
+<text x="60" y="696" font-size="5.8" fill="#566270">• 分组配置器先按属性建立连接器与基地址，再让全局 WebClientCustomizer 参与；自定义分组可用 WebClientHttpServiceGroupConfigurer。</text>
+
+<text x="53" y="723" font-size="5.6" fill="#6B7280">源码基线：Spring Boot 4.2.1（spring-boot-webclient / spring-boot-http-client 自动配置）</text>
+</svg>

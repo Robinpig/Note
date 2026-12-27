@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+    <marker id="ahr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#c2413a"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">async 块被编译成一台状态机</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">每个 await 是一个断点：poll 从上次的状态继续，而不是从头再跑一遍</text>
+
+  <rect x="40" y="62" width="880" height="196" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">你写的三段代码，编译器变成的三个状态</text>
+
+  <rect x="56" y="96" width="240" height="86" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="68" y="114" font-size="8.6" fill="#2b4a72">你写的</text>
+  <text x="68" y="134" font-size="8" fill="#41556f">let a = read(id).await;</text>
+  <text x="68" y="150" font-size="8" fill="#41556f">let b = parse(a).await;</text>
+  <text x="68" y="166" font-size="8" fill="#41556f">finish(b)</text>
+
+  <line x1="300" y1="138" x2="336" y2="138" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="298" y="130" font-size="7.6" fill="#666">编译</text>
+
+  <rect x="340" y="96" width="150" height="86" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="350" y="114" font-size="8.2" fill="#2f6b45">状态 0</text>
+  <text x="350" y="132" font-size="7.6" fill="#3f6b52">调 read 的 poll</text>
+  <text x="350" y="148" font-size="7.6" fill="#3f6b52">Pending → 存下 a</text>
+  <text x="350" y="166" font-size="7.6" fill="#6b7d95">Ready → 转状态 1</text>
+
+  <rect x="498" y="96" width="150" height="86" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="508" y="114" font-size="8.2" fill="#2f6b45">状态 1</text>
+  <text x="508" y="132" font-size="7.6" fill="#3f6b52">调 parse 的 poll</text>
+  <text x="508" y="148" font-size="7.6" fill="#3f6b52">Pending → 存下 b</text>
+  <text x="508" y="166" font-size="7.6" fill="#6b7d95">Ready → 转状态 2</text>
+
+  <rect x="656" y="96" width="150" height="86" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="666" y="114" font-size="8.2" fill="#2f6b45">状态 2</text>
+  <text x="666" y="132" font-size="7.6" fill="#3f6b52">算 finish(b)</text>
+  <text x="666" y="148" font-size="7.6" fill="#3f6b52">返回 Ready(output)</text>
+  <text x="666" y="166" font-size="7.6" fill="#6b7d95">之后不会再被 poll</text>
+
+  <path d="M126 186 L126 202 L726 202 L726 186" fill="none" stroke="#c2413a" stroke-width="1.2" stroke-dasharray="5 3" marker-end="url(#ahr)"/>
+  <text x="300" y="218" font-size="8.4" fill="#c2413a">waker 被唤醒后，executor 再 poll 一次：从上次停在的状态继续，之前算过的不会重算</text>
+  <text x="56" y="242" font-size="8.6" fill="#2b4a72">所以 .await 的语义是「把控制权交回 executor 并登记唤醒」，不是「切换线程」——同一线程可以同时挂起上千个 future。</text>
+
+  <rect x="40" y="272" width="430" height="146" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="292" font-size="10.2" fill="#7a5a14">状态机带来的三个后果</text>
+  <text x="56" y="314" font-size="8.6" fill="#5d5228">① 大小可测：async 块的 size_of 等于所有跨 await 存活变量之和，</text>
+  <text x="56" y="330" font-size="8.6" fill="#5d5228">　 所以「把大数组放进 async 块」会让 future 很大。</text>
+  <text x="56" y="352" font-size="8.6" fill="#5d5228">② 不可重入：同一个 future 不能被两个线程同时 poll（poll 要 &amp;mut）。</text>
+  <text x="56" y="374" font-size="8.6" fill="#5d5228">③ 取消即 drop：不 poll 了就丢状态机，没有「回滚」这一步。</text>
+  <text x="56" y="396" font-size="8.4" fill="#8d867a">推论：想「重试」就要重新创建 future，而不是再 poll 旧的。</text>
+
+  <rect x="482" y="272" width="438" height="146" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="292" font-size="10.2" fill="#2f6b45">组合子的三种语义，别混用</text>
+  <text x="498" y="314" font-size="8.6" fill="#3f6b52">join：全部完成才返回，任一失败也等其它跑完（适合并行取数）。</text>
+  <text x="498" y="334" font-size="8.6" fill="#3f6b52">try_join：任一失败立刻返回，其它被 drop（适合「全成功才继续」）。</text>
+  <text x="498" y="354" font-size="8.6" fill="#3f6b52">select：谁先完成就返回，其余被 drop（适合超时、竞速）。</text>
+  <text x="498" y="376" font-size="8.4" fill="#8d867a">后两者都会 drop 未完成的 future——这正是取消语义的来源。</text>
+
+  <rect x="40" y="436" width="880" height="86" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="456" font-size="10" fill="#a03b33">与线程对照着记，最不容易混</text>
+  <text x="56" y="478" font-size="8.8" fill="#96322a">线程：内核调度、栈固定、切换有开销、阻塞即挂起整个线程；future：用户态状态机、栈摊平进结构体、await 即返回、阻塞会把 worker 一起卡住。</text>
+  <text x="56" y="498" font-size="8.8" fill="#96322a">所以 async 适合「大量等 IO」，线程池适合「真有 CPU 活」；两者混用要显式隔离（spawn_blocking 或独立运行时）。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面三段代码 → 三个状态是这张图的主线，红虚线是「再次 poll 从哪继续」，中间两块是后果与组合子，底部是与线程的对照。</text>
+</svg>

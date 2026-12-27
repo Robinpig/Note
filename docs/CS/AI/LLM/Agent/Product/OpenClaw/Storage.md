@@ -207,11 +207,11 @@ export const POSTGRES_MAINTENANCE_STATEMENT_TIMEOUT_MS = 60 * 60_000;
 ## What This Page Does Not Cover
 
 - 启动时定引擎那一步（`installGatewayDatabaseEngine`） → [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md)
-- 会话的投影读 / 权威写分层 → Sessions（本批待写）
+- 会话的投影读 / 权威写分层 → [Sessions](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Sessions.md)
 - 记忆检索如何用 FTS5 / vec0 → [Memory](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Memory.md)
 - 备份与恢复 → [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md)
 
-## Relative to the Old Page
+## Corrections
 
 旧 `Storage.md` 只写了一条线（「全部 SQLite」、`OPENCLAW_AGENT_SCHEMA_VERSION = 21`、`openclaw-agent-schema.sql` 933 行 46 张 STRICT 表），把 Postgres 当未来选项一句话带过。按 v2026.12.20 更正三处：
 
@@ -222,22 +222,39 @@ export const POSTGRES_MAINTENANCE_STATEMENT_TIMEOUT_MS = 60 * 60_000;
 | agent schema 版本 21、933 行 | 最终版本 **48**、**976 行**；版本以"能力地板"形式分散在 16 个常量里 |
 | Postgres 是"计划中" | DDL、迁移、能力、准入、可移植性报告都已生成入库，缺口以清单明示 |
 
+## 读这一册要记住的三件事
+
+1. **八个 store、一份契约、两个适配器**。引擎是 **family 级**配置而非全局开关，同进程可混用；`quarantine` / `managed-update` / `package-activation` 三个 store 永远只能 SQLite——隔离区与更新交接要在「主库已经坏了」时还能用。
+2. **SQLite 的 DDL 是权威，Postgres 是生成物**。冲突时改 SQLite 再重新生成；迁移是「契约里的数据」（每条自带 `fromSchema` 与 `schema`），不是适配器里的脚本。
+3. **「能跑」不等于「等价」**。可移植性报告逐项签了 139 张表 / 1,450 列，也把 `sqliteOnlyAllowList`（10 列，因 Postgres text 存不了 NUL）与 `pendingCapabilities`（60 项 FTS5）留成显式清单；三处结构性不等价（collation、rowid 语义、未覆盖范围）也在报告里写明。
+
 ## Links
 
 - [OpenClaw 枢纽页](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
-- [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md)
-- [Memory](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Memory.md)
-- Sessions（本批待写）
+- [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md) / [Sessions](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Sessions.md)
+- [Memory](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Memory.md) / [Process](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Process.md)
+
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/infra/database-engine/contract.ts` | `StoreSchema`、`DatabaseEngineAdapter`、`PostgresSchemaFragment` |
+| `src/infra/database-engine/registry.ts` | 八个 store、`selectDatabaseEngine()`、`resolveDatabaseFamilyEngines()` |
+| `src/infra/database-engine/policy.ts` | 四个 Postgres 超时 |
+| `src/infra/database-engine/open.ts` | `EngineAdmission` 与准入 |
+| `src/state/openclaw-agent-db-contract.ts` | 16 个能力地板常量 |
+| `src/state/agent-database-path-discovery.ts` | 每 agent 一库与别名冲突 |
+| `src/state/postgres-schema.generated/manifest.json` | 47 fragments、`minimumPostgresVersion: 16`、三张例外表 |
+| `src/state/postgres-schema.generated/portability-report.md` | 账本与不等价清单 |
+| `package.json` 的 `openclaw` 块 | `databaseEngines`、`postgresFamilies`、`schemaVersions` |
 
 ## References
 
-1. `src/infra/database-engine/contract.ts` — `StoreSchema`、`DatabaseEngineAdapter`、`PostgresSchemaFragment`
-2. `src/infra/database-engine/registry.ts` — 八个 store、`selectDatabaseEngine()`、`resolveDatabaseFamilyEngines()`
-3. `src/infra/database-engine/policy.ts` — 四个 Postgres 超时
-4. `src/infra/database-engine/open.ts` — `EngineAdmission` 与准入
-5. `src/state/openclaw-agent-db-contract.ts` — 16 个能力地板常量
-6. `src/state/agent-database-path-discovery.ts` — 每 agent 一库与别名冲突
-7. `src/state/postgres-schema.generated/manifest.json` — 47 fragments、`minimumPostgresVersion: 16`、三张例外表
-8. `src/state/postgres-schema.generated/portability-report.md` — 账本与不等价清单
-9. `package.json` 的 `openclaw` 块 — `databaseEngines`、`postgresFamilies`、`schemaVersions`
-10. 官方文档：`https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/concepts`
+- [OpenClaw 官方文档：Concepts（存储与 state 目录的对外说明）](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/concepts)
+- [SQLite: STRICT Tables（权威 DDL 的声明方式）](https://sqlite.org/stricttables.html)
+- [SQLite: WAL 与 `BEGIN IMMEDIATE`（写事务抢锁的策略依据）](https://sqlite.org/lang_transaction.html)
+- [SQLite FTS5（全文检索扩展）](https://sqlite.org/fts5.html)
+- [sqlite-vec（向量检索扩展）](https://github.com/asg017/sqlite-vec)
+- [pgvector（Postgres 侧向量能力的对照实现）](https://github.com/pgvector/pgvector)
+- [PostgreSQL: 全文检索与 `tsvector`（`pendingCapabilities` 在等的那个能力）](https://www.postgresql.org/docs/16/textsearch.html)
+- [PostgreSQL: 字符集与 NUL 字节限制（`sqliteOnlyAllowList` 的根因）](https://www.postgresql.org/docs/16/sql-syntax-lexical.html)

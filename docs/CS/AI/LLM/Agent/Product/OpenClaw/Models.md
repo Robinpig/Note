@@ -157,23 +157,49 @@ export type FailoverSignal = { status?: number; retryAfterMs?: number; code?: st
 - provider 作为插件怎么注册、manifest 怎么写 → [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md)
 - 外部系统通过 `/v1/*` 用模型 → [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md)
 
+## Corrections
+
+| 旧页断言 | 现基线（v2026.12.20） |
+| :--- | :--- |
+| 「模型目录是一张写死的表」 | 目录 = 插件 manifest 的 `modelCatalog` + 远端 bundle（`models/v3/catalog.json`）合并视图，刷新默认开启 |
+| 「远端目录整包替换本地」 | `getRemoteModelCatalogProviderOverlay()` 只叠**该 provider 那一段**；退役的 v1/v2 URL 仍算「同一个源」 |
+| 「同键冲突后者覆盖」 | 冲突进 `conflicts` 列表，**不静默覆盖**；去重键是 `provider::model`，与定价查询键同一个 |
+| 「失败原因十几种、各家自定义」 | 跨进程共享的 17 种（`failover-reasons.ts`）；插件自报只能落在这 17 种白名单内 |
+| 「限流就是 sleep 一会儿」 | 按 `provider\|model` 分桶的异步闸门，交互/后台两级优先级，单次等待上限 60 s，恢复期只放一个探针 |
+
+## 读这一册要记住的三件事
+
+1. **三层三问，边界很硬**：目录答「有哪些模型」、选择答「这次用哪个」、失败分类答「发出去坏了算什么」。它们只通过「模型引用」和「失败原因」两个窄接口相连，**失败不回流改目录**。
+2. **选择以会话 override 最高**，且换模型不换 agent（会话键不变、历史不断）；但「目录里有」不等于「你能用」——还要过可见性策略、operator 授权与 placement 校验。
+3. **分类顺序是结构化优先**：先 HTTP status、再错误码、再 `errorType`、最后才文案匹配；因为**文案会变，status 和 code 不会**。分类说「要等」，限流闸门负责「怎么等」。
+
 ## Links
 
 - [OpenClaw 枢纽页](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
-- [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md)
-- [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md)
+- [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) / [AiCore](/docs/CS/AI/LLM/Agent/Product/OpenClaw/AiCore.md)
+- [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md) / [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md)
+
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/model-catalog/index.ts` | `planEffectiveModelCatalogRows()` 与 provider 闸门 |
+| `src/model-catalog/manifest-planner.ts` | 清单行归一、冲突、压制 |
+| `src/model-catalog/remote-config.ts` | v3 目录地址、退役 v1/v2、刷新开关 |
+| `src/model-catalog/remote-overlay.ts` | per-provider overlay |
+| `src/model-catalog/pricing.ts`、`usage-pricing.ts` | 三源定价与用量结算 |
+| `src/model-catalog/bundled-catalog-stamp.ts` | `build-info.json` 的 `modelCatalogUpdatedAt` |
+| `packages/model-catalog-core/src/model-catalog-refs.ts` | `provider::model` 合并键 |
+| `src/model-picker/apply-session-model-selection.ts` | 会话级换模型 |
+| `src/llm/provider-rate-limit.ts` | 限流闸门与单探针 |
+| `src/agents/failover/classify-core.ts`、`classification-rules.ts` | 分类顺序 |
+| `packages/gateway-protocol/src/failover-reasons.ts` | 17 种原因 |
 
 ## References
 
-1. `src/model-catalog/index.ts` — `planEffectiveModelCatalogRows()` 与 provider 闸门
-2. `src/model-catalog/manifest-planner.ts` — 清单行归一、冲突、压制
-3. `src/model-catalog/remote-config.ts` — v3 目录地址、退役 v1/v2、刷新开关
-4. `src/model-catalog/remote-overlay.ts` — per-provider overlay
-5. `src/model-catalog/pricing.ts`、`usage-pricing.ts` — 三源定价与用量结算
-6. `src/model-catalog/bundled-catalog-stamp.ts` — `build-info.json` 的 `modelCatalogUpdatedAt`
-7. `packages/model-catalog-core/src/model-catalog-refs.ts` — `provider::model` 合并键
-8. `src/model-picker/apply-session-model-selection.ts` — 会话级换模型
-9. `src/llm/provider-rate-limit.ts` — 限流闸门与单探针
-10. `src/agents/failover/classify-core.ts`、`classification-rules.ts` — 分类顺序
-11. `packages/gateway-protocol/src/failover-reasons.ts` — 17 种原因
-12. 官方文档：`https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/providers`（107 篇）
+- [OpenClaw 官方文档：Providers（107 篇 provider 说明）](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/providers)
+- [RFC 9110 §10.2.3 Retry-After（`retryAfterMs` 的协议来源）](https://www.rfc-editor.org/rfc/rfc9110)
+- [OpenAI rate limits 指南（TPM/RPM 与组织级限流证据）](https://platform.openai.com/docs/guides/rate-limits)
+- [Anthropic rate limits 文档（组织级 TPM 证据的另一家实现）](https://docs.anthropic.com/en/api/rate-limits)
+- [OpenRouter 模型目录（第三方聚合与 passthrough 定价的现实例子）](https://openrouter.ai/docs/overview)
+- [Amazon Bedrock 跨区域推理（`route_unavailable` 一类故障的现实来源）](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html)

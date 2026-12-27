@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="430" viewBox="0 0 980 430" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2407" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2421" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="430" fill="#FCFBF6"/>
+  <rect width="980" height="430" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Tekton：把 CI 拆成 Task 图，每个 Step 是一个容器</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">PipelineRun 是这次执行；Pipeline 是任务图；TaskRun 是一个任务的执行；每个 TaskRun 最终是一个 Pod，step 按顺序由 entrypoint 重执行</text>
+  <rect x="36" y="92" width="212" height="240" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="188" height="4" rx="2" fill="#C8553D"/>
+  <text x="50" y="120" font-size="14" fill="#22303C" font-weight="700">Trigger</text>
+  <text x="50" y="142" font-size="11" fill="#33414F">EventListener 收 Webhook</text>
+  <text x="50" y="160" font-size="11" fill="#33414F">Interceptor 过滤/提取</text>
+  <text x="50" y="178" font-size="11" fill="#33414F">TriggerBinding 取值</text>
+  <text x="50" y="196" font-size="11" fill="#33414F">TriggerTemplate 渲染</text>
+  <text x="50" y="214" font-size="11" fill="#33414F">生成 PipelineRun</text>
+  <text x="50" y="320" font-size="10.5" fill="#8A6A4F">Git push → 流水线</text>
+  <rect x="266" y="92" width="212" height="240" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="278" y="92" width="188" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="14" fill="#22303C" font-weight="700">PipelineRun</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">一次执行的快照</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">参数、workspace 绑定</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">状态与 Results 回传</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">记录在 CRD status 里</text>
+  <text x="280" y="320" font-size="10.5" fill="#8A6A4F">Tekton Pipelines 负责</text>
+  <rect x="496" y="92" width="212" height="240" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="508" y="92" width="188" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="510" y="120" font-size="14" fill="#22303C" font-weight="700">Pipeline</text>
+  <text x="510" y="142" font-size="11" fill="#33414F">一组 Task 的图</text>
+  <text x="510" y="160" font-size="11" fill="#33414F">runAfter / 参数传递</text>
+  <text x="510" y="178" font-size="11" fill="#33414F">workspaces 在任务间共享</text>
+  <text x="510" y="196" font-size="11" fill="#33414F">finally 收尾任务</text>
+  <text x="510" y="320" font-size="10.5" fill="#8A6A4F">可复用、可版本化</text>
+  <rect x="726" y="92" width="212" height="240" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="738" y="92" width="188" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="740" y="120" font-size="14" fill="#22303C" font-weight="700">TaskRun → Pod</text>
+  <text x="740" y="142" font-size="11" fill="#33414F">一个 Task 对应一个 Pod</text>
+  <text x="740" y="160" font-size="11" fill="#33414F">step 容器 + 注入 entrypoint</text>
+  <text x="740" y="178" font-size="11" fill="#33414F">按顺序执行、退出码判失败</text>
+  <text x="740" y="196" font-size="11" fill="#33414F">sidecar 与服务容器</text>
+  <text x="740" y="320" font-size="10.5" fill="#8A6A4F">workspace 挂 PVC/emptyDir</text>
+  <path d="M250 196 L264 196" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M480 196 L494 196" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M710 196 L724 196" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="354" width="908" height="62" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="378" font-size="12.5" fill="#22303C" font-weight="700">和 Argo Workflows 的分界</text>
+  <text x="54" y="400" font-size="11" fill="#4B5B6B">Tekton 是 CI 形状：step / task / pipeline / trigger 四层对象，结果与 artifact 是原生概念，配套 Chains 可把构建 provenance 签名；Argo Workflows 是通用 DAG 作业引擎，更像「K8s 上的工作流编排器」</text>
+</svg>

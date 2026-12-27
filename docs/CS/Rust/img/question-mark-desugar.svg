@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">问号不是 return，是 match + From::from + return</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">删掉 impl From&lt;Inner&gt; for Outer，带 ? 的版本编不过而手写展开版改报 E0308 —— 这就是"隐藏内容"的证据</text>
+
+  <!-- left: source -->
+  <rect x="40" y="62" width="430" height="150" rx="8" fill="#fbfbf8" stroke="#d8d4c8" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.4" fill="#444">你写的</text>
+  <text x="56" y="106" font-size="9.2" fill="#333">fn inner() -&gt; Result&lt;u8, Inner&gt; { Err(Inner("bad")) }</text>
+  <text x="56" y="126" font-size="9.2" fill="#333">fn with_q() -&gt; Result&lt;u8, Outer&gt; { Ok(inner()?) }</text>
+  <text x="56" y="150" font-size="9" fill="#8d867a">返回类型是 Outer，而 inner 失败时给的是 Inner：</text>
+  <text x="56" y="166" font-size="9" fill="#8d867a">两边的错误类型不同，却没人写转换——转换藏在 ? 里。</text>
+  <text x="56" y="190" font-size="9" fill="#6b7d95">注：两个错误类型都不必实现 Error，? 只关心 From。</text>
+
+  <line x1="474" y1="136" x2="508" y2="136" stroke="#555" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="470" y="122" font-size="8.6" fill="#666">展开</text>
+
+  <!-- right: desugared -->
+  <rect x="512" y="62" width="408" height="150" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="528" y="82" font-size="10.4" fill="#2b4a72">编译器看到的</text>
+  <text x="528" y="106" font-size="9.2" fill="#334d70">fn desugared() -&gt; Result&lt;u8, Outer&gt; {</text>
+  <text x="544" y="124" font-size="9.2" fill="#334d70">match inner() {</text>
+  <text x="560" y="142" font-size="9.2" fill="#2f6b45">Ok(v) =&gt; Ok(v),</text>
+  <text x="560" y="160" font-size="9.2" fill="#96322a">Err(e) =&gt; Err(From::from(e)),</text>
+  <text x="544" y="178" font-size="9.2" fill="#334d70">}</text>
+  <text x="528" y="198" font-size="9.2" fill="#334d70">}</text>
+
+  <!-- middle: three steps -->
+  <rect x="40" y="224" width="880" height="96" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="244" font-size="10.4" fill="#7a5a14">拆开就是三步，每一步都能单独失效</text>
+
+  <rect x="56" y="254" width="256" height="52" rx="6" fill="#fbfbf8" stroke="#e0d3ae" stroke-width="1"/>
+  <text x="66" y="272" font-size="9" fill="#5d5228">① 求值 + 判变体</text>
+  <text x="66" y="290" font-size="8.6" fill="#7d6a4e">Ok 继续走，Err 进入转换分支</text>
+
+  <rect x="326" y="254" width="256" height="52" rx="6" fill="#fbfbf8" stroke="#e0d3ae" stroke-width="1"/>
+  <text x="336" y="272" font-size="9" fill="#5d5228">② From::from(e)</text>
+  <text x="336" y="290" font-size="8.6" fill="#7d6a4e">缺实现即 E0277：? couldn't convert</text>
+
+  <rect x="596" y="254" width="308" height="52" rx="6" fill="#fbfbf8" stroke="#e0d3ae" stroke-width="1"/>
+  <text x="606" y="272" font-size="9" fill="#5d5228">③ return Err(转换后的值)</text>
+  <text x="606" y="290" font-size="8.6" fill="#7d6a4e">要求函数返回类型能接住它（FromResidual）</text>
+
+  <!-- bottom: consequences -->
+  <rect x="40" y="336" width="430" height="176" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="356" font-size="10.4" fill="#2f6b45">所以"能不能写 ?"只有一条判据</text>
+  <text x="56" y="378" font-size="9.2" fill="#3f6b52">函数返回类型与该表达式的 residual 匹配：Result → Result，</text>
+  <text x="56" y="394" font-size="9.2" fill="#3f6b52">Option → Option，ControlFlow → ControlFlow；且错误类型之间</text>
+  <text x="56" y="410" font-size="9.2" fill="#3f6b52">存在 From 通路（含 Box&lt;dyn Error&gt; 这一条万能转换）。</text>
+  <text x="56" y="434" font-size="9.2" fill="#5b7a66">典型误用：在 main 里对 Option 用 ? 却返回 Result；</text>
+  <text x="56" y="450" font-size="9.2" fill="#5b7a66">或把闭包当函数使——闭包体内不能用 ?（它不是 fn，</text>
+  <text x="56" y="466" font-size="9.2" fill="#5b7a66">没有可返回的 residual 位置）。</text>
+  <text x="56" y="488" font-size="9.2" fill="#8d867a">std::ops::Try 仍是 nightly：自定义 residual 类型现在做不到。</text>
+
+  <rect x="492" y="336" width="428" height="176" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="508" y="356" font-size="10.4" fill="#a03b33">反过来读：诊断信息在指向哪一步</text>
+  <text x="508" y="380" font-size="9.2" fill="#96322a">E0277 ? couldn't convert the error to B</text>
+  <text x="508" y="396" font-size="8.8" fill="#7d6a66">→ 第② 步：缺 impl From&lt;A&gt; for B，编译器会点名两个类型。</text>
+  <text x="508" y="418" font-size="9.2" fill="#96322a">E0308 mismatched types（手写展开版）</text>
+  <text x="508" y="434" font-size="8.8" fill="#7d6a66">→ 第③ 步：返回值类型与函数签名不符。</text>
+  <text x="508" y="456" font-size="9.2" fill="#96322a">E0004 之类交给下游（match 穷尽性）</text>
+  <text x="508" y="472" font-size="8.8" fill="#7d6a66">→ 第① 步：? 展开出的 match 同样要求穷尽。</text>
+  <text x="508" y="494" font-size="8.8" fill="#7d6a66">这也是为什么"把 ? 换成 unwrap 能编过"——unwrap 不要求转换。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：左边是你写的一行，右边是编译器看到的五行；中间三步对应三类诊断，底部两块是判断与排错各看一遍。</text>
+</svg>
+

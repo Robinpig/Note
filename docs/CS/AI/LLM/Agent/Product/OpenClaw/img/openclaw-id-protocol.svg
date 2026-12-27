@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="800" viewBox="0 0 880 800" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <rect width="880" height="800" fill="#ffffff"/>
+
+  <text x="24" y="38" font-size="16" font-weight="700" fill="#1F2A3A">IdProtocol：只有可验证，没有可信任</text>
+  <text x="24" y="58" font-size="9.5" fill="#566270">基线 OpenClaw v2026.12.20 · packages/openclaw-id-protocol 48 个源文件 · 状态 v1-draft · WebCrypto only · 零运行时依赖 · 直接导出 src</text>
+
+  <!-- A -->
+  <rect x="24" y="74" width="400" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="86" width="150" height="19" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="99.5" font-size="10.5" font-weight="700" fill="#1F2A3A">① 三层，边界清楚</text>
+  <rect x="40" y="114" width="368" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="126" font-size="9.4" fill="#1F2A3A"><tspan font-weight="700">语句层</tspan>　11 种签名语句 · 域前缀 + JCS · ed25519</text>
+  <text x="48" y="138" font-size="8.9" fill="#566270">openclaw/&lt;Type&gt;/v1\0 + canonicalize(body)</text>
+  <rect x="40" y="148" width="368" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="160" font-size="9.4" fill="#1F2A3A"><tspan font-weight="700">权威层</tspan>　AuthorityState 是 reducer 状态 · 只出事件</text>
+  <text x="48" y="172" font-size="8.9" fill="#566270">submitStatement / registerInvite / submitRedemption</text>
+  <rect x="40" y="182" width="368" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="194" font-size="9.4" fill="#1F2A3A"><tspan font-weight="700">传输层</tspan>　tunnel/ 线格式 · discovery/ 镜像与信箱</text>
+  <text x="48" y="206" font-size="8.9" fill="#566270">只搬字节，不做判断</text>
+
+  <!-- B -->
+  <rect x="448" y="74" width="408" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="464" y="86" width="176" height="19" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="472" y="99.5" font-size="10.5" font-weight="700" fill="#1F2A3A">② 谁签哪一种</text>
+  <text x="464" y="120" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">R 签</tspan>　ServerBinding（只能 R）· OwnerDeviceCert</text>
+  <text x="464" y="134" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">R 或 owner 设备</tspan>　InviteCap · NodeInviteCap ·</text>
+  <text x="464" y="146" font-size="9.2" fill="#1F2A3A">　MembershipChange · Revocation（撤销不需能力）</text>
+  <text x="464" y="162" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">K_gw 签</tspan>　MembershipSnapshot · RootReset</text>
+  <text x="464" y="178" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">自签</tspan>　InviteRedemption（device_pub）·</text>
+  <text x="464" y="190" font-size="9.2" fill="#1F2A3A">　NodeRedemption（peer_key 的 Ed25519 形式）</text>
+  <text x="464" y="208" font-size="9.2" fill="#8A6D3B">能力表：approve_device / invite / manage_members</text>
+
+  <!-- C -->
+  <rect x="24" y="238" width="832" height="230" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="250" width="196" height="19" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="263.5" font-size="10.5" font-weight="700" fill="#1F2A3A">③ reducer：三道闸，六种事件</text>
+
+  <rect x="40" y="282" width="170" height="94" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="50" y="299" font-size="9.8" font-weight="700" fill="#1F2A3A">写入口（只有三个）</text>
+  <text x="50" y="316" font-size="9.3" fill="#1F2A3A">submitStatement</text>
+  <text x="50" y="330" font-size="8.9" fill="#566270">　只认 Change / Revocation</text>
+  <text x="50" y="348" font-size="8.6" fill="#1F2A3A">registerInvite / submitRedemption</text>
+  <text x="50" y="362" font-size="8.9" fill="#566270">　先 parse，再验签</text>
+
+  <rect x="232" y="282" width="196" height="94" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="242" y="299" font-size="9.8" font-weight="700" fill="#1F2A3A">闸一：seq</text>
+  <text x="242" y="316" font-size="9.3" fill="#1F2A3A">Change 必须 = state.seq + 1</text>
+  <text x="242" y="330" font-size="9.3" fill="#1F2A3A">Revocation 只拒 &gt; state.seq</text>
+  <text x="242" y="346" font-size="9.2" fill="#566270">有序日志 vs 迟到也有效的事实</text>
+  <text x="242" y="362" font-size="9.2" fill="#566270">跳号 = 有语句被扣留，直接拒</text>
+
+  <rect x="450" y="282" width="196" height="94" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="460" y="299" font-size="9.8" font-weight="700" fill="#1F2A3A">闸二：通道</text>
+  <text x="460" y="316" font-size="9.3" fill="#1F2A3A">tunnel / local_operator / mailbox</text>
+  <text x="460" y="330" font-size="9.3" fill="#1F2A3A">信箱放行：撤销 · root 签名 ·</text>
+  <text x="460" y="342" font-size="9.3" fill="#1F2A3A">恢复包的 add_member_device</text>
+  <text x="460" y="358" font-size="9.2" fill="#8A6D3B">set_member_recovery_kit → not_direct</text>
+
+  <rect x="668" y="282" width="172" height="94" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="678" y="299" font-size="9.8" font-weight="700" fill="#1F2A3A">闸三：撤销覆盖</text>
+  <text x="678" y="316" font-size="9.3" fill="#1F2A3A">listedSeq ≤ body.seq</text>
+  <text x="678" y="330" font-size="9.3" fill="#1F2A3A">否则 seq_conflict</text>
+  <text x="678" y="346" font-size="9.2" fill="#566270">要求重新签一张</text>
+  <text x="678" y="362" font-size="9.2" fill="#566270">peerKeyListedSeq 取 min</text>
+
+  <path d="M210 329 L228 329" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M428 329 L446 329" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M646 329 L664 329" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+
+  <text x="44" y="398" font-size="9.4" fill="#1F2A3A"><tspan font-weight="700">六种事件</tspan>（reducer 不执行副作用）：</text>
+  <text x="44" y="414" font-size="9.2" fill="#566270">disconnect(peer_keys) · invalidate_tokens(peer_keys) · remove_node_pairings(peer_keys)</text>
+  <text x="44" y="428" font-size="9.2" fill="#566270">cancel_runs(account_id) · notify_owners(event, ref) · publish_snapshot</text>
+  <text x="44" y="450" font-size="9.3" fill="#1F2A3A">AuthorityResult.status：<tspan font-weight="700">applied</tspan>（成员表变了）／ <tspan font-weight="700">pending</tspan>（兑换只挂了申请）</text>
+
+  <!-- D -->
+  <rect x="24" y="482" width="400" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="494" width="176" height="19" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="507.5" font-size="10.5" font-weight="700" fill="#1F2A3A">④ pin：客户端唯一的锚</text>
+  <text x="44" y="528" font-size="9.2" fill="#1F2A3A">ClawPin = { claw_id, root_fp, binding_seq, k_gw? }</text>
+  <text x="44" y="546" font-size="9.3" fill="#1F2A3A">fp(root) == pin.root_fp → 正常验绑定：</text>
+  <text x="44" y="560" font-size="9.2" fill="#566270">　hostname 必须等于当前 origin · binding_seq 不得倒退</text>
+  <text x="44" y="578" font-size="9.3" fill="#1F2A3A">否则必须有 reset 链：前序 root = pin、K_gw = pin.k_gw</text>
+  <text x="44" y="592" font-size="9.3" fill="#8A6D3B">链验通也返回 owner_reset —— 客户端永不迁 pin</text>
+  <text x="44" y="610" font-size="9.2" fill="#566270">linkClaw 只接受 local_operator（R 只能本机设）</text>
+  <text x="44" y="624" font-size="9.2" fill="#566270">验证前不发凭据：先认 K_srv，再释放已存 token</text>
+
+  <!-- E -->
+  <rect x="448" y="482" width="408" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="464" y="494" width="196" height="19" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="472" y="507.5" font-size="10.5" font-weight="700" fill="#1F2A3A">⑤ listed_seq：旧撤销打不掉新批准</text>
+
+  <path d="M470 546 L840 546" stroke="#1e1e1e" stroke-width="1.1"/>
+  <rect x="470" y="534" width="52" height="24" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="478" y="550" font-size="8.8" fill="#1F2A3A">seq 5 撤</text>
+  <rect x="588" y="534" width="58" height="24" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="594" y="550" font-size="8.8" fill="#1F2A3A">seq 12 加</text>
+  <rect x="712" y="534" width="76" height="24" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="718" y="550" font-size="8.8" fill="#1F2A3A">seq 20 再看</text>
+  <path d="M496 558 L496 570 L614 570 L614 558" stroke="#8A6D3B" stroke-width="1" fill="none" stroke-dasharray="3 3"/>
+  <text x="500" y="582" font-size="8.6" fill="#8A6D3B">listedSeq=12 &gt; 5 → 覆盖不到</text>
+
+  <text x="464" y="596" font-size="9.3" fill="#1F2A3A">结果：<tspan font-weight="700">seq_conflict</tspan>「sign a new revocation」</text>
+  <text x="464" y="611" font-size="9.2" fill="#566270">撤销 owner 设备 → 连带 approvalDescendants 整棵子树</text>
+  <text x="464" y="624" font-size="9.2" fill="#566270">+ 它批准的 nodes + 它创建的未使用邀请</text>
+
+  <!-- F -->
+  <rect x="24" y="646" width="832" height="86" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="658" width="196" height="19" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="671.5" font-size="10.5" font-weight="700" fill="#1F2A3A">⑥ 配对与线格式的硬数字</text>
+  <text x="44" y="692" font-size="9.3" fill="#1F2A3A">SAS：承诺 sha256(eph_N ‖ JCS(start)) → X25519 → transcript 五字段 → HKDF 取 6 位码 → AES-GCM 封印 handoff</text>
+  <text x="44" y="708" font-size="9.3" fill="#1F2A3A">tunnel：ALPN openclaw/tunnel/1 · 帧头 4 B · 帧上限 32 MiB · HTTP 数据帧 1 MiB · 并发流 64 · HEAD 10 s</text>
+  <text x="44" y="724" font-size="9.2" fill="#566270">close：shutdown 0 / not_a_member 1 / revoked 2 / claw_lost 10　·　快照 3 h 上限、1 h 重发、300 s 时钟偏移</text>
+
+  <text x="24" y="750" font-size="5.9" fill="#566270">读图纪律：先读 ① 的三层，再读 ③ 的三道闸（seq → 通道 → 覆盖）；④ 是客户端唯一自己说了算的地方，⑤ 是“重放撤销”为什么无效，⑥ 是测试向量的量纲来源。</text>
+  <text x="24" y="764" font-size="5.9" fill="#566270">数字可回源：STATEMENT_VERSION=1、MAX_OWNER_DEVICES=20、MAX_MEMBERS=256、MAX_INVITES=100、MAX_NODES=256、CERT_CLOCK_SKEW_SECONDS=300（statements/types.ts、authority/state.ts）。</text>
+  <text x="24" y="778" font-size="5.9" fill="#566270">出处：OpenClaw v2026.12.20（commit 23b5b23c）packages/openclaw-id-protocol/src/{statements,authority,enrollment,freshness,tunnel,discovery}/*.ts 与 docs/README.md。</text>
+
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1e1e1e"/></marker></defs>
+</svg>

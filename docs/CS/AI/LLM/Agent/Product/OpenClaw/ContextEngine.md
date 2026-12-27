@@ -1,5 +1,3 @@
-# ContextEngine
-
 ## Introduction
 
 一个 agent 每轮真正发给模型的 prompt，是「历史消息 + 工具清单 + 系统提示 + 记忆段落 + 检索结果」挑挑剪剪之后的产物。这件事在早期实现里散落在 runner 内部——组装、压缩、裁剪、注入各写一段 `if`。到了 v2026.12.20，它被抽成一个**可替换的引擎接口**：宿主（host）负责「跑不跑得动、在哪个相位调用」，引擎（plugin）负责「到底给模型看什么」。
@@ -10,7 +8,7 @@
 - **压缩策略是产品决策，不是内核决策。** 谁来压、压到什么预算、压完怎么轮换 transcript 文件，各引擎口径不同。
 - **子代理派生要能带着上下文走。** parent 的上下文以哪种模式传给 child（`isolated` / `fork`），必须由引擎决定并能在失败时回滚。
 
-模块在 `src/context-engine/`，30 个文件。它不实现任何具体策略，实现的是**契约、选择、宿主兼容、隔离与失败处理**——具体堆法（切点、摘要、配额）在插件侧与 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) 的 compaction 运行时里。
+模块在 `src/context-engine/`，30 个 `.ts`（非测试 21）。它不实现任何具体策略，实现的是**契约、选择、宿主兼容、隔离与失败处理**——具体堆法（切点、摘要、配额）在插件侧与 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) 的 compaction 运行时里。
 
 <div style="text-align: center;">
 
@@ -20,7 +18,7 @@
 
 <p style="text-align: center;">图 1. ContextEngine 全景：左侧宿主能力矩阵与三种宿主，中间是引擎契约的必选三方法与其上八个可选钩子，右侧是装配预算、有界化、压缩委派与隔离四条失败路径，底部是运行时信封与选择回退。</p>
 
-## Mental Model：宿主 × 引擎的两层分工
+## Mental Model: Host and Engine
 
 | 层 | 谁负责 | 关心的东西 |
 | :--- | :--- | :--- |
@@ -29,17 +27,17 @@
 
 两层之间有四条硬接口：**操作枚举**（三个）、**宿主能力枚举**（七个）、**运行时信封**（`schemaVersion: 1`）、**兼容性断言**（缺能力直接抛，不降级猜）。
 
-### 三个操作
+### Three Operations
 
 `ContextEngineOperation = "agent-run" | "manual-compact" | "subagent-spawn"`。粒度高得有点反直觉——为什么不是「压缩」「装配」而是「一次 agent run」？因为**同一方法在不同操作下对宿主的要求不同**：`assemble` 在 `agent-run` 里可以用宿主侧的 prompt cache，在 `manual-compact` 里不需要；`compact` 在 `subagent-spawn` 里不允许长时间占住前台。引擎按操作申报能力需求，宿主按操作核对，比按方法名核对准确。
 
-### 七个宿主能力
+### Seven Host Capabilities
 
 `ContextEngineHostCapability` 是一次闭集枚举：`bootstrap`、`assemble-before-prompt`、`after-turn`、`maintain`、`compact`、`runtime-llm-complete`、`thread-bootstrap-projection`。
 
 前六个是「能在某个相位被叫到」，最后一个是「宿主愿意为 thread 场景另算一份 bootstrap 投影」——只有 Codex app-server harness 有。这个差别直接导致后面 `promptAuthority` 的分叉。
 
-### 运行时三态
+### Runtime Three States
 
 `ContextEngineRuntimeMode = "normal" | "fallback" | "degraded"`。判定顺序写死在 `buildContextEngineRuntimeSettings`：
 
@@ -91,7 +89,7 @@ Context engine "<id>" factory returned an invalid ContextEngine: missing info, m
 
 必查 `info.id`、`info.name` 非空字符串，以及 `ingest` / `assemble` / `compact` 是函数。**工厂返回 `null` 也会被明确点名**（"factory returned null instead of a ContextEngine object"），不会被当成「可选引擎忽略」。
 
-### info 里的能力自述
+### Capability Self-Declaration in info
 
 `ContextEngineInfo` 除了 id / name / version，还有一小组布尔与枚举，它们决定宿主怎么对待这个引擎：
 
@@ -107,7 +105,7 @@ Context engine "<id>" factory returned an invalid ContextEngine: missing info, m
 
 `supportsContextEngineDurableTurnAdvancement` 的判定是**两个条件同时成立**：声明 `atomic-idempotent-v1` **且** 实现了 `commitTurn`。只声明不实现等于没有——这是防止插件靠改一个字符串骗到「持久推进」待遇。
 
-### 宿主参数过滤
+### Host Param Filtering
 
 引擎未必愿意收全量参数。`projectContextEngineHostParams` 维护一份宿主参数白名单：
 
@@ -137,7 +135,7 @@ Host capabilities: ... <引擎自带的 unsupportedMessage>
 
 **没有降级分支。** 不能让引擎「少用点能力也跑」，因为少用的那部分往往就是正确性保证（比如 fence 语义）。
 
-## Budget：这一轮能用多少
+## Budget: What This Turn Can Spend
 
 `assemble` 收到两个预算来源，区分它们很关键：
 
@@ -160,7 +158,7 @@ Host capabilities: ... <引擎自带的 unsupportedMessage>
 
 第二个值是**免责声明而非失败**：引擎没有可靠 tokenizer 时（第三方模型、自研推理栈）只能这么报。宿主据此决定要不要走 preflight 压缩。
 
-## Bounded Context：按字节兜底
+## Bounded Context
 
 引擎再聪明也可能装多。宿主侧还有一道**字节级**闸门，配置项是 `agents.defaults.compaction.maxActiveTranscriptBytes`（`resolveMaxActiveTranscriptBytes`，非正数视为未设）。
 
@@ -175,13 +173,19 @@ Host capabilities: ... <引擎自带的 unsupportedMessage>
 
 字节估算用 `Buffer.byteLength(JSON.stringify(message))`，附件另计（`additionalBytes` 映射），token 折算按 `ceil(bytes/4)`。之所以同时算字节和 token：字节是硬上限（内存与传输），token 是软上限（模型窗口）。
 
-被裁剪时宿主会在系统提示里插一句固定文案 `BOUNDED_CONTEXT_NOTICE`：
+被裁剪时宿主会在系统提示里插一句固定文案：
 
-> ⚠️ Continuing with bounded recent context. Older history outside that window is omitted for this turn; resend any earlier details needed for your request. Full history remains saved.
+```ts
+// src/context-engine/transcript-byte-limit.ts
+export const BOUNDED_CONTEXT_NOTICE =
+  "⚠️ Continuing with bounded recent context. Older history outside that window is omitted for this turn; resend any earlier details needed for your request. Full history remains saved.";
+```
+
+⚠️ Continuing with bounded recent context. Older history outside that window is omitted for this turn; resend any earlier details needed for your request. Full history remains saved.
 
 这句话把三件事说清：只影响本轮、需要什么请重发、历史没丢。**用户不会因为看到「上下文变短」而怀疑数据丢失**。
 
-## Compaction：委派、身份核对与看门狗
+## Compaction: Delegation, Identity Check, Watchdog
 
 默认引擎的 `compact` 不自己实现压缩，而是 `delegateCompactionToRuntime` 交给 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) 的 `compactEmbeddedAgentSessionOnDemand`。委派前先做**身份核对** `assertCompactionSessionIdentity`——压缩会轮换 transcript 文件，压错 session 等于毁掉别人历史：
 
@@ -193,7 +197,7 @@ Host capabilities: ... <引擎自带的 unsupportedMessage>
 
 **看门狗**：`compactionWatchdogs` 是以 `abortSignal` 为键的 WeakMap（见 [Memory](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Memory.md) 里说的「身份标签」用法）。委派时读出 `{ reset, deadlineAt }` 两个回调传给压缩运行时——`compactionTimeoutReset` 让「有进展就续命」，`compactionDeadlineAt` 给出硬截止。用 WeakMap 而不用普通 Map，是为了 signal 被回收时表项自动消失，不会攒一堆死条目。
 
-### 压缩产物的兼容垫片
+### The Compatibility Shim for Compaction Results
 
 `CompactResult.result` 里有 `sessionTarget`（typed：agentId / sessionId / sessionKey / storePath / threadId）和 `sessionFile`（**已标 deprecated**）。`resolveCompactionSuccessorTranscript` 同时读两者：
 
@@ -204,9 +208,9 @@ sessionFile ←  result.result.sessionFile
 
 注释说得很直白：v2026.6.x 及更早发布的第三方引擎只认 `sessionFile`。所以宿主**两种都要能读**，但新代码只写 typed target。这是「契约演进但老插件不炸」的标准做法——读双写一。
 
-## Isolation：隔离与失败
+## Isolation and Failure
 
-### 隔离记录（quarantine）
+### Quarantine Records
 
 引擎连续失败要能被暂时踢出，且这个「踢出」必须跨进程、可观测、可清理。`quarantine-health.ts` 用 plugin-state 的 runtime health store：
 
@@ -219,15 +223,24 @@ sessionFile ←  result.result.sessionFile
 | 主键 | `JSON.stringify([engineId, processId])` |
 | 记录字段 | `engineId`、`owner?`、`operation`、`reason`、`failedAt` |
 
+```ts
+// src/context-engine/quarantine-health.ts
+const storeOptions = {
+  ownerId: "core:context-engine-quarantine-health" as const,
+  namespace: "runtime-quarantines",
+  maxEntries: 64,
+};
+```
+
 按 `engineId + processId` 做键是必要的：同一个引擎在 A 进程崩了，不该连累 B 进程的实例。`clearPersistedContextEngineQuarantineForProcess` 带 `{ kind: "context-engine", engineId }` 过滤，只清本进程的账。
 
-### 中断
+### Aborts
 
 `contextEngineAbortSignal` 做结构式取值（不信任 `instanceof`），拿到已 aborted 的 signal 时**直接抛** `abortSignal.reason`（非 Error 则包成 AbortError）。`isContextEngineAbortRejection` 则沿 `error.cause` 链最多走一圈去认领「这确实是我中断引起的」，带 `seen` 集合防环。
 
 为什么这么绕：插件的 rejection 常常是「abort 原因被包了三层」。不认领就会被当成真失败上一轮报警——**中断不该触发隔离**。
 
-## Subagent 集成
+## Subagent Integration
 
 两个子代理钩子把上下文层和 [SubAgent](/docs/CS/AI/LLM/Agent/Product/OpenClaw/SubAgent.md) 接起来：
 
@@ -236,7 +249,7 @@ sessionFile ←  result.result.sessionFile
 
 `ttlMs` 的存在说明 fork 出来的上下文视图是**有寿命的临时物**，不是长期副本。
 
-## Selection：选不到就用默认
+## Selection and Fallback
 
 `resolveEffectiveContextEngineId(config, registry)` 走四步：
 
@@ -247,11 +260,20 @@ sessionFile ←  result.result.sessionFile
 
 四步都失败就回默认——**不抛错**。上下文装配属于「没有它就跑不动」的路径，选择失败必须退化到内置实现，而不是让整个 agent 起不来。
 
-## 记忆段落的注入点
+## Where the Memory Section Enters
 
 `delegate.ts` 里还有一段容易被忽略的职责：把记忆段落渲染成 `systemPromptAddition`。`buildMemorySystemPromptAddition` 优先复用 `getActivePreparedMemoryPromptSection()` 里已备好的段落（避免同一轮重复检索），没有才现算；`prepareMemorySystemPromptAddition` 则是异步预取版本。
 
 也就是说，模型看到的「记忆」不是记忆子系统直接塞进 prompt 的，而是**经上下文引擎组装、以 `systemPromptAddition` 形式进入**。这解释了 [Memory](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Memory.md) 里为什么检索与注入是两条独立路径。
+
+## Corrections
+
+| 旧页断言 | 现基线（v2026.12.20） |
+| :--- | :--- |
+| 「`src/context-engine/` 30 个文件」（未区分测试） | 30 个 `.ts`，**非测试 21**；契约与判定集中在其中十余个文件，其余是测试与 fixture |
+| 未提隔离表容量与 owner | `quarantine-health.ts` 的 store 是 `ownerId = "core:context-engine-quarantine-health"`、`namespace = "runtime-quarantines"`、`maxEntries = 64`、超限策略 `earliest` |
+| 未给 `BOUNDED_CONTEXT_NOTICE` 原文 | 常量在 `transcript-byte-limit.ts`，是导出值；宿主插进系统提示的正是这条字符串本身 |
+| 未区分「引擎免责」与「宿主硬闸」 | `preassembly_may_overflow` 是引擎声明，`boundContextEngineAssembly` 之后 `promptAuthority` 被强制为 `"assembled"`，两者不是同一层 |
 
 ## 读这一册要记住的三件事
 
@@ -265,3 +287,12 @@ sessionFile ←  result.result.sessionFile
 - [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) / [Memory](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Memory.md)
 - [SubAgent](/docs/CS/AI/LLM/Agent/Product/OpenClaw/SubAgent.md) / [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md)
 - [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) / [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
+
+## References
+
+- [Anthropic: Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)
+- [Anthropic Messages API: prompt caching（`assemble` 复用缓存窗口的前提）](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching)
+- [OpenAI Codex（`codex-app-server` 宿主对应的上游实现说明）](https://github.com/openai/codex)
+- [Node.js `WeakMap`（看门狗按 `AbortSignal` 索引而不泄漏的理由）](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap)
+- [WHATWG DOM: `AbortSignal` 与 abort reason（中断认领的语义基础）](https://dom.spec.whatwg.org/#interface-abortsignal)
+- [OWASP: Logging and monitoring（隔离记录作为可观测证据）](https://owasp.org/www-project-top-ten/)

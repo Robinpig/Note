@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="660" viewBox="0 0 880 660">
+  <rect width="880" height="660" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Cron：三个槽、一条收据、三个时间戳</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/cron 720 文件（service 149 / isolated-agent 135 / store 85）· 协议层 gateway-protocol schema/cron.ts 28.8 KB。</text>
+
+    <!-- A schedules -->
+    <rect x="40" y="60" width="258" height="252" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① schedule：六种 kind，只回答「下一次」</text>
+
+    <text x="54" y="96" font-size="6.1" font-family="Consolas, Menlo, monospace">at</text>
+    <text x="76" y="96" font-size="6">一次性绝对时间；跑完 oneShotEnded，不再重排</text>
+    <text x="54" y="112" font-size="6.1" font-family="Consolas, Menlo, monospace">every</text>
+    <text x="86" y="112" font-size="6">固定间隔 + anchorMs 定相位，重启后相位不变</text>
+    <text x="54" y="128" font-size="6.1" font-family="Consolas, Menlo, monospace">cron</text>
+    <text x="80" y="128" font-size="6">表达式 + tz + staggerMs（把整点的一批打散）</text>
+    <text x="54" y="144" font-size="6.1" font-family="Consolas, Menlo, monospace">event</text>
+    <text x="86" y="144" font-size="6">外部事件驱动，payload ≤ 1 MiB / metadata 64 KiB</text>
+    <text x="54" y="160" font-size="6.1" font-family="Consolas, Menlo, monospace">on-exit</text>
+    <text x="98" y="160" font-size="6">某进程退出即触发，属于事件不是时间</text>
+    <text x="54" y="176" font-size="6.1" font-family="Consolas, Menlo, monospace">stream</text>
+    <text x="94" y="176" font-size="6">长驻命令按行/按匹配切批，batchMs 夹 50–5000</text>
+
+    <line x1="54" y1="188" x2="284" y2="188" stroke="#c9c9c2" stroke-width="1" stroke-dasharray="5 4"/>
+
+    <text x="54" y="204" font-size="6.2" font-weight="bold">pacing：让节拍在 min / max 之间浮动</text>
+    <text x="54" y="217" font-size="6">everyMs 是死的，pacing 由每次求值决定下一落点</text>
+    <text x="54" y="234" font-size="6.2" font-weight="bold">active hours：窗口外不跑，也不补</text>
+    <text x="54" y="247" font-size="6">start / end（end 允许 24:00）+ timezone</text>
+    <text x="54" y="259" font-size="6">推后到窗口内第一个可触发点，向前找 48 小时</text>
+    <text x="54" y="275" font-size="5.9" fill="#8A6D3B">补跑会让「9 点日报」在 23 点冒出来，比不出现更糟</text>
+    <text x="54" y="292" font-size="5.9" fill="#566270">求值缓存 512 条，缓存的是解析器不是触发时刻</text>
+
+    <!-- B run pipeline -->
+    <rect x="310" y="60" width="330" height="252" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="324" y="78" font-size="7.4" fill="#566270">② 一次运行：收据串起来，不靠内存里的 Promise</text>
+
+    <rect x="324" y="88" width="302" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="334" y="107" font-size="6.1">tick 算出到点 → 建 run receipt（运行收据）</text>
+
+    <line x1="475" y1="118" x2="475" y2="128" stroke="#1e1e1e" stroke-width="1.2"/>
+    <path d="M475 132 l-3.4 -6 h6.8 z" fill="#1e1e1e"/>
+
+    <rect x="324" y="134" width="302" height="52" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="324" y="134" width="4" height="52" rx="2" fill="#A8C8E8"/>
+    <text x="336" y="150" font-size="6.1" font-weight="bold">准入五门：全部不过＝skipped，不是 failed</text>
+    <text x="336" y="163" font-size="5.9">开关 → owner 可解析 → 并发额度 → 执行上下文 → 活体标记</text>
+    <text x="336" y="176" font-size="5.9" fill="#8A6D3B">worktree 不在就 pause，并带上 worktreePath</text>
+
+    <line x1="475" y1="186" x2="475" y2="196" stroke="#1e1e1e" stroke-width="1.2"/>
+    <path d="M475 200 l-3.4 -6 h6.8 z" fill="#1e1e1e"/>
+
+    <rect x="324" y="202" width="302" height="40" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="336" y="217" font-size="6.1" font-weight="bold">队列：默认 8 并发，硬上限 16</text>
+    <text x="336" y="231" font-size="5.9">request → adopt → launch → drain；超限入队不丢弃</text>
+
+    <line x1="475" y1="242" x2="475" y2="250" stroke="#1e1e1e" stroke-width="1.2"/>
+    <path d="M475 254 l-3.4 -6 h6.8 z" fill="#1e1e1e"/>
+
+    <rect x="324" y="256" width="302" height="24" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="336" y="272" font-size="6.1">isolated-agent：prepare → prompt-executor → finalize</text>
+
+    <text x="324" y="296" font-size="5.9" fill="#566270">活体标记存 instanceId + runId，不存 pid——删任务因而能安全作废排队运行</text>
+    <text x="324" y="307" font-size="5.9" fill="#8A6D3B">queued job removed / rescheduled 是两个显式失败原因，不是静默消失</text>
+
+    <!-- C payload & target -->
+    <rect x="652" y="60" width="188" height="252" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="664" y="78" font-size="7.4" fill="#566270">③ payload 与身位</text>
+
+    <text x="664" y="96" font-size="6.1" font-weight="bold">四类 payload，按花不花 token 排</text>
+    <text x="664" y="110" font-size="5.9">systemEvent：只注入上下文</text>
+    <text x="664" y="123" font-size="5.9">agentTurn：一次完整 turn（model / fallbacks）</text>
+    <text x="664" y="136" font-size="5.9">command：argv 子进程，默认 10 分钟</text>
+    <text x="664" y="149" font-size="5.9">script：默认 300 s / 上限 900 s</text>
+    <text x="664" y="162" font-size="5.9" fill="#566270">script 工具预算 50 / 上限 200，≤ 64 KiB</text>
+
+    <line x1="664" y1="172" x2="828" y2="172" stroke="#c9c9c2" stroke-width="1" stroke-dasharray="5 4"/>
+
+    <text x="664" y="188" font-size="6.1" font-weight="bold">target 三值决定谁会看到</text>
+    <text x="664" y="201" font-size="5.9">main：写主会话，会污染上下文</text>
+    <text x="664" y="214" font-size="5.9">isolated：另起会话，结果可投递</text>
+    <text x="664" y="227" font-size="5.9">current：跟随调用者当时的会话</text>
+
+    <text x="664" y="246" font-size="6.1" font-weight="bold">wake.mode 两值</text>
+    <text x="664" y="259" font-size="5.9">now：插队，交互提醒用</text>
+    <text x="664" y="272" font-size="5.9">next-heartbeat：等心跳，后台批量用</text>
+    <text x="664" y="289" font-size="5.8" fill="#8A6D3B">混用＝半夜打满 API 或提醒迟到两小时</text>
+    <text x="664" y="304" font-size="5.8" fill="#566270">trigger 脚本另算：最小间隔 30 s，headless 墙钟 30 s</text>
+
+    <!-- band 1: restart -->
+    <rect x="40" y="328" width="800" height="128" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="346" font-size="7.4" fill="#566270">④ 重启后要不要补：看三个时间戳，不看 nextRunAtMs</text>
+
+    <rect x="54" y="356" width="250" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="372" font-size="6" font-family="Consolas, Menlo, monospace">startupCatchupAtMs</text>
+    <text x="64" y="386" font-size="5.9">启动时标「这次是重启前就该跑的」；与 next 相等才算待补</text>
+
+    <rect x="316" y="356" width="250" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="326" y="372" font-size="6" font-family="Consolas, Menlo, monospace">forcePreservedNextRunAtMs</text>
+    <text x="326" y="386" font-size="5.9">显式钉住下次落点，跳过重算（改配置的竞态用）</text>
+
+    <rect x="578" y="356" width="248" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="588" y="372" font-size="6" font-family="Consolas, Menlo, monospace">pacedNextRunAtMs</text>
+    <text x="588" y="386" font-size="5.9">pacing 算出的落点；同样只有等于 next 时才有效</text>
+
+    <text x="54" y="420" font-size="6">三条修复：陈旧未来槽直接重算 · 过期调度重算或标结束 · 一次性任务 oneShotEnded 后不再重排</text>
+    <text x="54" y="436" font-size="5.9" fill="#8A6D3B">判据要分开：「该跑没跑」由时间戳判，「跑没跑成」由 receipt 判；混用会得到「重启后同一条跑三遍」。</text>
+    <text x="54" y="450" font-size="5.9" fill="#566270">重启打断的运行会带 cron: job interrupted by gateway restart，明确标为外部原因而非任务失败。</text>
+
+    <!-- band 2: delivery + maintenance -->
+    <rect x="40" y="470" width="800" height="112" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="488" font-size="7.4" fill="#566270">⑤ 投递、告警与三把扫帚</text>
+
+    <rect x="54" y="498" width="250" height="36" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="513" font-size="6">delivery：none / announce / webhook</text>
+    <text x="64" y="527" font-size="5.9" fill="#8A6D3B">超过 3 小时的陈旧投递直接不投</text>
+
+    <rect x="316" y="498" width="250" height="36" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="326" y="513" font-size="6">failure alert：after 默认 1，冷却 1 小时</text>
+    <text x="326" y="527" font-size="5.9" fill="#8A6D3B">主投递已是 webhook 时抑制重复告警</text>
+
+    <rect x="578" y="498" width="248" height="36" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="588" y="513" font-size="6">扫帚：会话 24h / 注册表 7d / 历史</text>
+    <text x="588" y="527" font-size="5.9">scratch ≤ 256 KiB · store 版本窗口 64</text>
+
+    <text x="54" y="552" font-size="6">插件排的任务走 plugin-command-schedule：声明 ≤ 64 KiB、单次 ≤ 4 条、同类活跃 ≤ 8、时长 ≤ 7 天、工具 ≤ 256 个。</text>
+    <text x="54" y="568" font-size="5.9" fill="#566270">触发消息带 [plugin-command-scheduled-turn:v1]，服务端据此沿用插件侧权限而不是用户侧权限。</text>
+
+    <text x="40" y="606" font-size="6.9" fill="#8A6D3B">读图纪律：① 先 schedule 后 payload——「任务没跑」九成在时区、active hours、stagger；② 跳过不告警不重试，别把 skipped 记成 failed；③ 排查重复执行先看三个时间戳，尤其 startupCatchupAtMs 是否被错误保留。</text>
+    <text x="40" y="628" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · packages/gateway-protocol/src/schema/cron.ts · src/config/cron-limits.ts · src/cron/{schedule,types,service/jobs-scheduling,service/run-queue,service/failure-alerts,</text>
+    <text x="40" y="641" font-size="6.1" fill="#566270">execution-context-admission,active-jobs,isolated-agent/*,plugin-command-schedule,trigger-script}.ts</text>
+  </g>
+</svg>

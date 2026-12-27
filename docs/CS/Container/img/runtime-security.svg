@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="450" viewBox="0 0 980 450" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2408" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2422" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="450" fill="#FCFBF6"/>
+  <rect width="980" height="450" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">运行时安全：内核层检测（Falco / Tetragon）+ 基线扫描</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">Falco 和 Tetragon 都在节点上挂 eBPF 程序看系统调用，区别在于判定和动作放在用户态还是内核里</text>
+  <rect x="36" y="92" width="212" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="188" height="4" rx="2" fill="#C8553D"/>
+  <text x="50" y="120" font-size="14" fill="#22303C" font-weight="700">Falco：检测告警</text>
+  <text x="50" y="142" font-size="11" fill="#33414F">现代 eBPF 探针取 syscall</text>
+  <text x="50" y="160" font-size="11" fill="#33414F">→ 环形缓冲 → 用户态规则</text>
+  <text x="50" y="178" font-size="11" fill="#33414F">规则 YAML：条件 + 宏 + 列表</text>
+  <text x="50" y="196" font-size="11" fill="#33414F">输出可接 Falcosidekick</text>
+  <text x="50" y="214" font-size="11" fill="#33414F">0.44 起移除旧 eBPF 驱动</text>
+  <text x="50" y="330" font-size="10.5" fill="#8A6A4F">只告警，不阻断</text>
+  <rect x="266" y="92" width="212" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="278" y="92" width="188" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="14" fill="#22303C" font-weight="700">Tetragon：内核内判定</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">TracingPolicy 声明探针</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">kprobe / tracepoint / uprobe</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">CEL 在内核里算条件</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">可 kill / signal / override</text>
+  <text x="280" y="214" font-size="11" fill="#33414F">知道进程树与 Pod 归属</text>
+  <text x="280" y="330" font-size="10.5" fill="#8A6A4F">Cilium 子项目</text>
+  <rect x="496" y="92" width="212" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="508" y="92" width="188" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="510" y="120" font-size="14" fill="#22303C" font-weight="700">kube-bench：基线</text>
+  <text x="510" y="142" font-size="11" fill="#33414F">按 CIS Benchmark 逐条检查</text>
+  <text x="510" y="160" font-size="11" fill="#33414F">控制面、节点、etcd 配置</text>
+  <text x="510" y="178" font-size="11" fill="#33414F">输出 PASS/FAIL/WARN</text>
+  <text x="510" y="196" font-size="11" fill="#33414F">适合节点初始化与巡检</text>
+  <text x="510" y="330" font-size="10.5" fill="#8A6A4F">一次检查，不是监测</text>
+  <rect x="726" y="92" width="212" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="738" y="92" width="188" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="740" y="120" font-size="14" fill="#22303C" font-weight="700">Kubescape：平台视角</text>
+  <text x="740" y="142" font-size="11" fill="#33414F">NSA / CIS / MITRE 框架</text>
+  <text x="740" y="160" font-size="11" fill="#33414F">镜像、集群、RBAC 一起扫</text>
+  <text x="740" y="178" font-size="11" fill="#33414F">接 CI 与运行时两种模式</text>
+  <text x="740" y="196" font-size="11" fill="#33414F">给出风险评分</text>
+  <text x="740" y="330" font-size="10.5" fill="#8A6A4F">配置面与部署面</text>
+  <path d="M250 200 L264 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M480 200 L494 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M710 200 L724 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="364" width="908" height="72" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="388" font-size="12.5" fill="#22303C" font-weight="700">落地时的三条硬约束</text>
+  <text x="54" y="410" font-size="11" fill="#4B5B6B">一、内核与权限：eBPF 需要较新内核；Falco / Tetragon 是特权 DaemonSet，它自己就是攻击面，要用 RBAC 与准入规则看住</text>
+  <text x="54" y="430" font-size="11" fill="#4B5B6B">二、噪声与丢包：规则不调优会把正常构建、包管理动作刷成告警；环缓冲有丢事件计数，要接进指标。三、检测与阻断分开评估：先只告警跑一段，再上内核内阻断</text>
+</svg>

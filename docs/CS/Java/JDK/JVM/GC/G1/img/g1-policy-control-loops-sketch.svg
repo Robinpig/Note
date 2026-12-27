@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="760" viewBox="0 0 940 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1Policy 的三个闭环与协作者（JDK 25）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="431" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1Policy 的三个闭环与协作者（JDK 25）</text>
+  <text x="30" y="49" font-size="10.0" fill="#495057">Policy 不搬对象，只改决策：暂停前门 → 年轻代 desired / target → 暂停结尾采样与 IHOP / Mixed 状态；公式见 Predictions 子册</text>
+  <rect x="24" y="66" width="288" height="326" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="87" font-size="9.4" fill="#1f2a3a" font-weight="600">① 暂停前门：Concurrent Start？</text>
+  <text x="38" y="104.0" font-size="7.1" fill="#1f2a3a">decide_on_concurrent_start_pause()</text>
+  <text x="38" y="117.3" font-size="7.1" fill="#1f2a3a">调用点：do_collection_pause_at_safepoint_helper()</text>
+  <text x="38" y="130.6" font-size="7.1" fill="#1f2a3a">第一行，构造 G1YoungCollector 之前。</text>
+  <text x="38" y="143.9" font-size="7.1" fill="#1f2a3a"></text>
+  <text x="38" y="157.2" font-size="7.1" fill="#1f2a3a">短路顺序：</text>
+  <text x="38" y="170.5" font-size="7.1" fill="#1f2a3a">1 cm_thread 正在 terminating → 返回</text>
+  <text x="38" y="183.8" font-size="7.1" fill="#1f2a3a">2 initiate_conc_mark_if_possible=false → 跳过</text>
+  <text x="38" y="197.1" font-size="7.1" fill="#1f2a3a">3 whitebox 控制中且非断点 → 跳过</text>
+  <text x="38" y="210.4" font-size="7.1" fill="#1f2a3a">4 !about_to_start_mixed_phase &amp;&amp;</text>
+  <text x="38" y="223.7" font-size="7.1" fill="#1f2a3a">    in_young_only_phase → initiate_conc_mark()</text>
+  <text x="38" y="237.0" font-size="7.1" fill="#1f2a3a">5 用户 / CodeCache / 断点强制：先切回</text>
+  <text x="38" y="250.3" font-size="7.1" fill="#1f2a3a">    young-only、abandon 候选、abort TTM</text>
+  <text x="38" y="263.6" font-size="7.1" fill="#1f2a3a">    再 initiate_conc_mark()</text>
+  <text x="38" y="276.9" font-size="7.1" fill="#1f2a3a">6 上轮 bitmap 还没清完 → 不叠新周期</text>
+  <text x="38" y="290.2" font-size="7.1" fill="#1f2a3a"></text>
+  <text x="38" y="303.5" font-size="7.1" fill="#1f2a3a">initiate_conc_mark()：</text>
+  <text x="38" y="316.8" font-size="7.1" fill="#1f2a3a">  in_concurrent_start_gc=true</text>
+  <text x="38" y="330.1" font-size="7.1" fill="#1f2a3a">  initiate_conc_mark_if_possible=false</text>
+  <text x="38" y="343.4" font-size="7.1" fill="#1f2a3a">真正的 start_concurrent_cycle 在暂停返回后</text>
+  <rect x="326" y="66" width="288" height="326" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="340" y="87" font-size="9.4" fill="#1f2a3a" font-weight="600">② 年轻代 sizing：desired → target</text>
+  <text x="340" y="104.0" font-size="7.1" fill="#1f2a3a">Sizer：NewSize / MaxNewSize / NewRatio 定上下界；</text>
+  <text x="340" y="117.3" font-size="7.1" fill="#1f2a3a">NewSize==MaxNewSize 或 NewRatio → 固定、非自适应</text>
+  <text x="340" y="130.6" font-size="7.1" fill="#1f2a3a"></text>
+  <text x="340" y="143.9" font-size="7.1" fill="#1f2a3a">desired = calculate_young_desired_length()</text>
+  <text x="340" y="157.2" font-size="7.1" fill="#1f2a3a">  abs_min = max(sizer.min, survivors+1, allocated)</text>
+  <text x="340" y="170.5" font-size="7.1" fill="#1f2a3a">  abs_max = max(sizer.max, abs_min)</text>
+  <text x="340" y="183.8" font-size="7.1" fill="#1f2a3a">  mmu_eden = ceil(alloc_rate_ms × when_max_gc_sec)</text>
+  <text x="340" y="197.1" font-size="7.1" fill="#1f2a3a">  base = 卡合并+扫描+code root+常量+Survivor</text>
+  <text x="340" y="210.4" font-size="7.1" fill="#1f2a3a">  base += retained 组耗时（至少 1 个）</text>
+  <text x="340" y="223.7" font-size="7.1" fill="#1f2a3a">  下一轮 Mixed：先加 min_old_cset 组预测耗时</text>
+  <text x="340" y="237.0" font-size="7.1" fill="#1f2a3a">  二分 will_fit：空间不够 / 超时 / 复制空间不够</text>
+  <text x="340" y="250.3" font-size="7.1" fill="#1f2a3a">  desired = clamp(max(pause_eden, mmu_eden)+surv)</text>
+  <text x="340" y="263.6" font-size="7.1" fill="#1f2a3a"></text>
+  <text x="340" y="276.9" font-size="7.1" fill="#1f2a3a">target = calculate_young_target_length()</text>
+  <text x="340" y="290.2" font-size="7.1" fill="#1f2a3a">  allocated≥desired → +0</text>
+  <text x="340" y="303.5" font-size="7.1" fill="#1f2a3a">  吃 reserve 至多 min(sizer.min, ceil(reserve/2))</text>
+  <text x="340" y="316.8" font-size="7.1" fill="#1f2a3a">  target = allocated + 可追加 Eden</text>
+  <text x="340" y="330.1" font-size="7.1" fill="#1f2a3a"></text>
+  <text x="340" y="343.4" font-size="7.1" fill="#1f2a3a">运行期修订：并发精炼线程调</text>
+  <text x="340" y="356.7" font-size="7.1" fill="#1f2a3a">revise_young_list_target_length()</text>
+  <text x="340" y="370.0" font-size="7.1" fill="#1f2a3a">  pending = DCQS 卡 + 预测线程缓冲卡</text>
+  <text x="340" y="383.3" font-size="7.1" fill="#1f2a3a">  card_rs_length = young CSet 候选组 occupied</text>
+  <rect x="628" y="66" width="288" height="326" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="642" y="87" font-size="9.4" fill="#1f2a3a" font-weight="600">③ 标记触发与 Mixed 出口</text>
+  <text x="642" y="104.0" font-size="7.1" fill="#1f2a3a">need_to_start_conc_mark(source, alloc_bytes)</text>
+  <text x="642" y="117.3" font-size="7.1" fill="#1f2a3a">  about_to_start_mixed_phase → false</text>
+  <text x="642" y="130.6" font-size="7.1" fill="#1f2a3a">  non_young + alloc &gt; IHOP threshold 且</text>
+  <text x="642" y="143.9" font-size="7.1" fill="#1f2a3a">  in_young_only_phase → true</text>
+  <text x="642" y="157.2" font-size="7.1" fill="#1f2a3a">  调用：分配失败路径 / maybe_start_marking()</text>
+  <text x="642" y="170.5" font-size="7.1" fill="#1f2a3a">  → set_initiate_conc_mark_if_possible(true)</text>
+  <text x="642" y="183.8" font-size="7.1" fill="#1f2a3a"></text>
+  <text x="642" y="197.1" font-size="7.1" fill="#1f2a3a">IHOP 阈值（G1UseAdaptiveIHOP）：</text>
+  <text x="642" y="210.4" font-size="7.1" fill="#1f2a3a">  internal = min(max_cap × (100-reserve-waste),</text>
+  <text x="642" y="223.7" font-size="7.1" fill="#1f2a3a">                 target_occ × (100-waste))</text>
+  <text x="642" y="237.0" font-size="7.1" fill="#1f2a3a">  needed = pred(mark_time) × pred(old_growth)</text>
+  <text x="642" y="250.3" font-size="7.1" fill="#1f2a3a">           + last_unrestrained_young_size</text>
+  <text x="642" y="263.6" font-size="7.1" fill="#1f2a3a">  threshold = max(0, internal - needed)</text>
+  <text x="642" y="276.9" font-size="7.1" fill="#1f2a3a">  样本不足 → InitialIHOP% × target_occupancy</text>
+  <text x="642" y="290.2" font-size="7.1" fill="#1f2a3a"></text>
+  <text x="642" y="303.5" font-size="7.1" fill="#1f2a3a">Mixed 出口：</text>
+  <text x="642" y="316.8" font-size="7.1" fill="#1f2a3a">  next_gc_should_be_mixed() =</text>
+  <text x="642" y="330.1" font-size="7.1" fill="#1f2a3a">    candidates.has_more_marking_candidates()</text>
+  <text x="642" y="343.4" font-size="7.1" fill="#1f2a3a">  候选耗尽 → 切回 young-only → maybe_start_marking</text>
+  <text x="642" y="356.7" font-size="7.1" fill="#1f2a3a">  LastYoung → 清 before_mixed 标记</text>
+  <text x="642" y="370.0" font-size="7.1" fill="#1f2a3a">  Cleanup end → 排序候选，置 before_mixed</text>
+  <line x1="316" y1="150" x2="324" y2="150" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="618" y1="150" x2="626" y2="150" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="470" y="409" font-size="7.6" fill="#1f2a3a" text-anchor="middle" font-weight="normal">三个闭环通过 collector state 与 Policy 字段耦合：前门写 in_concurrent_start_gc，暂停结尾写 mark 标志与 initiate 标志，下一轮前门再读。</text>
+  <text x="24" y="442" font-size="9.6" fill="#1f2a3a" text-anchor="start" font-weight="600">协作者与账本（Policy 持有 / 读取）：</text>
+  <rect x="24" y="454" width="200" height="78" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="124.0" y="474.0" font-size="8.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1Predictions</text>
+  <text x="124.0" y="491.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">davg + scale × stddev_esti</text>
+  <text x="124.0" y="506.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">mate；scale=(100-G1ConfidencePercent)/100</text>
+  <rect x="255" y="454" width="200" height="78" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="355.0" y="474.0" font-size="8.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1Analytics</text>
+  <text x="355.0" y="491.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">按 young-only / mixed 分相位的卡</text>
+  <text x="355.0" y="506.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">、复制、code root、暂停占比序列</text>
+  <rect x="486" y="454" width="200" height="78" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="586.0" y="474.0" font-size="8.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1SurvRateGroup ×2</text>
+  <text x="586.0" y="491.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">eden / survivor 按 age 的存活率</text>
+  <text x="586.0" y="506.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">与累加存活率；Eden 复制字节估算</text>
+  <rect x="717" y="454" width="200" height="78" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="817.0" y="474.0" font-size="8.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1MMUTracker</text>
+  <text x="817.0" y="491.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">滑动窗口 GC 预算；when_sec 反推最早可 </text>
+  <text x="817.0" y="506.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">GC 时间</text>
+  <rect x="24" y="548" width="200" height="78" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="124.0" y="568.0" font-size="8.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1OldGenAllocationTracker</text>
+  <text x="124.0" y="585.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">毛分配 vs 净增长（扣 Eager Reclaim</text>
+  <text x="124.0" y="600.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">）；reset_after_gc</text>
+  <rect x="255" y="548" width="200" height="78" rx="8" fill="#ffe0eb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="355.0" y="568.0" font-size="8.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1IHOPControl</text>
+  <text x="355.0" y="585.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">Adaptive / Static；marking_</text>
+  <text x="355.0" y="600.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">time × old_growth + unrestrained young</text>
+  <rect x="486" y="548" width="200" height="78" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="586.0" y="568.0" font-size="8.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1YoungGenSizer</text>
+  <text x="586.0" y="585.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">5 种 SizerKind；决定 use_adapt</text>
+  <text x="586.0" y="600.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">ive_young_list_length 与边界</text>
+  <rect x="717" y="548" width="200" height="78" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="817.0" y="568.0" font-size="8.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1HeapSizingPolicy</text>
+  <text x="817.0" y="585.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">Heap 持有、读 analytics：young </text>
+  <text x="817.0" y="600.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">扩容 / Full+Remark 扩缩容</text>
+  <rect x="24" y="644" width="892" height="88" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="665" font-size="8.8" fill="#1f2a3a" font-weight="600">读图要点</text>
+  <text x="38" y="682.0" font-size="7.2" fill="#1f2a3a">• 暂停入口只做 Concurrent Start 判定；真正的启动由暂停结尾的 mark_in_progress / mark_or_rebuild 标志表达，堆返回后启动并发线程。</text>
+  <text x="38" y="698.0" font-size="7.2" fill="#1f2a3a">• 年轻代 sizing 有两条输入：暂停结尾的预测样本与 mutator 期间并发精炼看到的真实 RSet 长度；两者共用同一套 desired → target 公式。</text>
+  <text x="38" y="714.0" font-size="7.2" fill="#1f2a3a">• 暂停结尾的顺序不能乱：maybe_start_marking 在状态迁移之前；periodic collection 跳过年轻代与 IHOP 更新；allocation_failure 只跳过采样。</text>
+  <text x="24" y="750" font-size="7.4" fill="#495057" text-anchor="start" font-weight="normal">下一步：图 2 展开 record_young_collection_end() 的 11 步顺序与所有短路条件。</text>
+</svg>

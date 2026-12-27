@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 双引用处理器与发现域</title>
+  <defs>
+    <filter id="rough" x="-4%" y="-4%" width="108%" height="108%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.026" numOctaves="2" seed="125"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="10" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M1,1 L8,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/>
+    </marker>
+    <marker id="ah-blue" markerWidth="10" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M1,1 L8,4.5 L1,8" fill="none" stroke="#2f6f9f" stroke-width="1.6" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="34" font-size="20" fill="#1e1e1e" font-weight="700">G1 引用处理：两个处理器，三个执行现场</text>
+  <text x="32" y="58" font-size="12.5" fill="#495057">核心约束：引用对象的“发现域”按 Region 类型切分；每条执行路径只负责把自己的 discovered list 处理干净</text>
+
+  <!-- top left: heap domains -->
+  <rect x="30" y="78" width="850" height="310" rx="12" fill="#fbfcfd" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="52" y="106" font-size="14" font-weight="700" fill="#1f2a3a">Region 化堆：STW 与 CM 的发现域互补</text>
+  <text x="52" y="126" font-size="10.8" fill="#495057">只有引用对象本身落在对应范围内才被“发现”；否则当作普通强引用扫描</text>
+
+  <!-- region boxes -->
+  <rect x="55" y="142" width="120" height="66" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="115" y="170" font-size="12.2" text-anchor="middle" fill="#1f2a3a">Eden</text>
+  <text x="115" y="188" font-size="9.8" text-anchor="middle" fill="#495057">年轻代</text>
+
+  <rect x="185" y="142" width="120" height="66" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245" y="170" font-size="12.2" text-anchor="middle" fill="#1f2a3a">Survivor</text>
+  <text x="245" y="188" font-size="9.8" text-anchor="middle" fill="#495057">上轮幸存者</text>
+
+  <rect x="315" y="142" width="120" height="66" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="375" y="170" font-size="12.2" text-anchor="middle" fill="#1f2a3a">Old A</text>
+  <text x="375" y="188" font-size="9.8" text-anchor="middle" fill="#495057">老年代</text>
+
+  <rect x="445" y="142" width="120" height="66" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="505" y="170" font-size="12.2" text-anchor="middle" fill="#1f2a3a">Old B</text>
+  <text x="505" y="188" font-size="9.8" text-anchor="middle" fill="#495057">老年代</text>
+
+  <rect x="575" y="142" width="150" height="66" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="650" y="170" font-size="12.2" text-anchor="middle" fill="#1f2a3a">Humongous</text>
+  <text x="650" y="188" font-size="9.8" text-anchor="middle" fill="#495057">连续 Region</text>
+
+  <rect x="735" y="142" width="105" height="66" rx="8" fill="#eef1f4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="787" y="170" font-size="12.2" text-anchor="middle" fill="#1f2a3a">Free</text>
+  <text x="787" y="188" font-size="9.8" text-anchor="middle" fill="#495057">空闲</text>
+
+  <!-- STW bracket -->
+  <path d="M55,232 L55,242 L305,242 L305,232" fill="none" stroke="#2e7d5b" stroke-width="2.2"/>
+  <rect x="72" y="252" width="218" height="36" rx="7" fill="#e5f5ec" stroke="#2e7d5b" stroke-width="1.3"/>
+  <text x="181" y="275" font-size="11.5" text-anchor="middle" fill="#1f4d3a">STW：CSet ∪ Survivor</text>
+
+  <!-- CM bracket -->
+  <path d="M315,232 L315,242 L725,242 L725,232" fill="none" stroke="#8a5a1f" stroke-width="2.2"/>
+  <rect x="376" y="252" width="288" height="36" rx="7" fill="#fff1d6" stroke="#8a5a1f" stroke-width="1.3"/>
+  <text x="520" y="275" font-size="11.5" text-anchor="middle" fill="#6b4513">CM：Old ∪ Humongous</text>
+
+  <!-- Mixed note -->
+  <path d="M520,288 L520,302 L415,302" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <text x="535" y="311" font-size="10.4" fill="#495057">Mixed 时 CSet 可含 Old，但此时并发周期已结束，CM 不再发现</text>
+
+  <!-- disjoint note -->
+  <rect x="55" y="324" width="470" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="70" y="342" font-size="11" fill="#1f2a3a">同一引用对象只由一边负责；Young GC 不会抢 CM 的 Old 引用</text>
+  <text x="70" y="358" font-size="10" fill="#495057">代价：Old → Young 的弱引用要等并发周期 Remark 才处理</text>
+
+  <!-- Full GC strip -->
+  <rect x="545" y="324" width="295" height="42" rx="7" fill="#ffe6d8" stroke="#a34a1f" stroke-width="1.3"/>
+  <text x="692" y="342" font-size="11" text-anchor="middle" fill="#7a3414">Full GC：丢弃 CM 列表；STW 临时“整堆”发现</text>
+  <text x="692" y="358" font-size="9.8" text-anchor="middle" fill="#7a3414">用 G1IsAliveClosure + 恒 true 的 subject 闭包</text>
+
+  <!-- top right: two processors -->
+  <rect x="900" y="78" width="470" height="310" rx="12" fill="#fbfcfd" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="922" y="106" font-size="14" font-weight="700" fill="#1f2a3a">两个 ReferenceProcessor 实例</text>
+
+  <rect x="920" y="122" width="430" height="112" rx="9" fill="#e8f2ff" stroke="#2f6f9f" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="936" y="145" font-size="12.6" font-weight="700" fill="#1f2a3a">_ref_processor_cm</text>
+  <text x="936" y="165" font-size="10.6" fill="#1f2a3a">启用：post_concurrent_mark_start()</text>
+  <text x="936" y="182" font-size="10.6" fill="#1f2a3a">发现：并发标记线程 + Remark，域 = Old / Humongous</text>
+  <text x="936" y="199" font-size="10.6" fill="#1f2a3a">处理：Remark 的 weak_refs_work()</text>
+  <text x="936" y="217" font-size="10.6" fill="#1f2a3a">收尾：disable_discovery()；Full GC 直接丢弃列表</text>
+
+  <rect x="920" y="246" width="430" height="118" rx="9" fill="#e9f8ef" stroke="#2e7d5b" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="936" y="269" font-size="12.6" font-weight="700" fill="#1f2a3a">_ref_processor_stw</text>
+  <text x="936" y="289" font-size="10.6" fill="#1f2a3a">启用：pre_evacuate_collection_set()；Full GC 的 prepare_collection()</text>
+  <text x="936" y="306" font-size="10.6" fill="#1f2a3a">发现：STW 扫描线程，域 = CSet / Survivor</text>
+  <text x="936" y="323" font-size="10.6" fill="#1f2a3a">处理：post_evacuate_collection_set()；Full GC Phase 1</text>
+  <text x="936" y="341" font-size="10.6" fill="#1f2a3a">收尾：处理前关闭发现；Full GC 时 RAII 换入 / 恢复闭包</text>
+
+  <!-- paths heading -->
+  <text x="32" y="421" font-size="15" font-weight="700" fill="#1f2a3a">三条执行路径：同一个三阶段协议，三套闭包与排空方式</text>
+
+  <!-- Row 1: Young/Mixed -->
+  <rect x="30" y="438" width="1340" height="126" rx="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="30" y="438" width="14" height="126" rx="4" fill="#2e7d5b"/>
+  <text x="62" y="465" font-size="13.2" font-weight="700" fill="#1f2a3a">Young / Mixed 暂停</text>
+  <text x="62" y="486" font-size="10.3" fill="#495057">pre_evacuate</text>
+  <text x="62" y="503" font-size="10.3" fill="#495057">→ 扫描并发现引用</text>
+  <text x="62" y="520" font-size="10.3" fill="#495057">→ 复制存活对象</text>
+  <text x="62" y="537" font-size="10.3" fill="#495057">→ post_evacuate</text>
+
+  <path d="M236,500 L276,500" fill="none" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+
+  <rect x="286" y="454" width="318" height="94" rx="8" fill="#e9f8ef" stroke="#2e7d5b" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="445" y="476" font-size="12.3" font-weight="700" text-anchor="middle" fill="#1f4d3a">G1STWRefProcProxyTask</text>
+  <text x="445" y="496" font-size="10.1" text-anchor="middle" fill="#1f2a3a">is_alive = G1STWIsAliveClosure</text>
+  <text x="445" y="513" font-size="10.1" text-anchor="middle" fill="#1f2a3a">keep_alive = G1CopyingKeepAliveClosure</text>
+  <text x="445" y="530" font-size="10.1" text-anchor="middle" fill="#1f2a3a">enqueue = 本地脏卡队列，不走全局 DCQS</text>
+
+  <path d="M618,500 L658,500" fill="none" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+
+  <rect x="668" y="454" width="330" height="94" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="834" y="476" font-size="11.8" font-weight="700" text-anchor="middle" fill="#1f2a3a">复制契约：压入的是“引用槽地址”</text>
+  <text x="834" y="496" font-size="10.1" text-anchor="middle" fill="#495057">is_in_cset_or_humongous_candidate → push_on_queue</text>
+  <text x="834" y="513" font-size="10.1" text-anchor="middle" fill="#495057">已转发：修正字段 + RSet；未转发：复制对象及子图</text>
+  <text x="834" y="530" font-size="10.1" text-anchor="middle" fill="#495057">必须在 release_gc_alloc_regions() 之前完成</text>
+
+  <rect x="1012" y="454" width="340" height="94" rx="8" fill="#f6f8fa" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="1182" y="476" font-size="11.8" font-weight="700" text-anchor="middle" fill="#1f2a3a">complete_gc：G1ParEvacuateFollowersClosure</text>
+  <text x="1182" y="496" font-size="10.1" text-anchor="middle" fill="#495057">每个阶段结束消费本地 + 共享队列</text>
+  <text x="1182" y="513" font-size="10.1" text-anchor="middle" fill="#495057">并行时用 TaskTerminator 等所有 worker 排空</text>
+  <text x="1182" y="530" font-size="10.1" text-anchor="middle" fill="#495057">返回后断言 pss->queue_is_empty()</text>
+
+  <!-- Row 2: Remark -->
+  <rect x="30" y="578" width="1340" height="126" rx="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="30" y="578" width="14" height="126" rx="4" fill="#2f6f9f"/>
+  <text x="62" y="605" font-size="13.2" font-weight="700" fill="#1f2a3a">并发周期：Preclean + Remark</text>
+  <text x="62" y="626" font-size="10.3" fill="#495057">并发标记发现 Old 引用</text>
+  <text x="62" y="643" font-size="10.3" fill="#495057">→ Preclean 单线程预清洁</text>
+  <text x="62" y="660" font-size="10.3" fill="#495057">→ Remark finalize_marking</text>
+  <text x="62" y="677" font-size="10.3" fill="#495057">→ weak_refs_work → 类卸载</text>
+
+  <path d="M236,640 L276,640" fill="none" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+
+  <rect x="286" y="594" width="318" height="94" rx="8" fill="#e8f2ff" stroke="#2f6f9f" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="445" y="616" font-size="12.3" font-weight="700" text-anchor="middle" fill="#1f3f5d">G1CMRefProcProxyTask</text>
+  <text x="445" y="636" font-size="10.1" text-anchor="middle" fill="#1f2a3a">is_alive = G1CMIsAliveClosure</text>
+  <text x="445" y="653" font-size="10.1" text-anchor="middle" fill="#1f2a3a">keep_alive = G1CMKeepAliveAndDrainClosure</text>
+  <text x="445" y="670" font-size="10.1" text-anchor="middle" fill="#1f2a3a">prepare_run_task_hook: set_concurrency()</text>
+
+  <path d="M618,640 L658,640" fill="none" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+
+  <rect x="668" y="594" width="330" height="94" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="834" y="616" font-size="11.8" font-weight="700" text-anchor="middle" fill="#1f2a3a">排空节流：每 1000 个引用一次</text>
+  <text x="834" y="636" font-size="10.1" text-anchor="middle" fill="#495057">deal_with_reference() 标活并压入本地栈</text>
+  <text x="834" y="653" font-size="10.1" text-anchor="middle" fill="#495057">G1RefProcDrainInterval 默认 1000</text>
+  <text x="834" y="670" font-size="10.1" text-anchor="middle" fill="#495057">do_marking_step 以 10 ms 为一步循环推进</text>
+
+  <rect x="1012" y="594" width="340" height="94" rx="8" fill="#f6f8fa" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="1182" y="616" font-size="11.8" font-weight="700" text-anchor="middle" fill="#1f2a3a">complete_gc：G1CMDrainMarkingStackClosure</text>
+  <text x="1182" y="636" font-size="10.1" text-anchor="middle" fill="#495057">do_termination = true，循环把标记栈彻底排空</text>
+  <text x="1182" y="653" font-size="10.1" text-anchor="middle" fill="#495057">处理阶段若 has_overflown()：直接 fatal</text>
+  <text x="1182" y="670" font-size="10.1" text-anchor="middle" fill="#495057">之后才会进入类卸载与 RSet 重建</text>
+
+  <!-- Row 3: Full GC -->
+  <rect x="30" y="718" width="1340" height="126" rx="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="30" y="718" width="14" height="126" rx="4" fill="#a34a1f"/>
+  <text x="62" y="745" font-size="13.2" font-weight="700" fill="#1f2a3a">Full GC：整堆托管</text>
+  <text x="62" y="766" font-size="10.3" fill="#495057">abort_concurrent_cycle：丢弃 CM 列表</text>
+  <text x="62" y="783" font-size="10.3" fill="#495057">→ 换入整堆 is_alive / subject 闭包</text>
+  <text x="62" y="800" font-size="10.3" fill="#495057">→ 并行强标记</text>
+  <text x="62" y="817" font-size="10.3" fill="#495057">→ 引用处理 → Weak → 类卸载 → 压缩</text>
+
+  <path d="M236,780 L276,780" fill="none" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+
+  <rect x="286" y="734" width="318" height="94" rx="8" fill="#ffe6d8" stroke="#a34a1f" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="445" y="756" font-size="12.3" font-weight="700" text-anchor="middle" fill="#7a3414">G1FullGCRefProcProxyTask</text>
+  <text x="445" y="776" font-size="10.1" text-anchor="middle" fill="#1f2a3a">is_alive = G1IsAliveClosure(mark bitmap)</text>
+  <text x="445" y="793" font-size="10.1" text-anchor="middle" fill="#1f2a3a">keep_alive = G1FullKeepAliveClosure</text>
+  <text x="445" y="810" font-size="10.1" text-anchor="middle" fill="#1f2a3a">复用 per-worker G1FullGCMarker</text>
+
+  <path d="M618,780 L658,780" fill="none" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+
+  <rect x="668" y="734" width="330" height="94" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="834" y="756" font-size="11.8" font-weight="700" text-anchor="middle" fill="#1f2a3a">保活：marker->mark_and_push(p)</text>
+  <text x="834" y="776" font-size="10.1" text-anchor="middle" fill="#495057">G1FullKeepAliveClosure 直接压 marker 标记栈</text>
+  <text x="834" y="793" font-size="10.1" text-anchor="middle" fill="#495057">enqueue 只需 raw store；随后整堆压缩</text>
+  <text x="834" y="810" font-size="10.1" text-anchor="middle" fill="#495057">必须在强标记之后、压缩之前</text>
+
+  <rect x="1012" y="734" width="340" height="94" rx="8" fill="#f6f8fa" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="1182" y="756" font-size="11.8" font-weight="700" text-anchor="middle" fill="#1f2a3a">complete_gc：G1FollowStackClosure</text>
+  <text x="1182" y="776" font-size="10.1" text-anchor="middle" fill="#495057">marker->stack_closure() 排空本地 oop / 数组栈</text>
+  <text x="1182" y="793" font-size="10.1" text-anchor="middle" fill="#495057">返回后断言 marker(0)->oop_stack()->is_empty()</text>
+  <text x="1182" y="810" font-size="10.1" text-anchor="middle" fill="#495057">再 flush mark stats、WeakProcessor、类卸载</text>
+
+  <!-- footer -->
+  <rect x="30" y="860" width="1340" height="28" rx="6" fill="#1f2a3a"/>
+  <text x="700" y="879" font-size="10.8" text-anchor="middle" fill="#ffffff">共同协议：process_discovered_references() → disable_discovery → Soft/Weak/Final → Final keep-alive → Phantom → 统计</text>
+</svg>

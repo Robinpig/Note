@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="91" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Security 7 · Web 层默认防护</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Security 7 · Web 层默认防护</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">HttpSecurity 的默认装配、CSRF / Headers / Session / CORS 的边界与 Boot 4.2.1 默认链</text>
+  <rect x="40" y="66" width="800" height="152" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="82" font-size="9.6" fill="#C92A2A" font-weight="600">① HttpSecurity：一个原型 Bean 装配出一条 SecurityFilterChain</text>
+
+  <rect x="56" y="92" width="174" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp35"><rect x="56" y="92" width="174" height="54" rx="9.5"/></clipPath>
+  <rect x="56.8" y="92" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp35)"/>
+<text x="143.0" y="110.3" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HttpSecurityConfiguration</text>
+<text x="143.0" y="118.3" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">原型 Bean：每次构建新实例</text>
+<text x="143.0" y="126.5" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">绑定 AuthenticationManagerBuilder</text>
+
+  <rect x="260" y="92" width="264" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp36"><rect x="260" y="92" width="264" height="54" rx="9.5"/></clipPath>
+  <rect x="260.8" y="92" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp36)"/>
+<text x="392.0" y="106.7" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">默认 Configurer</text>
+<text x="392.0" y="114.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">csrf / exceptionHandling / headers</text>
+<text x="392.0" y="122.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">sessionManagement / securityContext</text>
+<text x="392.0" y="130.4" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">requestCache / anonymous / servletApi</text>
+
+  <rect x="554" y="92" width="270" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp37"><rect x="554" y="92" width="270" height="54" rx="9.5"/></clipPath>
+  <rect x="554.8" y="92" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp37)"/>
+<text x="689.0" y="106.7" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">条件与补充</text>
+<text x="689.0" y="114.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">DefaultLoginPageConfigurer + logout</text>
+<text x="689.0" y="122.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">存在 UrlBasedCorsConfigurationSource 才加 cors</text>
+<text x="689.0" y="130.4" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">WebAsyncManagerIntegrationFilter</text>
+
+  <line x1="230" y1="119" x2="258" y2="119" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <line x1="524" y1="119" x2="552" y2="119" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <rect x="40" y="234" width="800" height="184" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="250" font-size="9.6" fill="#2B4674" font-weight="600">② 默认 Web 防护：哪些开、哪些默认没有</text>
+
+  <rect x="56" y="260" width="246" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp38"><rect x="56" y="260" width="246" height="66" rx="9.5"/></clipPath>
+  <rect x="56.8" y="260" width="3.6" height="66" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp38)"/>
+<text x="179.0" y="280.6" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CSRF</text>
+<text x="179.0" y="288.8" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">默认开启：HttpSessionCsrfTokenRepository</text>
+<text x="179.0" y="296.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">忽略 GET / HEAD / TRACE / OPTIONS</text>
+<text x="179.0" y="304.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">csrf.spa() → Cookie(withHttpOnlyFalse) + SpaCsrfTokenRequestHandler</text>
+
+  <rect x="322" y="260" width="246" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp39"><rect x="322" y="260" width="246" height="66" rx="9.5"/></clipPath>
+  <rect x="322.8" y="260" width="3.6" height="66" fill="#93A5BE" opacity="0.9" clip-path="url(#cp39)"/>
+<text x="445.0" y="280.6" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Headers</text>
+<text x="445.0" y="288.8" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">contentTypeOptions / cacheControl / frameOptions</text>
+<text x="445.0" y="296.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">httpStrictTransportSecurity / contentSecurityPolicy</text>
+<text x="445.0" y="304.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">referrerPolicy / permissionsPolicyHeader / COOP</text>
+
+  <rect x="588" y="260" width="236" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp40"><rect x="588" y="260" width="236" height="66" rx="9.5"/></clipPath>
+  <rect x="588.8" y="260" width="3.6" height="66" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp40)"/>
+<text x="706.0" y="280.6" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Session</text>
+<text x="706.0" y="288.8" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 IF_REQUIRED；固定保护 changeSessionId</text>
+<text x="706.0" y="296.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">maximumSessions 才启用并发控制</text>
+<text x="706.0" y="304.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">token API 常设 STATELESS，禁用 CSRF</text>
+
+  <rect x="56" y="342" width="246" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp41"><rect x="56" y="342" width="246" height="58" rx="9.5"/></clipPath>
+  <rect x="56.8" y="342" width="3.6" height="58" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp41)"/>
+<text x="179.0" y="362.6" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Login / Logout / Remember-me</text>
+<text x="179.0" y="370.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">formLogin、httpBasic 需显式启用（Boot 默认启用）</text>
+<text x="179.0" y="378.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">logout 默认 POST /logout，CSRF 令牌由 CsrfLogoutHandler 清理</text>
+
+  <rect x="322" y="342" width="246" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp42"><rect x="322" y="342" width="246" height="58" rx="9.5"/></clipPath>
+  <rect x="322.8" y="342" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp42)"/>
+<text x="445.0" y="362.6" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CORS</text>
+<text x="445.0" y="370.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">cors(withDefaults()) 依赖 CorsConfigurationSource Bean</text>
+<text x="445.0" y="378.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">预检请求在 CsrfFilter 前由 CorsFilter 处理</text>
+
+  <rect x="588" y="342" width="236" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp43"><rect x="588" y="342" width="236" height="58" rx="9.5"/></clipPath>
+  <rect x="588.8" y="342" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp43)"/>
+<text x="706.0" y="362.6" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HTTPS / HSTS</text>
+<text x="706.0" y="370.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">requiresChannel + HSTS；反向代理注意 Forwarded 头</text>
+<text x="706.0" y="378.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">HSTS 只在安全通道响应上下发</text>
+
+  <rect x="40" y="430" width="800" height="58" rx="9" fill="#EEF2F6" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="52" y="444" font-size="8.0" fill="#1F2A3A" font-weight="600">③ Boot 4.2.1 的默认安全链</text>
+<text x="52" y="456" font-size="6.6" fill="#343a40">• Boot 4.2.1 的默认链：anyRequest().authenticated() + formLogin + httpBasic；一旦用户声明 SecurityFilterChain Bean，这套默认链整体退让。</text>
+<text x="52" y="466.8" font-size="6.6" fill="#343a40">• Boot 还会注册 PathPatternRequestMatcher.Builder，basePath 取自 DispatcherServlet 路径；MVC 应用优先注入它，而不是直接 PathPatternRequestMatcher.withDefaults()。</text>
+
+  <rect x="40" y="500" width="800" height="36" rx="9" fill="#FFF9DB" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="52" y="514" font-size="6.8" fill="#343a40">口诀：CSRF 防浏览器自动带凭据，CORS 管浏览器跨域读响应；纯 Bearer Token 的无状态 API 两者边界完全不同，别一起盲关。</text>
+
+</svg>

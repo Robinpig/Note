@@ -241,13 +241,11 @@ size_t G1AdaptiveIHOPControl::get_conc_mark_start_threshold() {
 
 ## Loop 4: Mixed Candidate Efficiency
 
-Mixed GC 的“预测”体现在候选组的效率排序上：
+Mixed 候选组的 `predict_group_total_time_ms()`、`reclaimable_bytes / 预测耗时` 的组效率、组级排序以及 retained / optional 时间预算，归 [MixedGC 的候选组内部结构](/docs/CS/Java/JDK/JVM/GC/G1/MixedGC.md?id=inside-g1csetcandidategroup) 展开，这里只保留预测回路的视角：
 
-- 组预测耗时 `predict_group_total_time_ms()` 由 `G1Policy` 根据组内 Region 的 RSet 卡数、复制字节、存活率预期、常量开销等计算；
-- 效率 = `reclaimable_bytes / predict_group_total_time_ms()`，单位“字节/毫秒”；
-- 排序在 Cleanup 阶段完成；Mixed 暂停时按顺序取组，直到时间预算用完；
-- 若实际耗时高于预测，部分组会以 optional 形式被跳过，下一轮继续，从而形成负反馈；
-- 若预测长期偏低（例如 RSet 扫描成本被低估），`G1Analytics` 的 `_cost_per_card_scan_ms_seq` 会上升，后续预测自动变保守。
+- 组效率分母复用 `G1Analytics` 的卡扫描/合并/复制成本序列，`G1PhaseDependentSeq` 为 mixed 阶段单独积累样本，因此 Loop 4 是 `G1Predictions` 原语在 Young 长度、堆 sizing、IHOP 之后的第四个消费者；
+- 实际暂停超出预测时，未完成的组以 optional 形式留到下一轮，同时超时样本抬高 `_cost_per_card_scan_ms_seq` 等序列，后续预测自动变保守，形成负反馈；
+- 这也意味着 Mixed 预测的误差会跨轮累积：单次低估会让更多组被归入 optional，而 optional 的跳过本身又让下一轮候选更集中，需要结合 `gc+ergo+cset=debug` 一起看。
 
 ## Why Predictions Go Wrong
 

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3123" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3132" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">detach-netns：dockerd 留在宿主，容器网络在独立 netns</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">Engine 29 默认把 RootlessKit 的网络命名空间从 dockerd 主进程拆开，宿主侧只留监听与转发</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">① 宿主侧 RootlessKit</text>
+  <text x="49" y="144" font-size="10" fill="#33414F">parent 进程监听宿主端口</text>
+  <text x="49" y="164" font-size="10" fill="#33414F">slirp4netns / pasta 出网</text>
+  <text x="49" y="184" font-size="10" fill="#33414F">state 目录：api.sock</text>
+  <text x="49" y="204" font-size="10" fill="#33414F">netns 文件：独立 netns</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">宿主唯一可见的监听</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">② dockerd 主进程</text>
+  <text x="280" y="144" font-size="10" fill="#33414F">detach-netns 下留在宿主</text>
+  <text x="280" y="164" font-size="10" fill="#33414F">pull/push/build 走宿主栈</text>
+  <text x="280" y="184" font-size="10" fill="#33414F">--net=host 重新可用</text>
+  <text x="280" y="204" font-size="10" fill="#33414F">出站不绕用户态协议栈</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">Engine 29 默认开启</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">③ Detached netns</text>
+  <text x="511" y="144" font-size="10" fill="#33414F">$ROOTLESSKIT_STATE_DIR/netns</text>
+  <text x="511" y="164" font-size="10" fill="#33414F">bridge 驱动在其内初始化</text>
+  <text x="511" y="184" font-size="10" fill="#33414F">iptables / nft 加 nsenter</text>
+  <text x="511" y="204" font-size="10" fill="#33414F">docker-proxy 同样加 nsenter</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">归 RootlessKit userns 所有</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">④ 端口发布链路</text>
+  <text x="742" y="144" font-size="10" fill="#33414F">nat mapper 求 ChildHostIP</text>
+  <text x="742" y="164" font-size="10" fill="#33414F">AddPort 注册到 PortManager</text>
+  <text x="742" y="184" font-size="10" fill="#33414F">宿主监听 → netns 同端口</text>
+  <text x="742" y="204" font-size="10" fill="#33414F">协议不支持则标记跳过</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">RemovePort 随解绑清理</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">读法：detach-netns 是 Engine 29 默认</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">关掉它（DOCKERD_ROOTLESS_ROOTLESSKIT_DETACH_NETNS=false）回到旧模式：dockerd 与容器共享子 netns，失去 --net=host 与拉镜像快路径</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">宿主 ip 看不到 docker0；排查先 dockerd-rootless-setuptool.sh nsenter，再进入 $XDG_RUNTIME_DIR/dockerd-rootless/netns</text>
+</svg>

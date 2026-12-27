@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="754" viewBox="0 0 940 754" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>RSet Tracking 三态与并发 Rebuild（JDK 25）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="412" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">RSet Tracking 三态与并发 Rebuild（JDK 25）</text>
+  <text x="30" y="49" font-size="10.0" fill="#495057">新 Old 默认 Untracked；Remark 按 live_bytes 选 rebuild → Updating；Concurrent Rebuild and Scrub 扫描活对象补引用；Cleanup → Complete</text>
+  <rect x="40" y="76" width="190" height="70" rx="8" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="135.0" y="96.0" font-size="10.2" fill="#ffffff" font-weight="600" text-anchor="middle">Untracked</text>
+  <text x="135.0" y="113.0" font-size="7.6" fill="#ffffff" text-anchor="middle">不维护 RSet</text>
+  <text x="135.0" y="128.0" font-size="7.6" fill="#ffffff" text-anchor="middle">精炼先看 region_attr</text>
+  <rect x="375" y="76" width="190" height="70" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="96.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Updating</text>
+  <text x="470.0" y="113.0" font-size="7.6" fill="#1f2a3a" text-anchor="middle">正在 rebuild，可追加新引用</text>
+  <text x="470.0" y="128.0" font-size="7.6" fill="#1f2a3a" text-anchor="middle">尚不能当完整 RSet 用</text>
+  <rect x="710" y="76" width="190" height="70" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="805.0" y="96.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Complete</text>
+  <text x="805.0" y="113.0" font-size="7.6" fill="#1f2a3a" text-anchor="middle">RSet 完整</text>
+  <text x="805.0" y="128.0" font-size="7.6" fill="#1f2a3a" text-anchor="middle">可预测效率 / 参与 merge</text>
+  <line x1="230" y1="108" x2="373" y2="108" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="238" y="99" font-size="7.2" fill="#1f2a3a" text-anchor="start" font-weight="normal">Remark 选中（低活度）</text>
+  <line x1="565" y1="108" x2="708" y2="108" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="572" y="99" font-size="7.2" fill="#1f2a3a" text-anchor="start" font-weight="normal">Cleanup 收尾</text>
+  <path d="M805,146 L805,185 L135,185 L135,148" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="470" y="180" font-size="7.4" fill="#1f2a3a" text-anchor="middle" font-weight="normal">clear(false,false) / clear(true,false) / 失败降级 → Untracked</text>
+  <rect x="24" y="196" width="892" height="128" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="217" font-size="9.3" fill="#1f2a3a" font-weight="600">Remark 暂停：G1UpdateRegionLivenessAndSelectForRebuildTask</text>
+  <text x="38" y="234.0" font-size="7.5" fill="#1f2a3a">• old：live_bytes != 0 或 has_pinned_objects() → 先 note_end_of_marking，再 update_top_at_rebuild_start(hr)；live_bytes == 0 → reclaim_empty_old_region</text>
+  <text x="38" y="248.0" font-size="7.5" fill="#1f2a3a">• update_old_before_rebuild(r)：live_bytes &lt; mixed_gc_live_threshold_bytes() 且 !is_tracked() → set_state_updating()，返回 selected</text>
+  <text x="38" y="262.0" font-size="7.5" fill="#1f2a3a">• humongous：starts-humongous 为活且是 typeArray 且未 tracked → 整段 Humongous Region 置 Updating；否则空 Humongous 直接回收</text>
+  <text x="38" y="276.0" font-size="7.5" fill="#1f2a3a">• _needs_remembered_set_rebuild = (total_selected_for_rebuild &gt; 0)；即使不 rebuild，也会对 TARS != null 的 Region 执行 scrub</text>
+  <rect x="24" y="342" width="892" height="142" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="363" font-size="9.3" fill="#1f2a3a" font-weight="600">Concurrent Rebuild Remembered Sets and Scrub Regions（并发标记线程执行，不是 STW）</text>
+  <text x="38" y="380.0" font-size="7.5" fill="#1f2a3a">• 只扫描 top_at_rebuild_start（TARS）非空的 Region；按 marking bitmap 判断每个位置：标记位 → 活对象，否则 → 死对象</text>
+  <text x="38" y="394.0" font-size="7.5" fill="#1f2a3a">• 活对象：oop_iterate(&amp;_rebuild_closure) 检查每个跨 Region 引用；死对象：fill_range_with_dead_objects(addr, next_marked) 填 filler</text>
+  <text x="38" y="408.0" font-size="7.5" fill="#1f2a3a">• 大对象按 G1RebuildRemSetChunkSize 分块；每块后 do_yield_check()，Region 被年轻 GC 回收 → TARS 清空 → 立即停止该 Region</text>
+  <text x="38" y="422.0" font-size="7.5" fill="#1f2a3a">• 落点选择：目标 Region 已 tracked（Updating 也算）且 源/目标不是同一个 cset_group → target.rem_set()-&gt;add_reference(p, worker_id)</text>
+  <text x="38" y="436.0" font-size="7.5" fill="#1f2a3a">• 方向勿反：扫的是“刚被选为候选的源 Region”的活对象，写入的是“目标 Region”的 RSet；同 Region 引用跳过</text>
+  <rect x="24" y="502" width="430" height="190" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="523" font-size="9.2" fill="#1f2a3a" font-weight="600">Updating 为什么必要</text>
+  <text x="38" y="540.0" font-size="7.6" fill="#1f2a3a">• rebuild 期间并发精炼与 mutator 仍在运行；</text>
+  <text x="38" y="554.0" font-size="7.6" fill="#1f2a3a">  Updating 不是 Untracked，add_reference 可继续追加；</text>
+  <text x="38" y="568.0" font-size="7.6" fill="#1f2a3a">• 但 rebuild 尚未完成，不能作为 Mixed 候选完整表；</text>
+  <text x="38" y="582.0" font-size="7.6" fill="#1f2a3a">• Remark 选中多个候选时，它们互相也会记录引用：</text>
+  <text x="38" y="596.0" font-size="7.6" fill="#1f2a3a">  is_tracked() 对 Updating 返回 true；</text>
+  <text x="38" y="610.0" font-size="7.6" fill="#1f2a3a">• Cleanup 的 update_after_rebuild() 才把 Updating</text>
+  <text x="38" y="624.0" font-size="7.6" fill="#1f2a3a">  落成 Complete；非 Eager Reclaim 候选的 Humongous</text>
+  <text x="38" y="638.0" font-size="7.6" fill="#1f2a3a">  同时 clear(true) 丢弃过大 CardSet。</text>
+  <rect x="486" y="502" width="430" height="190" rx="8" fill="#ffe0eb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500" y="523" font-size="9.2" fill="#1f2a3a" font-weight="600">边界与易错点</text>
+  <text x="500" y="540.0" font-size="7.6" fill="#1f2a3a">• 新分配 Old：Untracked；Young / Humongous：Complete；</text>
+  <text x="500" y="554.0" font-size="7.6" fill="#1f2a3a">• 不是每个 Old 都 rebuild：只有低于 Mixed 活度阈值的；</text>
+  <text x="500" y="568.0" font-size="7.6" fill="#1f2a3a">• 没被选中的 Old 继续 Untracked，下一轮标记再判断；</text>
+  <text x="500" y="582.0" font-size="7.6" fill="#1f2a3a">• rebuild 跳过“目标未 tracked”的引用，因此目标 Region</text>
+  <text x="500" y="596.0" font-size="7.6" fill="#1f2a3a">  自己先要成为候选或已是 Young / Humongous；</text>
+  <text x="500" y="610.0" font-size="7.6" fill="#1f2a3a">• 同组引用不记录：这是共享 CardSet 的语义，不是漏记；</text>
+  <text x="500" y="624.0" font-size="7.6" fill="#1f2a3a">• TARS 是快照：rebuild 期间新分配的对象用写屏障</text>
+  <text x="500" y="638.0" font-size="7.6" fill="#1f2a3a">  进入 RSet，不靠 rebuild 扫描补。</text>
+  <text x="24" y="724" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">并发周期顺序：Scan Root Regions → Mark Loop → Remark（选择 + 更新 liveness）→ Rebuild Remembered Sets and Scrub → Cleanup 暂停。</text>
+  <text x="24" y="742" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">读法：上半看三态与触发；中部看 Remark 和 Rebuild 各做什么；下半看 Updating 的必要性与边界。</text>
+</svg>

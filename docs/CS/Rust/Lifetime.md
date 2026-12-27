@@ -6,6 +6,14 @@
 
 本文全部代码与诊断在 `rustc 1.98.1 (48a229cea 2026-09-01)`、`aarch64-apple-darwin` 上实测；跨 edition 差异均给出两次真实运行结果。
 
+<div style="text-align: center;">
+
+![图 1. 生命周期是一个区间，不是一个名字](./img/lifetime-interval.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 生命周期是一个区间，不是一个名字：读法——上面一条包含关系解释「谁包住谁」（引用区间覆盖最后一个使用点，且被数据存活期包住），中间两块是写法与省略规则，底部三个报错各自对应哪一条约束被破坏。</p>
+
 ## The Three Elision Rules
 
 省略规则（elision rules）只决定**签名里没写的生命周期怎么补全**，按序应用，补不动就报错：

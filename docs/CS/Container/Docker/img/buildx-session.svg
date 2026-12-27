@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3308" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3317" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">一次 buildx 构建：请求、会话、求解与产出</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">buildx 不是把 Dockerfile 丢给 daemon 就结束：它先建 BuildKit 会话，把上下文、凭据、输出与 secret 挂到会话上，再发 SolveRequest</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">buildx 客户端</text>
+  <text x="49" y="144" font-size="11" fill="#33414F">解析参数 / Bake 配置</text>
+  <text x="49" y="163" font-size="11" fill="#33414F">按 --builder 选构建器</text>
+  <text x="49" y="182" font-size="11" fill="#33414F">建 session，挂上下文与输出</text>
+  <text x="49" y="201" font-size="11" fill="#33414F">组装 SolveRequest 与 attrs</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">客户端：CLI 插件 + session 宿主</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">session 回调</text>
+  <text x="280" y="144" font-size="11" fill="#33414F">复用控制流（grpchijack）</text>
+  <text x="280" y="163" font-size="11" fill="#33414F">本地上下文 → BuildKit</text>
+  <text x="280" y="182" font-size="11" fill="#33414F">凭据 / secret / ssh 按需取</text>
+  <text x="280" y="201" font-size="11" fill="#33414F">OCI 产物与文件回传本机</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">双向：daemon 反向调用客户端</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">BuildKit 求解</text>
+  <text x="511" y="144" font-size="11" fill="#33414F">dockerfile.v0 前端 → LLB</text>
+  <text x="511" y="163" font-size="11" fill="#33414F">solver / worker / snapshotter</text>
+  <text x="511" y="182" font-size="11" fill="#33414F">cache-from 导入、cache-to 导出</text>
+  <text x="511" y="201" font-size="11" fill="#33414F">attest: sbom / provenance</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">真正执行：builder 或远端节点</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">导出与制品</text>
+  <text x="742" y="144" font-size="11" fill="#33414F">image / registry / local / tar / oci</text>
+  <text x="742" y="163" font-size="11" fill="#33414F">多平台拼 manifest list / index</text>
+  <text x="742" y="182" font-size="11" fill="#33414F">unknown/unknown 是证明条目</text>
+  <text x="742" y="201" font-size="11" fill="#33414F">失败先查 exporter 与 session</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">产物：镜像、缓存、证明、文件</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">读法</text>
+  <text x="54" y="396" font-size="10.8" fill="#4B5B6B">SolveRequest 里四件事决定行为：FrontendAttrs 决定 Dockerfile 怎么解析、Session 把客户端回调接上、</text>
+  <text x="54" y="413" font-size="10.8" fill="#4B5B6B">Cache 管导入导出、Exporters 管产物落点。所以 buildx 的问题多数不在 Dockerfile 语法，而在 builder 选错、</text>
+  <text x="54" y="430" font-size="10.8" fill="#4B5B6B">session 断开、exporter 不匹配或 cache 模式不对；排查顺序也是这四处。</text>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">no_std 剪掉的不是语法，是一条依赖链</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">去掉 std 等于去掉「操作系统替我做的事」，每剪一条都要自己补回来</text>
+
+  <rect x="40" y="62" width="430" height="194" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.4" fill="#a03b33">std 顺带提供的东西</text>
+  <text x="56" y="106" font-size="8.8" fill="#96322a">堆分配（全局分配器 + Vec / String / Box）</text>
+  <text x="56" y="128" font-size="8.8" fill="#96322a">线程与 TLS：std::thread、thread_local!</text>
+  <text x="56" y="150" font-size="8.8" fill="#96322a">文件、网络、进程：std::fs / net / process</text>
+  <text x="56" y="172" font-size="8.8" fill="#96322a">时钟与随机、环境变量、程序入口（main 的包装）</text>
+  <text x="56" y="194" font-size="8.8" fill="#96322a">panic 的默认处理：展开栈 + 打印到 stderr</text>
+  <text x="56" y="218" font-size="8.4" fill="#8d867a">浮点数学（sin / sqrt 等）部分依赖平台 libm，也在这一层。</text>
+  <text x="56" y="238" font-size="8.4" fill="#8d867a">所以「用了 std」= 「假定下面有个操作系统」，这是它真正的语义。</text>
+
+  <rect x="482" y="62" width="438" height="194" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="82" font-size="10.4" fill="#2f6b45">剩下的三层，按需拼回</text>
+  <text x="498" y="106" font-size="8.8" fill="#3f6b52">core：语言本身（Option、Result、slice、整数、trait）——永远都在。</text>
+  <text x="498" y="128" font-size="8.8" fill="#3f6b52">alloc：只要一个全局分配器就能拿回 Vec / String / Box / Rc。</text>
+  <text x="498" y="150" font-size="8.8" fill="#3f6b52">panic_handler：必须自己提供一个，否则链接期报错。</text>
+  <text x="498" y="172" font-size="8.8" fill="#3f6b52">入口点：没有 main 的运行时包装，要自己写 _start 或交给框架属性宏。</text>
+  <text x="498" y="194" font-size="8.8" fill="#3f6b52">平台薄层：libm、embedded-alloc、embedded-hal 之类按目标补。</text>
+  <text x="498" y="218" font-size="8.4" fill="#8d867a">判据：先问「我需要堆吗」→ 需要就 alloc；再问「需要 OS 吗」→ 需要就别 no_std。</text>
+  <text x="498" y="238" font-size="8.4" fill="#8d867a">两者都不需要，才是纯 core 的干净场景（bootloader、驱动、算法库）。</text>
+
+  <rect x="40" y="266" width="880" height="126" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="288" font-size="10.2" fill="#7a5a14">剪掉之后立刻会遇到的四件事</text>
+  <text x="94" y="310" font-size="8.8" fill="#5d5228">① 编译报 can not find crate for std：先在 crate 根写 #![no_std]，再确认所有依赖也支持 no_std（这是最常见的失败点）。</text>
+  <text x="94" y="332" font-size="8.8" fill="#5d5228">② 链接报 panic_handler 缺失：写一个 #[panic_handler] fn，决定死循环、复位还是写串口。</text>
+  <text x="94" y="354" font-size="8.8" fill="#5d5228">③ 报 eh_personality / 入口符号缺失：panic 策略要设 abort，入口点要自己声明或换目标三元组。</text>
+  <text x="94" y="376" font-size="8.8" fill="#5d5228">④ 测试跑不起来：测试框架本身依赖 std，no_std 代码只能靠「带 std 的宿主 crate 引用它」来测。</text>
+
+  <rect x="40" y="398" width="880" height="120" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="418" font-size="10" fill="#2b4a72">所以 no_std 的真实成本在「依赖」而不是「自己」</text>
+  <text x="56" y="440" font-size="8.8" fill="#2b4a72">一个库想同时服务 std 与 no_std，标准做法是 feature 开关：默认开 std，把依赖 std 的模块放进 #[cfg(feature = "std")]。</text>
+  <text x="56" y="460" font-size="8.8" fill="#2b4a72">这样 no_std 用户关掉 feature 就只拿到 core + alloc 的部分，而不是被迫 fork 你的库。</text>
+  <text x="56" y="480" font-size="8.8" fill="#8d867a">验收口径：CI 里必须有 cargo build --no-default-features --target thumbv7em-none-eabi 这类目标，否则「支持 no_std」只是声明。</text>
+  <text x="56" y="500" font-size="8.4" fill="#8d867a">反例：只在 std 环境下 cargo check 通过，等于完全没有验证过 no_std 分支。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：左边是 std 顺带给的清单，右边是剪掉后按需拼回的层次，中间是四个立刻会撞上的错误，底部是库作者的成本与验收。</text>
+</svg>

@@ -1,519 +1,169 @@
 ## Introduction
 
-[Spring Security](https://spring.io/projects/spring-security) is a powerful and highly customizable authentication and access-control framework.
-It is the de-facto standard for securing Spring-based applications.
-Spring Security is a framework that focuses on providing both authentication and authorization to Java applications.
+[Spring Security](https://spring.io/projects/spring-security) 是 Spring 生态里负责**认证（Authentication）**与**授权（Authorization）**的框架：在 Servlet 应用里它表现为一条独立的过滤器链，在 WebFlux 里表现为一组 `WebFilter`，在方法调用上则回到 AOP 拦截器。它同时覆盖 OAuth 2.0 / OIDC 的客户端、资源服务器与授权服务器三种角色，以及测试支撑。
 
 > [!NOTE]
-> **版本基线：Spring Security 7.2.1 / Boot 4.2.1 / Framework 7.1.1**（2026-12-24 核对）。本页按 7.x 现行配置模型整理。
-
+> **版本基线：Spring Security 7.2.1 / Spring Boot 4.2.1 / Spring Framework 7.1.1**（2026-12-25 按 Maven Central 与源码核对）。
+> 本页是枢纽页，只保留主干与阅读路线；机制细节拆到 `Security/` 与 `OAuth/` 子册，各子册以 7.2.1 源码为准。
 
 ### Version Evolution
 
-Spring Security 5.7 / 6.0 是一条重要分界线，理解新旧 API 对应关系是读旧资料的前提：
+5.x → 6.x → 7.x 的迁移，核心是**从“继承配置类 + 投票器”转向“声明 `SecurityFilterChain` + `AuthorizationManager`”**，并在 7.0 删除全部遗留 API：
 
 | 能力 | 5.x（旧） | 6.x / 7.x（现行） |
 | :-- | :-- | :-- |
 | 配置入口 | 继承 `WebSecurityConfigurerAdapter` | 声明 `SecurityFilterChain` Bean |
-| DSL 风格 | `and()` 链式拼接 | lambda DSL（`http.authorizeHttpRequests(auth -> ...)`），`and()` 在 7.0 已移除 |
-| 请求授权 | `authorizeRequests()` + `AccessDecisionManager` | `authorizeHttpRequests()` + `AuthorizationManager`（7.0 移除 `authorizeRequests`） |
+| DSL 风格 | `and()` 链式拼接 | lambda DSL；`and()` 在 7.0 已移除 |
+| 请求授权 | `authorizeRequests()` + `AccessDecisionManager` / `AccessDecisionVoter` | `authorizeHttpRequests()` + `AuthorizationManager`；7.0 移除 `authorizeRequests` |
 | 末端拦截器 | `FilterSecurityInterceptor` | `AuthorizationFilter` |
-| Context 传递 | `SecurityContextPersistenceFilter` | `SecurityContextHolderFilter` |
+| Context 读 | `SecurityContextPersistenceFilter`（读 + 自动写回） | `SecurityContextHolderFilter`（只读；保存必须显式调 `SecurityContextRepository.saveContext`） |
 | 方法安全 | `@EnableGlobalMethodSecurity` | `@EnableMethodSecurity` |
-| 请求匹配器 | `AntPathRequestMatcher` / `MvcRequestMatcher` | `PathPatternRequestMatcher`（7.0 移除旧匹配器） |
+| 请求匹配器 | `AntPathRequestMatcher` / `MvcRequestMatcher` | `PathPatternRequestMatcher`；7.0 移除旧匹配器 |
+| 多因素认证 | 自行拼装 | 7.0 起一等公民：`@EnableMultiFactorAuthentication` + `FactorGrantedAuthority` |
 
-Spring Security 6 要求 Java 17 基线（与 Spring Framework 6 / Spring Boot 3 对齐），`javax.servlet` 全面切换为 `jakarta.servlet`；Spring Security 7 延续 Java 17 基线并对齐 Jakarta EE 11。
+### Release Notes 7.0 to 7.2
 
-### Spring Security 7.0
+- **7.0（2025-11 GA，随 Boot 4）**：删除 `WebSecurityConfigurerAdapter`、`HttpSecurity.and()`、`authorizeRequests()`、`AntPathRequestMatcher` / `MvcRequestMatcher`、Password Grant、OpenSAML 4、`ApacheDsContainer`；把 Spring Authorization Server 与 Kerberos 并入主线；`AccessDecisionManager` / `AccessDecisionVoter` 迁到独立的 `spring-security-access` 模块；新增 `csrf.spa()`、`AuthorizationManagerFactory`、`FactorGrantedAuthority` 与 `Authentication.toBuilder()`。
+- **7.1**：给 `@EnableMultiFactorAuthentication` 增加 `when()` 条件（多个条件按 AND 组合，支持 `WEBAUTHN_REGISTERED`）；7.0 引入的 `RequiredFactor`（支持 `authority` 与 `validDuration`）继续用于表达多因素要求与有效期。
+- **7.2**：一次性令牌（OTT）的账号状态检查改为显式开启（`OneTimeTokenAuthenticationProvider` 预认证检查）；Reactive Resource Server DSL 新增 `authenticationSuccessHandler`；`SpringOpaqueTokenIntrospector` 与 `RestClientOpaqueTokenIntrospector` 显式发送 `Content-Type: application/x-www-form-urlencoded` 并新增 `setRequestBodyCustomizer`；CSP nonce 支持覆盖默认登录页与 WebAuthn 注册页。
 
-7.0（2025-11 GA，随 Spring Boot 4 发布）是一次大版本清理，主要是**删除全部遗留 API**并内聚模块：
+## Module Map
 
-- **移除**：`HttpSecurity.and()`、`authorizeRequests()`、`AuthorizationManager#check`（改为 `authorize`）、`AntPathRequestMatcher` / `MvcRequestMatcher`、Password Grant（OAuth 2.0）、OpenSAML 4、`ApacheDsContainer`。
-- **模块合并**：Spring Authorization Server、Kerberos 扩展并入 Spring Security 主线；原访问决策 API（`AccessDecisionManager`、`AccessDecisionVoter`）迁到独立的 `spring-security-access` 模块。
-- **新能力**：一等公民的多因素认证（`AllAuthoritiesAuthorizationManager` + `Authentication.Builder`）、SPA 友好的 CSRF DSL（`csrf.spa()`）、基于 Password4j 的 Argon2/Scrypt 等编码器、OAuth 2.0 授权服务器默认启用 PKCE、`NimbusJwtEncoder` 构建器。
+7.x 的 Spring Security 由一组职责明确的 jar 组成，排错时先确认问题落在哪一层：
 
-## Architecture
+| 模块 | 职责 | 关键类型 |
+| :-- | :-- | :-- |
+| `spring-security-core` | 认证/授权抽象、密码编码、用户模型 | `Authentication`、`AuthenticationManager`、`AuthorizationManager`、`UserDetailsService`、`PasswordEncoder` |
+| `spring-security-web` | Servlet 过滤链与 Web 防护 | `FilterChainProxy`、`AuthorizationFilter`、`ExceptionTranslationFilter`、`CsrfFilter` |
+| `spring-security-config` | Java 配置 DSL | `HttpSecurity`、`ServerHttpSecurity`、`@EnableWebSecurity`、`@EnableMethodSecurity` |
+| `spring-security-access` | 遗留访问决策 API 与 URL 工具 | `AccessDecisionManager`、`AccessDecisionVoter`（7.0 从 core 迁出，仅兼容） |
+| `spring-security-crypto` | 密码哈希与密钥派生 | `BCryptPasswordEncoder`、`Argon2PasswordEncoder`、`DelegatingPasswordEncoder` |
+| `spring-security-oauth2-core` / `-jose` | OAuth2 与 JOSE 基础模型 | `OAuth2AccessToken`、`Jwt`、`JwtDecoder`、`JWKSource` |
+| `spring-security-oauth2-client` | OAuth2 / OIDC 客户端 | `ClientRegistration`、`OAuth2AuthorizedClientManager`、`OAuth2LoginAuthenticationFilter` |
+| `spring-security-oauth2-resource-server` | Bearer Token 校验 | `BearerTokenAuthenticationFilter`、`NimbusJwtDecoder`、`SpringOpaqueTokenIntrospector` |
+| `spring-security-oauth2-authorization-server` | 内置授权服务器（原 SAS，7.0 并入） | `RegisteredClient`、`AuthorizationServerSettings`、`JwtGenerator` |
+| `spring-security-test` | 测试支撑 | `@WithMockUser`、`SecurityMockMvcRequestPostProcessors`、`SecurityMockServerConfigurers` |
 
-Spring Security’s Servlet support is based on Servlet Filters, so it is helpful to look at the role of Filters generally first.
-The client sends a request to the application, and the container creates a FilterChain which contains the Filters and Servlet that should process the HttpServletRequest based on the path of the request URI. 
-In a Spring MVC application the Servlet is an instance of DispatcherServlet. 
-At most one Servlet can handle a single HttpServletRequest and HttpServletResponse. 
-However, more than one Filter can be used to:
-- Prevent downstream Filters or the Servlet from being invoked. In this instance the Filter will typically write the HttpServletResponse.
-- Modify the HttpServletRequest or HttpServletResponse used by the downstream Filters and Servlet
+## Request Flow
 
-Since a Filter only impacts downstream Filters and the Servlet, the order each Filter is invoked is extremely important.
-
-
-### DelegatingFilterProxy
-
-Spring provides a Filter implementation named DelegatingFilterProxy that allows bridging between the Servlet container’s lifecycle and Spring’s ApplicationContext. 
-The Servlet container allows registering Filters using its own standards, but it is not aware of Spring defined Beans. 
-DelegatingFilterProxy can be registered via standard Servlet container mechanisms, but delegate all the work to a Spring Bean that implements Filter.
-
-Here is a picture of how DelegatingFilterProxy fits into the Filters and the FilterChain.
-
-![DelegatingFilterProxy](img/security-delegating-filter-proxy.svg)
-
-DelegatingFilterProxy looks up *Bean Filter0* from the ApplicationContext and then invokes *Bean Filter0*.
-
-Another benefit of DelegatingFilterProxy is that it allows **delaying looking Filter bean instances**. 
-This is important because the container needs to register the Filter instances before the container can startup. 
-However, Spring typically uses a ContextLoaderListener to load the Spring Beans which will not be done until after the Filter instances need to be registered.
-
-
-### FilterChainProxy
-
-Spring Security’s Servlet support is contained within FilterChainProxy. 
-FilterChainProxy is a special Filter provided by Spring Security that allows delegating to many Filter instances through SecurityFilterChain. 
-Since FilterChainProxy is a Bean, it is typically wrapped in a DelegatingFilterProxy.
-
-![FilterChainProxy](img/security-filterchainproxy.svg)
-
-SecurityFilterChain is used by FilterChainProxy to determine which Spring Security Filters should be invoked for this request.
-
-> [!TIP]
-> 
-> See [Security Filters](https://docs.spring.io/spring-security/reference/servlet/architecture.html#servlet-security-filters)
-
-
-FilterChainProxy provides a number of advantages to registering directly with the Servlet container or DelegatingFilterProxy. 
-- First, it provides a starting point for all of Spring Security’s Servlet support.
-- Second, since FilterChainProxy is central to Spring Security usage it can perform tasks that are not viewed as optional.
-- In addition, it provides more flexibility in determining when a SecurityFilterChain should be invoked.
+Servlet 应用的安全性由**一个物理 Filter**承担：Boot 把容器里的 `DelegatingFilterProxy` 注册到 `springSecurityFilterChain`，它再委托给 Spring 容器里的 `FilterChainProxy`；后者按顺序匹配第一条 `SecurityFilterChain`，命中后执行该链上的安全过滤器，未命中则直接放行到下一个 Servlet Filter。
 
 <div style="text-align: center;">
 
-![Spring Security Filter Chain 主干](img/security-filter-chain.svg)
+![Spring Security 7 Servlet Filter Chain 主干](img/security-filter-chain.svg)
 
 </div>
 
-<p style="text-align: center;">图 3. Spring Security 7 Servlet Filter Chain 主干：请求经 DelegatingFilterProxy 进入 FilterChainProxy，按匹配的 SecurityFilterChain 依次穿过关键过滤器，最终放行到 Controller 或拒绝。</p>
+<p style="text-align: center;">图 1. Spring Security 7 Servlet Filter Chain 主干：DelegatingFilterProxy 把容器 Filter 桥接到 FilterChainProxy，后者按请求匹配 SecurityFilterChain，再依次穿过上下文加载、认证、异常翻译与授权节点。</p>
 
-## Authentication
+7.x 默认链上有两条主线要记住：
 
-At the heart of Spring Security’s authentication model is the SecurityContextHolder. It contains the SecurityContext.
+- **上下文主线**：`SecurityContextHolderFilter` 只从 `SecurityContextRepository` **加载**（延迟 Supplier），请求结束 `finally` 里一定 `clearContext()`；认证成功后由认证过滤器显式调用 `saveContext`，不再自动写回。
+- **授权主线**：`ExceptionTranslationFilter` 包在 `AuthorizationFilter` 外层；下游抛出的 `AccessDeniedException` 在这里分流为 401（匿名 / remember-me 认证）或 403（已认证用户权限不足）。`AuthorizationFilter` 内部只做一件事：让 `AuthorizationManager` 给出 `AuthorizationResult`，非 null 且拒绝就抛 `AuthorizationDeniedException`。
 
-![SecurityContextHolder](img/security-context-holder.svg)
+过滤器的默认序号来自 `FilterOrderRegistration`（从 100 开始、每级 +100），`addFilterBefore` / `addFilterAfter` 只是相对定位；完整序号、防火墙与异常翻译细节见 [Architecture](/docs/CS/Framework/Spring/Security/Architecture.md)。
 
-### Authentication Filters
+## Core Model
 
-#### SecurityContextPersistenceFilter
+Spring Security 的认证模型可以压缩成四句话：
 
-> [!WARNING]
-> `SecurityContextPersistenceFilter` 在 Spring Security 6 中已被 `SecurityContextHolderFilter` 取代。
-> 新 Filter 不再负责"读 + 存"完整生命周期：它只负责从 `SecurityContextRepository` 读取并加载 context，
-> 保存动作改由显式配置（`HttpSecurity.securityContext()`，默认仍写 HttpSession）完成。
+1. **身份载体**：`Authentication` 持 `principal`、`credentials`、`authorities`、`details`；未认证时 `isAuthenticated()` 为 `false`，由 `AuthenticationManager` 认证后返回可信实例。7.0 起提供 `toBuilder()` 与 `SimpleAuthentication.Builder`，便于在不丢自定义字段的前提下派生新实例。
+2. **认证入口**：`AuthenticationManager` 通常实现为 `ProviderManager`，按 `supports()` 选择 `AuthenticationProvider`；`DaoAuthenticationProvider` 负责用户名密码，内部委托 `UserDetailsService` 与 `PasswordEncoder`。
+3. **上下文存放**：`SecurityContextHolder` 默认 `MODE_THREADLOCAL`；异步 Servlet 请求靠 `WebAsyncManagerIntegrationFilter` 传播，WebFlux 则改放 Reactor `Context`。
+4. **授权抽象**：`AuthorizationManager<T>` 接收 `Supplier<Authentication>` 与受保护对象，返回 `AuthorizationResult`（6.4 起），由 `AuthorizationManagers.allOf / anyOf / not` 组合；`DefaultAuthorizationManagerFactory` 提供 `hasRole` / `hasAuthority` / `authenticated` 等工厂方法并挂载可选的 MFA 追加条件。
 
-SecurityContextPersistenceFilter MUST be executed BEFORE any authentication processing mechanisms.
-Authentication processing mechanisms (e.g. BASIC, CAS processing filters etc) expect the SecurityContextHolder(default to using [MODE_THREADLOCAL](/docs/CS/Java/JDK/Concurrency/ThreadLocal.md)) to contain a valid SecurityContext by the time they execute.
-
-SecurityContextPersistenceFilter populates the SecurityContextHolder with information obtained from the configured SecurityContextRepository prior to the request and stores it back in the repository once the request has completed and clearing the context holder.
-By default it uses an HttpSessionSecurityContextRepository. See this class for information HttpSession related configuration options.
-This filter will only execute once per request, to resolve servlet container (specifically Weblogic) incompatibilities.
-
-
-#### AuthenticationProcessingFilter
-
-AuthenticationProcessingFilter
-
-The filter requires that you set the authenticationManager property. 
-An AuthenticationManager is required to process the authentication request tokens created by implementing classes.
-This filter will intercept a request and attempt to perform authentication from that request if the request matches the setRequiresAuthenticationRequestMatcher(RequestMatcher).
-Authentication is performed by the `attemptAuthentication` method.
-
-
-UsernamePasswordAuthenticationFilter
-
-Wrap `UsernamePasswordAuthenticationToken` to AuthenticationManager
 ```java
-public class UsernamePasswordAuthenticationFilter extends
-        AbstractAuthenticationProcessingFilter {
-    public UsernamePasswordAuthenticationFilter() {
-        super(new AntPathRequestMatcher("/login", "POST"));
+@FunctionalInterface
+public interface AuthorizationManager<T extends @Nullable Object> {
+
+    default void verify(Supplier<? extends @Nullable Authentication> authentication, T object) {
+        AuthorizationResult result = authorize(authentication, object);
+        if (result != null && !result.isGranted()) {
+            throw new AuthorizationDeniedException("Access Denied", result);
+        }
     }
 
-    public Authentication attemptAuthentication(HttpServletRequest request,
-                                                HttpServletResponse response) throws AuthenticationException {
-        if (postOnly && !request.getMethod().equals("POST")) {
-            throw new AuthenticationServiceException(
-                    "Authentication method not supported: " + request.getMethod());
-        }
-
-        String username = obtainUsername(request);
-        String password = obtainPassword(request);
-
-        if (username == null) {
-            username = "";
-        }
-
-        if (password == null) {
-            password = "";
-        }
-
-        username = username.trim();
-
-        UsernamePasswordAuthenticationToken authRequest = new UsernamePasswordAuthenticationToken(
-                username, password);
-
-        // Allow subclasses to set the "details" property
-        setDetails(request, authRequest);
-
-        return this.getAuthenticationManager().authenticate(authRequest);
-    }
+    @Nullable AuthorizationResult authorize(Supplier<? extends @Nullable Authentication> authentication, T object);
 }
 ```
 
+注意返回类型是 `AuthorizationResult` 而不是旧文里常见的 `AuthorizationDecision`：`AuthorizationDecision` 是它的一个实现，`AuthorizationDeniedException` 也实现了 `AuthorizationResult`，因此异常本身可以携带拒绝原因。
 
-#### authenticate
+## Configuration Model
 
-Attempts to authenticate the passed Authentication object, returning a fully populated Authentication object (including granted authorities) if successful.
-An AuthenticationManager must honour the following contract concerning exceptions:
-
-- A DisabledException must be thrown if an account is disabled and the AuthenticationManager can test for this state.
-- A LockedException must be thrown if an account is locked and the AuthenticationManager can test for account locking.
-- A BadCredentialsException must be thrown if incorrect credentials are presented. Whilst the above exceptions are optional, an AuthenticationManager must always test credentials.
-
-Exceptions should be tested for and if applicable thrown in the order expressed above (i.e. if an account is disabled or locked, the authentication request is immediately rejected and the credentials testing process is not performed). 
-This prevents credentials being tested against disabled or locked accounts.
-
-```java
-public class ProviderManager implements AuthenticationManager, MessageSourceAware, InitializingBean {
-
-    public Authentication authenticate(Authentication authentication)
-            throws AuthenticationException {
-        Class<? extends Authentication> toTest = authentication.getClass();
-        AuthenticationException lastException = null;
-        AuthenticationException parentException = null;
-        Authentication result = null;
-        Authentication parentResult = null;
-        boolean debug = logger.isDebugEnabled();
-
-        for (AuthenticationProvider provider : getProviders()) {
-            if (!provider.supports(toTest)) {
-                continue;
-            }
-
-            try {
-                result = provider.authenticate(authentication);
-
-                if (result != null) {
-                    copyDetails(authentication, result);
-                    break;
-                }
-            }
-            catch (AccountStatusException | InternalAuthenticationServiceException e) {
-                prepareException(e, authentication);
-                // SEC-546: Avoid polling additional providers if auth failure is due to
-                // invalid account status
-                throw e;
-            } catch (AuthenticationException e) {
-                lastException = e;
-            }
-        }
-
-        if (result == null && parent != null) {
-            // Allow the parent to try.
-            try {
-                result = parentResult = parent.authenticate(authentication);
-            }
-            catch (ProviderNotFoundException e) {
-                // ignore as we will throw below if no other exception occurred prior to
-                // calling parent and the parent
-                // may throw ProviderNotFound even though a provider in the child already
-                // handled the request
-            }
-            catch (AuthenticationException e) {
-                lastException = parentException = e;
-            }
-        }
-
-        if (result != null) {
-            if (eraseCredentialsAfterAuthentication
-                    && (result instanceof CredentialsContainer)) {
-                // Authentication is complete. Remove credentials and other secret data
-                // from authentication
-                ((CredentialsContainer) result).eraseCredentials();
-            }
-
-            // If the parent AuthenticationManager was attempted and successful then it will publish an AuthenticationSuccessEvent
-            // This check prevents a duplicate AuthenticationSuccessEvent if the parent AuthenticationManager already published it
-            if (parentResult == null) {
-                eventPublisher.publishAuthenticationSuccess(result);
-            }
-            return result;
-        }
-
-        // Parent was null, or didn't authenticate (or throw an exception).
-
-        if (lastException == null) {
-            lastException = new ProviderNotFoundException(messages.getMessage(
-                    "ProviderManager.providerNotFound",
-                    new Object[] { toTest.getName() },
-                    "No AuthenticationProvider found for {0}"));
-        }
-
-        // If the parent AuthenticationManager was attempted and failed then it will publish an AbstractAuthenticationFailureEvent
-        // This check prevents a duplicate AbstractAuthenticationFailureEvent if the parent AuthenticationManager already published it
-        if (parentException == null) {
-            prepareException(lastException, authentication);
-        }
-
-        throw lastException;
-    }
-}
-```
-
-
-
-
-### Username/Password
-
-UserDetailService
-
-```java
-public interface UserDetails extends Serializable {
-
-	Collection<? extends GrantedAuthority> getAuthorities();
-
-	String getPassword();
-
-	String getUsername();
-
-	boolean isAccountNonExpired();
-
-	boolean isAccountNonLocked();
-
-	boolean isCredentialsNonExpired();
-
-	boolean isEnabled();
-}
-```
-
-`DaoAuthenticationProvider` 内部委托 `UserDetailsService.loadUserByUsername()` 加载用户，再做密码比对；
-应用接入点通常就是实现一个 `UserDetailsService` Bean（内存 / JDBC / LDAP 皆为预制实现）。
-
-### PasswordEncoder
-
-Spring Security 5 起默认使用 `DelegatingPasswordEncoder`：密码串带 `{bcrypt}` / `{argon2}` 等前缀，按前缀路由到具体编码器，并天然支持存量密码平滑升级（`upgradeEncoding`）。
-
-```java
-public interface PasswordEncoder {
-
-	String encode(CharSequence rawPassword);
-
-	boolean matches(CharSequence rawPassword, String encodedPassword);
-
-	default boolean upgradeEncoding(String encodedPassword) {
-		return false;
-	}
-}
-```
-
-| 实现要点 | 说明 |
-| :-- | :-- |
-| `BCryptPasswordEncoder` | 最常用默认选择，自带随机盐，成本因子可调（默认 10） |
-| `DelegatingPasswordEncoder` | `PasswordEncoderFactories.createDelegatingPasswordEncoder()`，按 `{id}` 前缀分发 |
-| `NoOpPasswordEncoder` | 明文，仅遗留兼容，已废弃 |
-
-## Authorization
-
-Spring Security provides interceptors which control access to secure objects such as method invocations or web requests. 
-A pre-invocation decision on whether the invocation is allowed to proceed is made by the AccessDecisionManager.
-
-### AccessDecisionManager (Legacy 5.x API)
-
-```java
-public interface AccessDecisionManager {
-
-	void decide(Authentication authentication, Object object,
-			Collection<ConfigAttribute> configAttributes) throws AccessDeniedException,
-			InsufficientAuthenticationException;
-
-	boolean supports(ConfigAttribute attribute);
-
-	boolean supports(Class<?> clazz);
-}
-```
-
-
-```java
-public abstract class AbstractAccessDecisionManager implements AccessDecisionManager, InitializingBean, MessageSourceAware {
-
-    private List<AccessDecisionVoter<?>> decisionVoters;
-
-    protected MessageSourceAccessor messages = SpringSecurityMessageSource.getAccessor();
-    
-    public boolean supports(ConfigAttribute attribute) {
-        for (AccessDecisionVoter voter : this.decisionVoters) {
-            if (voter.supports(attribute)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-}
-```
-
-
-### SecurityInterceptor
-
-
-The AbstractSecurityInterceptor will ensure the proper startup configuration of the security interceptor.
-It will also implement the proper handling of secure object invocations, namely:
-
-1. Obtain the Authentication object from the SecurityContextHolder.
-2. Determine if the request relates to a secured or public invocation by looking up the secure object request against the SecurityMetadataSource.
-3. For an invocation that is secured (there is a list of ConfigAttributes for the secure object invocation):
-    1. If either the Authentication.isAuthenticated() returns false, or the alwaysReauthenticate is true, authenticate the request against the configured AuthenticationManager.
-       When authenticated, replace the Authentication object on the SecurityContextHolder with the returned value.
-    2. Authorize the request against the configured AccessDecisionManager.
-    3. Perform any run-as replacement via the configured RunAsManager.
-    4. Pass control back to the concrete subclass, which will actually proceed with executing the object.
-       A InterceptorStatusToken is returned so that after the subclass has finished proceeding with execution of the object,
-       its finally clause can ensure the AbstractSecurityInterceptor is re-called and tidies up correctly using finallyInvocation(InterceptorStatusToken).
-    5. The concrete subclass will re-call the AbstractSecurityInterceptor via the afterInvocation(InterceptorStatusToken, Object) method.
-    6. If the RunAsManager replaced the Authentication object, return the SecurityContextHolder to the object that existed after the call to AuthenticationManager.
-    7. If an AfterInvocationManager is defined, invoke the invocation manager and allow it to replace the object due to be returned to the caller.
-4. For an invocation that is public (there are no ConfigAttributes for the secure object invocation):
-    1. As described above, the concrete subclass will be returned an InterceptorStatusToken which is subsequently re-presented to the AbstractSecurityInterceptor after the secure object has been executed.
-       The AbstractSecurityInterceptor will take no further action when its afterInvocation(InterceptorStatusToken, Object) is called.
-5. Control again returns to the concrete subclass, along with the Object that should be returned to the caller. The subclass will then return that result or exception to the original caller.
-
-### AuthorizationManager (New 6.x API / Renamed authorize in 7.x)
-
-Spring Security 6 用 `AuthorizationManager` 取代 `AccessDecisionManager` + `AccessDecisionVoter` 组合，投票语义收敛为一次判定调用（6.x 方法名为 `check`，**7.0 更名为 `authorize`**，`check` 已移除）：
-
-```java
-public interface AuthorizationManager<T> {
-
-	// 6.x 为 check(...)，7.0 起为 authorize(...)
-	AuthorizationDecision authorize(Supplier<Authentication> authentication, T object);
-
-	default void verify(Supplier<Authentication> authentication, T object) {
-		AuthorizationDecision decision = authorize(authentication, object);
-		if (decision != null && !decision.isGranted()) {
-			throw new AccessDeniedException("Access Denied");
-		}
-	}
-}
-```
-
-- `RequestMatcherDelegatingAuthorizationManager`：请求级分发器，按 `RequestMatcher` 路由到具体 manager（`AuthorityAuthorizationManager`、`AuthenticatedAuthorizationManager` 等静态工厂取代了 Voter）。
-- 末端拦截器从 `FilterSecurityInterceptor` 换成 `AuthorizationFilter`，由 `authorizeHttpRequests()` DSL 注册。
-- 旧 `AccessDecisionManager` 仍可通过 `AuthorizationFilter` 适配挂载，但只建议存量过渡。
-
-### Method Security
-
-```java
-@Configuration
-@EnableMethodSecurity // 取代 @EnableGlobalMethodSecurity，prePostEnabled 默认开启
-public class MethodSecurityConfig { }
-```
-
-```java
-@PreAuthorize("hasRole('ADMIN') or #userId == authentication.name")
-public User getUser(String userId) { ... }
-
-@PostAuthorize("returnObject.owner == authentication.name")
-public Order getOrder(Long orderId) { ... }
-
-@PreFilter / @PostFilter  // 对集合参数/返回值逐元素过滤
-```
-
-实现基于 Spring AOP：`AuthorizationManagerBeforeMethodInterceptor` 等拦截器在方法调用前后执行对应的 `AuthorizationManager`。
-注解可标注在接口上，支持元注解组合成自定义注解（如 `@AdminOnly`），与 `@Secured`、JSR-250 的 `@RolesAllowed` 并存。
-
-## Configuration
-
-### SecurityFilterChain（6.x）
+一个 `SecurityFilterChain` Bean 就是一条独立过滤链；多条链按 `@Order` 排序，`FilterChainProxy` 取第一条 `matches(request)` 命中的链。`HttpSecurity` 是原型 Bean，`http.build()` 时把已装配的 Configurer 转成有序 Filter 列表。
 
 ```java
 @Bean
-SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+@Order(2)
+SecurityFilterChain apiSecurityFilterChain(HttpSecurity http) throws Exception {
     http
+        .securityMatcher("/api/**")
         .authorizeHttpRequests(auth -> auth
-            .requestMatchers("/public/**").permitAll()
-            .requestMatchers("/admin/**").hasRole("ADMIN")
+            .requestMatchers("/api/public/**").permitAll()
+            .requestMatchers("/api/admin/**").hasRole("ADMIN")
             .anyRequest().authenticated())
-        .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        .oauth2ResourceServer(rs -> rs.jwt(Customizer.withDefaults()));
+        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .csrf(csrf -> csrf.disable())
+        .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()));
     return http.build();
 }
 ```
 
-- 每个 `SecurityFilterChain` Bean 即一条链，多条链按 `securityMatcher` 顺序由 `FilterChainProxy` 匹配，命中即止。
-- CSRF 默认开启；纯 API + Bearer Token 的无状态场景通常显式关闭。
-- 前后端分离 + JWT 场景必配 `SessionCreationPolicy.STATELESS`，否则每请求仍会创建 HttpSession。
-- 集群场景下的会话共享由 [Spring Session](/docs/CS/Framework/Spring/Session.md) 承接。
+几个 7.x 的默认值需要记清：
+
+- `HttpSecurityConfiguration` 默认启用 `csrf`、`exceptionHandling`、`headers`、`sessionManagement`、`securityContext`、`requestCache`、`anonymous`、`servletApi`、`DefaultLoginPageConfigurer`、`logout`，并加入 `WebAsyncManagerIntegrationFilter`；只有容器里存在 `UrlBasedCorsConfigurationSource` Bean 时才自动启用 `cors`。
+- `HttpSecurity` 本身**不默认启用** `formLogin()` / `httpBasic()`；Boot 4.2.1 的默认安全链才固定加上它们，并在用户声明任意 `SecurityFilterChain` Bean 时整体退让。
+- `securityContext` 默认 `requireExplicitSave=true`，默认仓库是 `DelegatingSecurityContextRepository(RequestAttributeSecurityContextRepository, HttpSessionSecurityContextRepository)`：先看请求属性，再落到 `HttpSession`。
+- CSRF 默认开启，默认 `HttpSessionCsrfTokenRepository`，只放行 GET / HEAD / TRACE / OPTIONS；前后端分离可改用 `csrf.spa()`，它切换为 `CookieCsrfTokenRepository.withHttpOnlyFalse()` + `SpaCsrfTokenRequestHandler`，并给登出挂上 `CsrfLogoutHandler`。
+- 7.0 起请求匹配统一用 `PathPatternRequestMatcher`；Boot 还会自动提供 `PathPatternRequestMatcher.Builder`，其 `basePath` 取自 `DispatcherServlet` 路径，MVC 应用应优先注入它。
+
+## Method Security and MFA
+
+`@EnableMethodSecurity` 默认 `prePostEnabled=true`、`securedEnabled=false`、`jsr250Enabled=false`、`mode=PROXY`、`proxyTargetClass=false`。它注册 `AuthorizationManagerBeforeMethodInterceptor` / `AuthorizationManagerAfterMethodInterceptor` 与前后置过滤拦截器，把 `@PreAuthorize`、`@PostAuthorize`、`@PreFilter`、`@PostFilter`（以及可选的 `@Secured`、JSR-250）接到同一个 `AuthorizationManager` 抽象上。`@AuthorizeReturnObject` 可把返回值包装成带方法级鉴权的代理。
+
+多因素认证在 7.0 进入主框架：认证提供者在成功时追加 `FactorGrantedAuthority`（如表单登录的 `FACTOR_PASSWORD`、一次性令牌的 `FACTOR_OTT`、WebAuthn 的 `FACTOR_WEBAUTHN`），`@EnableMultiFactorAuthentication(authorities = {...})` 则让 `DefaultAuthorizationManagerFactory` 给 `hasRole` / `hasAuthority` / `authenticated` 等结果追加“必须同时满足的因素”条件。它不是全局 filter：对 `permitAll()`、`anonymous()`、`denyAll()` 不生效；响应式栈在 7.2.1 尚不支持 MFA。
 
 ## OAuth
 
-Spring Security supports protecting endpoints using two forms of OAuth 2.0 Bearer Tokens:
-- JWT
-- Opaque Tokens
+Spring Security 7.x 同时提供 OAuth 2.0 / OIDC 的三种角色，Spring Authorization Server 已并入主线，但 Maven 坐标仍是 `org.springframework.security:spring-security-oauth2-authorization-server`：
 
+| 角色 | 核心能力 | 入口 |
+| :-- | :-- | :-- |
+| Client | 第三方登录、授权码 + PKCE、令牌获取/刷新、携带 Bearer Token 调下游 | `oauth2Login()`、`OAuth2AuthorizedClientManager` |
+| Resource Server | 校验 JWT 或 opaque token，映射 `SCOPE_*` 与自定义权限 | `oauth2ResourceServer(jwt/opaqueToken)` |
+| Authorization Server | 注册客户端、签发授权码 / access / refresh / ID token、OIDC 发现与登出 | `oauth2AuthorizationServer(...)`、`RegisteredClientRepository`、`JWKSource` |
 
-### Authorization Grants
+协议本身（授权码、PKCE、令牌语义）见 [OAuth 2.0](/docs/CS/CN/HTTP/OAuth.md)；Spring 侧总览见 [OAuth](/docs/CS/Framework/Spring/OAuth.md)，三块实现分别见 [Client](/docs/CS/Framework/Spring/OAuth/Client.md)、[Resource Server](/docs/CS/Framework/Spring/OAuth/ResourceServer.md)、[Authorization Server](/docs/CS/Framework/Spring/OAuth/AuthorizationServer.md)、[OIDC](/docs/CS/Framework/Spring/OAuth/Oidc.md)。
 
-### Resource Server
+## Reactive Security
 
-Resource Server 侧核心抽象是 `JwtDecoder`（JWT）与 `OpaqueTokenIntegrator`（不透明令牌），
-由 `BearerTokenAuthenticationFilter` 从 `Authorization: Bearer <token>` 头提取令牌并交给 `AuthenticationManager` 认证：
+WebFlux 使用另一套栈：`@EnableWebFluxSecurity` + `ServerHttpSecurity` + `SecurityWebFilterChain`，入口是 `WebFilterChainProxy`。它同样“第一条匹配链生效”，但默认值与 Servlet 差异很大——`ServerHttpSecurity` 字段默认初始化 `new CsrfSpec()`，即默认启用 CSRF；`ServerHttpSecurityConfiguration` 不默认开表单登录或 HTTP Basic；`ServerSecurityContextRepository` 默认是 `WebSessionServerSecurityContextRepository`；认证信息放在 Reactor `Context` 里，通过 `ReactiveSecurityContextHolder` 读取。详见 [Reactive](/docs/CS/Framework/Spring/Security/Reactive.md)。
 
-```java
-@Bean
-JwtDecoder jwtDecoder(@Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}") String jwkSetUri) {
-    return NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
-}
-```
+## Subpage Map
 
-- JWT：解码 + 验签（`NimbusJwtDecoder`，JWK Set 端点拉取公钥），`JwtAuthenticationConverter` 负责把 claim 映射成 `GrantedAuthority`。
-- Opaque Token：每请求回调授权服务器的 introspection 端点校验，代价高但支持即时吊销。
-- Client / Authorization Server 侧（登录态、令牌签发）见 [Spring OAuth](/docs/CS/Framework/Spring/OAuth.md)，协议本身见 [OAuth 2.0](/docs/CS/CN/HTTP/OAuth.md)。
+Security 子树按“入口 → 认证 → 授权 → Web 配置 → 响应式 → 测试”拆分，每册只深挖一个机制维度：
 
-
-## Init
-
-```java
-public abstract class AbstractSecurityWebApplicationInitializer implements WebApplicationInitializer {
-    public final void onStartup(ServletContext servletContext) {
-        beforeSpringSecurityFilterChain(servletContext);
-        if (this.configurationClasses != null) {
-            AnnotationConfigWebApplicationContext rootAppContext = new AnnotationConfigWebApplicationContext();
-            rootAppContext.register(this.configurationClasses);
-            servletContext.addListener(new ContextLoaderListener(rootAppContext));
-        }
-        if (enableHttpSessionEventPublisher()) {
-            servletContext.addListener("org.springframework.security.web.session.HttpSessionEventPublisher");
-        }
-        servletContext.setSessionTrackingModes(getSessionTrackingModes());
-        insertSpringSecurityFilterChain(servletContext);
-        afterSpringSecurityFilterChain(servletContext);
-    }
-    
-    private void insertSpringSecurityFilterChain(ServletContext servletContext) {
-        String filterName = DEFAULT_FILTER_NAME;
-        DelegatingFilterProxy springSecurityFilterChain = new DelegatingFilterProxy(
-                filterName);
-        String contextAttribute = getWebApplicationContextAttribute();
-        if (contextAttribute != null) {
-            springSecurityFilterChain.setContextAttribute(contextAttribute);
-        }
-        registerFilter(servletContext, true, filterName, springSecurityFilterChain);
-    }
-}
-```
-
+| 子册 | 回答的问题 |
+| :-- | :-- |
+| [Architecture](/docs/CS/Framework/Spring/Security/Architecture.md) | 请求如何进入 `FilterChainProxy`、链如何匹配、Filter 顺序与上下文加载/清理、异常如何翻译 |
+| [Authentication](/docs/CS/Framework/Spring/Security/Authentication.md) | `SecurityContextHolder` 策略、`ProviderManager` / `DaoAuthenticationProvider`、`UserDetailsService`、`PasswordEncoder` |
+| [Authorization](/docs/CS/Framework/Spring/Security/Authorization.md) | `AuthorizationManager` / `AuthorizationResult`、请求与方法授权、`@EnableMethodSecurity` 与 MFA |
+| [WebSecurity](/docs/CS/Framework/Spring/Security/WebSecurity.md) | `HttpSecurity` 默认装配、`authorizeHttpRequests`、CSRF / CORS / Headers / Session / Logout / HTTPS |
+| [Reactive](/docs/CS/Framework/Spring/Security/Reactive.md) | `WebFilterChainProxy`、`ServerHttpSecurity`、Reactor Context、响应式方法安全 |
+| [Testing](/docs/CS/Framework/Spring/Security/Testing.md) | `@WithMockUser` / `@WithUserDetails`、MockMvc 与 WebTestClient 的请求后处理器 |
 
 ## Links
 
 - [Spring](/docs/CS/Framework/Spring/Spring.md)
+- [OAuth](/docs/CS/Framework/Spring/OAuth.md)
 - [Spring MVC](/docs/CS/Framework/Spring/MVC.md)
+- [Spring Session](/docs/CS/Framework/Spring/Session.md)
+- [Spring WebFlux](/docs/CS/Framework/Spring/webflux.md)
 
 ## References
 
-1. [Spring Security Architecture](https://docs.spring.io/spring-security/reference/servlet/architecture.html)
-2. [Spring Security 6.0 Migration Guide](https://docs.spring.io/spring-security/reference/migration-7/index.html)
-3. [Spring Security Source (GitHub)](https://github.com/spring-projects/spring-security)
+1. [Spring Security Reference](https://docs.spring.io/spring-security/reference/index.html)
+2. [What's New in Spring Security 7.2](https://docs.spring.io/spring-security/reference/whats-new.html)
+3. [Spring Security 7.0 Migration Guide](https://docs.spring.io/spring-security/reference/migration-7/index.html)
+4. [Spring Security Source (7.2.1)](https://github.com/spring-projects/spring-security/tree/7.2.1)

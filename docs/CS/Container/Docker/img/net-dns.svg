@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3122" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3131" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">内嵌 DNS：监听临时端口，却让容器只需访问 127.0.0.11:53</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">resolver 在容器 netns 里绑定 127.0.0.11:0，再用 DOCKER_OUTPUT / DOCKER_POSTROUTING 把 53 与临时端口双向映射</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">① 启动 resolver</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">hasExternalAccess 判外转</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">rebuildDNS 改写 resolv</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">nameserver 换成 127.0.0.11</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">原上游存入 extDNS</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">每个内嵌 DNS 沙箱一份</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">② 临时端口监听</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">InvokeFunc 进入容器 netns</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">UDP 与 TCP 各监听 :0</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">拿到两个临时端口</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">无需绑定特权端口 53</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">SetupFunc(0)</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">③ 端口映射规则</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">nat OUTPUT：53 → 临时端口</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">nat POSTROUTING SNAT 回 53</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">iptables 用 DOCKER_OUTPUT 链</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">nftables 用 docker-dns 表</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">容器里看仍是 :53</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">④ 本地应答与外转</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">A/AAAA 查容器名与别名</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">MX/PTR/SRV 本地应答</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">未命中再转发上游</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">其余上游进容器 netns 拨号</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">宿主回环上游例外</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">读法：三条容易忽略的边界</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">ndots 被显式设置时，单标签 A/AAAA 直接回空应答让客户端带 search 重试；已知容器名缺该地址族也回空应答而不外转</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">上游最多 3 个、单次 4 秒超时、并发上限 1024，打满回 REFUSED；internal 网络跳过宿主回环上游，不借宿主 DNS 出网</text>
+</svg>

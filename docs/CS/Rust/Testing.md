@@ -59,6 +59,14 @@ test c pid=46335
 
 `--nocapture` 的另一面：默认 harness 会**捕获**每个测试的 `println!` 输出，只在测试失败时才打印出来（失败摘要里那一段 `---- xxx stdout ----`）。所以"我的 println 不见了"不是 bug，是捕获在生效。
 
+<div style="text-align: center;">
+
+![图 1. 三层测试，看到的东西不一样](./img/test-three-layers.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 三层测试，看到的东西不一样：读法——上面三层按「可见范围」排（单元摸私有、集成只走公开 API、文档测试连示例一起编），中间两块讲构建差异与断言纪律，底部是按目标选层的判据。</p>
+
 ## Assertions
 
 | 宏 | 语义 | 何时用 |

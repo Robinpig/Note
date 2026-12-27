@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3121" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3130" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Docker Desktop 与 Windows 容器：两条运行路线</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">同一台宿主机上：Linux 容器跑在 Docker Desktop 的 Linux VM 里；Windows 容器直接跑在 Windows 内核与 HNS 上</text>
+  <rect x="36" y="92" width="167" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="143" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">宿主 CLI 与 context</text>
+  <text x="49" y="142" font-size="10.5" fill="#33414F">docker CLI / Compose</text>
+  <text x="49" y="160" font-size="10.5" fill="#33414F">按 context 找 daemon</text>
+  <text x="49" y="178" font-size="10.5" fill="#33414F">Windows：npipe 命名管道</text>
+  <text x="49" y="196" font-size="10.5" fill="#33414F">Mac/Linux：unix socket</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">一条命令只认一个 daemon</text>
+  <rect x="221" y="92" width="167" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="233" y="92" width="143" height="4" rx="2" fill="#C08A2E"/>
+  <text x="234" y="120" font-size="13.5" fill="#22303C" font-weight="700">Docker Desktop VM</text>
+  <text x="234" y="142" font-size="10.5" fill="#33414F">宿主机上的 Linux VM</text>
+  <text x="234" y="160" font-size="10.5" fill="#33414F">WSL2 / Hyper-V / VMM</text>
+  <text x="234" y="178" font-size="10.5" fill="#33414F">dockerd + containerd</text>
+  <text x="234" y="196" font-size="10.5" fill="#33414F">镜像与 rootfs 都在 VM</text>
+  <text x="234" y="326" font-size="10" fill="#8A6A4F">隔离边界是 VM</text>
+  <rect x="406" y="92" width="167" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="418" y="92" width="143" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="419" y="120" font-size="13.5" fill="#22303C" font-weight="700">宿主侧接线</text>
+  <text x="419" y="142" font-size="10.5" fill="#33414F">端口由 backend 监听</text>
+  <text x="419" y="160" font-size="10.5" fill="#33414F">共享内存通道转发进 VM</text>
+  <text x="419" y="178" font-size="10.5" fill="#33414F">文件共享 virtiofs/FUSE</text>
+  <text x="419" y="196" font-size="10.5" fill="#33414F">host.docker.internal</text>
+  <text x="419" y="326" font-size="10" fill="#8A6A4F">防火墙看 backend 进程</text>
+  <rect x="591" y="92" width="167" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="603" y="92" width="143" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="604" y="120" font-size="13.5" fill="#22303C" font-weight="700">Windows 原生容器</text>
+  <text x="604" y="142" font-size="10.5" fill="#33414F">daemon 直接跑在 Windows</text>
+  <text x="604" y="160" font-size="10.5" fill="#33414F">HCS 创建容器与沙箱</text>
+  <text x="604" y="178" font-size="10.5" fill="#33414F">process：共享内核</text>
+  <text x="604" y="196" font-size="10.5" fill="#33414F">Hyper-V：自带小 VM</text>
+  <text x="604" y="326" font-size="10" fill="#8A6A4F">OCI spec 的 windows 字段</text>
+  <rect x="776" y="92" width="167" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="788" y="92" width="143" height="4" rx="2" fill="#7B5EA7"/>
+  <text x="789" y="120" font-size="13.5" fill="#22303C" font-weight="700">HNS 与镜像层</text>
+  <text x="789" y="142" font-size="10.5" fill="#33414F">HNS 管网络：nat 默认</text>
+  <text x="789" y="160" font-size="10.5" fill="#33414F">transparent / l2bridge</text>
+  <text x="789" y="178" font-size="10.5" fill="#33414F">overlay 用 VXLAN/VSID</text>
+  <text x="789" y="196" font-size="10.5" fill="#33414F">windowsfilter 存层</text>
+  <text x="789" y="326" font-size="10" fill="#8A6A4F">HNS 是网络事实来源</text>
+  <path d="M205 214 L219 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M390 214 L404 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M575 214 L589 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M760 214 L774 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">最容易混的三件事</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">一、Windows 容器不是 Linux 容器：Docker Desktop 要切换容器模式，同一个 daemon 不能同时跑两种 OS 的容器</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">二、切换 VMM（WSL2 / Hyper-V / Docker VMM）不迁移数据：镜像与卷留在旧磁盘，看似全没了，切回即可见</text>
+  <text x="54" y="438" font-size="11" fill="#4B5B6B">三、WSL2 下 Desktop 与其它发行版共用一个 utility VM 与内存上限；.wslconfig 调的是整个 WSL2 VM，不是单个容器</text>
+</svg>

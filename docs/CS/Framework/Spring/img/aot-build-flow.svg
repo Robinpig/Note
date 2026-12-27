@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="680" viewBox="0 0 760 680" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="700" viewBox="0 0 760 700" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
 <defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="93" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
   <title>AOT · 从 BeanFactory 分析到生成代码与 reachability metadata</title>
 <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
@@ -29,11 +29,12 @@
   <rect x="540.8" y="94" width="3.6" height="70" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
 <text x="627.0" y="122.5" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">生成产物</text>
 <text x="627.0" y="137.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Java 初始化代码 + reachability-metadata.json</text>
-<text x="46" y="186" font-size="7.0" fill="#495057">产物默认在 target/spring-aot/main（测试在 target/spring-aot-test）：__ApplicationContextInitializer、__BeanDefinitions 等类 + META-INF/native-image/.../reachability-metadata.json。</text>
-<text x="46" y="204" font-size="7.0" fill="#566270">JVM 部署（spring.aot.enabled=true）执行生成代码替代运行时扫描；native-image 在此基础上继续做封闭世界编译。</text>
-<text x="46" y="222" font-size="7.0" fill="#566270">生成代码保留 Bean 定义语义，但不再做运行时类路径扫描与动态反射元数据发现。</text>
+<text x="46" y="180" font-size="6.5" fill="#495057">产物默认在 target/spring-aot/main（测试在 target/spring-aot-test）：__ApplicationContextInitializer、</text>
+<text x="46" y="194" font-size="6.5" fill="#495057">__BeanFactoryRegistrations、__BeanDefinitions 等生成类 + META-INF/native-image/.../reachability-metadata.json。</text>
+<text x="46" y="209" font-size="6.5" fill="#566270">JVM 部署（spring.aot.enabled=true）执行生成代码替代运行时扫描；native-image 在此基础上继续做封闭世界编译。</text>
+<text x="46" y="224" font-size="6.5" fill="#566270">生成代码保留 Bean 定义语义，但不再做运行时类路径扫描与动态反射元数据发现。</text>
   <rect x="32" y="250" width="696" height="160" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-<text x="46" y="266" font-size="10.5" fill="#1B7A4B" font-weight="600">② RuntimeHints：补齐封闭世界看不到的反射、资源与代理</text>
+<text x="46" y="266" font-size="10.5" fill="#1B7A4B" font-weight="600">② RuntimeHints：补齐封闭世界看不到的反射、资源、代理与 JNI（写盘归并为 reflection / resources / jni）</text>
   <rect x="46" y="278" width="126" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp5"><rect x="46" y="278" width="126" height="54" rx="9.5"/></clipPath>
   <rect x="46.8" y="278" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
@@ -47,13 +48,13 @@
   <rect x="318" y="278" width="130" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp7"><rect x="318" y="278" width="130" height="54" rx="9.5"/></clipPath>
   <rect x="318.8" y="278" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
-<text x="383.0" y="298.5" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Serialization</text>
-<text x="383.0" y="313.0" font-size="5.8" fill="#566270" text-anchor="middle" dominant-baseline="central">registerType(SerializationHints)</text>
+<text x="383.0" y="298.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Serialization（已废弃）</text>
+<text x="383.0" y="313.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">7.0.6 起由 reflection 替代</text>
   <rect x="458" y="278" width="126" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp8"><rect x="458" y="278" width="126" height="54" rx="9.5"/></clipPath>
   <rect x="458.8" y="278" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
-<text x="521.0" y="298.5" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Proxy</text>
-<text x="521.0" y="313.0" font-size="5.8" fill="#566270" text-anchor="middle" dominant-baseline="central">registerJdkProxy / registerProxy</text>
+<text x="521.0" y="298.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Proxy</text>
+<text x="521.0" y="313.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">registerJdkProxy（写入 reflection）</text>
   <rect x="594" y="278" width="120" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp9"><rect x="594" y="278" width="120" height="54" rx="9.5"/></clipPath>
   <rect x="594.8" y="278" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
@@ -88,12 +89,12 @@
 <text x="395" y="485" font-size="6.6" fill="#495057">Unsupported feature / ClassNotFoundException → 缺 hint</text>
 <text x="395" y="499.5" font-size="6.6" fill="#495057">GraalVM Tracing Agent 记录真实路径 → 合并 metadata</text>
 <text x="395" y="514.0" font-size="6.6" fill="#495057">优先使用社区 graalvm-reachability-metadata，再考虑手写</text>
-<text x="395" y="528.5" font-size="6.6" fill="#495057">nativeTest / process-aot 为测试生成 AOT 产物做早检</text>
-  <rect x="32" y="560" width="696" height="60" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-<text x="46" y="576" font-size="10.5" fill="#5F3DC4" font-weight="600">④ 自定义 contributor 与扩展点</text>
-<text x="46" y="584" font-size="7.0" fill="#495057">BeanRegistrationAotProcessor：按单个 Bean 注册贡献 AOT 代码（最常用，框架内部各 starter 的主要入口）。</text>
-<text x="46" y="600" font-size="7.0" fill="#495057">BeanFactoryInitializationAotProcessor：在 BeanFactory 初始化阶段贡献额外代码；通过 META-INF/spring/aot.factories 或 @Import 注册。</text>
-<rect x="32" y="630" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
-<text x="48" y="652" font-size="10.5" fill="#495057">读法：AOT 把运行时的 BeanDefinition 分析、条件评估与反射装配前移到构建期，产出 Java 代码与 reachability metadata。</text>
-<text x="48" y="669" font-size="10.5" fill="#495057">边界：AOT 不是 JIT 的替代品；它优化启动和内存，但封闭世界要求动态能力必须显式声明 hint 或放弃。</text>
+<text x="395" y="528.5" font-size="6.6" fill="#495057">nativeTest / process-test-aot 为测试生成 AOT 产物做早检</text>
+  <rect x="32" y="560" width="696" height="66" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="577" font-size="10.0" fill="#5F3DC4" font-weight="600">④ 自定义 contributor 与扩展点</text>
+<text x="46" y="594" font-size="6.4" fill="#495057">BeanRegistrationAotProcessor：按单个 RegisteredBean 定制定义代码；ConfigurationClassPostProcessor、HTTP Interface 等在用。</text>
+<text x="46" y="610" font-size="6.4" fill="#495057">BeanFactoryInitializationAotProcessor：面向整个 BeanFactory 贡献生成类与提示；AotServices 从 aot.factories 或容器 Bean 发现。</text>
+<rect x="32" y="638" width="696" height="54" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="656" font-size="9.2" fill="#495057">读法：AOT 把运行时的 BeanDefinition 分析、条件评估与反射装配前移到构建期，产出 Java 代码与 reachability metadata。</text>
+<text x="48" y="674" font-size="9.2" fill="#495057">边界：AOT 不是 JIT 的替代品；它优化启动和内存，但封闭世界要求动态能力必须显式声明 hint 或放弃。</text>
 </svg>

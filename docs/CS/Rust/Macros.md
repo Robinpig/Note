@@ -30,6 +30,14 @@ macro_rules! late { () => { 1 } }
 | 递归 | 不支持自引用 | 支持，手工递归 | 支持，且是图灵完备 Rust 代码 |
 | 调试手段 | `cpp -E` / `gcc -fdirectives-only` | `cargo expand`（nightly） | 同左 + 打印 `TokenStream` |
 
+<div style="text-align: center;">
+
+![图 1. 宏在名字解析之前就展开了](./img/macro-expansion-pipeline.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 宏在名字解析之前就展开了：读法——上面那条流水线是「位置」（token 流 → 匹配转录 → 展开后的 token 流 → 名字解析 → 类型检查 → 代码生成），下面三条纪律是「位置」带来的三个约束：无前瞻、混合站点 hygiene、递归有上限——它们是推论，不是额外规矩。</p>
+
 ## The Grammar of macro_rules
 
 ### Fragment Specifiers

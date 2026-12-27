@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="616" viewBox="0 0 940 616" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 Evacuation：worker 本地队列、overflow 与窃取终止</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="311" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" text-anchor="start" font-weight="600">G1 Evacuation：worker 本地队列、overflow 与窃取终止</text>
+  <text x="30" y="49" font-size="9.6" fill="#495057" text-anchor="start" font-weight="normal">扫描得到的是引用槽任务；每个 worker 先排空本地队列，再窃取其他 worker 的任务，所有队列都空才终止</text>
+  <rect x="30" y="66" width="880" height="180" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="85.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">① worker 内部：两级队列 + 三类 ScannerTask</text>
+  <rect x="46" y="92" width="240" height="128" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="166.0" y="128.0" font-size="10.0" fill="#1f2a3a" text-anchor="middle" font-weight="600">G1ParScanThreadState (worker i)</text>
+  <text x="166.0" y="142.5" font-size="8.1" fill="#1f2a3a" text-anchor="middle">本地 G1ScannerTasksQueue</text>
+  <text x="166.0" y="155.1" font-size="8.1" fill="#1f2a3a" text-anchor="middle">overflow stack（本地满时溢出）</text>
+  <text x="166.0" y="167.7" font-size="8.1" fill="#1f2a3a" text-anchor="middle">upper = GCDrainStackTargetSize*2+1</text>
+  <text x="166.0" y="180.3" font-size="8.1" fill="#1f2a3a" text-anchor="middle">lower = GCDrainStackTargetSize</text>
+  <text x="166.0" y="192.9" font-size="8.1" fill="#1f2a3a" text-anchor="middle">PLAB / AgeTable / optional refs</text>
+  <line x1="286" y1="155" x2="320" y2="155" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="322" y="118" width="206" height="76" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="425.0" y="140.6" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">trim_queue_to_threshold(threshold)</text>
+  <text x="425.0" y="154.3" font-size="7.9" fill="#1f2a3a" text-anchor="middle">1) pop_overflow 全部弹出</text>
+  <text x="425.0" y="166.7" font-size="7.9" fill="#1f2a3a" text-anchor="middle">2) pop_local(threshold) 逐个消费</text>
+  <text x="425.0" y="179.1" font-size="7.9" fill="#1f2a3a" text-anchor="middle">trim_queue() → threshold = 0</text>
+  <line x1="528" y1="155" x2="562" y2="155" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="564" y="118" width="150" height="76" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="639.0" y="146.8" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">dispatch_task(task, stolen)</text>
+  <text x="639.0" y="160.5" font-size="7.9" fill="#1f2a3a" text-anchor="middle">按 ScannerTask 标签分流</text>
+  <text x="639.0" y="172.9" font-size="7.9" fill="#1f2a3a" text-anchor="middle">dispatch 前先 verify_task</text>
+  <path d="M 716,142 L 740,142 L 740,105 L 758,105" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <path d="M 716,156 L 758,159" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <path d="M 716,170 L 740,170 L 740,209 L 758,209" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="760" y="86" width="150" height="38" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="835.0" y="101.6" font-size="7.8" fill="#1f2a3a" text-anchor="middle">OopTag=0</text>
+  <text x="835.0" y="113.9" font-size="7.8" fill="#1f2a3a" text-anchor="middle">do_oop_evac(oop*)</text>
+  <rect x="760" y="140" width="150" height="38" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="835.0" y="155.6" font-size="7.4" fill="#1f2a3a" text-anchor="middle">NarrowOopTag=1</text>
+  <text x="835.0" y="167.5" font-size="7.4" fill="#1f2a3a" text-anchor="middle">do_oop_evac(narrowOop*)</text>
+  <rect x="760" y="190" width="150" height="38" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="835.0" y="205.6" font-size="7.4" fill="#1f2a3a" text-anchor="middle">PartialArrayTag=2</text>
+  <text x="835.0" y="217.5" font-size="7.4" fill="#1f2a3a" text-anchor="middle">do_partial_array()</text>
+  <text x="46" y="239" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">do_oop_evac 重新检查 region_attr(obj)：RSet 允许重复 claim，已转发对象直接复用 forwardee，否则复制后写回槽位并发 post barrier。</text>
+  <rect x="30" y="258" width="880" height="188" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="277.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">② 窃取与终止：每个 worker 空了还不够，必须整个队列集为空</text>
+  <rect x="48" y="288" width="158" height="94" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="127.0" y="319.4" font-size="10.0" fill="#1f2a3a" text-anchor="middle" font-weight="600">worker 0</text>
+  <text x="127.0" y="333.9" font-size="8.2" fill="#1f2a3a" text-anchor="middle">本地队列</text>
+  <text x="127.0" y="346.6" font-size="8.2" fill="#1f2a3a" text-anchor="middle">[task][task][task]</text>
+  <text x="127.0" y="359.3" font-size="8.2" fill="#1f2a3a" text-anchor="middle">overflow: 空</text>
+  <rect x="236" y="288" width="158" height="94" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="315.0" y="319.4" font-size="10.0" fill="#1f2a3a" text-anchor="middle" font-weight="600">worker 1</text>
+  <text x="315.0" y="333.9" font-size="8.2" fill="#1f2a3a" text-anchor="middle">本地队列</text>
+  <text x="315.0" y="346.6" font-size="8.2" fill="#1f2a3a" text-anchor="middle">[task]</text>
+  <text x="315.0" y="359.3" font-size="8.2" fill="#1f2a3a" text-anchor="middle">overflow: 空</text>
+  <rect x="424" y="288" width="158" height="94" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="503.0" y="319.4" font-size="10.0" fill="#1f2a3a" text-anchor="middle" font-weight="600">worker 2</text>
+  <text x="503.0" y="333.9" font-size="8.2" fill="#1f2a3a" text-anchor="middle">本地队列</text>
+  <text x="503.0" y="346.6" font-size="8.2" fill="#1f2a3a" text-anchor="middle">[task][task]</text>
+  <text x="503.0" y="359.3" font-size="8.2" fill="#1f2a3a" text-anchor="middle">overflow: 空</text>
+  <line x1="206" y1="322" x2="236" y2="322" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="210" y="312" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">steal</text>
+  <line x1="394" y1="322" x2="424" y2="322" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="398" y="312" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">steal</text>
+  <rect x="628" y="282" width="266" height="104" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="761.0" y="306.5" font-size="10.0" fill="#1f2a3a" text-anchor="middle" font-weight="600">TaskTerminator</text>
+  <text x="761.0" y="321.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">offer_termination()：本 worker 空了就投票</text>
+  <text x="761.0" y="333.4" font-size="7.9" fill="#1f2a3a" text-anchor="middle">所有 worker 都空 + 队列集为空 → 成立</text>
+  <text x="761.0" y="345.8" font-size="7.9" fill="#1f2a3a" text-anchor="middle">若别人中途又入队，终止计数被重置</text>
+  <text x="761.0" y="358.2" font-size="7.9" fill="#1f2a3a" text-anchor="middle">offer_termination() 单独记 Termination 时间</text>
+  <text x="761.0" y="370.6" font-size="7.9" fill="#1f2a3a" text-anchor="middle">ObjCopy = 总复制时间 - term_time</text>
+  <line x1="582" y1="334" x2="626" y2="334" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="604" y="324" font-size="7.4" fill="#495057" text-anchor="middle" font-weight="normal">投空票</text>
+  <rect x="48" y="398" width="534" height="34" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="315.0" y="417.8" font-size="8.1" fill="#1f2a3a" text-anchor="middle">steal_and_trim_queue(): 偷到 → dispatch_task(stolen=true) → trim_queue() 清掉它新产生的本地任务；偷不到才 offer_termination()</text>
+  <rect x="30" y="462" width="880" height="142" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="481.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ 大对象数组：复制后把后续引用扫描拆成可被偷的 chunk</text>
+  <rect x="44" y="488" width="188" height="88" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="138.0" y="516.5" font-size="9.0" fill="#1f2a3a" text-anchor="middle" font-weight="600">start_partial_objarray()</text>
+  <text x="138.0" y="530.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">复制完 objArray</text>
+  <text x="138.0" y="542.4" font-size="7.9" fill="#1f2a3a" text-anchor="middle">splitter.start() 返回 initial_chunk</text>
+  <text x="138.0" y="554.8" font-size="7.9" fill="#1f2a3a" text-anchor="middle">其余 chunk 包装为 PartialArrayTag</text>
+  <line x1="234" y1="533" x2="258" y2="533" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="260" y="500" width="386" height="62" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="453.0" y="521.6" font-size="8.7" fill="#1f2a3a" text-anchor="middle" font-weight="600">destination objArray（数组长度 length）</text>
+  <text x="453.0" y="534.8" font-size="7.9" fill="#1f2a3a" text-anchor="middle">[ 0, initial_chunk )      chunk 1      chunk 2      chunk 3</text>
+  <text x="453.0" y="547.2" font-size="7.9" fill="#1f2a3a" text-anchor="middle">当前 worker 先扫 initial      其他 worker 偷到后原子 claim 下一段</text>
+  <line x1="648" y1="533" x2="672" y2="533" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="674" y="488" width="220" height="88" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="784.0" y="510.8" font-size="9.0" fill="#1f2a3a" text-anchor="middle" font-weight="600">PartialArrayState</text>
+  <text x="784.0" y="524.2" font-size="7.7" fill="#1f2a3a" text-anchor="middle">_source / _dest / _length</text>
+  <text x="784.0" y="536.5" font-size="7.7" fill="#1f2a3a" text-anchor="middle">原子 _index：claim 区间</text>
+  <text x="784.0" y="548.7" font-size="7.7" fill="#1f2a3a" text-anchor="middle">_refcount：归零进 free-list</text>
+  <text x="784.0" y="560.9" font-size="7.7" fill="#1f2a3a" text-anchor="middle">arena 分配，整批可一键回收</text>
+  <text x="44" y="594" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">注：PartialArraySplitter::start() 返回 initial chunk 由当前 worker 处理，其余按 ParGCArrayScanChunk 粒度入队；PartialArrayTaskStepper 控制投放数量，避免一次塞爆队列。</text>
+</svg>

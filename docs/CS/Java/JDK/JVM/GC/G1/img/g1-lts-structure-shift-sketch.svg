@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="790" viewBox="0 0 960 790" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>同一套 G1 蓝图，五种源码形状</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="733" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">同一套 G1 蓝图，五种源码形状</text>
+  <text x="30" y="49" font-size="10.0" fill="#495057">四处结构变化：策略类拆分 / 年轻代与 Full GC 对象化 / RSet 与疏散失败归属 / 日志与 JFR 口径</text>
+  <rect x="24" y="68" width="446" height="258" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="247.0" y="88.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Policy：1 个大类 → 2 个角色 → 1 个 G1Policy</text>
+  <rect x="40" y="120" width="118" height="116" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="99.0" y="140.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">JDK 8</text>
+  <text x="99.0" y="156.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">G1CollectorPolicy</text>
+  <text x="99.0" y="172.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">决策 + 初始化</text>
+  <text x="99.0" y="188.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">全部混在一个类</text>
+  <rect x="186" y="120" width="118" height="116" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="140.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">JDK 11</text>
+  <text x="245.0" y="156.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">G1Policy（决策）</text>
+  <text x="245.0" y="172.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">G1CollectorPolicy</text>
+  <text x="245.0" y="188.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">只做初始化适配</text>
+  <rect x="332" y="120" width="118" height="116" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="391.0" y="140.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">JDK 17–25</text>
+  <text x="391.0" y="156.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">G1Policy</text>
+  <text x="391.0" y="172.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">G1CollectorPolicy</text>
+  <text x="391.0" y="188.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">文件已删除</text>
+  <line x1="158" y1="178" x2="184" y2="178" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="304" y1="178" x2="330" y2="178" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="40" y="264" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">影响：8 的旧文章中 G1CollectorPolicy::xxx 决策方法，11 起要改查 G1Policy；</text>
+  <text x="40" y="282" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">17+ 已没有 G1CollectorPolicy 文件。策略公式本身由 Policy / Predictions 两册展开。</text>
+  <text x="40" y="306" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">源码锚点：g1CollectorPolicy.hpp（8/11）、g1Policy.hpp（11+）。</text>
+  <rect x="490" y="68" width="446" height="258" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="713.0" y="88.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">年轻代与 Full GC：函数 → 任务 → 对象</text>
+  <rect x="506" y="108" width="414" height="36" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="518" y="127.0" font-size="7.6" fill="#1f2a3a">JDK 8：单体 pause 函数；Full GC 为串行 G1MarkSweep（phase1..4）</text>
+  <line x1="713" y1="144" x2="713" y2="156" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="506" y="156" width="414" height="36" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="518" y="175.0" font-size="7.6" fill="#1f2a3a">JDK 11：仍是单体 pause 函数；Full GC 换成并行 G1FullCollector（4 阶段）</text>
+  <line x1="713" y1="192" x2="713" y2="204" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="506" y="204" width="414" height="36" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="518" y="223.0" font-size="7.6" fill="#1f2a3a">JDK 17：拆出 pause helper 与 post-evac 任务类；仍无 G1YoungCollector；Full 4 阶段</text>
+  <line x1="713" y1="240" x2="713" y2="252" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="506" y="252" width="414" height="36" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="518" y="271.0" font-size="7.6" fill="#1f2a3a">JDK 21–25：G1YoungCollector + G1BatchedTask；Full GC 变成 5 阶段</text>
+  <text x="506" y="307" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">影响：11 vs 8 的 Full GC 形状不同；21 vs 17 的 Full GC 阶段数不同。</text>
+  <rect x="24" y="344" width="446" height="254" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="247.0" y="364.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">RSet 与疏散失败：归属和登记方式变了</text>
+  <rect x="38" y="392" width="126" height="158" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="101.0" y="412.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">8–17</text>
+  <text x="101.0" y="429.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">HeapRegionRemSet</text>
+  <text x="101.0" y="442.2" font-size="7.0" fill="#1f2a3a" text-anchor="middle">每 Region 自己持有</text>
+  <text x="101.0" y="455.4" font-size="7.0" fill="#1f2a3a" text-anchor="middle">旧 RSet / G1RemSet</text>
+  <text x="101.0" y="468.6" font-size="7.0" fill="#1f2a3a" text-anchor="middle">无 G1CardSet</text>
+  <text x="101.0" y="481.8" font-size="7.0" fill="#1f2a3a" text-anchor="middle"></text>
+  <text x="101.0" y="495.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">g1EvacFailure</text>
+  <text x="101.0" y="508.2" font-size="7.0" fill="#1f2a3a" text-anchor="middle">按队列 / 卡表修复</text>
+  <text x="101.0" y="521.4" font-size="7.0" fill="#1f2a3a" text-anchor="middle">无失败 Region 位图</text>
+  <rect x="184" y="392" width="126" height="158" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="247.0" y="412.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">21</text>
+  <text x="247.0" y="429.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">HeapRegionRemSet</text>
+  <text x="247.0" y="442.2" font-size="7.0" fill="#1f2a3a" text-anchor="middle">每 Region 持有一个</text>
+  <text x="247.0" y="455.4" font-size="7.0" fill="#1f2a3a" text-anchor="middle">G1CardSet +</text>
+  <text x="247.0" y="468.6" font-size="7.0" fill="#1f2a3a" text-anchor="middle">CardSetMemoryManager</text>
+  <text x="247.0" y="481.8" font-size="7.0" fill="#1f2a3a" text-anchor="middle"></text>
+  <text x="247.0" y="495.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">G1EvacFailureRegions</text>
+  <text x="247.0" y="508.2" font-size="7.0" fill="#1f2a3a" text-anchor="middle">位图登记失败 Region</text>
+  <text x="247.0" y="521.4" font-size="7.0" fill="#1f2a3a" text-anchor="middle">无 JNI critical pin</text>
+  <rect x="330" y="392" width="126" height="158" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="393.0" y="412.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">25</text>
+  <text x="393.0" y="429.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">候选组共享</text>
+  <text x="393.0" y="442.2" font-size="7.0" fill="#1f2a3a" text-anchor="middle">G1CardSet</text>
+  <text x="393.0" y="455.4" font-size="7.0" fill="#1f2a3a" text-anchor="middle">Region RSet 变句柄</text>
+  <text x="393.0" y="468.6" font-size="7.0" fill="#1f2a3a" text-anchor="middle"></text>
+  <text x="393.0" y="481.8" font-size="7.0" fill="#1f2a3a" text-anchor="middle">G1EvacFailureRegions</text>
+  <text x="393.0" y="495.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">仍在；同时覆盖</text>
+  <text x="393.0" y="508.2" font-size="7.0" fill="#1f2a3a" text-anchor="middle">疏散失败 + pinned</text>
+  <text x="393.0" y="521.4" font-size="7.0" fill="#1f2a3a" text-anchor="middle">JEP 423 pinning</text>
+  <line x1="164" y1="470" x2="182" y2="470" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="310" y1="470" x2="328" y2="470" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="40" y="574" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">影响：21 的 RSet 容量按 Region 看；25 要按候选组看。pinning 不是 21 的能力。</text>
+  <rect x="490" y="344" width="446" height="254" rx="8" fill="#ffe0eb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="713.0" y="364.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">观测：G1Log → 三段 → 四段 → 细项与改名</text>
+  <rect x="506" y="386" width="414" height="36" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="518" y="405.0" font-size="7.4" fill="#1f2a3a">JDK 8：G1Log + PrintGCDetails；无 -Xlog；OpenJDK 无 JFR；Parallel Time 扁平账本</text>
+  <line x1="713" y1="422" x2="713" y2="432" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="506" y="432" width="414" height="36" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="518" y="451.0" font-size="7.4" fill="#1f2a3a">JDK 11：-Xlog；Pre / Evac / Post 三段；JFR tracer 在 gc/shared/gcTrace；无 GCPhaseParallel</text>
+  <line x1="713" y1="468" x2="713" y2="478" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="506" y="478" width="414" height="36" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="518" y="497.0" font-size="7.4" fill="#1f2a3a">JDK 17：四段 + Merge Heap Roots + Optional + Cleanup 1/2；g1Trace；JFR 有 GCPhaseParallel</text>
+  <line x1="713" y1="514" x2="713" y2="524" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="506" y="524" width="414" height="36" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="518" y="543.0" font-size="7.4" fill="#1f2a3a">JDK 21–25：prep / resize / retained 细项；25 把 failed + pinned 单列并改阶段名</text>
+  <text x="506" y="580" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">影响：日志字符串不是跨版本 API；跨版本分析优先 JFR 事件名 + gcId。</text>
+  <text x="24" y="626" font-size="9.0" fill="#1f2a3a" text-anchor="start" font-weight="600">阶段名迁移：按语义对齐，不要按固定字符串对齐</text>
+  <rect x="24" y="638" width="214" height="58" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="131.0" y="658.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">8–11</text>
+  <text x="131.0" y="675.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">UpdateRS / ScanRS</text>
+  <text x="131.0" y="687.5" font-size="7.0" fill="#1f2a3a" text-anchor="middle">GCParPhases 枚举</text>
+  <line x1="238" y1="667" x2="252" y2="667" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="254" y="638" width="214" height="58" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="361.0" y="658.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">17+</text>
+  <text x="361.0" y="675.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">MergeRS / ScanHR</text>
+  <text x="361.0" y="687.5" font-size="7.0" fill="#1f2a3a" text-anchor="middle">新增 Opt* 与 Optional</text>
+  <line x1="468" y1="667" x2="482" y2="667" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="484" y="638" width="214" height="58" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="591.0" y="658.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">21</text>
+  <text x="591.0" y="675.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">RemoveSelfForwards</text>
+  <text x="591.0" y="687.5" font-size="7.0" fill="#1f2a3a" text-anchor="middle">RestoreRetainedRegions</text>
+  <line x1="698" y1="667" x2="712" y2="667" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="714" y="638" width="214" height="58" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="821.0" y="658.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">25</text>
+  <text x="821.0" y="675.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">RestoreEvacuationFailed</text>
+  <text x="821.0" y="687.5" font-size="7.0" fill="#1f2a3a" text-anchor="middle">ProcessEvacuationFailed</text>
+  <text x="24" y="724" font-size="8.2" fill="#495057" text-anchor="start" font-weight="normal">读法：先定位升级跨越了哪条 LTS 边界，再看该边界改的是策略类、暂停编排、RSet 归属还是观测口径；四类变化经常同时出现。</text>
+  <text x="24" y="744" font-size="8.2" fill="#495057" text-anchor="start" font-weight="normal">本页只写源码里确实存在的类与阶段；JDK 27 的 JEP 523、JDK 26 的 JEP 522 仅作为边界注记，不并入 25 基线。</text>
+</svg>

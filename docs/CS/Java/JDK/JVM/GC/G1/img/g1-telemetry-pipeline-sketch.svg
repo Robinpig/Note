@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 Telemetry：数据来源与四类出口（JDK 25）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="523" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 Telemetry：数据来源与四类出口（JDK 25）</text>
+  <text x="30" y="49" font-size="10.0" fill="#495057">四条独立链路：阶段账本→日志；Tracker / Tracer→JFR；Region 账本→MXBean / jstat；Region 事件→高成本诊断</text>
+  <rect x="24" y="70" width="260" height="132" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="91" font-size="9.4" fill="#1f2a3a" font-weight="600">阶段账本 G1GCPhaseTimes</text>
+  <text x="36" y="108.0" font-size="7.6" fill="#1f2a3a">serial 字段：Pre / Merge / Evacuate / Post</text>
+  <text x="36" y="122.2" font-size="7.6" fill="#1f2a3a">WorkerDataArray&lt;double&gt;[GCParPhases]</text>
+  <text x="36" y="136.4" font-size="7.6" fill="#1f2a3a">pause start / end → _gc_pause_time_ms</text>
+  <text x="36" y="150.6" font-size="7.6" fill="#1f2a3a">reset()：每轮把槽置回 uninitialized</text>
+  <text x="36" y="164.8" font-size="7.6" fill="#1f2a3a">record / add / record_or_add 三种写法</text>
+  <rect x="340" y="70" width="260" height="132" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="354" y="91" font-size="9.4" fill="#1f2a3a" font-weight="600">G1GCPhaseTimes::print()</text>
+  <text x="352" y="108.0" font-size="7.6" fill="#1f2a3a">info：四段墙钟 + 顶层 Other 对账</text>
+  <text x="352" y="122.2" font-size="7.6" fill="#1f2a3a">debug：子项 + min / avg / max / diff / sum</text>
+  <text x="352" y="136.4" font-size="7.6" fill="#1f2a3a">trace：root 子阶段、worker 起止边界</text>
+  <text x="352" y="150.6" font-size="7.6" fill="#1f2a3a">task=trace：逐 worker 明细 details()</text>
+  <text x="352" y="164.8" font-size="7.6" fill="#1f2a3a">accounted = 四段之和；Other = pause - 四段</text>
+  <rect x="656" y="70" width="280" height="132" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="670" y="91" font-size="9.4" fill="#1f2a3a" font-weight="600">日志 gc+phases</text>
+  <text x="668" y="108.0" font-size="7.6" fill="#1f2a3a">gc+phases=info：先看大段</text>
+  <text x="668" y="122.2" font-size="7.6" fill="#1f2a3a">gc+phases=debug：日常定位 + work items</text>
+  <text x="668" y="136.4" font-size="7.6" fill="#1f2a3a">gc+phases=trace：追细分与边界</text>
+  <text x="668" y="150.6" font-size="7.6" fill="#1f2a3a">gc+phases+task=trace：只看拖尾 worker</text>
+  <text x="668" y="164.8" font-size="7.6" fill="#1f2a3a">附：gc+plab / gc+heap / gc+ihop / gc+region</text>
+  <line x1="284" y1="136" x2="340" y2="136" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="600" y1="136" x2="656" y2="136" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="222" width="260" height="150" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="243" font-size="9.4" fill="#1f2a3a" font-weight="600">Trackers 与统计账本</text>
+  <text x="36" y="260.0" font-size="7.6" fill="#1f2a3a">G1GCParPhaseTimesTracker：RAII 计时</text>
+  <text x="36" y="274.2" font-size="7.6" fill="#1f2a3a">G1EvacPhaseTimesTracker：trim → ObjCopy</text>
+  <text x="36" y="288.4" font-size="7.6" fill="#1f2a3a">tracker 析构：record(_or_add) + Event 提交</text>
+  <text x="36" y="302.6" font-size="7.6" fill="#1f2a3a">G1EvacStats → G1EvacSummary（PLAB 统计）</text>
+  <text x="36" y="316.8" font-size="7.6" fill="#1f2a3a">G1IHOPControl / G1AdaptiveIHOPControl → send</text>
+  <text x="36" y="331.0" font-size="7.6" fill="#1f2a3a">G1MMUTracker → G1MMUTracer::report_mmu()</text>
+  <rect x="340" y="222" width="260" height="150" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="354" y="243" font-size="9.4" fill="#1f2a3a" font-weight="600">G1NewTracer / G1MMUTracer</text>
+  <text x="352" y="260.0" font-size="7.6" fill="#1f2a3a">EventGCPhaseParallel：每 worker 阶段区间</text>
+  <text x="352" y="274.2" font-size="7.6" fill="#1f2a3a">G1GarbageCollection：young pause 子类型</text>
+  <text x="352" y="288.4" font-size="7.6" fill="#1f2a3a">EvacuationInformation / EvacuationFailed</text>
+  <text x="352" y="302.6" font-size="7.6" fill="#1f2a3a">G1EvacuationYoung / OldStatistics</text>
+  <text x="352" y="316.8" font-size="7.6" fill="#1f2a3a">G1BasicIHOP / G1AdaptiveIHOP / G1MMU</text>
+  <text x="352" y="331.0" font-size="7.6" fill="#1f2a3a">report_gc_end → send_phase_events(gcTimer)</text>
+  <rect x="656" y="222" width="280" height="150" rx="8" fill="#ffe0eb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="670" y="243" font-size="9.4" fill="#1f2a3a" font-weight="600">JFR 事件（按 gcId 关联）</text>
+  <text x="668" y="260.0" font-size="7.6" fill="#1f2a3a">GCPhaseParallel：按 worker 看阶段时间线</text>
+  <text x="668" y="274.2" font-size="7.6" fill="#1f2a3a">GCPhasePause / Level1..4：Full / 暂停级</text>
+  <text x="668" y="288.4" font-size="7.6" fill="#1f2a3a">GCPhaseConcurrent*：并发周期阶段</text>
+  <text x="668" y="302.6" font-size="7.6" fill="#1f2a3a">疏散 / IHOP / MMU：单事件结果账本</text>
+  <text x="668" y="316.8" font-size="7.6" fill="#1f2a3a">默认 normal 打开大部；Level3/4、Region 级</text>
+  <text x="668" y="331.0" font-size="7.6" fill="#1f2a3a">仍受 gc-enabled-high 控制</text>
+  <line x1="284" y1="297" x2="340" y2="297" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="600" y1="297" x2="656" y2="297" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="392" width="260" height="140" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="413" font-size="9.4" fill="#1f2a3a" font-weight="600">G1MonitoringSupport</text>
+  <text x="36" y="430.0" font-size="7.6" fill="#1f2a3a">Region 账本 → 逻辑 Generation / Space</text>
+  <text x="36" y="444.2" font-size="7.6" fill="#1f2a3a">3 managers：Young / Old / Concurrent GC</text>
+  <text x="36" y="458.4" font-size="7.6" fill="#1f2a3a">3 pools：Eden / Survivor / Old Gen</text>
+  <text x="36" y="472.6" font-size="7.6" fill="#1f2a3a">Collector / Generation / HSpace counters</text>
+  <text x="36" y="486.8" font-size="7.6" fill="#1f2a3a">recalculate_sizes()：逻辑容量推导</text>
+  <rect x="340" y="392" width="260" height="140" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="354" y="413" font-size="9.4" fill="#1f2a3a" font-weight="600">G1MonitoringScope（RAII）</text>
+  <text x="352" y="430.0" font-size="7.6" fill="#1f2a3a">young / full / concurrent 三种 scope</text>
+  <text x="352" y="444.2" font-size="7.6" fill="#1f2a3a">析构：update_sizes() → perf counters</text>
+  <text x="352" y="458.4" font-size="7.6" fill="#1f2a3a">再 MemoryService::track_memory_usage()</text>
+  <text x="352" y="472.6" font-size="7.6" fill="#1f2a3a">eden committed 由 young target 推出</text>
+  <text x="352" y="486.8" font-size="7.6" fill="#1f2a3a">old committed = 剩余 committed 兜底</text>
+  <rect x="656" y="392" width="280" height="140" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="670" y="413" font-size="9.4" fill="#1f2a3a" font-weight="600">MXBean / jstat</text>
+  <text x="668" y="430.0" font-size="7.6" fill="#1f2a3a">G1 Young / Old / Concurrent GC manager</text>
+  <text x="668" y="444.2" font-size="7.6" fill="#1f2a3a">G1 Eden Space / Survivor / Old Gen pool</text>
+  <text x="668" y="458.4" font-size="7.6" fill="#1f2a3a">YGC / FGC / concurrent cycle 计数</text>
+  <text x="668" y="472.6" font-size="7.6" fill="#1f2a3a">jstat：S0 恒 0、S1 映射 Survivor</text>
+  <text x="668" y="486.8" font-size="7.6" fill="#1f2a3a">EC / OC 是逻辑容量，不是物理 Region 数</text>
+  <line x1="284" y1="462" x2="340" y2="462" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="600" y1="462" x2="656" y2="462" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="552" width="260" height="148" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="573" font-size="9.4" fill="#1f2a3a" font-weight="600">Region 事件与周期快照</text>
+  <text x="36" y="590.0" font-size="7.6" fill="#1f2a3a">G1HeapRegion::report_region_type_change</text>
+  <text x="36" y="604.2" font-size="7.6" fill="#1f2a3a">  → G1HeapRegionTracer::send_region_type_change</text>
+  <text x="36" y="618.4" font-size="7.6" fill="#1f2a3a">G1HeapRegionEventSender::send_events</text>
+  <text x="36" y="632.6" font-size="7.6" fill="#1f2a3a">  → VM_G1SendHeapRegionInfoEvents（safepoint）</text>
+  <text x="36" y="646.8" font-size="7.6" fill="#1f2a3a">JfrPeriodic：period=everyChunk</text>
+  <text x="36" y="661.0" font-size="7.6" fill="#1f2a3a">两者默认关闭（gc-enabled-high=false）</text>
+  <rect x="340" y="552" width="260" height="148" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="354" y="573" font-size="9.4" fill="#1f2a3a" font-weight="600">Region 级翻译</text>
+  <text x="352" y="590.0" font-size="7.6" fill="#1f2a3a">类型：Free / Eden / Survivor /</text>
+  <text x="352" y="604.2" font-size="7.6" fill="#1f2a3a">  StartsHumongous / ContinuesHumongous / Old</text>
+  <text x="352" y="618.4" font-size="7.6" fill="#1f2a3a">TypeChange：from → to，瞬时事件</text>
+  <text x="352" y="632.6" font-size="7.6" fill="#1f2a3a">Information：遍历全部 Region 的快照</text>
+  <text x="352" y="646.8" font-size="7.6" fill="#1f2a3a">used / start 按地址与字节类型记录</text>
+  <text x="352" y="661.0" font-size="7.6" fill="#1f2a3a">打开后事件量大，建议短时诊断</text>
+  <rect x="656" y="552" width="280" height="148" rx="8" fill="#ffe0eb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="670" y="573" font-size="9.4" fill="#1f2a3a" font-weight="600">Region 级 JFR（高成本）</text>
+  <text x="668" y="590.0" font-size="7.6" fill="#1f2a3a">G1HeapRegionTypeChange：index / from / to</text>
+  <text x="668" y="604.2" font-size="7.6" fill="#1f2a3a">G1HeapRegionInformation：index / type</text>
+  <text x="668" y="618.4" font-size="7.6" fill="#1f2a3a">快照给出布局，变化给出迁移路径</text>
+  <text x="668" y="632.6" font-size="7.6" fill="#1f2a3a">可定位晋升、Humongous、Region 回收抖动</text>
+  <text x="668" y="646.8" font-size="7.6" fill="#1f2a3a">不要与 gc+region=trace 文本逐条等同</text>
+  <line x1="284" y1="626" x2="340" y2="626" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="600" y1="626" x2="656" y2="626" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="24" y="730" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">读法：先确定问题属于哪条链路——看阶段耗时下钻 gc+phases；看事件关联与多轮趋势用 JFR；看逻辑分代趋势用 MXBean / jstat；只有区域级问题才打开 Region 事件。</text>
+  <text x="24" y="747" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">注意：gc+phases 不是 JFR 渲染；G1MonitoringSupport 也不生成 JFR 的 G1HeapSummary；两条链路的公式各自独立。</text>
+</svg>

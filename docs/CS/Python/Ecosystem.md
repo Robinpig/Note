@@ -2,7 +2,7 @@
 
 这篇不教任何一个库怎么用，只回答两个问题：**这个生态位上有哪些选择，以及按什么维度选**。Python 的第三方生态比多数语言都厚，同一件事常有五六种可行方案，差别不在功能表而在**运行模型**——同一个 `async def` 放到不同 server 上，性能特征可以差一个数量级；同一份数据换个内存布局，能不能上多核就完全不同。所以选型的入口是"我的负载长什么样"，不是"哪个项目更流行"。
 
-分工：本目录 [README](/docs/CS/Python/README.md) 管"这个目录里有哪些笔记"，[Python](/docs/CS/Python/Python.md) 管语言总览，框架的具体机制归 [FastAPI](/docs/CS/Framework/FastAPI.md)，消息投递语义归 [MQ](/docs/CS/MQ/MQ.md)。下面每一块只给**判断**，并链到承载机制的那篇。
+分工：[Python](/docs/CS/Python/Python.md) 是本目录唯一枢纽（语言总览 + 五层地图 + 各篇入口），本页只回答生态位上的取舍，框架的具体机制归 [FastAPI](/docs/CS/Framework/FastAPI.md)，消息投递语义归 [MQ](/docs/CS/MQ/MQ.md)。下面每一块只给**判断**，并链到承载机制的那篇。
 
 ## Selection Starts From The Concurrency Model
 

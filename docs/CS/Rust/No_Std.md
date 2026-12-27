@@ -7,6 +7,14 @@
 > [!NOTE]
 > 写作时最新 stable 为 **Rust 1.99.0（2026-10-01）**，最新 edition 为 2024。本篇所有编译诊断与运行结果都在本机 `rustc 1.98.1 (48a229cea 2026-09-01)`（host `aarch64-apple-darwin`）上实跑，报错原文照抄；crate 版本取自 crates.io sparse index（`https://index.crates.io/...`）实测。**本机是 macOS 宿主，没有裸机目标、没有 nightly 工具链**（`rustup toolchain list` 只有 `stable` 与 `1.95.0`，`rustup target list --installed` 只有 `aarch64-apple-darwin`），因此链接脚本、中断向量表、`-Z build-std`、真实芯片上的 `_start` 等一律标注「未在裸机实测」或「据文档」，不谎称实测。
 
+<div style="text-align: center;">
+
+![图 1. no_std 剪掉的依赖链](./img/no-std-cut-line.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. no_std 剪掉的依赖链：读法——左边是 std 顺带提供的清单，右边是剪掉后按需拼回的层次，中间是四个立刻撞上的错误，底部是库作者的真实成本与验收口径。</p>
+
 ## What no_std Actually Changes
 
 `#![no_std]` 的完整语义只有一句话：不向 crate 根部注入 `extern crate std;`（`std` 的隐式注入是 edition 2015 之后编译器的默认行为）。`core` 是**始终隐式注入**的，无论有没有 `#![no_std]`。所以它不是一个「减去」操作，而是一个「换成」操作：

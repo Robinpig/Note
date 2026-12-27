@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>1.100 / 1.101 的四件新工具：各自堵一个洞</title>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">1.100 / 1.101 的四件新工具：各自堵一个洞</text>
+  <text x="53" y="48" font-size="10.5" fill="#495057" letter-spacing="0">实测 1.103.0-nightly (2026-12-24) / aarch64-apple-darwin；同一份代码在 stable 1.98.1 上一律 E0658</text>
+
+  <rect x="36" y="66" width="430" height="196" rx="10" fill="#e7f0ff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="50" y="86" font-size="10.4" fill="#1e1e1e" font-weight="600" letter-spacing="0.4">类型 · ! 有了名字</text>
+  <text x="50" y="108" font-size="9.4" fill="#495057" letter-spacing="0">以前只能写在返回类型位置，现在能进泛型参数</text>
+  <text x="50" y="128" font-size="9.4" fill="#1e1e1e" letter-spacing="0">fn only_ok(r: Result&lt;u32, !&gt;) -&gt; u32</text>
+  <text x="50" y="148" font-size="9.4" fill="#495057" letter-spacing="0">! 可强制转换成任何类型，Infallible 成了它的别名</text>
+  <text x="50" y="168" font-size="9.4" fill="#495057" letter-spacing="0">fallback 从 () 改成 !，覆盖 2015 / 2018 / 2021</text>
+  <text x="50" y="192" font-size="9.2" fill="#C8553D" letter-spacing="0">实测：Result&lt;u8,!&gt; 直接赋给 Result&lt;u8,Infallible&gt; 通过</text>
+  <text x="50" y="212" font-size="9.2" fill="#495057" letter-spacing="0">size_of::&lt;Infallible&gt;() = 0；三种写法都在推断阶段就报错</text>
+  <text x="50" y="238" font-size="9.2" fill="#5B8DEF" letter-spacing="0">用途：把「永不失败」写进签名，而不是写在注释里</text>
+
+  <rect x="494" y="66" width="430" height="196" rx="10" fill="#fff7e6" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="508" y="86" font-size="10.4" fill="#1e1e1e" font-weight="600" letter-spacing="0.4">分配 · Allocator 进了类型参数</text>
+  <text x="508" y="108" font-size="9.4" fill="#495057" letter-spacing="0">Vec&lt;T, A = Global&gt; 与 Box&lt;T, A = Global&gt;</text>
+  <text x="508" y="128" font-size="9.4" fill="#1e1e1e" letter-spacing="0">allocate 返回 NonNull&lt;[u8]&gt;：允许给更大的块</text>
+  <text x="508" y="148" font-size="9.4" fill="#495057" letter-spacing="0">deallocate 是 unsafe fn，其余方法有默认实现</text>
+  <text x="508" y="168" font-size="9.4" fill="#495057" letter-spacing="0">目前只有 Vec 与 Box 支持，String / HashMap 还没</text>
+  <text x="508" y="192" font-size="9.2" fill="#C8553D" letter-spacing="0">实测 push 1000 个 u64：9 次分配、cap 1024、16352 字节</text>
+  <text x="508" y="212" font-size="9.2" fill="#C8553D" letter-spacing="0">作用域结束 allocs=10 frees=10，一一对应</text>
+  <text x="508" y="238" font-size="9.2" fill="#5B8DEF" letter-spacing="0">代价：泛型会传染整条调用链，只在真需要时开</text>
+
+  <rect x="36" y="274" width="430" height="196" rx="10" fill="#eef7f0" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="50" y="294" font-size="10.4" fill="#1e1e1e" font-weight="600" letter-spacing="0.4">退出 · DropGuard 不用造类型</text>
+  <text x="50" y="316" font-size="9.4" fill="#495057" letter-spacing="0">DropGuard::new(var, closure)：drop 时跑闭包</text>
+  <text x="50" y="336" font-size="9.4" fill="#495057" letter-spacing="0">期间 Deref / DerefMut 照常用</text>
+  <text x="50" y="356" font-size="9.4" fill="#1e1e1e" letter-spacing="0">DropGuard::dismiss(g) 拿回变量、不跑闭包</text>
+  <text x="50" y="376" font-size="9.4" fill="#495057" letter-spacing="0">dismiss 是关联函数：做成方法会与 DerefMut 撞名</text>
+  <text x="50" y="400" font-size="9.2" fill="#C8553D" letter-spacing="0">实测 parse_all(["4","x","6"]) 失败后 nums 仍是 [1,2,3]</text>
+  <text x="50" y="420" font-size="9.2" fill="#C8553D" letter-spacing="0">成功路径 nums 变 [1,2,3,4,5]</text>
+  <text x="50" y="446" font-size="9.2" fill="#5B8DEF" letter-spacing="0">一次 "全有或全无" 的写入，没写任何 Drop 实现</text>
+
+  <rect x="494" y="274" width="430" height="196" rx="10" fill="#f3e8ff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="508" y="294" font-size="10.4" fill="#1e1e1e" font-weight="600" letter-spacing="0.4">共享 · SyncView 不加锁跨线程</text>
+  <text x="508" y="316" font-size="9.4" fill="#495057" letter-spacing="0">结构里同时有 Sync 与非 Sync 字段时的第三种姿势</text>
+  <text x="508" y="336" font-size="9.4" fill="#1e1e1e" letter-spacing="0">SyncView&lt;Receiver&lt;u32&gt;&gt;：外部可 Sync，内部要独占</text>
+  <text x="508" y="356" font-size="9.4" fill="#495057" letter-spacing="0">读 name 只要 &amp;self；读消息必须 &amp;mut self</text>
+  <text x="508" y="376" font-size="9.4" fill="#495057" letter-spacing="0">没有原子、没有锁，理由是编译器已经证明</text>
+  <text x="508" y="400" font-size="9.2" fill="#C8553D" letter-spacing="0">实测：&amp;Inbox 在 thread::scope 里被子线程读 name</text>
+  <text x="508" y="420" font-size="9.2" fill="#C8553D" letter-spacing="0">不带它 → E0277 Receiver&lt;u32&gt; cannot be shared</text>
+  <text x="508" y="446" font-size="9.2" fill="#5B8DEF" letter-spacing="0">边界：它不给并发写，多线程同时写还是要锁</text>
+
+  <rect x="36" y="486" width="888" height="52" rx="9" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="52" y="508" font-size="9.6" fill="#1e1e1e" letter-spacing="0">四件事的共同点：把运行时约定搬到类型上——没有值、谁分配、何时回滚、能不能共享，都成了签名的一部分。</text>
+  <text x="52" y="528" font-size="9.2" fill="#495057" letter-spacing="0">另有两项卸载式改动：conjure_zst 给 ZST 一个官方构造口（unsafe，判据是「是否承载不可伪造的证明」）；#[optimize] 只是提示，opt-level=0 无效果。</text>
+</svg>

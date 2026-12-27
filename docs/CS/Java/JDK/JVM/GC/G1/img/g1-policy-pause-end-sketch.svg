@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="820" viewBox="0 0 940 820" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1Policy 暂停结尾：record_young_collection_end() 的 11 步与短路（JDK 25）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="432" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1Policy 暂停结尾：record_young_collection_end() 的 11 步与短路（JDK 25）</text>
+  <text x="30" y="49" font-size="10.0" fill="#495057">顺序敏感：先生成暂停类型、再处理标记状态与 record_pause，最后采样、写标记标志、重算年轻代与 IHOP；allocation_failure 与 periodic 各有独立短路</text>
+  <rect x="24" y="68" width="430" height="85.6" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="89" font-size="9.0" fill="#1f2a3a" font-weight="600">① 定暂停类型与时长</text>
+  <text x="38" y="106.0" font-size="7.0" fill="#1f2a3a">pause_time = now - cur_collection_start</text>
+  <text x="38" y="119.2" font-size="7.0" fill="#1f2a3a">this_pause = young_gc_pause_type(concurrent_full_mark)</text>
+  <text x="38" y="132.4" font-size="7.0" fill="#1f2a3a">is_young_only_pause = helper(this_pause)</text>
+  <rect x="24" y="160.6" width="430" height="112.0" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="181.6" font-size="9.0" fill="#1f2a3a" font-weight="600">② 标记状态二选一</text>
+  <text x="38" y="198.6" font-size="7.0" fill="#1f2a3a">Concurrent Start → record_concurrent_mark_init_end()</text>
+  <text x="38" y="211.8" font-size="7.0" fill="#1f2a3a">  清 in_concurrent_start_gc；断言 initiate 已清</text>
+  <text x="38" y="225.0" font-size="7.0" fill="#1f2a3a">否则 → maybe_start_marking() → need_to_start_conc_mark</text>
+  <text x="38" y="238.2" font-size="7.0" fill="#1f2a3a">  LastYoung/Mixed 被 about_to_start_mixed_phase 或</text>
+  <text x="38" y="251.4" font-size="7.0" fill="#1f2a3a">  in_young_only=false 挡掉</text>
+  <line x1="239" y1="154.6" x2="239" y2="158.6" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="279.6" width="430" height="98.8" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="300.6" font-size="9.0" fill="#1f2a3a" font-weight="600">③ mutator 时间与统计开关</text>
+  <text x="38" y="317.6" font-size="7.0" fill="#1f2a3a">app_time = start×1000 - prev_collection_pause_end_ms</text>
+  <text x="38" y="330.8" font-size="7.0" fill="#1f2a3a">  &lt; 1e-7 ms → 记 1.0 ms</text>
+  <text x="38" y="344.0" font-size="7.0" fill="#1f2a3a">update_stats = !allocation_failure</text>
+  <text x="38" y="357.2" font-size="7.0" fill="#1f2a3a">  alloc_rate = eden_region_length / app_time</text>
+  <line x1="239" y1="273.6" x2="239" y2="277.6" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="385.40000000000003" width="430" height="85.6" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="406.40000000000003" font-size="9.0" fill="#1f2a3a" font-weight="600">④ record_pause：三本账</text>
+  <text x="38" y="423.4" font-size="7.0" fill="#1f2a3a">非 FullGC → MMU add_pause(start, end)</text>
+  <text x="38" y="436.6" font-size="7.0" fill="#1f2a3a">!allocation_failure → 更新短期/长期暂停占比与 prev_end</text>
+  <text x="38" y="449.8" font-size="7.0" fill="#1f2a3a">总是 → time-to-mixed（Cleanup/Remark 累加暂停时间）</text>
+  <line x1="239" y1="379.40000000000003" x2="239" y2="383.40000000000003" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="478.0" width="430" height="112.0" rx="8" fill="#ffe0eb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="499.0" font-size="9.0" fill="#1f2a3a" font-weight="600">⑤ 状态迁移 + 年龄组重启</text>
+  <text x="38" y="516.0" font-size="7.0" fill="#1f2a3a">LastYoung → young_only=false；before_mixed=false</text>
+  <text x="38" y="529.2" font-size="7.0" fill="#1f2a3a">Mixed 且候选耗尽 → young_only=true；maybe_start_marking()</text>
+  <text x="38" y="542.4" font-size="7.0" fill="#1f2a3a">  （断言 marking 候选已空）</text>
+  <text x="38" y="555.6" font-size="7.0" fill="#1f2a3a">其它 young-only / Mixed 继续 → 不改这两项</text>
+  <text x="38" y="568.8" font-size="7.0" fill="#1f2a3a">eden_surv_rate_group.start_adding_regions()</text>
+  <line x1="239" y1="472.0" x2="239" y2="476.0" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="486" y="68" width="430" height="85.6" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500" y="89" font-size="9.0" fill="#1f2a3a" font-weight="600">⑥ 采样预测（仅 update_stats）</text>
+  <text x="500" y="106.0" font-size="7.0" fill="#1f2a3a">卡合并/卡扫描/code root 单价：数量 ≥ 各自 sample threshold</text>
+  <text x="500" y="119.2" font-size="7.0" fill="#1f2a3a">扫描/合并比；复制单价（ObjCopy/bytes）；young/non-young 其它</text>
+  <text x="500" y="132.4" font-size="7.0" fill="#1f2a3a">常量其它、pending cards、card_rs_length、code root 数</text>
+  <rect x="486" y="160.6" width="430" height="72.4" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500" y="181.6" font-size="9.0" fill="#1f2a3a" font-weight="600">⑦ Concurrent Start 标记标志落地</text>
+  <text x="500" y="198.6" font-size="7.0" fill="#1f2a3a">mark_in_progress = mark_or_rebuild = concurrent_full_mark</text>
+  <text x="500" y="211.8" font-size="7.0" fill="#1f2a3a">Undo（Humongous cause 且未过阈值）→ full_mark=false</text>
+  <line x1="701" y1="154.6" x2="701" y2="158.6" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="486" y="240.0" width="430" height="72.4" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500" y="261.0" font-size="9.0" fill="#1f2a3a" font-weight="600">⑧ 空闲 Region 快照</text>
+  <text x="500" y="278.0" font-size="7.0" fill="#1f2a3a">_free_regions_at_end_of_collection = num_free_regions()</text>
+  <text x="500" y="291.2" font-size="7.0" fill="#1f2a3a">（CSet 已释放，是归还后的空闲量）</text>
+  <line x1="701" y1="234.0" x2="701" y2="238.0" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="486" y="319.4" width="430" height="98.8" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500" y="340.4" font-size="9.0" fill="#1f2a3a" font-weight="600">⑨ 重算年轻代 + IHOP（非 periodic）</text>
+  <text x="500" y="357.4" font-size="7.0" fill="#1f2a3a">update_young_length_bounds()</text>
+  <text x="500" y="370.6" font-size="7.0" fill="#1f2a3a">old_gen_alloc_tracker.reset_after_gc(humongous bytes)</text>
+  <text x="500" y="383.8" font-size="7.0" fill="#1f2a3a">update_ihop_prediction(app_time_s, is_young_only_pause)</text>
+  <text x="500" y="397.0" font-size="7.0" fill="#1f2a3a">ihop_control.send_trace_event(...)</text>
+  <line x1="701" y1="313.4" x2="701" y2="317.4" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="486" y="425.2" width="430" height="72.4" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500" y="446.2" font-size="9.0" fill="#1f2a3a" font-weight="600">⑩ periodic collection 短路</text>
+  <text x="500" y="463.2" font-size="7.0" fill="#1f2a3a">cause == _g1_periodic_collection：</text>
+  <text x="500" y="476.4" font-size="7.0" fill="#1f2a3a">  仅 abort_time_to_mixed_tracking()；跳过 ⑨</text>
+  <line x1="701" y1="419.2" x2="701" y2="423.2" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="486" y="504.6" width="430" height="98.8" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500" y="525.6" font-size="9.0" fill="#1f2a3a" font-weight="600">⑪ 并发精炼调整</text>
+  <text x="500" y="542.6" font-size="7.0" fill="#1f2a3a">goal = max_gc_time × G1RSetUpdatingPauseTimePercent / 100</text>
+  <text x="500" y="555.8" font-size="7.0" fill="#1f2a3a">logged_cards_time_ms = 按日志卡/扫描卡比例缩放 ScanHR(+Opt)</text>
+  <text x="500" y="569.0" font-size="7.0" fill="#1f2a3a">  + MergeLB + distribute log buffers 时间</text>
+  <text x="500" y="582.2" font-size="7.0" fill="#1f2a3a">cr-&gt;adjust_after_gc(time, cards, pred_thread_buf, goal)</text>
+  <line x1="701" y1="498.6" x2="701" y2="502.6" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="612" width="430" height="174" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="633" font-size="8.8" fill="#1f2a3a" font-weight="600">短路矩阵</text>
+  <text x="38" y="650.0" font-size="7.0" fill="#1f2a3a">allocation_failure=true：跳过 ③④ 的占比更新与 ⑥；</text>
+  <text x="38" y="663.6" font-size="7.0" fill="#1f2a3a">  保留状态迁移、MMU 加账、time-to-mixed、⑨、⑪</text>
+  <text x="38" y="677.2" font-size="7.0" fill="#1f2a3a">periodic collection：跳过 ⑨；清 time-to-mixed；</text>
+  <text x="38" y="690.8" font-size="7.0" fill="#1f2a3a">  采样仍按 allocation_failure 决定是否执行</text>
+  <text x="38" y="704.4" font-size="7.0" fill="#1f2a3a">Concurrent Start：② 走 init_end，不调 maybe_start_marking；</text>
+  <text x="38" y="718.0" font-size="7.0" fill="#1f2a3a">  ⑦ 打开 mark 标志，返回堆后 start_concurrent_cycle</text>
+  <text x="38" y="731.6" font-size="7.0" fill="#1f2a3a">Mixed 候选耗尽：⑤ 切回 young-only，再 maybe_start_marking()；</text>
+  <text x="38" y="745.2" font-size="7.0" fill="#1f2a3a">  断言 !has_more_marking_candidates()</text>
+  <text x="38" y="758.8" font-size="7.0" fill="#1f2a3a">Full GC end：young_only=true / before_mixed=false /</text>
+  <text x="38" y="772.4" font-size="7.0" fill="#1f2a3a">  initiate = need_to_start_conc_mark(&quot;end of Full GC&quot;)</text>
+  <rect x="486" y="612" width="430" height="174" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500" y="633" font-size="8.8" fill="#1f2a3a" font-weight="600">顺序陷阱（为什么不能调换）</text>
+  <text x="500" y="650.0" font-size="7.0" fill="#1f2a3a">• ② 在 ⑤ 之前：LastYoung 靠 about_to_start_mixed_phase 挡住；</text>
+  <text x="500" y="663.6" font-size="7.0" fill="#1f2a3a">  Mixed 因 in_young_only=false 被挡，不会在 Mixed 中途再置位</text>
+  <text x="500" y="677.2" font-size="7.0" fill="#1f2a3a">• ④ 的 allocation_failure 参数只跳过暂停占比；</text>
+  <text x="500" y="690.8" font-size="7.0" fill="#1f2a3a">  MMU 加账与 time-to-mixed 始终执行</text>
+  <text x="500" y="704.4" font-size="7.0" fill="#1f2a3a">• ⑧ 是 ⑨ 的统一空闲基线；periodic 完全不更新年轻代 / IHOP</text>
+  <text x="500" y="718.0" font-size="7.0" fill="#1f2a3a">• ⑦ 只在本轮结尾写标记状态，不影响本轮空闲快照</text>
+  <text x="500" y="731.6" font-size="7.0" fill="#1f2a3a">• Cleanup end：sort candidates；有候选则置 before_mixed，</text>
+  <text x="500" y="745.2" font-size="7.0" fill="#1f2a3a">  无候选则清 time-to-mixed 并直接回 young-only</text>
+  <text x="500" y="758.8" font-size="7.0" fill="#1f2a3a">• FullGC 不喂 MMU（record_pause 跳过 add_pause）</text>
+  <text x="500" y="772.4" font-size="7.0" fill="#1f2a3a">• 下一轮入口 decide_on_concurrent_start_pause 读 initiate 标志</text>
+  <text x="24" y="808" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">读法：左列 ①→⑤ 先定状态与账本，右列 ⑥→⑪ 做采样、写标记标志、算下一轮预算；下方是短路分支与顺序陷阱。</text>
+</svg>

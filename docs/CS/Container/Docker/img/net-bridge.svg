@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3103" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3112" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">bridge 模式：一个包如何离开容器</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">默认 bridge：容器在独立 netns，经 veth 接到 docker0，出网做 SNAT，端口发布写 DNAT，DNS 由 127.0.0.11 应答</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">容器 netns</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">eth0 = veth 一端</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">默认路由指向网桥网关</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">/etc/resolv.conf 指向</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">127.0.0.11（内嵌 DNS）</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">DNS 由 dockerd 应答</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">veth pair</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">一端在容器 netns</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">另一端挂在 docker0</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">capabilities 决定能否改</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">网络命名空间隔离</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">跨 netns 的唯一通路</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">docker0 网桥</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">默认 172.17.0.0/16</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">自定义 bridge 自带 DNS</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">容器间默认互通</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">--icc=false 可关</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">同一 bridge 内二层直达</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">iptables / nftables</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">MASQUERADE 出网 SNAT</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">DNAT 做端口发布</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">DOCKER 链与 filter 链</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">userland-proxy 兜底转发</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">--iptables 可改规则后端</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">排障时最常卡住的三处</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">一、端口发布不通：看 DNAT 规则与 userland-proxy 是否接管，rootless 下没有 docker0，端口由 RootlessKit 转发</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">二、容器间不通：看是否同一自定义网络（不同 bridge 默认不互通）；三、DNS 超时：内嵌 DNS 监听 127.0.0.11，宿主 DNS 不可达会拖慢解析</text>
+</svg>

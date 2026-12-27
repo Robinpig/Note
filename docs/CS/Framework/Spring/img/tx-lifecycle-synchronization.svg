@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="640" viewBox="0 0 760 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="37" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<title>Spring Transaction 7.1.1 · 事务生命周期与同步回调</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Transaction 7.1.1 · 事务生命周期与同步回调</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">AbstractPlatformTransactionManager 固定传播判定、挂起/恢复、提交回滚与 TransactionSynchronization 回调顺序</text>
+
+<rect x="32" y="64" width="696" height="212" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① getTransaction：先看有没有现有事务，再按传播行为分派</text>
+<rect x="46" y="90" width="666" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="379" y="108" font-size="7.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">doGetTransaction() → isExistingTransaction(transaction)?</text>
+<text x="379" y="122" font-size="6.1" fill="#495057" text-anchor="middle">有则 handleExistingTransaction(definition, transaction, debugEnabled)；无则按超时校验与传播行为创建或返回空事务</text>
+<line x1="240" y1="132" x2="240" y2="154" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="248" y="148" font-size="6.0" fill="#2B4674">否</text>
+<line x1="520" y1="132" x2="520" y2="154" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="528" y="148" font-size="6.0" fill="#2B4674">是</text>
+<rect x="46" y="158" width="328" height="104" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp1"><rect x="46" y="158" width="328" height="104" rx="9.5"/></clipPath>
+<rect x="46.8" y="158" width="3.6" height="104" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="60" y="176" font-size="7.2" fill="#1e1e1e" font-weight="600">没有现有事务</text>
+<text x="60" y="192" font-size="6.1" fill="#495057">• MANDATORY → IllegalTransactionStateException</text>
+<text x="60" y="206" font-size="6.1" fill="#495057">• REQUIRED / REQUIRES_NEW / NESTED → startTransaction()</text>
+<text x="60" y="220" font-size="6.1" fill="#495057">  doBegin → prepareSynchronization → TransactionStatus</text>
+<text x="60" y="234" font-size="6.1" fill="#495057">• SUPPORTS / NOT_SUPPORTED / NEVER → 空事务（无物理事务）</text>
+<text x="60" y="251" font-size="5.9" fill="#566270">超时 &lt; TIMEOUT_DEFAULT 时抛 InvalidTimeoutException</text>
+<rect x="390" y="158" width="322" height="104" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp2"><rect x="390" y="158" width="322" height="104" rx="9.5"/></clipPath>
+<rect x="390.8" y="158" width="3.6" height="104" fill="#F5C99B" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="404" y="176" font-size="7.2" fill="#1e1e1e" font-weight="600">handleExistingTransaction</text>
+<text x="404" y="192" font-size="6.1" fill="#495057">• NEVER → 抛异常；NOT_SUPPORTED → suspend 后空事务</text>
+<text x="404" y="206" font-size="6.1" fill="#495057">• REQUIRES_NEW → suspend(外层) + 独立物理事务</text>
+<text x="404" y="220" font-size="6.1" fill="#495057">• NESTED → nestedTransactionAllowed ? savepoint / 嵌套 begin : 抛异常</text>
+<text x="404" y="234" font-size="6.1" fill="#495057">• REQUIRED / SUPPORTS / MANDATORY → 加入现有事务</text>
+<text x="404" y="251" font-size="5.9" fill="#566270">validateExistingTransaction=true 时会校验隔离级别与只读兼容性</text>
+
+<rect x="32" y="292" width="696" height="200" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="308" font-size="10.5" fill="#8A5A00" font-weight="600">② commit / rollback：TransactionSynchronization 回调顺序</text>
+<text x="46" y="327" font-size="6.6" fill="#1B7A4B" font-weight="600">commit 路径</text>
+<rect x="46" y="334" width="124" height="48" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="108" y="354" font-size="6.3" fill="#1e1e1e" font-weight="600" text-anchor="middle">beforeCommit(readOnly)</text>
+<text x="108" y="368" font-size="5.5" fill="#566270" text-anchor="middle">可 flush；抛异常会回滚</text>
+<line x1="170" y1="358" x2="186" y2="358" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="188" y="334" width="106" height="48" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="241" y="354" font-size="6.3" fill="#1e1e1e" font-weight="600" text-anchor="middle">beforeCompletion()</text>
+<text x="241" y="368" font-size="5.5" fill="#566270" text-anchor="middle">after beforeCommit</text>
+<line x1="294" y1="358" x2="310" y2="358" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="312" y="334" width="166" height="48" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp3"><rect x="312" y="334" width="166" height="48" rx="8"/></clipPath>
+<rect x="312.8" y="334" width="3.6" height="48" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="396" y="354" font-size="6.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">doCommit / releaseHeldSavepoint</text>
+<text x="396" y="368" font-size="5.5" fill="#566270" text-anchor="middle">真正提交物理事务</text>
+<line x1="478" y1="358" x2="494" y2="358" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="496" y="334" width="94" height="48" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="543" y="354" font-size="6.3" fill="#1e1e1e" font-weight="600" text-anchor="middle">afterCommit()</text>
+<text x="543" y="368" font-size="5.5" fill="#566270" text-anchor="middle">已提交后执行</text>
+<line x1="590" y1="358" x2="606" y2="358" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="608" y="334" width="104" height="48" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="660" y="350" font-size="5.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">afterCompletion</text>
+<text x="660" y="364" font-size="5.4" fill="#495057" text-anchor="middle">STATUS_COMMITTED</text>
+<text x="660" y="375" font-size="5.2" fill="#566270" text-anchor="middle">→ cleanupAfterCompletion</text>
+<text x="46" y="407" font-size="6.6" fill="#C92A2A" font-weight="600">rollback 路径</text>
+<rect x="46" y="414" width="160" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="126" y="432" font-size="6.3" fill="#1e1e1e" font-weight="600" text-anchor="middle">beforeCompletion()</text>
+<text x="126" y="445" font-size="5.5" fill="#566270" text-anchor="middle">不执行 beforeCommit</text>
+<line x1="206" y1="434" x2="222" y2="434" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="224" y="414" width="206" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp4"><rect x="224" y="414" width="206" height="40" rx="8"/></clipPath>
+<rect x="224.8" y="414" width="3.6" height="40" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="327" y="432" font-size="6.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">doRollback / rollbackToHeldSavepoint</text>
+<text x="327" y="445" font-size="5.5" fill="#566270" text-anchor="middle">物理回滚或回滚到保存点</text>
+<line x1="430" y1="434" x2="446" y2="434" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="448" y="414" width="122" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="509" y="432" font-size="6.1" fill="#1e1e1e" font-weight="600" text-anchor="middle">afterCompletion</text>
+<text x="509" y="445" font-size="5.4" fill="#495057" text-anchor="middle">STATUS_ROLLED_BACK</text>
+<line x1="570" y1="434" x2="586" y2="434" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="588" y="414" width="124" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="650" y="432" font-size="6.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">cleanupAfterCompletion</text>
+<text x="650" y="445" font-size="5.4" fill="#566270" text-anchor="middle">resume 挂起的外层事务</text>
+<text x="46" y="474" font-size="6.0" fill="#566270">beforeCompletion 即使 beforeCommit 抛异常也会调用；afterCompletion 抛出的异常只记录不向外传播；afterCommit / afterCompletion 中若需新事务必须声明 REQUIRES_NEW。</text>
+
+<rect x="32" y="508" width="696" height="116" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="524" font-size="10.5" fill="#1B7A4B" font-weight="600">③ TransactionSynchronizationManager：线程绑定与回调注册</text>
+<rect x="46" y="534" width="384" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp5"><rect x="46" y="534" width="384" height="78" rx="9.5"/></clipPath>
+<rect x="46.8" y="534" width="3.6" height="78" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="59" y="551" font-size="6.5" fill="#1e1e1e" font-weight="600">ThreadLocal 绑定（命令式事务）</text>
+<text x="59" y="566" font-size="5.9" fill="#495057">resources: Map&lt;Object,Object&gt;（如 DataSource → ConnectionHolder）</text>
+<text x="59" y="580" font-size="5.9" fill="#495057">synchronizations: Set&lt;TransactionSynchronization&gt;；实际按 getOrder() 排序执行</text>
+<text x="59" y="594" font-size="5.9" fill="#495057">currentTransactionName / ReadOnly / IsolationLevel / actualTransactionActive</text>
+<text x="59" y="607" font-size="5.8" fill="#566270">registerSynchronization 前必须已 initSynchronization，否则抛 IllegalStateException</text>
+<rect x="442" y="534" width="272" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp6"><rect x="442" y="534" width="272" height="78" rx="9.5"/></clipPath>
+<rect x="442.8" y="534" width="3.6" height="78" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="455" y="551" font-size="6.5" fill="#1e1e1e" font-weight="600">TransactionSynchronization 回调</text>
+<text x="455" y="566" font-size="5.9" fill="#495057">beforeCommit / beforeCompletion / afterCommit / afterCompletion</text>
+<text x="455" y="580" font-size="5.9" fill="#495057">6.2+ 新增 savepoint / savepointRollback</text>
+<text x="455" y="594" font-size="5.9" fill="#495057">@TransactionalEventListener 也基于它实现</text>
+<text x="455" y="607" font-size="5.8" fill="#566270">响应式分支改用 Reactor Context + TransactionContext</text>
+</svg>

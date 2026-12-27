@@ -1,5 +1,7 @@
 ## Introduction
 
+> 版本基线：v2026.12.20（commit `23b5b23`）。路径相对 `E:/Projects/openclaw-2026.12.20`。
+
 这一页是 OpenClaw 的**子代理编排**：主 agent 怎么派生子 agent、子 run 靠什么拿到执行权、结果怎么汇回来。它是 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) 双层工具循环之上的**第二层循环**——子代理是「模型决定再开一个模型」，编排层的全部价值在四件事：准入、生命周期注册、结果聚合、swarm 并发。
 
 一句话机制：**subagent 不是另起一套调度器**——「启动一个 child agent」被封装成一次 Gateway `agent` RPC，最终复用 [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) 的 worker placement 去调度 child run，并复用其 turn claim / run authority 作为 child admission 身份。
@@ -14,7 +16,7 @@
 
 ## Subsystem Structure
 
-`src/agents/subagents/` 是独立子系统，共 514 个文件，分五块（registry 280 / spawn 118 / announce 79 / completion 26 / swarm 11）；管线与准入三件放在**父目录** `src/agents/` 根级，不在 `subagents/` 里：
+`src/agents/subagents/` 是独立子系统，**528 个 `.ts`**：五个子目录合计 514（registry 280 / spawn 118 / announce 79 / completion 26 / swarm 11），另有 14 个文件在 `subagents/` 根级。非测试共 335（registry 180 / spawn 84 / announce 36 / completion 14 / swarm 7 + 根级 14）。管线与准入三件放在**父目录** `src/agents/` 根级，不在 `subagents/` 里：
 
 | 组成 | 职责 |
 | :--- | :--- |
@@ -23,9 +25,57 @@
 | `swarm/` | code-mode 扇出并发调度（`swarm-scheduler.ts` / `swarm-collector.ts` / `swarm-config.ts`） |
 | `announce/` | child 完成后的**向上汇报**（捕获输出、apply wait 结果、路由 announcement、cleanup） |
 | `completion/` | 完成认领与投递（`subagent-completion-delivery` / `-admission` / `-result`） |
-| `src/agents/` 根级 | `spawn-pipeline.ts`（3.8 KB，adapter 三阶段管线）、`spawn-plan.ts`（14 KB，准入 / 线程绑定规划）、`child-admission.ts`（4 KB，并发槽位预留）、`subagent-requester-owner.ts`（1 KB，legacy owner 回填） |
+| `src/agents/` 根级 | `spawn-pipeline.ts`（3.7 KB，adapter 三阶段管线）、`spawn-plan.ts`（14 KB，准入 / 线程绑定规划）、`child-admission.ts`（3.9 KB，并发槽位预留）、`subagent-requester-owner.ts`（0.9 KB，legacy owner 回填） |
 
 这三个根级文件的 import 路径是 `"../../spawn-pipeline.js"` 这类上跳写法，正好印证它们在 `subagents/` 之外——按 `subagents/` 内查找会找不到。
+
+### The Order of the Four Gates Is Itself Semantics
+
+`resolveChildAdmission` 的四道闸不是并列的 if，顺序固定为：深度 → （collect 时的）组内总量 → 活跃 child 数 → （collect 时的）组内并发 / 非 collect 时的单 parent 并发：
+
+```ts
+export function resolveChildAdmission(params: ChildAdmissionParams): ChildAdmissionResult {
+  if (!isSubagentSpawnDepthAllowed(params.callerDepth, params.maxSpawnDepth)) {
+    return rejectChildAdmission(
+      "subagents.maxSpawnDepth",
+      `sessions_spawn is not allowed at this depth (current depth: ${params.callerDepth}, max: ${params.maxSpawnDepth}; agents.defaults.subagents.maxSpawnDepth).`,
+    );
+  }
+  if (params.collect && params.totalChildren >= params.maxTotalChildren) {
+    return rejectChildAdmission(
+      "tools.swarm.maxTotalPerGroup",
+      `sessions_spawn reached tools.swarm.maxTotalPerGroup (${params.totalChildren}/${params.maxTotalChildren}).`,
+    );
+  }
+  if (params.activeChildren < params.maxActiveChildren) {
+    return { ok: true };
+  }
+  return params.collect
+    ? rejectChildAdmission(
+        "tools.swarm.maxChildrenPerGroup",
+        `sessions_spawn reached tools.swarm.maxChildrenPerGroup (${params.activeChildren}/${params.maxActiveChildren}).`,
+      )
+    : rejectChildAdmission(
+        "subagents.maxChildrenPerAgent",
+        `sessions_spawn has reached max active children for this session (${params.activeChildren}/${params.maxActiveChildren}; agents.defaults.subagents.maxChildrenPerAgent).`,
+      );
+}
+```
+
+注意第三道：**活跃数还有余量就直接 `ok`**，此时「组内并发」这条根本没被求值——它只在活跃数已经顶到上限时才成为拒绝理由。也就是说 `tools.swarm.maxChildrenPerGroup` 与 `subagents.maxChildrenPerAgent` 共用同一个 `activeChildren` 计数，区别只在**拒绝时点名哪个配置**。排障时看到哪个名字，就知道该改哪个 cfg。
+
+同理，「四道闸」之所以能用一个联合类型给出 `governingCap`，是因为每条拒绝都手写了字面量，而不是从某个 map 里查——**错误文案与闸门名字是绑死在同一处源码里的**。
+
+槽位账本的全局单例也带一个语义参数：
+
+```ts
+const pendingChildAdmissions = resolveGlobalMap<string, Set<string | symbol>>(
+  Symbol.for("openclaw.pendingChildAdmissions"),
+  "close-only",
+);
+```
+
+第二个参数 `"close-only"` 是 `resolveGlobalMap` 的生命周期模式，含义是「只能整体关闭，不随模块卸载回收」。`release()` 里还有两道细节：`released` 布尔保证幂等；删除父键前要确认 `pendingChildAdmissions.get(key) === pending`——**防止把后来新建的同名 Map 误删**。
 
 触发入口是 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) tool 系统的 `sessions_spawn` / `sessions_send_child` 两个工具，经 `spawnSubagentDirect` 进入派发。
 
@@ -65,7 +115,7 @@ role / controlScope / depth 全部写进 child session patch，**child 自己就
 
 **child admission 身份下传**是 [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) 权威链在 subagent 层的物理固化：parent 的 `workerTurnClaim` / `operationalRunInstance` / `delegatedAuthority` 经 `AgentRuntimeIdentity` 信封注入 child launch；`workerTurnExecutionIdentityCapability` 在 dispatch 前校验 child admission identity 未变，否则抛 `"worker child admission identity changed"`。即 **child run 的调度权继承自 parent 的 worker turn，而非重新认领**。
 
-### Capability Envelope：把「继承来的身份」写进 session
+### Capability Envelope: Writing Inherited Identity Into the Session
 
 身份只在内存里传是不够的——进程重启、跨 agent 恢复、dashboard 重连时都要能重新判断「这个 child 到底有什么权」。答案落在 session entry 上的一份 capability envelope，版本号 `inheritedToolPolicyVersion = 1`：
 
@@ -124,15 +174,25 @@ registry 随 Gateway 启动完成 init + activate 两段挂载：`initSubagentRe
 
 另有一个 ACP 变体：`runtime: "acp"` 的 `spawnAcpDirect` 与 subagent spawn 平级、复用同一条三阶段管线，session key 形如 `agent:<agentId>:acp:<uuid>`，详见 [Integrations](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Integrations.md)。
 
-## 相对旧页的修正
+## Corrections
+
+本轮（2026-12-25）按 v2026.12.20 回核：
 
 | 旧口径 | v2026.12.20 实际 |
 | :--- | :--- |
 | 管线 / 准入是 `subagents/` 的根级文件 | 在**父目录** `src/agents/` 根级，`subagents/` 内没有；import 走 `"../../spawn-pipeline.js"` |
 | 角色 `orchestrator` / `leaf` 两档 | **三档**，多一个 `main`（`depth ≤ 0`） |
 | 准入是「三类约束」 | `ChildAdmissionCap` 是**四项闭集**，深度 / 单 parent 并发 / 组内并发 / 组内总量各占一项，`governingCap` 直接给出命中项 |
-| 槽位是「global singleton Set」 | 是 `resolveGlobalMap` 上的按 parent 分账 Map（值为 Set），不是单个扁平 Set |
+| 槽位是「global singleton Set」 | 是 `resolveGlobalMap` 上的按 parent 分账 Map（值为 Set），模式串 `"close-only"`，不是单个扁平 Set |
 | 判完就够，不必落盘 | 另有 capability envelope（`inheritedToolPolicyVersion = 1`）写进 session，回溯 32 层封顶，`delegatedToolPolicy` 需双向复核，不成立即丢弃 |
+| 「`subagents/` 共 514 个文件」 | 514 是**五个子目录之和**；目录本身 528 个 `.ts`（多 14 个根级文件），非测试 335 |
+| 四道闸是并列判断 | 顺序固定且**共用 `activeChildren`**：还有余量就 `ok`，「组内并发」只在顶到上限时才成为拒绝理由 |
+
+## 读这一册要记住的三件事
+
+1. **subagent 不另起调度器。** 一次 spawn = 一次 Gateway `agent` RPC，child 的调度权**继承** parent 的 worker turn claim，而不是重新认领；in-process 分支连 WS 都省。
+2. **权限靠信封活过重启。** 内存里传身份不够，`inheritedToolPolicyVersion = 1` 的信封写进 session entry，回溯 32 层封顶，`delegatedToolPolicy` 两条复核不成立就丢弃——宁可少权。
+3. **register 失败但 Gateway 已 accept 是最危险的那一刻。** 必须 `terminateAcceptedCollectorRun` 主动终止，否则留下一个没有 owner 的孤儿 run；「占用槽位」与「注册」之间不许有 await 窗口也是同一个道理。
 
 ## Links
 
@@ -141,3 +201,24 @@ registry 随 Gateway 启动完成 init + activate 两段挂载：`initSubagentRe
 - [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) / [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
 - [Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md) / [Integrations](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Integrations.md)
 - [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md)
+
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/agents/child-admission.ts`（3.9 KB） | `ChildAdmissionCap` 四项闭集、`resolveChildAdmission` 的判定顺序、`resolveGlobalMap(..., "close-only")`、`release()` 的幂等与身份校验 |
+| `src/agents/spawn-plan.ts`（14 KB） | `resolveSpawnAdmission`、`resolveSubagentTargetPolicy`（`allowAgents` / `requireAgentId`） |
+| `src/agents/spawn-pipeline.ts`（3.7 KB） | `runSpawnPipeline` 的 `initialize` / `dispatchTurn` / `register` 三阶段与 `cleanupOnFailure` |
+| `src/agents/subagent-requester-owner.ts`（0.9 KB） | legacy owner 回填 |
+| `src/agents/subagents/spawn/subagent-capabilities.ts` | `resolveSubagentCapabilities({ depth, maxSpawnDepth })` 三档角色推导 |
+| `src/agents/subagents/registry/`（180 个非测试文件） | `subagent-registry.ts`、`subagentRestorer.restoreOnce()`、sweeper 与 maintenance |
+| `src/agents/subagents/swarm/`（7 个非测试文件） | `reserveSwarmRun` / `activateSwarmRun` / `updateSwarmCollectorCompletion` |
+| `src/agents/subagents/announce/`（36 个非测试文件） | `deliverSubagentAnnouncement`、`runDescendantWake` |
+| `src/agents/subagents/completion/`（14 个非测试文件） | `subagent-completion-admission` / `-delivery` / `-result` |
+| `src/agents/` 侧 capability envelope | `resolvePersistedSubagentToolPolicyEnvelope`、`inheritedToolPolicyVersion = 1`、32 层回溯上限 |
+
+## References
+
+- [Node.js `AsyncLocalStorage`（子会话的上下文隔离与传递）](https://nodejs.org/api/async_context.html)
+- [OpenClaw 官方文档：子智能体与并行](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/subagents)
+- [Model Context Protocol（子智能体侧的工具体系来源）](https://modelcontextprotocol.io/)

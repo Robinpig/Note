@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3110" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3119" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">容器加固：从进程身份到内核过滤</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">攻击面按边界分层：进程身份（uid/caps）→ 系统调用（seccomp）→ 强制访问控制（LSM）→ 文件系统（只读）→ 资源上限</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">身份与权限</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">不要用 root 跑业务</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">capabilities 默认只留一小组</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">userns 把 uid 0 映射成普通用户</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">rootless dockerd 最彻底</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">先砍特权</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">seccomp</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">默认 profile 拦截四十余个危险调用</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">unconfined 等于关掉</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">自定义 profile 用 JSON</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">privileged 会跳过默认</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">系统调用白名单</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">LSM / 只读根</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">AppArmor / SELinux 补 DAC 之外</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">--read-only + tmpfs</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">no-new-privileges</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">设备与宿主目录少挂</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">限制能改什么</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">资源与审计</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">--memory/--pids-limit 也是安全</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">审计 docker 事件与 exec</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">镜像来源要验签</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">secret 不要进环境变量</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">失控不等于逃逸</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">默认值要记住的三件事</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">一、默认 capabilities 约 14 项，不是全开；--privileged 会同时关掉 seccomp、AppArmor 与只读限制，别用在生产</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">二、seccomp 默认只挡掉已知危险调用（如部分 keyctl/clone 标志），不是白名单；自定义 profile 才是白名单模型</text>
+</svg>

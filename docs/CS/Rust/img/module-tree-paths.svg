@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">文件树不等于模块树</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">mod 决定「谁属于谁」，pub 决定「谁能看见」，use 只决定「怎么称呼」——三条规则各管一件事</text>
+
+  <rect x="40" y="62" width="470" height="222" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">两棵树：目录摆在哪，与模块挂在哪</text>
+
+  <text x="56" y="108" font-size="8.6" fill="#6b7d95">磁盘上</text>
+  <text x="70" y="128" font-size="8.4" fill="#41556f">src/main.rs</text>
+  <text x="70" y="146" font-size="8.4" fill="#41556f">src/a.rs</text>
+  <text x="70" y="164" font-size="8.4" fill="#41556f">src/a/b.rs</text>
+  <text x="70" y="182" font-size="8.4" fill="#41556f">src/c/mod.rs</text>
+  <text x="70" y="200" font-size="8.4" fill="#41556f">src/c/d.rs</text>
+  <text x="56" y="226" font-size="8" fill="#8d867a">2018 起 a.rs 与 a/ 可以共存：</text>
+  <text x="56" y="242" font-size="8" fill="#8d867a">a.rs 放 a 的代码，a/ 放子模块。</text>
+
+  <line x1="176" y1="150" x2="206" y2="150" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="172" y="140" font-size="7.6" fill="#666">mod</text>
+
+  <text x="216" y="108" font-size="8.6" fill="#6b7d95">逻辑上</text>
+  <text x="230" y="128" font-size="8.4" fill="#2b4a72">crate（main.rs）</text>
+  <text x="244" y="146" font-size="8.4" fill="#2b4a72">└ a（a.rs）</text>
+  <text x="258" y="164" font-size="8.4" fill="#2b4a72">　└ b（a/b.rs）</text>
+  <text x="244" y="182" font-size="8.4" fill="#2b4a72">└ c（c/mod.rs）</text>
+  <text x="258" y="200" font-size="8.4" fill="#2b4a72">　└ d（c/d.rs）</text>
+  <text x="216" y="226" font-size="8" fill="#8d867a">模块树由 mod 声明决定；</text>
+  <text x="216" y="242" font-size="8" fill="#8d867a">文件位置只是「默认查找规则」。</text>
+  <text x="56" y="270" font-size="8.4" fill="#2b4a72">#[path] 能改写这条默认规则，所以「文件在哪」从来不是语义。</text>
+
+  <rect x="522" y="62" width="398" height="222" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="538" y="84" font-size="10.4" fill="#7a5a14">可见性四级，从窄到宽</text>
+  <text x="538" y="108" font-size="8.8" fill="#5d5228">私有（默认）：只有当前模块及其子模块能用。</text>
+  <text x="538" y="130" font-size="8.8" fill="#5d5228">pub(super)：父模块可见，再往上不行。</text>
+  <text x="538" y="152" font-size="8.8" fill="#5d5228">pub(crate)：整个 crate 可见，外部不可见。</text>
+  <text x="538" y="174" font-size="8.8" fill="#5d5228">pub：对外可见，成为公共 API 的一部分。</text>
+  <text x="538" y="200" font-size="8.8" fill="#8a7333">关键：路径写不写得出来，与看不看得见是两件事。</text>
+  <text x="538" y="216" font-size="8.8" fill="#8a7333">crate::a::b::f 写得出来，但 f 若是私有，照样报 E0603。</text>
+  <text x="538" y="242" font-size="8.8" fill="#5d5228">所以「模块私有」是整个模块不可达，包括里面 pub 的项。</text>
+  <text x="538" y="264" font-size="8.6" fill="#8d867a">反过来：父模块 pub、子项私有，外部只能到父这一层。</text>
+
+  <rect x="40" y="300" width="880" height="130" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="320" font-size="10.2" fill="#2f6b45">use 只是起名字，不改可见性；pub use 才是「对外出口」</text>
+  <text x="56" y="342" font-size="8.8" fill="#3f6b52">三种路径写法：crate::x（从根算）、self::x（当前模块）、super::x（父模块）；2018 起 use 里必须写 crate::，不能再用裸 crate 名当根。</text>
+  <text x="56" y="362" font-size="8.8" fill="#3f6b52">use a::b as c 只是本地别名；外部看不到这个别名，也不会因此变得可访问。</text>
+  <text x="56" y="382" font-size="8.8" fill="#3f6b52">pub use inner::Thing 把子模块里的东西提到本层，既是「出口」也是「稳定面」——重构内部结构时外部路径不变。</text>
+  <text x="56" y="406" font-size="8.6" fill="#8d867a">推论：pub use 一旦发出去就删不得，哪怕它只是转发。</text>
+
+  <rect x="40" y="446" width="880" height="80" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="466" font-size="10" fill="#a03b33">两个高频坑</text>
+  <text x="56" y="486" font-size="8.6" fill="#96322a">① 同时在 a.rs 与 a/mod.rs 里声明子模块 → 报「file for module found at both」，只能留一种。</text>
+  <text x="56" y="506" font-size="8.6" fill="#96322a">② main.rs 与 lib.rs 并存时是「两个 crate」：二进制里的 mod 不会自动出现在库里，共用代码要写进 lib。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：左上两棵树讲「挂在哪」，右上是「谁能看见」，中间是 use 的三件事，底部是文件布局的三个坑。</text>
+</svg>
+

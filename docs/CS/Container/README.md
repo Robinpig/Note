@@ -32,6 +32,14 @@
  │           ├── security.md —— capabilities、非 root、seccomp/LSM、签名与 secret
  │           ├── performance.md —— cgroup v2 限额、OOM、IO 与观测
  │           └── tools.md —— runlike/whaler/dive：反推与审计
+ ├── Cilium (Cilium/)
+ │     └── Cilium.md —— eBPF 数据面：socket LB、tc 钩子、身份策略、Hubble 观测
+ ├── Podman (Podman/)
+ │     └── Podman.md —— 无 daemon：一次性命令 + 每容器 conmon、rootless、Quadlet、kube play
+ ├── Harbor.md —— 带控制面的镜像仓库：token 换票、项目 RBAC、复制、扫描、GC、2.16 换 Valkey
+ ├── SupplyChain.md —— 镜像供应链：digest 锚点、SBOM、cosign/Notation 签名、准入验签
+ ├── Sandboxes.md —— 沙箱运行时：gVisor / Kata Containers / Firecracker 与 RuntimeClass
+ ├── RuntimeSecurity.md —— 运行时安全：Falco、Tetragon、kube-bench、Kubescape
  └── Kubernetes (k8s/)
        ├── K8s.md —— 主笔记：架构 / 资源模型 / Pod / Service
        ├── Architecture.md —— 四条主链路串联 + 三个贯穿契约
@@ -44,6 +52,9 @@
        ├── Extension.md —— 扩展机制：CRD、Operator、聚合 API、准入 Webhook
        ├── Observability.md —— 可观测性：metrics / logs / traces 三条链路
        ├── GitOps.md —— 持续交付：pull 模型、Kustomize、Argo CD / Flux
+       ├── Argo.md —— Argo CD / Rollouts / Workflows：三个 CRD + 控制器的边界
+       ├── Tekton.md —— K8s 原生 CI：Task/Pipeline/TaskRun、一个 TaskRun 一个 Pod
+       ├── PolicyEngines.md —— 准入策略：PSA、VAP/MAP、Gatekeeper、Kyverno
        ├── 架构组件
        │     ├── apiserver.md      kubelet.md
        │     ├── scheduler.md      kube-proxy.md
@@ -92,6 +103,8 @@
 | 网络 | [Docker 网络](/docs/CS/Container/Docker/net.md) | 六种网络模式、端口发布、内嵌 DNS、排障 |
 | 多容器编排 | [Docker Compose](/docs/CS/Container/Docker/compose.md) | project/service/container、depends_on 与字段陷阱 |
 | 命令速查 | [Docker CLI](/docs/CS/Container/Docker/cli.md) | inspect 模板、exec/logs、排查一条龙 |
+| 接口契约 | [Docker Engine API](/docs/CS/Container/Docker/api.md) | 路由与版本协商、中间件链、attach/exec 连接劫持、events/stats 流 |
+| 扩展机制 | [Docker 插件](/docs/CS/Container/Docker/plugins.md) | v1/v2 插件发现与握手、Volume/Network/Log 驱动契约、授权插件 |
 | 容器安全 | [Docker 安全](/docs/CS/Container/Docker/security.md) | capabilities、非 root、seccomp/LSM、供应链与 secret |
 | 资源与性能 | [Docker 性能](/docs/CS/Container/Docker/performance.md) | cgroup v2 限额映射、两种 OOM、IO 与观测 |
 | 反推工具 | [Docker 工具](/docs/CS/Container/Docker/tools.md) | runlike 还原 run 命令、whaler/dive 还原镜像 |
@@ -100,7 +113,7 @@
 | 构建引擎 | [BuildKit](/docs/CS/Container/Docker/buildkit.md) | LLB、solver、worker、mount 类型、内容寻址缓存 |
 | 生命周期 | [容器生命周期](/docs/CS/Container/Docker/lifecycle.md) | PID 1/僵尸、信号与优雅终止、重启策略、健康检查 |
 | 镜像仓库 | [Docker Registry](/docs/CS/Container/Docker/registry.md) | OCI Distribution Spec、私有 registry、鉴权、GC、加速器 |
-| 集群编排 | [Docker Swarm](/docs/CS/Container/Docker/swarm.md) | 服务/栈、overlay+routing mesh、与 K8s 对比 |
+| 集群编排 | [Docker Swarm](/docs/CS/Container/Docker/swarm.md) | 服务/栈、Raft 与 executor、overlay 数据面与 routing mesh、与 K8s 对比 |
 | 运行时链路 | [containerd](/docs/CS/Container/k8s/containerd.md) | CRI 之下：五大模块、shim、runc |
 | 最小调度单元 | [Pod](/docs/CS/Container/k8s/Pod.md) | pause 容器、生命周期、QoS、优雅终止 |
 | 工作负载 | [Workloads](/docs/CS/Container/k8s/Workloads.md) | 五个控制器的默认值、滚动更新算式、身份与顺序 |
@@ -126,7 +139,8 @@
 | 配置管理 | [ConfigMap/Secret](/docs/CS/Container/k8s/Config.md) | env/volume 注入、Immutable、etcd 静态加密、External Secrets |
 | 资源配额 | [Resource](/docs/CS/Container/k8s/Resource.md) | requests/limits、QoS、LimitRange、ResourceQuota |
 | 网络策略 | [NetworkPolicy](/docs/CS/Container/k8s/NetworkPolicy.md) | 默认拒绝、podSelector/ipBlock、ingress/egress、CNI 依赖 |
-| 无根运行 | [Docker rootless](/docs/CS/Container/Docker/rootless.md) | userns 映射、slirp4netns、Docker Desktop/WSL2 |
+| 无根运行 | [Docker rootless](/docs/CS/Container/Docker/rootless.md) | userns 映射、slirp4netns、RootlessKit |
+| 桌面与跨平台 | [Docker Desktop 与 Windows 容器](/docs/CS/Container/Docker/desktop.md) | Linux VM 边界与 VMM、WSL 2/context、process/Hyper-V 隔离、HNS |
 | CNI 插件 | [CNI](/docs/CS/Container/k8s/CNI.md) | Flannel/Calico/Cilium 对比、BGP/eBPF、kube-proxy 替代 |
 | 运行时 | [CRI-O](/docs/CS/Container/k8s/CRI-O.md) | 专为 K8s 的 CRI 运行时、与 K8s 版本锁步、conmon |
 | 设备插件 | [Device Plugin](/docs/CS/Container/k8s/DevicePlugin.md) | GPU/FPGA 暴露、Extended Resource、NVIDIA |
@@ -134,6 +148,15 @@
 | 可用性预算 | [PDB](/docs/CS/Container/k8s/PDB.md) | 自愿中断保护、minAvailable/maxUnavailable |
 | 事件与审计 | [Events](/docs/CS/Container/k8s/Events.md) | Events 排障 vs Audit 合规、保留与脱敏 |
 | 服务网格（与 K8s 关系） | [Service Mesh](/docs/CS/Container/k8s/ServiceMesh.md) | Istio 长在 K8s 之上：webhook 注入、CRD、Gateway API、叠加网络栈 |
+| eBPF 网络与安全 | [Cilium](/docs/CS/Container/Cilium/Cilium.md) | socket LB、tc BPF、identity 策略、Gateway API、Hubble |
+| 无 daemon 运行时 | [Podman](/docs/CS/Container/Podman/Podman.md) | 每容器 conmon、rootless、Quadlet、kube play、与 Docker 的差别 |
+| 镜像仓库 | [Harbor](/docs/CS/Container/Harbor.md) | token 换票、RBAC、复制、代理缓存、Trivy 扫描、GC、2.16 变化 |
+| 镜像供应链 | [SupplyChain](/docs/CS/Container/SupplyChain.md) | digest 锚点、SBOM、cosign/Notation、准入验签、SLSA |
+| 沙箱运行时 | [Sandboxes](/docs/CS/Container/Sandboxes.md) | gVisor / Kata / Firecracker、RuntimeClass、选型与开销 |
+| 运行时安全 | [RuntimeSecurity](/docs/CS/Container/RuntimeSecurity.md) | Falco 检测、Tetragon 内核内阻断、kube-bench/Kubescape 基线 |
+| 交付与渐进发布 | [Argo](/docs/CS/Container/k8s/Argo.md) | Argo CD / Rollouts / Workflows 的职责边界与常见坑 |
+| 原生 CI | [Tekton](/docs/CS/Container/k8s/Tekton.md) | Step→Task→Pipeline→TaskRun、一个 TaskRun 一个 Pod、Triggers/Chains |
+| 准入策略引擎 | [Policy Engines](/docs/CS/Container/k8s/PolicyEngines.md) | PSA、VAP/MAP、Gatekeeper(Rego)、Kyverno(1.20 CEL) 对比与选型 |
 
 ## Relationship with Other Areas
 

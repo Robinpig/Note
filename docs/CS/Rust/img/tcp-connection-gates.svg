@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>一条连接的三个闸门：内核队列、accept、应用上限</title>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">一条连接的三个闸门：内核队列、accept、应用上限</text>
+  <text x="53" y="48" font-size="10.5" fill="#495057" letter-spacing="0">connect 返回成功只说明握手完成；被 accept 取走只说明进了应用；能不能处理完是第三件事</text>
+
+  <rect x="36" y="70" width="186" height="110" rx="9" fill="#e7f0ff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="50" y="90" font-size="11.4" fill="#1e1e1e" font-weight="600" letter-spacing="0">客户端</text>
+  <text x="50" y="110" font-size="9.6" fill="#495057" letter-spacing="0">TcpStream::connect</text>
+  <text x="50" y="128" font-size="9.6" fill="#495057" letter-spacing="0">发出 SYN 后等 SYN-ACK</text>
+  <text x="50" y="146" font-size="9.6" fill="#495057" letter-spacing="0">无内置超时，要自己套</text>
+  <text x="50" y="164" font-size="9.6" fill="#5B8DEF" letter-spacing="0">主机名解析走阻塞线程池</text>
+
+  <line x1="226" y1="125" x2="248" y2="125" stroke="#1e1e1e" stroke-width="1.7" marker-end="url(#ah)"/>
+
+  <rect x="252" y="62" width="328" height="232" rx="10" fill="none" stroke="#1e1e1e" stroke-width="1.7" stroke-dasharray="7 5" filter="url(#rough)"/>
+  <text x="266" y="82" font-size="10" fill="#1e1e1e" font-weight="600" letter-spacing="0.4">内核 · 两道队列</text>
+
+  <rect x="268" y="92" width="296" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="282" y="110" font-size="10.2" fill="#1e1e1e" letter-spacing="0">SYN 队列（半开连接）</text>
+  <text x="282" y="127" font-size="9.4" fill="#495057" letter-spacing="0">握手未完成的排队位，满了就丢 SYN</text>
+  <text x="282" y="143" font-size="9.4" fill="#495057" letter-spacing="0">客户端只能看到「没反应」</text>
+
+  <rect x="268" y="164" width="296" height="62" rx="8" fill="#fff7e6" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="282" y="182" font-size="10.2" fill="#1e1e1e" letter-spacing="0">accept 队列（已握手未取走）</text>
+  <text x="282" y="199" font-size="9.4" fill="#495057" letter-spacing="0">上限 = backlog。mio 与 std 都用 128</text>
+  <text x="282" y="215" font-size="9.4" fill="#495057" letter-spacing="0">不是很多人以为的 1024</text>
+
+  <text x="268" y="248" font-size="9.4" fill="#C8553D" letter-spacing="0">两队列都满 → 不再回 SYN-ACK</text>
+  <text x="268" y="266" font-size="9.4" fill="#495057" letter-spacing="0">现象是 connect 挂到超时，而不是报错</text>
+  <text x="268" y="284" font-size="9.4" fill="#495057" letter-spacing="0">SO_REUSEADDR 默认开（Windows 除外）</text>
+
+  <line x1="580" y1="125" x2="612" y2="125" stroke="#1e1e1e" stroke-width="1.7" marker-end="url(#ah)"/>
+
+  <rect x="616" y="70" width="308" height="110" rx="9" fill="#e4f5ea" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="630" y="90" font-size="11.4" fill="#1e1e1e" font-weight="600" letter-spacing="0">应用 · accept 循环</text>
+  <text x="630" y="110" font-size="9.6" fill="#495057" letter-spacing="0">select! 里同时等新连接与关闭信号</text>
+  <text x="630" y="128" font-size="9.6" fill="#495057" letter-spacing="0">accept 之后立刻 spawn，不在循环里 await</text>
+  <text x="630" y="146" font-size="9.6" fill="#495057" letter-spacing="0">accept 在 1.53.2 文档里承诺 cancel safe</text>
+  <text x="630" y="164" font-size="9.6" fill="#3E9B6B" letter-spacing="0">被取消 = 没有连接被吞掉</text>
+
+  <line x1="770" y1="182" x2="770" y2="200" stroke="#1e1e1e" stroke-width="1.7" marker-end="url(#ah)"/>
+
+  <rect x="616" y="204" width="308" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="630" y="222" font-size="10.2" fill="#1e1e1e" letter-spacing="0">闸门三 · 并发上限（Semaphore）</text>
+  <text x="630" y="239" font-size="9.4" fill="#495057" letter-spacing="0">无上限 spawn 只是把队列压力换成内存压力</text>
+  <text x="630" y="253" font-size="9.4" fill="#495057" letter-spacing="0">fd 耗尽（EMFILE）时 accept 持续失败，要退避</text>
+
+  <line x1="770" y1="264" x2="770" y2="282" stroke="#1e1e1e" stroke-width="1.7" marker-end="url(#ah)"/>
+
+  <rect x="616" y="286" width="308" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="630" y="304" font-size="10.2" fill="#1e1e1e" letter-spacing="0">处理任务</text>
+  <text x="630" y="322" font-size="9.4" fill="#495057" letter-spacing="0">每条连接自带读超时；错误按可恢复性分类，不按 kind</text>
+
+  <rect x="36" y="312" width="186" height="0" fill="none"/>
+  <rect x="36" y="346" width="888" height="54" rx="8" fill="#f5f5f5" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="50" y="366" font-size="9.8" fill="#1e1e1e" letter-spacing="0">实测：listen(1) 且不 accept 时，8 次 connect 只有 1 次成功、7 次超时；listen(1024) 则 8 次全成功</text>
+  <text x="50" y="384" font-size="9.4" fill="#495057" letter-spacing="0">读法：backlog 卡的是「已握手但没被取走」的那一段，它既保护应用也掩盖应用——accept 慢，客户端只会看到超时</text>
+
+  <text x="36" y="424" font-size="9.4" fill="#C8553D" font-weight="600" letter-spacing="0.6">三处「成功」都会说谎</text>
+
+  <rect x="36" y="434" width="286" height="100" rx="9" fill="#fdecea" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="50" y="454" font-size="10.2" fill="#1e1e1e" letter-spacing="0">① connect 成功 ≠ 被处理</text>
+  <text x="50" y="472" font-size="9.4" fill="#495057" letter-spacing="0">它只说明三次握手完成、进了 accept 队列</text>
+  <text x="50" y="490" font-size="9.4" fill="#495057" letter-spacing="0">应用侧卡住时，队列里的连接一直在等</text>
+  <text x="50" y="508" font-size="9.4" fill="#C8553D" letter-spacing="0">队列溢出后，后来者连握手都拿不到</text>
+
+  <rect x="337" y="434" width="286" height="100" rx="9" fill="#fdecea" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="351" y="454" font-size="10.2" fill="#1e1e1e" letter-spacing="0">② write 返回 Ok ≠ 对端收到</text>
+  <text x="351" y="472" font-size="9.4" fill="#495057" letter-spacing="0">含义只是「交给了内核发送缓冲」</text>
+  <text x="351" y="490" font-size="9.4" fill="#C8553D" letter-spacing="0">实测：对端优雅关闭后仍能写 200 KiB 全 Ok</text>
+  <text x="351" y="508" font-size="9.4" fill="#495057" letter-spacing="0">只有 RST 才会让写立刻报 BrokenPipe</text>
+
+  <rect x="638" y="434" width="286" height="100" rx="9" fill="#fdecea" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="652" y="454" font-size="10.2" fill="#1e1e1e" letter-spacing="0">③ 对端 close ≠ 不再收数据</text>
+  <text x="652" y="472" font-size="9.4" fill="#495057" letter-spacing="0">FIN 只关掉它的写方向，收方向仍开着</text>
+  <text x="652" y="490" font-size="9.4" fill="#495057" letter-spacing="0">本端 shutdown(Write) 之后还能继续读</text>
+  <text x="652" y="508" font-size="9.4" fill="#C8553D" letter-spacing="0">半关闭是特性，不是异常</text>
+
+  <text x="36" y="552" font-size="9.2" fill="#495057" letter-spacing="0">实测环境：rustc 1.98.1 + tokio 1.53.2 + mio 1.2.4，aarch64-apple-darwin，本机回环；回环没有真实时延与丢包，跨机房需重测</text>
+</svg>

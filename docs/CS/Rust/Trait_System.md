@@ -192,6 +192,14 @@ S::drop 打印（证明第 0 槽确实是 drop_in_place，Box<dyn C> 释放时�
 
 上面 `dynC` 那行实测最能说明"表"与"上转"的关系：主表把 `A`、`B` 的方法按层次摊平在一起，再额外放一个指向 `dyn B` 表的指针。也就是说，转到**主 trait**（声明里第一个非 auto trait）是免费的 —— 表前缀本来就兼容；转到**次 trait** 要沿着表里那个额外槽位跳一次。对照 C++：虚表每类一张、非虚函数不入表、`dynamic_cast` 依赖可选的 RTTI 附加表，见 [C++/ObjectModel.md](/docs/CS/C++/ObjectModel.md) 与 [C++/RTTI.md](/docs/CS/C++/RTTI.md)；Go 的 `itab` 则是"某个接口 × 某个类型"一张表，表里既有方法地址也带 `inter`/`_type` 反查信息，见 [Go/Reflection.md](/docs/CS/Go/Language/Reflection.md)。
 
+<div style="text-align: center;">
+
+![图 1. 同一个调用，两条路径](./img/trait-dispatch.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 同一个调用，两条路径：读法——左栏数"几份代码"（泛型每个实参类型复制一份、直接 call），右栏数"几次跳转"（一份代码 + 胖指针指向的 vtable）；底部三条决策把"该写泛型还是 dyn"落成可执行的判断。</p>
+
 ## Trait Upcasting
 
 `dyn Sub → dyn Super` 曾经是手写 `unsafe` 或额外方法的禁区，现在分两步放开：

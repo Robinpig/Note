@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">从源文件到可执行：六个阶段，六种报错</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">报错长得像什么，就说明你停在第几阶段——认阶段比背错误码快</text>
+
+  <rect x="40" y="62" width="880" height="170" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">流水线：越往后，能用的信息越多，能反悔的越少</text>
+
+  <rect x="44" y="96" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="54" y="114" font-size="8.4" fill="#2b4a72">① 分词与语法</text>
+  <text x="54" y="132" font-size="7.6" fill="#41556f">token → AST</text>
+  <text x="54" y="148" font-size="7.4" fill="#96322a">报 syntax error</text>
+
+  <rect x="192" y="96" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="202" y="114" font-size="8.4" fill="#2b4a72">② 宏展开+解析</text>
+  <text x="202" y="132" font-size="7.6" fill="#41556f">AST → HIR</text>
+  <text x="202" y="148" font-size="7.4" fill="#96322a">报 unresolved import</text>
+
+  <rect x="340" y="96" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="350" y="114" font-size="8.4" fill="#2b4a72">③ 类型检查</text>
+  <text x="350" y="132" font-size="7.6" fill="#41556f">HIR → THIR</text>
+  <text x="350" y="148" font-size="7.4" fill="#96322a">报 E0308 类型不符</text>
+
+  <rect x="488" y="96" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="498" y="114" font-size="8.4" fill="#2b4a72">④ MIR 借用检查</text>
+  <text x="498" y="132" font-size="7.6" fill="#41556f">THIR → MIR</text>
+  <text x="498" y="148" font-size="7.4" fill="#96322a">报 E0502 借用冲突</text>
+
+  <rect x="636" y="96" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="646" y="114" font-size="8.4" fill="#2b4a72">⑤ 代码生成</text>
+  <text x="646" y="132" font-size="7.6" fill="#41556f">MIR → LLVM IR → 目标文件</text>
+  <text x="646" y="148" font-size="7.4" fill="#8a7333">按 codegen-units 并行</text>
+
+  <rect x="784" y="96" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="794" y="114" font-size="8.4" fill="#2b4a72">⑥ 链接</text>
+  <text x="794" y="132" font-size="7.6" fill="#41556f">目标文件 → 可执行</text>
+  <text x="794" y="148" font-size="7.4" fill="#96322a">报 undefined reference</text>
+
+  <text x="56" y="184" font-size="8.8" fill="#41556f">前四个阶段属于 rustc 前端（吃源码、出 MIR），⑤ 交给 LLVM，⑥ 交给系统链接器——所以「链接错误」通常和 Rust 代码无关，是 C 依赖或符号名的问题。</text>
+  <text x="56" y="204" font-size="8.8" fill="#2b4a72">cargo check 停在 ③④ 之间（出 metadata 就收工，不生成机器码），这是它比 build 快一个数量级的原因；cargo build 走到 ⑥。</text>
+  <text x="56" y="222" font-size="8.4" fill="#8d867a">同理：类型错误能在 check 阶段暴露，链接错误必须真的链接一次才会出现。</text>
+
+  <rect x="40" y="248" width="430" height="152" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="268" font-size="10.2" fill="#7a5a14">为什么改一行不用全量重编</text>
+  <text x="56" y="290" font-size="8.6" fill="#5d5228">编译器内部是一套查询系统（query）：每个结果带指纹，</text>
+  <text x="56" y="306" font-size="8.6" fill="#5d5228">输入没变就直接命中缓存。</text>
+  <text x="56" y="328" font-size="8.6" fill="#5d5228">增量信息落在 target/ 下的 incremental 目录；删掉它只影响</text>
+  <text x="56" y="344" font-size="8.6" fill="#5d5228">速度，不影响正确性。</text>
+  <text x="56" y="366" font-size="8.6" fill="#8a7333">跨 crate 的粒度是「编译单元」：改 public 签名会波及下游，</text>
+  <text x="56" y="382" font-size="8.6" fill="#8a7333">只改函数体会被限制在本单元内。</text>
+
+  <rect x="482" y="248" width="438" height="152" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="268" font-size="10.2" fill="#2f6b45">想「看见」中间产物，四条路</text>
+  <text x="498" y="290" font-size="8.6" fill="#3f6b52">cargo rustc -- --emit=mir,llvm-ir,asm：稳定选项，看优化后的形状。</text>
+  <text x="498" y="310" font-size="8.6" fill="#3f6b52">cargo expand：第三方工具，看宏展开后的源码（最实用的排错手段）。</text>
+  <text x="498" y="330" font-size="8.6" fill="#3f6b52">cargo build --timings：看每个单元耗时，配合 --release 对比。</text>
+  <text x="498" y="350" font-size="8.6" fill="#3f6b52">cargo llvm-lines / cargo asm：看单态化膨胀与最终汇编。</text>
+  <text x="498" y="374" font-size="8.4" fill="#8d867a">夜间的 -Zunpretty 与 -Zdump-mir 只在 nightly 可用，别写进团队流程。</text>
+
+  <rect x="40" y="416" width="880" height="106" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="436" font-size="10" fill="#a03b33">三个阶段各自最容易被误会的地方</text>
+  <text x="56" y="458" font-size="8.8" fill="#96322a">② 阶段：宏展开后的代码你看不到，报错位置指向调用点而不是内部——所以先 cargo expand，再判断是谁的错。</text>
+  <text x="56" y="478" font-size="8.8" fill="#96322a">④ 阶段：借用检查只看 MIR，不看你的注释与意图；「逻辑上不会同时」不构成理由，必须让控制流能证明。</text>
+  <text x="56" y="498" font-size="8.8" fill="#96322a">⑥ 阶段：undefined reference 出现在「编译成功之后」，说明类型系统已经放行，问题在 FFI 签名、链接顺序或 crate-type。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面六格是流水线与对应报错，中间两块是缓存与观测手段，底部是三个阶段最常被误会的地方。</text>
+</svg>

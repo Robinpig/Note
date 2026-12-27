@@ -124,6 +124,14 @@ fn main() {
 
 **`Option<&T>` 与裸指针同宽**的答案就是这张表的前四行：不存 tag，0x0 位模式专职表示 None。**什么时候 niche 用不上**：类型没有多余位模式（u8/`(u8,u8)`）、niche 名额已被占用（嵌套 Option）、或类型被声明为"任意位模式皆合法"（`MaybeUninit`）。
 
+<div style="text-align: center;">
+
+![图 1. 字段重排与 niche 复用](./img/layout-repr-niche.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 字段重排与 niche 复用：读法——上半左右两栏对比 `repr(Rust)` 的重排与 `repr(C)` 的声明序（8 字节 vs 12 字节），下半三条判定就是"这 4 字节能不能省"的决策树。</p>
+
 `Result<T, E>` 常常不是 `max(size_of::<T>(), size_of::<E>())`，因为两个变体都带数据时 tag 未必塞得下。实测：
 
 | 类型 | size | 备注 |

@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="840" viewBox="0 0 760 840" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="37" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker><marker id="ahr" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#B7553B" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<title>Spring WebClient 7.1.1 · 请求交换管线与响应消费</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring WebClient 7.1.1 · 请求交换管线与响应消费</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">fluent DSL 只组装请求；订阅时才进入过滤器链与连接器；响应体要么被消费，要么被释放</text>
+
+<rect x="32" y="64" width="696" height="252" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="84" font-size="10.5" fill="#2B4674" font-weight="600">① 构建与订阅：配置对象如何变成一个 HTTP 调用</text>
+
+<rect x="46" y="98" width="150" height="70" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp1"><rect x="46" y="98" width="150" height="70" rx="9.5"/></clipPath>
+<rect x="46.8" y="98" width="3.6" height="70" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="123" y="117" font-size="7.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">WebClient.Builder</text>
+<text x="123" y="132" font-size="5.8" fill="#495057" text-anchor="middle">baseUrl · 默认头 · filters</text>
+<text x="123" y="144" font-size="5.8" fill="#495057" text-anchor="middle">codecs · connector</text>
+<text x="123" y="156" font-size="5.8" fill="#566270" text-anchor="middle">observation · 可变、非线程安全</text>
+<line x1="196" y1="133" x2="212" y2="133" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="214" y="98" width="146" height="70" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp2"><rect x="214" y="98" width="146" height="70" rx="9.5"/></clipPath>
+<rect x="214.8" y="98" width="3.6" height="70" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="289" y="117" font-size="7.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">WebClient</text>
+<text x="289" y="132" font-size="5.8" fill="#495057" text-anchor="middle">构建后不可变、线程安全</text>
+<text x="289" y="144" font-size="5.8" fill="#495057" text-anchor="middle">可单例复用；mutate()</text>
+<text x="289" y="156" font-size="5.8" fill="#566270" text-anchor="middle">从现有配置派生新 Builder</text>
+<line x1="360" y1="133" x2="376" y2="133" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="378" y="98" width="146" height="70" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp3"><rect x="378" y="98" width="146" height="70" rx="9.5"/></clipPath>
+<rect x="378.8" y="98" width="3.6" height="70" fill="#D8C3E8" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="453" y="117" font-size="7.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">请求规范（冷）</text>
+<text x="453" y="132" font-size="5.8" fill="#495057" text-anchor="middle">method → uri → header</text>
+<text x="453" y="144" font-size="5.8" fill="#495057" text-anchor="middle">body → retrieve / exchange</text>
+<text x="453" y="156" font-size="5.8" fill="#566270" text-anchor="middle">组装阶段不发网络请求</text>
+<line x1="524" y1="133" x2="540" y2="133" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="542" y="98" width="172" height="70" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp4"><rect x="542" y="98" width="172" height="70" rx="9.5"/></clipPath>
+<rect x="542.8" y="98" width="3.6" height="70" fill="#F2A5A5" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="631" y="117" font-size="7.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">订阅 subscribe</text>
+<text x="631" y="132" font-size="5.8" fill="#495057" text-anchor="middle">Mono / Flux 被订阅才执行</text>
+<text x="631" y="144" font-size="5.8" fill="#495057" text-anchor="middle">每次订阅重新发起交换</text>
+<text x="631" y="156" font-size="5.8" fill="#566270" text-anchor="middle">doFinally 停止 Observation</text>
+
+<rect x="46" y="182" width="668" height="116" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp5"><rect x="46" y="182" width="668" height="116" rx="9.5"/></clipPath>
+<rect x="46.8" y="182" width="3.6" height="116" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="60" y="200" font-size="6.8" fill="#1e1e1e" font-weight="600">装配细节与常见误区</text>
+<text x="60" y="216" font-size="5.9" fill="#495057">• defaultRequest 在每次选择 HTTP 方法、创建请求规范时立即执行；单次请求的 header / cookie 会覆盖默认值。</text>
+<text x="60" y="230" font-size="5.9" fill="#495057">• retrieve() 只创建 ResponseSpec；不接 bodyToMono / bodyToFlux / toBodilessEntity 等终结方法，响应体不会被读取与释放。</text>
+<text x="60" y="244" font-size="5.9" fill="#495057">• 同一个 Mono 订阅两次会发两次请求；需要共享结果用 cache() / share()，或在业务层只订阅一次。</text>
+<text x="60" y="258" font-size="5.8" fill="#566270">• Builder 可变且非线程安全，不要把注入的 prototype Builder 存成可变单例；WebClient 本身不可变、线程安全。</text>
+<text x="60" y="272" font-size="5.8" fill="#566270">• uri 模板变量会进入 Observation 的 URI 模板；手工拼完整 URL 会引入高基数路径，优先使用 "/orders/{id}" 形式。</text>
+<text x="60" y="286" font-size="5.8" fill="#566270">• 未配置 ApiVersionInserter 却调用 apiVersion(...)，构建请求时抛 IllegalStateException，而不是静默忽略。</text>
+
+<rect x="32" y="330" width="696" height="238" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="350" font-size="10.5" fill="#2B4674" font-weight="600">② 过滤器链与交换：用户过滤器在外层，Observation 与连接器在内层</text>
+
+<rect x="46" y="366" width="108" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="100" y="384" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">ClientRequest</text>
+<text x="100" y="397" font-size="5.6" fill="#495057" text-anchor="middle">URI / 头 / Cookie</text>
+<text x="100" y="409" font-size="5.6" fill="#566270" text-anchor="middle">请求级 attribute</text>
+<line x1="154" y1="395" x2="168" y2="395" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="170" y="366" width="108" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp6"><rect x="170" y="366" width="108" height="58" rx="9.5"/></clipPath>
+<rect x="170.8" y="366" width="3.4" height="58" fill="#F5C99B" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="226" y="384" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">用户 Filter 1</text>
+<text x="226" y="397" font-size="5.6" fill="#495057" text-anchor="middle">鉴权 / 签名 / 租户</text>
+<text x="226" y="409" font-size="5.6" fill="#566270" text-anchor="middle">可短路：不调 next</text>
+<line x1="278" y1="395" x2="292" y2="395" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="294" y="366" width="108" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp7"><rect x="294" y="366" width="108" height="58" rx="9.5"/></clipPath>
+<rect x="294.8" y="366" width="3.4" height="58" fill="#F5C99B" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="350" y="384" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">用户 Filter 2</text>
+<text x="350" y="397" font-size="5.6" fill="#495057" text-anchor="middle">限流 / 重试 / 响应保护</text>
+<text x="350" y="409" font-size="5.6" fill="#566270" text-anchor="middle">最靠近 ExchangeFunction</text>
+<line x1="402" y1="395" x2="416" y2="395" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="418" y="366" width="128" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp8"><rect x="418" y="366" width="128" height="58" rx="9.5"/></clipPath>
+<rect x="418.8" y="366" width="3.4" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="484" y="384" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">ObservationFilter</text>
+<text x="484" y="397" font-size="5.6" fill="#495057" text-anchor="middle">订阅时 start，Context 取 parent</text>
+<text x="484" y="409" font-size="5.6" fill="#566270" text-anchor="middle">doFinally 记录 error / aborted</text>
+<line x1="546" y1="395" x2="560" y2="395" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="562" y="366" width="152" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp9"><rect x="562" y="366" width="152" height="58" rx="9.5"/></clipPath>
+<rect x="562.8" y="366" width="3.4" height="58" fill="#D8C3E8" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="640" y="384" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">ExchangeFunction</text>
+<text x="640" y="397" font-size="5.6" fill="#495057" text-anchor="middle">connector.connect + 写请求</text>
+<text x="640" y="409" font-size="5.6" fill="#566270" text-anchor="middle">connection / write 错误边界</text>
+
+<line x1="640" y1="424" x2="640" y2="438" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<rect x="46" y="440" width="232" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="162" y="458" font-size="6.5" fill="#1e1e1e" font-weight="600" text-anchor="middle">ClientHttpConnector → HTTP 引擎</text>
+<text x="162" y="472" font-size="5.6" fill="#495057" text-anchor="middle">Reactor Netty / Jetty / HttpComponents / JDK</text>
+<text x="162" y="483" font-size="5.5" fill="#566270" text-anchor="middle">7.1.1 默认探测顺序：Reactor Netty 优先</text>
+<line x1="278" y1="465" x2="296" y2="465" stroke="#B7553B" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ahr)"/>
+
+<rect x="298" y="440" width="416" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp10"><rect x="298" y="440" width="416" height="50" rx="9.5"/></clipPath>
+<rect x="298.8" y="440" width="3.4" height="50" fill="#F2A5A5" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="312" y="457" font-size="6.2" fill="#B7553B" font-weight="600">错误边界</text>
+<text x="312" y="471" font-size="5.7" fill="#495057">连接 / DNS / 写请求失败 → ExchangeFunctions 包装为 WebClientRequestException</text>
+<text x="312" y="483" font-size="5.7" fill="#566270">响应解码失败保留 CodecException；状态异常与响应体异常交给 ResponseSpec 或回调处理</text>
+
+<text x="60" y="516" font-size="5.8" fill="#566270">• 过滤器按 Builder 注册顺序执行，最后注册的用户 Filter 最靠近 Observation 与 ExchangeFunction。</text>
+<text x="60" y="532" font-size="5.8" fill="#566270">• 请求阶段不要提前消费响应；需要检查响应时用响应装饰或 exchangeToMono，并保证响应体最终被读取或释放。</text>
+<text x="60" y="548" font-size="5.8" fill="#566270">• filter 返回 Mono.error 而不调用 next 时，连接不会建立；ExchangeFilterFunctions 自带 basicAuthentication / limitResponseSize / statusError。</text>
+
+<rect x="32" y="580" width="696" height="238" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="600" font-size="10.5" fill="#2B4674" font-weight="600">③ 响应消费：retrieve 自动处理状态，exchangeTo* 把 ClientResponse 交给你</text>
+
+<rect x="46" y="616" width="326" height="184" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp11"><rect x="46" y="616" width="326" height="184" rx="9.5"/></clipPath>
+<rect x="46.8" y="616" width="3.6" height="184" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="60" y="635" font-size="7.0" fill="#1e1e1e" font-weight="600">retrieve() → ResponseSpec</text>
+<text x="60" y="651" font-size="5.8" fill="#495057">1. 状态处理顺序（先匹配者生效）：</text>
+<text x="68" y="665" font-size="5.8" fill="#495057">单次请求 onStatus（按声明顺序）</text>
+<text x="68" y="678" font-size="5.8" fill="#495057">→ 客户端 defaultStatusHandler（按注册顺序）</text>
+<text x="68" y="691" font-size="5.8" fill="#495057">→ 兜底 status &gt;= 400 转 WebClientResponseException</text>
+<text x="60" y="708" font-size="5.8" fill="#495057">2. 状态处理器命中后先释放未消费的响应体，再传播异常；</text>
+<text x="60" y="721" font-size="5.8" fill="#495057">   处理器返回 Mono.empty() 时，switchIfEmpty(body) 继续读正常响应。</text>
+<text x="60" y="738" font-size="5.8" fill="#495057">3. 终结方法：bodyToMono / bodyToFlux / toEntity / toEntityList</text>
+<text x="60" y="751" font-size="5.8" fill="#495057">   / toEntityFlux / toBodilessEntity；只调 retrieve 不消费不会读体。</text>
+<text x="60" y="770" font-size="5.7" fill="#566270">异常：WebClientResponseException 携带状态、头、体字节；</text>
+<text x="60" y="783" font-size="5.7" fill="#566270">createException() 读取失败或超过 maxInMemorySize 时体可能为空。</text>
+
+<rect x="388" y="616" width="326" height="184" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp12"><rect x="388" y="616" width="326" height="184" rx="9.5"/></clipPath>
+<rect x="388.8" y="616" width="3.6" height="184" fill="#D8C3E8" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="402" y="635" font-size="7.0" fill="#1e1e1e" font-weight="600">exchangeToMono / exchangeToFlux</text>
+<text x="402" y="651" font-size="5.8" fill="#495057">1. 绕过 retrieve 的状态处理器，直接拿到 ClientResponse；</text>
+<text x="402" y="665" font-size="5.8" fill="#495057">   按状态码自行决定读体、返空或 createException()。</text>
+<text x="402" y="684" font-size="5.8" fill="#495057">2. 回调正常返回、返回空、抛错：框架都会调用</text>
+<text x="402" y="697" font-size="5.8" fill="#495057">   releaseIfNotConsumed(response)；回调已读完体时是幂等的。</text>
+<text x="402" y="716" font-size="5.8" fill="#495057">3. exchangeToFlux 在流结束 / 取消时释放；不要在回调里</text>
+<text x="402" y="729" font-size="5.8" fill="#495057">   只读一半响应体就返回一个不消费的 Flux。</text>
+<text x="402" y="748" font-size="5.8" fill="#495057">4. toEntityFlux 返回 ResponseEntity&lt;Flux&lt;T&gt;&gt;：先看状态与头，</text>
+<text x="402" y="761" font-size="5.8" fill="#495057">   决定订阅内部 Flux；不消费时仍要释放响应。</text>
+<text x="402" y="780" font-size="5.7" fill="#566270">流式优先用 bodyToFlux / SSE / NDJSON；聚合上限默认 256KB，</text>
+<text x="402" y="793" font-size="5.7" fill="#566270">超过时用 codecs(...defaultCodecs().maxInMemorySize(...)) 调整。</text>
+
+<text x="53" y="833" font-size="5.6" fill="#6B7280">源码基线：spring-webflux 7.1.1（DefaultWebClient / DefaultWebClientBuilder / ExchangeFunctions / WebClientUtils）</text>
+</svg>

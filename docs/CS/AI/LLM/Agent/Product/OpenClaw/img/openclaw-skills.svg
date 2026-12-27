@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Skills：上下文注入，不是能力扩展</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/skills 250 文件（loading 59 / runtime 55 / lifecycle 52 / library 34 / discovery 21）· 协议层 skill-library-limits.ts。</text>
+
+    <!-- sources -->
+    <rect x="40" y="60" width="252" height="292" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 六类来源，一条优先级</text>
+
+    <text x="54" y="96" font-size="6">openclaw-bundled　随包分发，只读</text>
+    <text x="54" y="110" font-size="6">openclaw-custodian　与 bundled 同类处理</text>
+    <text x="54" y="124" font-size="6">plugin　　　　　插件自带，硬链接一律拒</text>
+    <text x="54" y="138" font-size="6">openclaw-managed　托管库，走 SQLite 事务</text>
+    <text x="54" y="152" font-size="6">openclaw-workspace　&lt;ws&gt;/skills/</text>
+    <text x="54" y="166" font-size="6">agents-skills-project　&lt;ws&gt;/.agents/skills/</text>
+
+    <line x1="54" y1="178" x2="278" y2="178" stroke="#c9c9c2" stroke-width="1" stroke-dasharray="5 4"/>
+
+    <rect x="54" y="188" width="224" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="188" width="4" height="56" rx="2" fill="#A8D5BA"/>
+    <text x="64" y="204" font-size="6.1" font-weight="bold">工作区赢</text>
+    <text x="64" y="217" font-size="5.9">workspace / .agents/skills 压过</text>
+    <text x="64" y="230" font-size="5.9">bundled 与 custodian</text>
+    <text x="64" y="241" font-size="5.8" fill="#566270">本地改过的版本赢</text>
+
+    <text x="54" y="262" font-size="6">冲突不静默：四元组去重，同一次发现只报一次</text>
+    <text x="54" y="275" font-size="5.9" fill="#566270">winnerRoot / loserRoot / winnerSource / loserSource</text>
+    <text x="54" y="296" font-size="5.9" fill="#8A6D3B">workspaceOnly 模式只扫 skills/，不扫 .agents/skills</text>
+    <text x="54" y="312" font-size="5.9" fill="#566270">workshop 是唯一「模型能改自己 skill」的通道</text>
+    <text x="54" y="334" font-size="5.9" fill="#566270">description 是触发器不是摘要：先写「什么时候该用」</text>
+
+    <!-- gates -->
+    <rect x="304" y="60" width="268" height="292" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="318" y="78" font-size="7.4" fill="#566270">② 加载闸门：五个数字</text>
+
+    <rect x="318" y="88" width="240" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="107" font-size="6">SKILL.md ≤ 1 MiB（DEFAULT_MAX_SKILL_BYTES）</text>
+
+    <rect x="318" y="124" width="240" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="143" font-size="6">description 1 – 1,024 字节</text>
+
+    <rect x="318" y="160" width="240" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="179" font-size="6">支持文件 ≤ 256 KiB，超了要求拆小</text>
+
+    <rect x="318" y="196" width="240" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="215" font-size="6">symlink 只允许命中白名单真实路径</text>
+
+    <rect x="318" y="232" width="240" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="251" font-size="6">插件 skill 文件的硬链接一律拒绝</text>
+
+    <text x="318" y="280" font-size="5.9" fill="#8A6D3B">一条坏 skill 只跳过自己，不让 Gateway 挂掉</text>
+    <text x="318" y="296" font-size="5.9" fill="#566270">root 有两种语义：容器（workshop / acceptDirectChild）</text>
+    <text x="318" y="309" font-size="5.9" fill="#566270">与「本身就是 skill 目录」，混淆就找不到 SKILL.md</text>
+    <text x="318" y="330" font-size="5.9" fill="#566270">symlink 白名单防「把系统文件读进 prompt」</text>
+    <text x="318" y="343" font-size="5.9" fill="#566270">hardlink 绕过路径检查，所以直接拒，不做例外</text>
+
+    <!-- prompt & library -->
+    <rect x="584" y="60" width="256" height="140" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="596" y="78" font-size="7.4" fill="#566270">③ 进 prompt：format v8</text>
+
+    <text x="596" y="96" font-size="5.9" font-family="Consolas, Menlo, monospace">WORKSPACE_SKILLS_PROMPT_FORMAT_VERSION = 8</text>
+    <text x="596" y="112" font-size="5.9">版本号是契约：段落结构一变，缓存全失效</text>
+    <text x="596" y="128" font-size="5.9">skill 即命令，名字 ≤ 32 字符</text>
+    <text x="596" y="144" font-size="5.9">显式引用 ≤ 8 个 · 每个 512 字符</text>
+    <text x="596" y="157" font-size="5.9">附带指令 ≤ 1,000 字符</text>
+    <text x="596" y="174" font-size="5.8" fill="#8A6D3B">这三条防「一次塞几十个 skill 把上下文打满」</text>
+    <text x="596" y="190" font-size="5.8" fill="#566270">bundle 命令体积上限 1 MiB</text>
+
+    <rect x="584" y="212" width="256" height="140" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="596" y="230" font-size="7.4" fill="#566270">④ managed library 三档预算</text>
+
+    <text x="596" y="248" font-size="6" font-family="Consolas, Menlo, monospace">MAX_FILES = 256</text>
+    <text x="596" y="264" font-size="6" font-family="Consolas, Menlo, monospace">MAX_FILE_BYTES = 1 MiB</text>
+    <text x="596" y="280" font-size="6" font-family="Consolas, Menlo, monospace">MAX_BUNDLE_BYTES = 8 MiB</text>
+    <text x="596" y="296" font-size="5.9">路径深度 ≤ 16，树条目 ≤ 512</text>
+    <text x="596" y="312" font-size="5.9">上传分块 4 MiB · 导入 256 KiB · 并发 32</text>
+    <text x="596" y="328" font-size="5.8" fill="#8A6D3B">写入走专用 worker + 事务，避免「库改了文件没同步」</text>
+    <text x="596" y="344" font-size="5.8" fill="#566270">ClawHub 下载上限 256 MiB，声明超限在下载前就拒</text>
+
+    <!-- install band -->
+    <rect x="40" y="368" width="800" height="116" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="386" font-size="7.4" fill="#566270">⑤ 三条安装路径与依赖声明的五种 kind</text>
+
+    <rect x="54" y="396" width="246" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="412" font-size="6">ClawHub：lockfile scope = managed</text>
+    <text x="64" y="426" font-size="5.9">下载 ≤ 256 MiB，超限提前拒</text>
+
+    <rect x="316" y="396" width="246" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="326" y="412" font-size="6">归档安装：zip / tar 解包后再过闸门</text>
+    <text x="326" y="426" font-size="5.9">不是「解包即信任」</text>
+
+    <rect x="578" y="396" width="248" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="588" y="412" font-size="6">本地路径：lockfile scope = workspace</text>
+    <text x="588" y="426" font-size="5.9">与 managed 混用＝升级时覆盖手写 skill</text>
+
+    <text x="54" y="452" font-size="6">依赖 kind 只有五种：brew / uv / node / go / download；status 会按此序挑一个推荐方式，并列出全部候选。</text>
+    <text x="54" y="466" font-size="5.9" fill="#566270">同一台机器上 brew 与 uv 的可用性完全不同，所以「推荐一个 + 全列」比「只给一个」更实用。</text>
+
+    <text x="40" y="520" font-size="6.9" fill="#8A6D3B">读图纪律：① Skill 是上下文不是能力，没生效先看有没有进 prompt（format v8 段落）；② 优先级只认「工作区赢」，改了没生效先确认改的是 skills/ 还是 .agents/skills/；</text>
+    <text x="40" y="535" font-size="6.9" fill="#8A6D3B">③ 三个体积上限决定写法：SKILL.md 短、细节拆支持文件、触发条件写进 description 前 1,024 字节。</text>
+    <text x="40" y="562" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/skills/{loading/skill-root-loader,loading/workspace-skill-roots,loading/skill-precedence,skill-authoring,library/bundle,</text>
+    <text x="40" y="575" font-size="6.1" fill="#566270">lifecycle/clawhub-install-core,lifecycle/install-download,chat-command-invocation,types,security/scanner}.ts · packages/gateway-protocol/src/skill-library-limits.ts</text>
+  </g>
+</svg>

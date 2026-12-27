@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L9,4 L0,8" fill="none" stroke="#4a4a4a" stroke-width="1.4"/>
+    </marker>
+    <marker id="ag" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L9,4 L0,8" fill="none" stroke="#8c8c8c" stroke-width="1.4"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="566" fill="#fdfdfb"/>
+  <rect x="26" y="24" width="8" height="518" rx="4" fill="#E8833A"/>
+
+  <text x="52" y="56" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="22" fill="#222">生成器的四个状态，以及暂停那一刻帧里到底存了什么</text>
+  <text x="52" y="78" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b6b6b">左：状态机；右：SUSPENDED 状态下 generator 对象持有的东西</text>
+
+  <!-- 状态机 -->
+  <g filter="url(#rough)">
+    <rect x="56" y="94" width="352" height="54" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.6"/>
+    <rect x="56" y="178" width="352" height="54" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.6"/>
+    <rect x="56" y="262" width="352" height="54" rx="9" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.5"/>
+    <rect x="56" y="346" width="352" height="54" rx="9" fill="#f2f2f0" stroke="#8c8c8c" stroke-width="1.5"/>
+  </g>
+  <text x="74" y="117" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="15" fill="#1f1f1f">CREATED　还没开始跑</text>
+  <text x="74" y="137" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#5a5a5a">调用 gen() 只得到对象，函数体一行未执行</text>
+
+  <text x="74" y="201" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="15" fill="#1f1f1f">RUNNING　正在执行帧</text>
+  <text x="74" y="221" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#5a5a5a">next / send 进入；重入会 ValueError</text>
+
+  <text x="74" y="285" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="15" fill="#8a4a12">SUSPENDED　停在 yield</text>
+  <text x="74" y="305" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#6b4a2a">帧被完整保存，等下次 next / send / close</text>
+
+  <text x="74" y="369" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="15" fill="#1f1f1f">CLOSED　结束或已关闭</text>
+  <text x="74" y="389" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#5a5a5a">再 next 只会抛 StopIteration</text>
+
+  <path d="M232,148 L232,174" stroke="#4a4a4a" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="244" y="168" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11" fill="#4a4a4a">next / send</text>
+  <path d="M232,232 L232,258" stroke="#4a4a4a" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="244" y="252" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11" fill="#4a4a4a">遇到 yield（送出值）</text>
+  <path d="M440,289 L462,289 L462,205 L444,205" stroke="#4a4a4a" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <text x="468" y="250" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11" fill="#4a4a4a">恢复</text>
+  <path d="M232,316 L232,342" stroke="#4a4a4a" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="244" y="336" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11" fill="#4a4a4a">return 或抛异常</text>
+  <path d="M40,289 L40,373 L50,373" stroke="#8c8c8c" stroke-width="1.3" stroke-dasharray="5 4" fill="none" marker-end="url(#ag)"/>
+  <text x="56" y="432" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#7a7a7a">灰色虚线：close() 或垃圾回收，抛 GeneratorExit 而非 StopIteration</text>
+
+  <!-- 右侧：帧里存了什么 -->
+  <g filter="url(#rough)">
+    <rect x="500" y="94" width="412" height="298" rx="10" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.6"/>
+  </g>
+  <text x="518" y="120" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="16" fill="#1f1f1f">暂停时保存的内容（gi_frame）</text>
+
+  <text x="518" y="150" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#2a2a2a">f_lasti　执行到哪条字节码，恢复从 RESUME 往下</text>
+  <text x="518" y="180" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#2a2a2a">f_locals　局部变量，含所有引用着的对象</text>
+  <text x="518" y="210" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#2a2a2a">值栈　未完成的表达式中间值（a + yield b）</text>
+  <text x="518" y="240" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#2a2a2a">gi_code　code object，多个生成器共享一份</text>
+  <text x="518" y="270" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#2a2a2a">gi_yieldfrom　yield from 委托的子迭代器</text>
+  <text x="518" y="300" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#2a2a2a">gi_running　是否正在执行</text>
+
+  <text x="518" y="332" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#8a4a12">inspect.getgeneratorstate(gen) 直接返回四态之一</text>
+  <text x="518" y="354" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#8a4a12">帧不释放，它引用的一切都不释放</text>
+  <text x="518" y="376" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#8a4a12">这就是"生成器泄漏文件句柄"的唯一原因</text>
+
+  <!-- 底部实测 -->
+  <g filter="url(#rough)">
+    <rect x="500" y="418" width="412" height="90" rx="10" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.3"/>
+  </g>
+  <text x="518" y="444" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13.5" fill="#8a4a12">本机实测（CPython 3.13.16 / Windows）</text>
+  <text x="518" y="468" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#4a3a2a">生成器对象 176 B，gi_frame 184 B，生成器表达式 192 B</text>
+  <text x="518" y="492" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#4a3a2a">100 万元素：列表推导峰值 40.44 MB，生成器表达式 0.4 KB</text>
+
+  <text x="56" y="520" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b6b6b">读法：SUSPENDED 是唯一能被外部推动的状态；能推动它的只有 next / send / throw / close 四个入口。</text>
+</svg>

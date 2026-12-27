@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="700" viewBox="0 0 880 700">
+  <rect width="880" height="700" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">AgentCore：两层循环 + 分段提交 + 四道防护</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · packages/agent-core 55 个非测试源文件（agent-loop 28 KB / agent-stream-response 22 KB / agent.ts 20 KB）· 本包不发请求，streamFn 与 runtime 全部外部注入。</text>
+
+    <!-- cluster A -->
+    <rect x="40" y="60" width="286" height="336" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 两层循环：外层补投，内层推进</text>
+
+    <text x="54" y="97" font-size="5.8" font-weight="bold">runAgentLoop 入口</text>
+    <text x="54" y="110" font-size="5.4">prompts 拆两路：用户输入 / 系统更新（openclaw.system-update）</text>
+    <text x="54" y="122" font-size="5.4">emit agent_start → turn_start → commitInputMessages</text>
+    <text x="54" y="134" font-size="5.3" fill="#8A6D3B">只有用户输入会 resetToolRepeatState（系统更新不洗白）</text>
+
+    <text x="54" y="154" font-size="5.8" font-weight="bold">内层 while</text>
+    <text x="54" y="167" font-size="5.4">条件：hasMoreToolCalls || pendingMessages.length</text>
+    <text x="54" y="179" font-size="5.4">hasMore = continuationRequired</text>
+    <text x="54" y="191" font-size="5.4">　　||（stop &amp;&amp; endTurn === false &amp;&amp; !terminate）</text>
+    <text x="54" y="203" font-size="5.4">　　||（批次存在 &amp;&amp; !terminate）</text>
+
+    <text x="54" y="223" font-size="5.8" font-weight="bold">三个 steering 检查点</text>
+    <text x="54" y="236" font-size="5.4">① 请求前：插话并进本轮消息</text>
+    <text x="54" y="248" font-size="5.4">② 每批工具前：有插话即跳出该批</text>
+    <text x="54" y="260" font-size="5.4">③ 回合结束后：决定是否再开一轮</text>
+
+    <text x="54" y="280" font-size="5.8" font-weight="bold">外层 while</text>
+    <text x="54" y="293" font-size="5.4">followUpMessages → steering，两者都空才 break</text>
+    <text x="54" y="305" font-size="5.3" fill="#566270">退出前 emit agent_end，newMessages 即本轮增量</text>
+
+    <text x="54" y="325" font-size="5.8" font-weight="bold">中止是正常退出</text>
+    <text x="54" y="338" font-size="5.4">写一条 stopReason=aborted 的 assistant 消息再返回</text>
+    <text x="54" y="350" font-size="5.3" fill="#566270">转录不留「用户消息接用户消息」的断口</text>
+    <text x="54" y="362" font-size="5.3" fill="#8A6D3B">仅当 isLocalError 为真才直接抛（宿主 bug 不伪装）</text>
+    <text x="54" y="374" font-size="5.3" fill="#566270">turnHandoff 中止不追加 turn_aborted 提示</text>
+
+    <!-- cluster B -->
+    <rect x="338" y="60" width="286" height="336" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="352" y="78" font-size="7.4" fill="#566270">② 一段回复的分段提交</text>
+
+    <text x="352" y="97" font-size="5.8" font-weight="bold">边流边提交</text>
+    <text x="352" y="110" font-size="5.4">committedContentCount 之前的内容已落 context</text>
+    <text x="352" y="122" font-size="5.4">remainingFragment 只投影未提交部分</text>
+    <text x="352" y="134" font-size="5.4">projectEvent 把 contentIndex 减偏移，监听者不重复收</text>
+
+    <text x="352" y="154" font-size="5.8" font-weight="bold">async 工具在 toolcall_end 就开跑</text>
+    <text x="352" y="167" font-size="5.4">三个前提：调用标 async / 前缀无同步工具 / 未执行过</text>
+    <text x="352" y="179" font-size="5.4">prefix = structuredClone(已提交 + 这一个调用)</text>
+    <text x="352" y="191" font-size="5.4">stopReason 强制 toolUse · usage 清零</text>
+    <text x="352" y="203" font-size="5.4">turnId 复用 streamedTurnId（同回合切片可被认出）</text>
+
+    <text x="352" y="223" font-size="5.8" font-weight="bold">收尾 finalizeAssistantMessage</text>
+    <text x="352" y="236" font-size="5.4">removeNonExecutableToolCalls：非 toolUse 时丢同步调用</text>
+    <text x="352" y="248" font-size="5.4">ensureToolTurnIdentity：缺 id 时补 uuidv7</text>
+    <text x="352" y="260" font-size="5.4">continuationRequired ← needsContinuation()</text>
+
+    <text x="352" y="280" font-size="5.8" font-weight="bold">准入链：批次间串行</text>
+    <text x="352" y="293" font-size="5.4">admissions 信号量，上一批 onParallelStarted 才放行</text>
+    <text x="352" y="305" font-size="5.4">已触发重复上限时，新批拿 abort 版 signal</text>
+    <text x="352" y="317" font-size="5.3" fill="#566270">同批并行、跨批排队 —— 并行是指令级，不是轮次级</text>
+
+    <text x="352" y="337" font-size="5.8" font-weight="bold">三类 abort 分工</text>
+    <text x="352" y="350" font-size="5.4">executionSignal：批次执行；requestSignal：模型请求</text>
+    <text x="352" y="362" font-size="5.4">onTerminalLoop 只 abort 模型侧，不回头打断工具</text>
+    <text x="352" y="374" font-size="5.3" fill="#8A6D3B">响应失败会 abort 执行；复读与 output-limit 不 abort</text>
+
+    <!-- cluster C -->
+    <rect x="636" y="60" width="204" height="336" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="650" y="78" font-size="7.4" fill="#566270">③ 工具批次三段</text>
+
+    <text x="650" y="97" font-size="5.8" font-weight="bold">prepare</text>
+    <text x="650" y="110" font-size="5.4">prepareArguments → schema 校验</text>
+    <text x="650" y="122" font-size="5.4">失败记 argument-validation</text>
+    <text x="650" y="134" font-size="5.4">找不到工具记 unknown-tool</text>
+    <text x="650" y="146" font-size="5.3" fill="#566270">此时还没执行，归因干净</text>
+
+    <text x="650" y="166" font-size="5.8" font-weight="bold">launch</text>
+    <text x="650" y="179" font-size="5.4">逐个启动，不是 Promise.all</text>
+    <text x="650" y="191" font-size="5.4">onStart 才放行下一个</text>
+    <text x="650" y="203" font-size="5.4">并置 executionStarted</text>
+    <text x="650" y="215" font-size="5.4">启动失败：后续不再启动</text>
+
+    <text x="650" y="235" font-size="5.8" font-weight="bold">settle</text>
+    <text x="650" y="248" font-size="5.4">afterToolCall 仅当已开始</text>
+    <text x="650" y="260" font-size="5.4">afterToolOutcome 总是调用</text>
+    <text x="650" y="272" font-size="5.4">terminate 要整批同意</text>
+
+    <text x="650" y="292" font-size="5.8" font-weight="bold">没跑也要有结果</text>
+    <text x="650" y="305" font-size="5.4">steering：Skipped to process…</text>
+    <text x="650" y="317" font-size="5.4">admission：blocked / tool-admission</text>
+    <text x="650" y="329" font-size="5.4">aborted：Operation aborted</text>
+    <text x="650" y="341" font-size="5.3" fill="#8A6D3B">否则转录里 toolCall 无配对</text>
+
+    <text x="650" y="361" font-size="5.8" font-weight="bold">串行的三个条件</text>
+    <text x="650" y="374" font-size="5.3">配置 sequential / 工具自身声明 / 用户已有话说</text>
+
+    <!-- band -->
+    <rect x="40" y="410" width="800" height="132" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="428" font-size="7.4" fill="#566270">④ 四道防护与中断：阈值都在常量里</text>
+
+    <rect x="54" y="436" width="186" height="92" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="451" font-size="5.6" font-weight="bold">重复调用</text>
+    <text x="64" y="465" font-size="5.2">3 次：注入 system note</text>
+    <text x="64" y="477" font-size="5.2">20 次：整轮停，码 tool_repeat_limit</text>
+    <text x="64" y="489" font-size="5.2">两条计数线取 max：精确 key</text>
+    <text x="64" y="501" font-size="5.2">与工具投影 key</text>
+    <text x="64" y="513" font-size="5.1" fill="#566270">repeatable / dispatch 目标另有豁免</text>
+    <text x="64" y="523" font-size="5.1" fill="#566270">状态跨 continue() 保留</text>
+
+    <rect x="250" y="436" width="186" height="92" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="260" y="451" font-size="5.6" font-weight="bold">退化与复读</text>
+    <text x="260" y="465" font-size="5.2">工具参数空白 1024 字符即判退化</text>
+    <text x="260" y="477" font-size="5.2">正文空白 4096</text>
+    <text x="260" y="489" font-size="5.2">复读：16k 首查，之后只留尾部 64k</text>
+    <text x="260" y="501" font-size="5.2">三层判据：行级 / 60 字符窗 / 周期</text>
+    <text x="260" y="513" font-size="5.1" fill="#566270">MIN_REPEATS = 5；aggressive 加 85% 判据</text>
+    <text x="260" y="523" font-size="5.1" fill="#566270">增量 feed(delta)，不重扫全文</text>
+
+    <rect x="446" y="436" width="186" height="92" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="456" y="451" font-size="5.6" font-weight="bold">回合污染</text>
+    <text x="456" y="465" font-size="5.2">来源：resultContentSource=network</text>
+    <text x="456" y="477" font-size="5.2">或未解析的记忆召回（6 个工具名）</text>
+    <text x="456" y="489" font-size="5.2">染后 assistant 带 turnTainted</text>
+    <text x="456" y="501" font-size="5.2">exec 跑完 / 仍在跑 / 待审批 都豁免</text>
+    <text x="456" y="513" font-size="5.1" fill="#566270">user 消息是信任边界，一律不染</text>
+    <text x="456" y="523" font-size="5.1" fill="#566270">只记事实，降权交给下游</text>
+
+    <rect x="642" y="436" width="186" height="92" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="652" y="451" font-size="5.6" font-weight="bold">插话与中断</text>
+    <text x="652" y="465" font-size="5.2">新输入 → 立刻 abort interruptible 工具</text>
+    <text x="652" y="477" font-size="5.2">要 ready(safe) 之后才真能断</text>
+    <text x="652" y="489" font-size="5.2">产物：部分结果 + Interrupted by a</text>
+    <text x="652" y="501" font-size="5.2">new message.</text>
+    <text x="652" y="513" font-size="5.1" fill="#566270">只剩 blocked 时返回 status=blocked</text>
+    <text x="652" y="523" font-size="5.1" fill="#566270">drain 停在第一条已预留消息前</text>
+
+    <!-- footer -->
+    <text x="40" y="570" font-size="6.3" fill="#566270">读图纪律：① 两层循环 + 三个 steering 检查点是全部时序的骨架，hasMoreToolCalls 由 continuationRequired、endTurn=false、批次 terminate 三处共同决定；</text>
+    <text x="40" y="582" font-size="6.3" fill="#566270">② 分段提交让 async 工具在 toolcall_end 就开跑（structuredClone 切片、stopReason=toolUse、共享 turnId），批次之间靠 admission 串行；</text>
+    <text x="40" y="594" font-size="6.3" fill="#566270">③ 四道防护各有阈值：3 / 20 次重复调用、1024 / 4096 空白、16k+64k 复读窗、网络与未解析召回染脏；没跑的工具也必须补一条结果。</text>
+
+    <text x="40" y="618" font-size="5.8" fill="#566270">出处：openclaw/openclaw v2026.12.20 · packages/agent-core/src/ 下 agent-loop / agent-stream-response / agent-loop-tool-execution /</text>
+    <text x="40" y="629" font-size="5.8" fill="#566270">agent-loop-steering / agent-loop-repeat-batch / tool-repeat-guard / repetition-guard / assistant-repetition-guard / turn-taint /</text>
+    <text x="40" y="640" font-size="5.8" fill="#566270">tool-interruption / agent / types · 复读判据改编自 Hermes Agent（MIT）· 与 Runtime 册互补：Runtime 讲「循环在哪个包」，这册讲循环内每一步的取舍。</text>
+  </g>
+</svg>

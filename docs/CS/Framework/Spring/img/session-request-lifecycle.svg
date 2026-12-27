@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="630" viewBox="0 0 760 630" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="41" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<title>Spring Session 4.2.0 · 请求生命周期与集群并发控制</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Session 4.2.0 · 请求生命周期与集群并发控制</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Filter 包装 → getSession 解析/创建 → 提交前 commitSession → 集群并发用 SpringSessionBackedSessionRegistry</text>
+
+<rect x="32" y="64" width="696" height="200" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① SessionRepositoryFilter：请求级包装与提交时机</text>
+<rect x="46" y="96" width="102" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="97" y="117" font-size="7.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">HTTP 请求</text>
+<text x="97" y="132" font-size="5.9" fill="#495057" text-anchor="middle">Cookie: SESSION</text>
+<text x="97" y="144" font-size="5.9" fill="#495057" text-anchor="middle">或 X-Auth-Token</text>
+<line x1="148" y1="125" x2="166" y2="125" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="168" y="96" width="160" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp1"><rect x="168" y="96" width="160" height="58" rx="9.5"/></clipPath>
+<rect x="168.8" y="96" width="3.6" height="58" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="248" y="117" font-size="6.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">SessionRepositoryFilter</text>
+<text x="248" y="132" font-size="5.9" fill="#495057" text-anchor="middle">OncePerRequestFilter</text>
+<text x="248" y="144" font-size="5.8" fill="#566270" text-anchor="middle">@Order(DEFAULT_ORDER = MIN+50)</text>
+<line x1="328" y1="125" x2="346" y2="125" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="348" y="96" width="156" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="426" y="117" font-size="6.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">包装 request / response</text>
+<text x="426" y="132" font-size="5.9" fill="#495057" text-anchor="middle">SessionRepositoryRequestWrapper</text>
+<text x="426" y="144" font-size="5.8" fill="#566270" text-anchor="middle">SessionRepositoryResponseWrapper</text>
+<line x1="504" y1="125" x2="522" y2="125" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="524" y="96" width="190" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp2"><rect x="524" y="96" width="190" height="58" rx="9.5"/></clipPath>
+<rect x="524.8" y="96" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="619" y="117" font-size="6.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">响应提交前 / 请求结束</text>
+<text x="619" y="132" font-size="5.9" fill="#495057" text-anchor="middle">OnCommittedResponseWrapper</text>
+<text x="619" y="144" font-size="5.8" fill="#566270" text-anchor="middle">与 finally 都会调用 commitSession()</text>
+<rect x="46" y="170" width="668" height="80" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp3"><rect x="46" y="170" width="668" height="80" rx="9.5"/></clipPath>
+<rect x="46.8" y="170" width="3.6" height="80" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="59" y="187" font-size="6.8" fill="#1e1e1e" font-weight="600">commitSession() 做的事</text>
+<text x="59" y="202" font-size="6.0" fill="#495057">• 当前请求有 session：sessionRepository.save(session)；若请求的 sessionId 失效或发生变化（登录后轮换），用 HttpSessionIdResolver.setSessionId 写回新 ID</text>
+<text x="59" y="216" font-size="6.0" fill="#495057">• 当前请求没有 session 且会话被 invalidate：调用 expireSession(...) 通知客户端清除 Cookie / 请求头</text>
+<text x="59" y="230" font-size="6.0" fill="#566270">• CookieHttpSessionIdResolver 默认 cookie 名为 SESSION；响应已提交后不能再新建 Cookie session，会抛 IllegalStateException</text>
+<text x="59" y="243" font-size="6.0" fill="#566270">• include 分发由 SessionCommittingRequestDispatcher 在 include 前提交，避免被包含的 Servlet 修改未保存</text>
+
+<rect x="32" y="280" width="696" height="180" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="296" font-size="10.5" fill="#8A5A00" font-weight="600">② getSession(create)：从候选 ID 到 HttpSessionWrapper</text>
+<rect x="46" y="312" width="156" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="124" y="332" font-size="6.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">getSession(boolean)</text>
+<text x="124" y="347" font-size="5.9" fill="#495057" text-anchor="middle">先查请求属性缓存</text>
+<text x="124" y="359" font-size="5.8" fill="#566270" text-anchor="middle">CURRENT_SESSION_ATTR</text>
+<line x1="202" y1="344" x2="220" y2="344" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="222" y="312" width="176" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp4"><rect x="222" y="312" width="176" height="64" rx="9.5"/></clipPath>
+<rect x="222.8" y="312" width="3.6" height="64" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="310" y="332" font-size="6.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">HttpSessionIdResolver</text>
+<text x="310" y="347" font-size="5.9" fill="#495057" text-anchor="middle">resolveSessionIds(request)</text>
+<text x="310" y="359" font-size="5.8" fill="#566270" text-anchor="middle">可能返回多个候选 ID</text>
+<line x1="398" y1="344" x2="416" y2="344" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="418" y="312" width="140" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="488" y="332" font-size="6.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">SessionRepository</text>
+<text x="488" y="347" font-size="5.9" fill="#495057" text-anchor="middle">findById(id)</text>
+<text x="488" y="359" font-size="5.8" fill="#566270" text-anchor="middle">过期判断由实现保证</text>
+<line x1="558" y1="344" x2="576" y2="344" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="578" y="312" width="136" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp5"><rect x="578" y="312" width="136" height="64" rx="9.5"/></clipPath>
+<rect x="578.8" y="312" width="3.6" height="64" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="646" y="332" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">HttpSessionWrapper</text>
+<text x="646" y="347" font-size="5.9" fill="#495057" text-anchor="middle">markNotNew + lastAccess</text>
+<text x="646" y="359" font-size="5.8" fill="#566270" text-anchor="middle">委托给 Spring Session</text>
+<text x="46" y="397" font-size="6.1" fill="#495057">• 命中：更新 lastAccessedTime，标记为已存在（markNotNew），返回包装后的 HttpSession；后续 getSession() 直接复用请求内缓存。</text>
+<text x="46" y="412" font-size="6.1" fill="#495057">• 未命中：把无效 ID 结果缓存到请求属性；create=false 返回 null；create=true 调 sessionRepository.createSession()，并设置 lastAccessedTime。</text>
+<text x="46" y="427" font-size="6.1" fill="#566270">• create=true 且使用 CookieHttpSessionIdResolver、响应已经 committed 时，抛 IllegalStateException（Cannot create a session after the response has been committed）。</text>
+<text x="46" y="444" font-size="6.0" fill="#566270">• 业务代码仍然面向 HttpSession；属性写入先落到内存中的 Session 对象，真正持久化发生在 commitSession()。</text>
+
+<rect x="32" y="476" width="696" height="132" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="492" font-size="10.5" fill="#1B7A4B" font-weight="600">③ 集群并发控制：SpringSessionBackedSessionRegistry</text>
+<rect x="46" y="504" width="148" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="120" y="524" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">Security maximumSessions</text>
+<text x="120" y="539" font-size="5.8" fill="#566270" text-anchor="middle">本例最大会话数 = 1</text>
+<line x1="194" y1="532" x2="212" y2="532" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="214" y="504" width="176" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp6"><rect x="214" y="504" width="176" height="56" rx="9.5"/></clipPath>
+<rect x="214.8" y="504" width="3.6" height="56" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="302" y="524" font-size="6.4" fill="#1e1e1e" font-weight="600" text-anchor="middle">SpringSessionBackedSessionRegistry</text>
+<text x="302" y="539" font-size="5.8" fill="#566270" text-anchor="middle">实现 SessionRegistry（跨实例共享）</text>
+<line x1="390" y1="532" x2="408" y2="532" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="410" y="504" width="304" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp7"><rect x="410" y="504" width="304" height="56" rx="9.5"/></clipPath>
+<rect x="410.8" y="504" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="562" y="523" font-size="6.5" fill="#1e1e1e" font-weight="600" text-anchor="middle">FindByIndexNameSessionRepository.findByPrincipalName</text>
+<text x="562" y="538" font-size="5.8" fill="#495057" text-anchor="middle">按 principal 索引集合查会话：spring:session:index:PRINCIPAL_NAME_INDEX_NAME:&lt;name&gt;</text>
+<text x="562" y="551" font-size="5.7" fill="#566270" text-anchor="middle">RedisIndexedSessionRepository / JDBC 索引实现支持；RedisSessionRepository 不支持</text>
+<text x="46" y="577" font-size="5.9" fill="#495057">• 注册 @Bean SpringSessionBackedSessionRegistry&lt;RedisSession&gt;(RedisIndexedSessionRepository) 后，maximumSessions 在集群内按同一份索引计数。</text>
+<text x="46" y="590" font-size="5.9" fill="#566270">• 它不支持 getAllPrincipals()；principal 名称需与 Security 认证的 getName() 规则一致。</text>
+<text x="46" y="603" font-size="5.9" fill="#566270">• Redis keyspace notification 只影响 SessionDestroyedEvent（驱动索引/WebSocket/监听器清理），不影响 session key 自身 TTL 过期。</text>
+</svg>

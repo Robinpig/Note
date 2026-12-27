@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="900" viewBox="0 0 880 900">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+    <style>
+      text { font-family: Virgil, "Segoe Print", "Comic Sans MS", "Bradley Hand", cursive; fill: #1F2A3A; }
+      .t { font-size: 10.5px; font-weight: 600; }
+      .b { font-size: 9.6px; font-weight: 600; }
+      .n { font-size: 9.0px; }
+      .s { font-size: 8.4px; fill: #566270; }
+      .w { font-size: 9.0px; fill: #8A6D3B; }
+      .f { font-size: 8.2px; fill: #566270; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="900" fill="#ffffff"/>
+
+  <!-- A -->
+  <rect x="20" y="30" width="840" height="124" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="20" y="30" width="168" height="22" rx="6" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text class="t" x="34" y="45">① 位置与账本</text>
+  <rect x="36" y="70" width="196" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text class="b" x="48" y="88">channels 收</text>
+  <text class="n" x="48" y="104">事件解析 → 信封（MsgContext）</text>
+  <line x1="232" y1="93" x2="246" y2="93" stroke="#1e1e1e" stroke-width="1.1" marker-end="url(#a)"/>
+  <rect x="248" y="70" width="212" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text class="b" x="260" y="88">auto-reply：判 / 跑 / 交</text>
+  <text class="n" x="260" y="104">本册 · 526 生产文件 / 3.5 MB</text>
+  <line x1="460" y1="93" x2="472" y2="93" stroke="#1e1e1e" stroke-width="1.1" marker-end="url(#a)"/>
+  <rect x="474" y="70" width="176" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text class="b" x="486" y="88">outbound 投</text>
+  <text class="n" x="486" y="104">七结局 + 五计数</text>
+  <text class="n" x="668" y="80">全部 .ts 1,176</text>
+  <text class="n" x="668" y="96">顶层 57 / 326 KB</text>
+  <text class="n" x="668" y="112">reply/ 465 / 3,271 KB</text>
+  <text class="w" x="36" y="136">不生成：模型循环在 packages/agent-core；不发 HTTP：投递在 src/infra/outbound</text>
+
+  <!-- B -->
+  <rect x="20" y="168" width="410" height="158" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="20" y="168" width="212" height="22" rx="6" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text class="t" x="34" y="183">② 入口五变体 + 前台栅栏</text>
+  <text class="n" x="36" y="208">dispatchInboundMessage：最底层，自带 dispatcher</text>
+  <text class="n" x="36" y="222">+ WithDispatcher（legacy 消息钩子）</text>
+  <text class="n" x="36" y="236">+ WithProjectedDispatcher（projected）</text>
+  <text class="n" x="36" y="250">+ WithRoutedChannelDispatcher（channel-delivery）</text>
+  <text class="n" x="36" y="264">+ WithBufferedDispatcher（typing + 待发缓冲）</text>
+  <text class="w" x="36" y="284">群线程优先：dispatchGroupThread(…) ?? dispatch(…)</text>
+  <text class="n" x="36" y="300">栅栏键：channel · account · sessionKey · chatType · target</text>
+  <text class="n" x="36" y="314">命令 turn 不取租约（否则 /stop 发不出去）</text>
+
+  <!-- C -->
+  <rect x="442" y="168" width="418" height="158" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="442" y="168" width="188" height="22" rx="6" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text class="t" x="456" y="183">③ 闸门二：心跳与静默</text>
+  <text class="n" x="458" y="208">HEARTBEAT_OK 与 NO_REPLY 是两个令牌</text>
+  <text class="n" x="458" y="222">只认整串（trim 后大小写不敏感）</text>
+  <text class="n" x="458" y="236">截断前缀也认：NO_REP / NO_REPL</text>
+  <text class="n" x="458" y="250">丢格式残留：&lt;|channel|&gt; 与纯分隔线</text>
+  <text class="n" x="458" y="264">heartbeat_respond(notify=false) 才算无事</text>
+  <text class="n" x="458" y="278">唤醒来源五类：heartbeat / exec / cron / event / legacy</text>
+  <text class="n" x="458" y="292">心跳确认上限 300 字符</text>
+
+  <!-- D -->
+  <rect x="20" y="342" width="410" height="170" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="20" y="342" width="152" height="22" rx="6" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text class="t" x="34" y="357">④ 闸门一：debounce</text>
+  <text class="n" x="36" y="382">配置：messages.inbound.debounceMs · byChannel</text>
+  <text class="n" x="36" y="396">默认 0（关闭）——机器逐条推送不该合并</text>
+  <text class="n" x="36" y="410">per-key 缓冲 + keyChains 同键串行</text>
+  <text class="n" x="36" y="424">死线 = max(窗口, maxWait)，默认 5× 窗口</text>
+  <text class="n" x="36" y="438">键上限 2048，超限退化为立即投递</text>
+  <text class="n" x="36" y="452">admission / completion 两段，drain 等落地</text>
+  <text class="n" x="36" y="466">cancelKey 整批交还上层（不是静默丢）</text>
+  <text class="s" x="36" y="492">连发五条 → 一个 turn；死线防「永远攒不满」</text>
+
+  <!-- E -->
+  <rect x="442" y="342" width="418" height="170" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="442" y="342" width="140" height="22" rx="6" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text class="t" x="456" y="357">⑤ 队列四模式</text>
+  <text class="n" x="458" y="382">steer 插话 · followup 排队 · collect 攒批 · interrupt 打断</text>
+  <text class="n" x="458" y="396">默认 steer；Slack 私聊默认 followup</text>
+  <text class="n" x="458" y="410">五级覆盖：inline → session → byChannel → 全局 → 默认</text>
+  <text class="n" x="458" y="424">默认 500 ms / cap 20 / drop summarize</text>
+  <text class="n" x="458" y="438">drop=new 才拒新；summarize 丢旧但留摘要</text>
+  <text class="n" x="458" y="452">去重：message-id + 路由身份，5 分钟 / 10,000 条</text>
+  <text class="s" x="458" y="492">处置结果回写 run state（queue-cap 会改审计结论）</text>
+
+  <!-- F -->
+  <rect x="20" y="526" width="410" height="168" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="20" y="526" width="170" height="22" rx="6" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text class="t" x="34" y="541">⑥ 群线程：broadcast</text>
+  <text class="n" x="36" y="566">配置 broadcast[channel:peerId]，裸 peerId 仅 WhatsApp</text>
+  <text class="n" x="36" y="580">mentionGating 默认 on；@ 前须非字母数字</text>
+  <text class="n" x="36" y="594">maxRounds 默认 1 · maxTurns 默认参与者数</text>
+  <text class="n" x="36" y="608">strategy 默认 parallel；限定键参与者上限 16</text>
+  <text class="n" x="36" y="622">第 2 轮起给兄弟回复 digest（16,000 字符截断）</text>
+  <text class="n" x="36" y="636">没有新东西 → NO_REPLY；本轮无人回 → 停</text>
+  <text class="n" x="36" y="650">单活跃键：channel / account / peer / thread / rootMsg</text>
+  <text class="s" x="36" y="676">ACP 会话互斥：唯一外部执行者，不许并发广播</text>
+
+  <!-- G -->
+  <rect x="442" y="526" width="418" height="168" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="442" y="526" width="232" height="22" rx="6" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text class="t" x="456" y="541">⑦ 指令层：28 命令 · 十级档位</text>
+  <text class="n" x="458" y="566">命令 tier：essential / standard / power</text>
+  <text class="n" x="458" y="580">modelIndependent：模型挂了 /help /status 仍可跑</text>
+  <text class="n" x="458" y="594">activeRunSafe：/stop /status 在 run 中也能执行</text>
+  <text class="n" x="458" y="608">档位：/think /verbose /trace /fast /elevated /reasoning</text>
+  <text class="n" x="458" y="622">十级 off → persistent；rank 决定降级落点</text>
+  <text class="n" x="458" y="636">反直觉：/think=minimal · /ultrathink=high</text>
+  <text class="n" x="458" y="650">降级提示：clamped to …（preference retained）</text>
+  <text class="s" x="458" y="676">被剪掉的指令要回报位置，否则原文与清洗文本对不上</text>
+
+  <!-- H -->
+  <rect x="20" y="710" width="840" height="132" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="20" y="710" width="286" height="22" rx="6" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1"/>
+  <text class="t" x="34" y="725">⑧ 交付：七结局 · 五计数 · 三条可重试</text>
+  <text class="n" x="36" y="752">delivered · delivered-not-visible · channel-transform</text>
+  <text class="n" x="36" y="766">cancelled · failed-before-deliver · recovery-owned</text>
+  <text class="w" x="36" y="782">failed-deliver（ambiguous）——唯一不可重试</text>
+  <text class="n" x="36" y="798">重试放行：not-visible · transform · cancelled · before-deliver</text>
+  <text class="n" x="446" y="752">计数：delivered / notVisible / cancelled / beforeSend / afterSend</text>
+  <text class="n" x="446" y="766">settledReceipt 是唯一收据，上游都读它</text>
+  <text class="n" x="446" y="780">块流式 800 / 1200 / 1000 ms，breakPreference 三选</text>
+  <text class="n" x="446" y="794">beforeDeliver 链：调用方 → 载荷 → 消息</text>
+  <text class="s" x="446" y="812">message_tool_only：可见回复归模型，final=true 才结束回合</text>
+  <line x1="430" y1="744" x2="430" y2="812" stroke="#c8c8c0" stroke-width="1" stroke-dasharray="3 3"/>
+
+  <!-- bottom notes -->
+  <text class="f" x="20" y="862">读图纪律：蓝=判（闸门），橙=跑（编排），绿=交（结局）；被闸门拦下的消息不产生 session、不耗 token。</text>
+  <text class="f" x="20" y="878">出处：src/auto-reply/{dispatch,tokens,heartbeat,inbound-debounce,group-thread,group-thread-config,commands-registry.shared,thinking.shared}.ts</text>
+</svg>

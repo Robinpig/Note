@@ -1,209 +1,216 @@
 ## Introduction
 
-A Dockerfile contains a set of instructions for how to build a Docker image. `docker build` 逐条执行这些指令，每条指令产出一个层（layer），层与层之间用缓存衔接——所以 Dockerfile 不只是"安装步骤清单"，它同时决定了**构建速度、镜像体积、缓存命中率和攻击面**。
+Dockerfile 是一份**构建图**的描述，不是一段按行执行的脚本。BuildKit 的 Dockerfile 前端先把文本解析成一列指令对象，再逐条翻译成 LLB（Low-Level Build）顶点：基础镜像是一个 Source 顶点，`RUN` 是一张 ExecOp 顶点，`COPY` 是一次 FileOp/CopyOp，最后把图交给 solver 求解。理解"哪条指令变成哪个顶点"，就能判断缓存为什么失效、为什么某一步没有并行、为什么层数无法按直觉减少。
 
-现代构建由 BuildKit 执行（Engine 23.0 起默认），它把 Dockerfile 编译成 DAG（LLB）并行执行，并带来 cache mount、secret mount、多平台等能力。经典 builder 不支持这些特性。
+> [!NOTE]
+> 版本基线：BuildKit **v0.35.2**（2026-12-10，随 Engine 29.10.2）；Dockerfile 语法以 BuildKit 的 `frontend/dockerfile` 为准（当前 Dockerfile 前端版本线 v1）。源码片段取自 buildkit v0.35.2（Gitee 镜像克隆，tag 一致）。经典构建器（`DOCKER_BUILDKIT=0`）在 Engine 29 线已不推荐使用并计划移除（具体移除版本以官方 release notes 为准）。
 
-## 指令速查
+## From Dockerfile to LLB
 
-按用途分组，加粗的是日常最需要区分清楚的那几条：
+![Dockerfile：每条指令如何变成 LLB 的一步](img/dockerfile-llb.svg)
 
-| 分类 | 指令 | 要点 |
+<p style="text-align: center;">图 1. 四段：解析成 instructions → dockerfile2llb 转成 LLB 顶点 → RUN 的挂载与安全选项落到 ExecOp → solver 求值并导出。</p>
+
+- **解析**（`frontend/dockerfile/instructions`）：产出 `Command` 列表，每条带自己的结构体（`RunCommand`、`CopyCommand`、`EnvCommand` 等）。语法错误在这一步报，且报错带行号。
+- **转换**（`frontend/dockerfile/dockerfile2llb`）：维护一个 `dispatchState` 链，每条指令把当前 `llb.State` 推进一格；`FROM` 开新状态，`RUN`/`COPY`/`ADD` 产生新顶点，`ENV`/`LABEL`/`WORKDIR`/`USER`/`EXPOSE` 只改镜像 config 元数据、不产生层。
+- **求值**（solver）：按图并行；每个顶点的缓存键由输入摘要（源内容、命令行、环境、依赖层）决定，命中就复用快照。
+- **导出**：默认 `image` exporter 把结果套成 manifest 与 config，同时可附带 `--provenance` / `--sbom` 的 attestation。
+
+## Instruction Cheat Sheet
+
+| 指令 | 是否产生层 | 要点 |
 | :-- | :-- | :-- |
-| 起点 | `FROM` | 指定基础镜像；多阶段时每个阶段一个 `FROM`，可用 `AS <name>` 命名 |
-| 构建期执行 | **`RUN`** | 每条 RUN 一层；用 `&&` 串起来并在同一层清理缓存 |
-| 拷贝 | **`COPY` / `ADD`** | 从构建上下文拷文件；`ADD` 额外支持自动解 tar 与下载 URL |
-| 变量 | **`ARG` / `ENV`** | `ARG` 只在构建期可见，`ENV` 会带进镜像和运行时 |
-| 入口 | **`CMD` / `ENTRYPOINT`** | 决定容器启动时跑什么 |
-| 元数据 | `LABEL` | 镜像元信息（维护者、版本、许可证），`MAINTAINER` 已废弃 |
-| 网络 | `EXPOSE` | 只是**声明**端口，不会真的发布，发布靠 `docker run -p` |
-| 健康检查 | `HEALTHCHECK` | 周期性命令，让 `docker ps` 显示 healthy/unhealthy |
-| 身份 | `USER` | 切换后续指令与运行时的用户 |
-| 目录 | `WORKDIR` | 相当于 `cd`，不存在会自动创建；不要用 `RUN cd` |
-| 存储 | `VOLUME` | 声明匿名卷挂载点；运行时用 `-v` 更灵活 |
-| 信号 | `STOPSIGNAL` | 改默认 `SIGTERM`，对不接受 TERM 的程序有用 |
-| 钩子 | `ONBUILD` | 被别人 `FROM` 时延迟执行，可读性差，慎用 |
-| Shell | `SHELL` | 改 RUN 使用的 shell（Windows 下常用） |
+| `FROM` | 否（起点） | 可写 `AS stage` 做多阶段；`scratch` 是空镜像 |
+| `RUN` | 是 | 支持 mount 语法（cache/secret/ssh/bind）；shell 形式走 `/bin/sh -c` |
+| `COPY` | 是 | 从构建上下文或 `--from=<stage/image>` 复制；支持 `--chown`、`--chmod` |
+| `ADD` | 是 | 多了自动解压 tar 与 URL 下载；优先用 `COPY` |
+| `ENV` / `ARG` | 否 | `ENV` 进运行时；`ARG` 只在构建期，构建后不可见 |
+| `WORKDIR` / `USER` | 否 | 影响后续指令与最终 config |
+| `ENTRYPOINT` / `CMD` | 否 | 入口与默认参数；两者组合规则见下 |
+| `EXPOSE` | 否 | 只是元数据，不发布端口 |
+| `HEALTHCHECK` | 否 | config 字段；与 K8s Probe 不是一回事 |
 
 ### CMD vs ENTRYPOINT
 
-| 组合 | 容器启动命令 | 典型用法 |
-| :-- | :-- | :-- |
-| 只有 `CMD ["nginx"]` | `nginx`，可被 `docker run image <cmd>` 整体替换 | 通用镜像，方便调试 |
-| 只有 `ENTRYPOINT ["/app"]` | `/app`，`docker run image args` 的 args 变成参数 | 把镜像当可执行文件 |
-| 两者都有 | `/app <CMD>`，CMD 作为默认参数 | 最灵活：固定入口 + 可覆盖参数 |
-
-建议：用 **exec 形式**（JSON 数组），避免 shell 形式——shell 形式会起一层 `/bin/sh -c`，导致 PID 1 是 shell，信号无法直达业务进程，优雅退出会出问题。
+- `ENTRYPOINT` 是可执行入口，`CMD` 是默认参数：`ENTRYPOINT ["nginx"]` + `CMD ["-g","daemon off;"]`，`docker run img -t` 会整体替换 `CMD`。
+- 想让 `docker run img --help` 时参数追加进入口命令，必须用 **exec 形式**（`["可执行","参数"]`）；shell 形式会被包成 `/bin/sh -c "..."`，PID 1 变成 sh，信号转发给 sh 而不是应用。
+- 两者都写在 Dockerfile 里时，只有最后一个 `CMD` 生效。
 
 ### ARG vs ENV
 
-- `ARG` 的值在构建结束后就消失了，`docker history` 里能看到的只是变量名
-- `ENV` 会写进镜像 config，容器运行后 `env` 能看到
-
-> [!WARNING]
-> `ARG` 的值会出现在 `docker history` 的明文输出里，**不能用它传密钥**。构建期凭证请用 BuildKit 的 secret mount。
+- `ARG` 在构建期可用（`--build-arg` 覆盖），`ENV` 写进镜像 config 对运行时可见。
+- **secret 禁止用 ARG**：构建历史与 attestation 里能看到 `ARG` 值。用 `RUN --mount=type=secret`（见下）。
+- `ARG` 在 `FROM` 之前声明才可用于 `FROM` 行；跨阶段复用要重新声明。
 
 ### COPY vs ADD
 
-`ADD` 只比 `COPY` 多两件事：自动解压本地 tar、能下载 URL。Docker 官方建议**一律用 `COPY`**，除非确实需要解压——URL 下载还带来"不能走缓存、不受 `.dockerignore` 保护"的问题。
+- `COPY` 只做复制；`ADD` 额外会解压本地 tar 与下载 URL。除了解压归档这一种情况，其余场景用 `COPY`。
+- 目标目录语义：`COPY src /dst` 与 `COPY src /dst/` 结果一致（都会把 src 放进 dst/）；复制多个文件时目标必须以 `/` 结尾。
 
 ### EXPOSE vs -p
 
-`EXPOSE 80` 只是写在镜像元数据里的声明（配合 `-P` 随机发布时用得上），真正让外部能访问的是 `docker run -p 8080:80`，见 [Docker 网络](/docs/CS/Container/Docker/net.md)。
+`EXPOSE 80` 只声明元数据与文档作用，不监听也不发布；真正发布端口是运行时的 `-p` / compose 的 `ports`。反过来不写 `EXPOSE` 也能 `-p 8080:80`。
 
-## 构建上下文与 .dockerignore
+### Other Notable Features
 
-`docker build .` 最后的那个 `.` 是**构建上下文**，CLI 会把整个目录打包发给 daemon，`COPY` 只能引用上下文内的路径。
+- **heredoc**：`RUN <<EOF ... EOF` 与 `COPY <<EOF /file` 可以在 Dockerfile 内写多行脚本/文件，不必再塞 base64。
+- **多阶段**：每个 `FROM ... AS x` 是一个独立构建阶段，`COPY --from=x` 只取该阶段产物；未引用的阶段默认不进入最终镜像（除非显式 `--target` 构建）。
+- **固定前端版本**：`# syntax=docker/dockerfile:1.x` 锁定 Dockerfile 前端版本，避免不同 BuildKit 版本解析差异。
+- **`--platform=$BUILDPLATFORM`**：多平台构建时在构建器原生平台跑构建工具，再用 `TARGETOS/TARGETARCH` 交叉编译。
 
-```dockerfile
-# 反例：上下文里有 .git 和 node_modules，构建先传几百 MB
-COPY . .
+## BuildKit-Enhanced RUN Mounts
+
+`RUN` 支持 `--mount`，这是 BuildKit 相对经典构建器最重要的语义扩展：
+
+| mount 类型 | 作用 | 是否进层 |
+| :-- | :-- | :-- |
+| `type=cache` | 可跨构建复用的缓存目录（如包管理器缓存） | 否 |
+| `type=secret` | 构建期临时注入敏感文件（如 `.netrc`） | 否 |
+| `type=ssh` | 转发 SSH Agent（拉私有依赖） | 否 |
+| `type=bind` | 从构建上下文或某阶段临时挂入 | 否 |
+
+cache mount 的权限与属主由 `setCacheUIDGID` 在构建图里提前建目录确定——这是 LLB 层把"权限"也当作图的一部分的直观例子：
+
+```go
+// buildkit v0.35.2 frontend/dockerfile/dockerfile2llb/convert_runmount.go
+func setCacheUIDGID(m *instructions.Mount, st llb.State) llb.State {
+	uid := 0
+	gid := 0
+	mode := os.FileMode(0755)
+	if m.UID != nil {
+		uid = int(*m.UID)
+	}
+	if m.GID != nil {
+		gid = int(*m.GID)
+	}
+	if m.Mode != nil {
+		mode = os.FileMode(*m.Mode)
+	}
+	return st.File(llb.Mkdir("/cache", mode, llb.WithUIDGID(uid, gid)), llb.WithCustomName("[internal] setting cache mount permissions"))
+}
 ```
 
-`.dockerignore` 是必须写的第一个文件：
+## Build Context and .dockerignore
 
-```plain
-.git
-.gitignore
-node_modules
-target
-*.log
-.env
-**/__pycache__
-Dockerfile
-.dockerignore
-```
+- 构建上下文会先打包发给 BuildKit（本地 `docker build` 经 session 上传，远程 buildx 走对象存储）。**上下文越小越快**。
+- `.dockerignore` 在上下文发送前生效，但它不阻止用 `COPY --from` 拉外部阶段；`.git`、`node_modules`、本地数据文件要显式忽略。
+- `COPY` 的源路径必须在上下文内；`../` 越界会被拒。
 
-把 `.env`、私钥、CI 配置挡在上下文外，是最便宜的一条安全措施。
+## Caching and Instruction Order
 
-## 缓存与指令顺序
+- 缓存键是**内容摘要**而不是时间戳：`COPY . .` 会让任意文件改动使后面所有层失效；先 `COPY package.json` + `RUN install`，再 `COPY . .` 是经典分层。
+- `RUN apt-get update` 与 `install` 分在两条 RUN 会导致缓存过期后装到旧索引的包。
+- `ARG` 参与后续指令的缓存键：改一个 `ARG` 会让依赖它的层失效。
+- `--no-cache` 是全局关缓存，`--no-cache-filter=<stage>` 只对某阶段关。
 
-BuildKit 按指令计算缓存 key，任一输入变化则该层及其后所有层失效。规则很简单：**变化频率低的放前面，变化频繁的放后面**。
-
-```dockerfile
-# 好：依赖层稳定，改源码只重建最后两步
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY src/ ./src/
-RUN npm run build
-
-# 坏：改一行代码就要重装全部依赖
-COPY . .
-RUN npm ci
-```
-
-另外要注意：
-
-- `COPY . .` 的缓存 key 包含文件 mtime/内容，源码树一变就全失效
-- `apt-get update && apt-get install` 必须写在同一条 RUN，否则 update 命中缓存后装的是旧包
-- `--no-cache` 或 `docker build --no-cache` 强制全量重建
-- CI 里想跨机器复用缓存，需要 cache mount 或 registry cache 导出
-
-## 多阶段构建
-
-编译期依赖（编译器、SDK、头文件）不应该出现在运行镜像里。多阶段是唯一干净的解决办法：
+## Multi-Stage Builds
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM node:22 AS builder
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
+FROM golang:1.25 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
-RUN npm run build
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -o /out/app ./cmd/app
 
-FROM nginx:1.27-alpine
-COPY --from=builder /app/dist /usr/share/nginx/html
-EXPOSE 80
+FROM gcr.io/distroless/static-debian12
+COPY --from=build /out/app /app
+USER nonroot:nonroot
+ENTRYPOINT ["/app"]
 ```
 
-要点：
+- 构建工具链留在 `build` 阶段，最终镜像只有二进制与运行时。
+- 阶段间可以共享 cache mount，但产物必须显式 `COPY --from`。
+- `FROM build` 作为命名阶段引用时必须写在后面，或显式 `--target`。
 
-- 阶段可以命名（`AS builder`），`COPY --from=builder` 引用
-- 也可以 `COPY --from=<image>` 直接从别的镜像拷文件
-- 只拷贝需要的产物，不要 `COPY --from=builder / /`
-- 最终阶段另设 `USER`，避免以 root 运行
+没有 `--target` 时取最后一个阶段；指定 `--target` 时从阶段表里找对应名字，找不到会把已定义阶段列进错误信息：
 
-## BuildKit 增强
-
-docker buildx 是 BuildKit 的 CLI 前端（多平台构建、builder 实例与缓存导出的专页见 [Docker Buildx](/docs/CS/Container/Docker/buildx.md)）。下面这些能力**都需要 BuildKit**：
-
-### 固定 frontend 版本
-
-```dockerfile
-# syntax=docker/dockerfile:1      # 跟随最新稳定 frontend
-# syntax=docker/dockerfile:1.10   # 钉小版本，避免新检查规则打破构建
+```go
+// buildkit v0.35.2 frontend/dockerfile/dockerfile2llb/convert.go
+func (dctx *dispatchContext) resolveTarget() (*dispatchState, error) {
+	if dctx.opt.Target == "" {
+		return dctx.allDispatchStates.lastTarget(), nil
+	}
+	target, ok := dctx.allDispatchStates.findStateByName(dctx.opt.Target)
+	if !ok {
+		return nil, suggest.WrapError(errors.Errorf("target stage %q could not be found", dctx.opt.Target), dctx.opt.Target, dctx.allDispatchStates.names(), true)
+	}
+	return target, nil
+}
 ```
 
-`# syntax` 让 Dockerfile 特性可以领先本地 BuildKit 版本（`--mount`、heredoc、`--link` 等都依赖它）。用 `--check` 时建议钉版本，否则新增的检查规则可能让旧构建失败。
+## Anti-Patterns
 
-### Cache mount
+- **`RUN apt-get upgrade` / `yum update`**：让构建不可复现且膨胀；基础镜像固定版本更可靠。
+- **`COPY .` 在最前面**：破坏缓存。
+- **把 secret 写进 `ARG` / `ENV` / 镜像层**：`docker history` 与镜像层都能看到；用 secret mount。
+- **`latest` 标签做基础镜像**：上游漂移导致构建不可重复；用 digest 或明确版本。
+- **`cmd1 && cmd2` 无 `set -e`**：shell 形式里前面的失败不会中止；用 `&&` 串或 `SHELL ["/bin/bash","-o","pipefail","-c"]`。
+- **`docker commit` 改镜像**：不可复现、无历史，只在临时实验用。
 
-缓存目录跨构建保留，且不进最终镜像：
+## Production Practices
 
-```dockerfile
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    apt-get update && apt-get install -y --no-install-recommends build-essential
-```
+**基础镜像与可复现**：
 
-`sharing` 三档：`shared`（默认，pip/npm 这类内容寻址的可以并发）、`locked`（串行，apt 的 dpkg 锁不安全时用）、`private`（每次构建一份新的）。非 root 用户时必须给 `uid`/`gid`，否则写不进去、缓存静默失效。
+- 基础镜像写 `repo:tag@sha256:...`（或 Renovate/Dependabot 自动更新 digest），不要 `latest`；`FROM` 用 `ARG BASE_IMAGE` 时给默认 digest，方便构建参数覆盖。
+- Dockerfile 首行 `# syntax=docker/dockerfile:1` 锁前端版本；需要新特性（heredoc、`--mount`）时锁到具体 minor。
+- 开启 BuildKit 默认的 provenance/SBOM：`docker buildx build --provenance=mode=max --sbom=true --push`，产物挂在 digest 上；需要可复现时间戳时构建加 `--build-arg SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)` 并在构建器侧应用。
+- 构建参数不传密钥；`--build-arg` 的值会写进 provenance。
 
-### Secret 与 SSH mount
+**镜像结构**：
 
-```dockerfile
-RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true \
-    npm ci
-RUN --mount=type=secret,id=gh_token,env=GH_TOKEN \
-    gh release download v1.2.3
-RUN --mount=type=ssh \
-    git clone git@github.com:org/private-repo.git
-```
+- 多阶段构建：构建阶段带工具链，运行阶段用 distroless / scratch / 最小发行版；最终阶段 `USER` 非 root、不装 shell 与包管理器。
+- 依赖层与源码层分离：先复制锁文件（`go.mod/go.sum`、`package-lock.json`、`pom.xml`）装依赖，再复制源码，最大化缓存命中。
+- 清理与安装在同一条 `RUN`；`RUN --mount=type=cache` 加速依赖下载，`--mount=type=secret` 注入私有仓库凭据，`--mount=type=ssh` 拉私有 Git。
+- 用 `COPY --chown` / `COPY --chmod` 而不是 `RUN chown`/`chmod`（后者多一层）；只读根运行时不需要在镜像里建可写目录。
+- 打 OCI 标签：`org.opencontainers.image.source`、`revision`、`version`、`created`，便于溯源与合规审计。
 
-```shell
+**构建性能与 CI**：
+
+```bash
 docker buildx build \
-  --secret id=npmrc,src=$HOME/.npmrc \
-  --secret id=gh_token,env=GH_TOKEN \
-  --ssh default \
-  -t myapp .
+  --platform linux/amd64,linux/arm64 \
+  --cache-from type=registry,ref=registry.example.com/app:buildcache \
+  --cache-to type=registry,ref=registry.example.com/app:buildcache,mode=max \
+  --provenance=mode=max --sbom=true \
+  --push -t registry.example.com/app:1.4.2 .
 ```
 
-secret 只在 RUN 执行期间存在于内存中，不会留在任何层里。
+- 远程缓存放 registry（`mode=max` 缓存所有中间层），CI 每次冷启动构建器也能命中；
+- `.dockerignore` 排除 `.git`、测试数据、`node_modules`、构建产物；上下文体积控制在几十 MB 内；
+- CI 门禁：`hadolint Dockerfile` + 构建后 `trivy image` + 体积阈值；失败即阻断；
+- `docker build --check`（BuildKit 内置 Dockerfile 检查）可在构建前发现 `latest`、缺 `USER`、冗余 `apt-get` 等问题；
+- 不在 Dockerfile 里 `apt-get upgrade`、不 `curl | sh` 远程脚本、不把 `ADD <url>` 作为依赖安装方式（不可校验）。
 
-### 其他值得知道的特性
+**运行约定**：
 
-- **Heredoc**：`RUN <<EOF ... EOF` 写多行脚本，少一堆 `\`
-- **`COPY --link`**：拷文件不依赖上一层内容，提升缓存命中
-- **`ADD --checksum=sha256:...`**：下载 URL 时校验摘要（1.x labs 先行）
-- **`--platform` / buildx**：构建多平台镜像，见 [Docker 镜像](/docs/CS/Container/Docker/image.md)
-- **provenance**：`--provenance=true` 生成 SLSA 来源证明
-- **bake**：`docker buildx bake` 用 HCL/JSON 声明多目标构建，适合 CI
+- 入口用 exec 形式；需要 shell 调用时 `exec` 接管 PID 1；必要时内置 tini，见 [容器生命周期](/docs/CS/Container/Docker/lifecycle.md)。
+- `EXPOSE` 只做文档，端口映射由运行环境给；`VOLUME` 慎用（匿名卷生命周期坑，见 [Docker 存储](/docs/CS/Container/Docker/storage.md)）。
+- `HEALTHCHECK` 写进镜像便于单机与 Compose 使用，K8s 环境下以 `Probe` 为准。
+- 镜像标签不可变：发布用 `1.4.2` / git sha，`latest` 只作开发便利；按 digest 部署。
 
-## 反模式清单
+## Reading Order
 
-| 反模式 | 问题 | 改法 |
-| :-- | :-- | :-- |
-| `FROM ubuntu` + 一堆 apt | 体积大、CVE 多 | 用 `-slim` / alpine / distroless |
-| 多条 RUN 分别 apt update/install | 缓存串味、层膨胀 | 合并成一条并在同层清理 |
-| `RUN cd /app` | 下一条指令又回到原目录 | 用 `WORKDIR /app` |
-| shell 形式 CMD | PID 1 是 shell，收不到信号 | 用 exec 形式 JSON 数组 |
-| `ARG` 传 token | `docker history` 明文可见 | secret mount |
-| 一直用 root 跑 | 逃逸即拿 root | 最终阶段 `USER` 非 root |
-| 无 HEALTHCHECK | 编排层只能靠端口判活 | 加 `HEALTHCHECK` |
-| 无 `.dockerignore` | 上下文巨大、密钥泄漏 | 写 `.dockerignore` |
-| `latest` tag | 无法确定部署了什么 | 钉版本号或 digest |
-
-静态检查可用 `hadolint`，镜像逐层分析用 `dive`，见 [Docker 工具](/docs/CS/Container/Docker/tools.md)。
+- 构建引擎内部：读 [BuildKit](/docs/CS/Container/Docker/buildkit.md)；多平台与 builder：读 [buildx](/docs/CS/Container/Docker/buildx.md)。
+- 产物与分发：读 [Docker 镜像](/docs/CS/Container/Docker/image.md) 与 [Docker Registry](/docs/CS/Container/Docker/registry.md)。
+- 供应链：读 [供应链安全](/docs/CS/Container/SupplyChain.md)。
 
 ## Links
 
-- [Docker Compose](/docs/CS/Container/Docker/compose.md)
+- [容器化枢纽页](/docs/CS/Container/Container.md)
+- [BuildKit](/docs/CS/Container/Docker/buildkit.md)
+- [buildx](/docs/CS/Container/Docker/buildx.md)
+- [Docker 镜像](/docs/CS/Container/Docker/image.md)
 - [Docker 安全](/docs/CS/Container/Docker/security.md)
-- [Docker 运行时](/docs/CS/Container/Docker/runtime.md)
-- [Docker](/docs/CS/Container/Docker/Docker.md)
+- [供应链安全](/docs/CS/Container/SupplyChain.md)
 
 ## References
 
-1. [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)
-2. [BuildKit GitHub](https://github.com/moby/buildkit)
-3. [BuildKit Dockerfile frontend releases](https://github.com/moby/buildkit/blob/master/frontend/dockerfile/docs/reference.md)
+1. [Dockerfile reference — Docker Docs](https://docs.docker.com/reference/dockerfile/)
+2. [BuildKit — GitHub](https://github.com/moby/buildkit)
+3. [Multi-stage builds — Docker Docs](https://docs.docker.com/build/building/multi-stage/)
+4. [BuildKit Dockerfile frontend reference — GitHub](https://github.com/moby/buildkit/blob/master/frontend/dockerfile/docs/reference.md)
+5. [Best practices for writing Dockerfiles — Docker Docs](https://docs.docker.com/build/building/best-practices/)

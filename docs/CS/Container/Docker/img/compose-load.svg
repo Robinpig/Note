@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3115" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3124" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Compose 加载管线：从多个 YAML 到可执行的 Project</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">先把文件合并成同一棵树，再做 schema 校验、规范化与裁剪；每一步的先后顺序都会改变最终配置</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">1. 发现与选择</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">-f / COMPOSE_FILE / 向上查找</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">默认追加 compose.override.yaml</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">.env 与 --env-file</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">shell 环境优先于 .env</text>
+  <text x="49" y="214" font-size="11" fill="#33414F">project name 在此阶段确定</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">显式 -f 时不再自动追加 override</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">2. 单文件变换</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">interpolate：${VAR} 与 $$</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">extends → include</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">override.Merge 合并到 dict</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">EnforceUnicity → schema 校验</text>
+  <text x="280" y="214" font-size="11" fill="#33414F">Canonical → OmitEmpty → 去重</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">插值发生在 merge 之前</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">3. Normalize 规范化</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">补齐 build.context / Dockerfile</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">pull_policy 别名归一</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">links / network_mode 注入 depends_on</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">卷目标路径 path.Clean</text>
+  <text x="511" y="214" font-size="11" fill="#33414F">补 default 网络与资源名</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">&lt;project&gt;_&lt;key&gt; 命名在此生成</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#3B6EA5"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">4. 选择与裁剪</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">WithServicesEnabled 激活 profile</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">注入 project / service 等 labels</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">WithSelectedServices 取依赖闭包</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">WithoutUnnecessaryResources 裁资源</text>
+  <text x="742" y="214" font-size="11" fill="#33414F">产出最终 types.Project</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">profile 禁用的服务进入 DisabledServices</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">读法：为什么 override 里不能引用基础文件字段？</text>
+  <text x="54" y="397" font-size="10.5" fill="#4B5B6B">插值先于 merge：每个文件各自展开 ${VAR}，合并后不会回头再展开；override 里的 ${WEB_PORT} 只能来自环境，不能来自基础 compose.yaml。</text>
+  <text x="54" y="414" font-size="10.5" fill="#4B5B6B">schema 校验在 Canonical 之前；Canonical 会把端口范围等展开，可能产生新的重复项，所以 EnforceUnicity 在前后各跑一次。</text>
+  <text x="54" y="431" font-size="10.5" fill="#4B5B6B">显式点名的服务会激活自己的 profile；未选中的服务进入 DisabledServices，仅保留在模型里参与依赖解析。</text>
+</svg>

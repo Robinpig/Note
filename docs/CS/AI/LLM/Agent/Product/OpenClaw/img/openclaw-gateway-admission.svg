@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="862" viewBox="0 0 880 862">
+  <rect width="880" height="862" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Gateway 准入三道筛子：结构筛、权限筛、速率筛</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · 同一端口上的请求先被路由认领，再连过三关；三关都是硬失败，没有降级放行。</text>
+
+    <!-- panel A -->
+    <rect x="40" y="60" width="800" height="146" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">A. 一帧 WS 请求的三次筛选（时机不同：一次是启动，两次是每帧）</text>
+
+    <rect x="54" y="90" width="238" height="74" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="90" width="238" height="4" rx="2" fill="#A8C8E8"/>
+    <text x="66" y="108" font-size="7.0" font-weight="bold">① 注册期 · 启动时一次</text>
+    <text x="66" y="124" font-size="6.1">spec 表 + handler 表交叉校验</text>
+    <text x="66" y="138" font-size="6.1">不合格就抛错，进程直接起不来</text>
+    <text x="66" y="154" font-size="6.1" fill="#566270">代价：热路径零开销</text>
+
+    <rect x="314" y="90" width="252" height="74" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="314" y="90" width="252" height="4" rx="2" fill="#A8D5BA"/>
+    <text x="326" y="108" font-size="7.0" font-weight="bold">② 授权期 · 每帧</text>
+    <text x="326" y="124" font-size="6.1">authorizeGatewayMethod()</text>
+    <text x="326" y="138" font-size="6.1">角色 → scope → 会话参与 (12 级早退)</text>
+    <text x="326" y="154" font-size="6.1" fill="#566270">代价：一次 Map 查 + 集合判断</text>
+
+    <rect x="588" y="90" width="238" height="74" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="588" y="90" width="238" height="4" rx="2" fill="#F0B58B"/>
+    <text x="600" y="108" font-size="7.0" font-weight="bold">③ 节流期 · 仅写方法</text>
+    <text x="600" y="124" font-size="6.1">consumeControlPlaneWriteBudget()</text>
+    <text x="600" y="138" font-size="6.1">30 次 / 60 秒 / 方法×设备×IP</text>
+    <text x="600" y="154" font-size="6.1" fill="#566270">代价：一个计数桶</text>
+
+    <text x="54" y="184" font-size="6.4" font-weight="bold">读图纪律：三关的失败语义各不相同 —— 第一关是 build 期崩溃，第二关是 INVALID_REQUEST / FORBIDDEN，第三关是带 retryAfterMs 的限流拒绝。</text>
+    <text x="54" y="198" font-size="6.2" fill="#8A6D3B">换句话说：方法表写错，开发机就崩；scope 写错，客户端收到 4xx；写方法太频繁，客户端自己算退避。</text>
+
+    <!-- panel B -->
+    <rect x="40" y="214" width="800" height="238" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="232" font-size="7.4" fill="#566270">B. 注册期：规格是数据，实现是下游，两条链在 createCoreGatewayMethodDescriptors 处汇合</text>
+
+    <rect x="54" y="244" width="330" height="192" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="66" y="262" font-size="6.9" font-weight="bold">三步生成</text>
+    <text x="66" y="280" font-size="6.1">1. 遍历 576 条 spec（name, family, scope, since, policy）</text>
+    <text x="66" y="296" font-size="6.1">2. handlers[name] 存在才造 descriptor，缺了就跳过</text>
+    <text x="66" y="312" font-size="6.1" fill="#566270">   → 所以「spec 多、可调用方法少」是设计而非缺陷</text>
+    <text x="66" y="330" font-size="6.1">3. 再反查 handlers 的键：不在 spec 表里的</text>
+    <text x="66" y="346" font-size="6.1" fill="#8A6D3B">   → 抛 gateway method handler is missing a descriptor</text>
+    <text x="66" y="368" font-size="6.9" font-weight="bold">可见性还有一层服务开关</text>
+    <text x="66" y="386" font-size="6.1">isGatewayMethodAvailable(name, services)</text>
+    <text x="66" y="402" font-size="6.1">family = sessions-dispatch 需 workerPlacementDispatchService</text>
+    <text x="66" y="418" font-size="6.1">environments.*、desktop.launch、worker.desktop.* 需 workerEnvironmentService</text>
+
+    <rect x="396" y="244" width="430" height="192" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="408" y="262" font-size="6.9" font-weight="bold">normalizeDescriptor 的六条不变式（违反即抛）</text>
+    <text x="408" y="280" font-size="6.1">1. name 去空白后为空 → 不能注册无名方法</text>
+    <text x="408" y="296" font-size="6.1">2. 同名二次注册 → gateway method already registered</text>
+    <text x="408" y="312" font-size="6.1">3. 缺 scope → 插件方法先做 normalizePluginGatewayMethodScope</text>
+    <text x="408" y="328" font-size="6.1" fill="#566270">   仍为空则抛错；插件缺省 scope 兜到 operator.admin</text>
+    <text x="408" y="346" font-size="6.1">4. sessionAccess 必须 operator.write 且 profileAccess=required</text>
+    <text x="408" y="364" font-size="6.1">5. shareKey 只许出现在「有界的只读方法」上</text>
+    <text x="408" y="380" font-size="6.1" fill="#566270">   带 sessionAccess / controlPlaneWrite / observation 的都不许共享</text>
+    <text x="408" y="398" font-size="6.1">6. profileAccess 缺省推导：sessionAccess 或非 core owner → required</text>
+    <text x="408" y="416" font-size="6.1" fill="#566270">   core 且非会话相关 → independent；读取共享默认 1 秒上限</text>
+
+    <!-- panel C -->
+    <rect x="40" y="464" width="800" height="200" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="482" font-size="7.4" fill="#566270">C. 授权期：不是「查角色」，而是一条从上往下的早退阶梯（任一级命中即返）</text>
+
+    <text x="54" y="502" font-size="6.6" font-weight="bold" fill="#3F6B4A">先看能不能直接过（绿）</text>
+    <rect x="54" y="510" width="380" height="150" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="66" y="528" font-size="6.1">· publicationTransport 专用通道：11 条约束全对才放行</text>
+    <text x="66" y="544" font-size="6.1">· 无 client 或 method = health → 直接过</text>
+    <text x="66" y="560" font-size="6.1">· role = node → 过（node 不走 operator scope）</text>
+    <text x="66" y="576" font-size="6.1">· device.scopes.requestUpgrade / waitUpgrade → 过</text>
+    <text x="66" y="592" font-size="6.1">· scopes 含 operator.admin → 全通</text>
+    <text x="66" y="608" font-size="6.1">· participant / cron owner / cron grant → 旁路放行</text>
+    <text x="66" y="624" font-size="6.1" fill="#566270">· in-process 会话跑：scope 降级到 operator.read</text>
+    <text x="66" y="644" font-size="6.1" fill="#8A6D3B">注意顺序：admin 判断在 startup 门之后，所以启动窗口里连 admin 也会被挡。</text>
+
+    <text x="452" y="502" font-size="6.6" font-weight="bold" fill="#8A4B3D">再看怎么被拒（橙）</text>
+    <rect x="452" y="510" width="374" height="150" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="464" y="528" font-size="6.1">· role 解析失败 → INVALID_REQUEST：unauthorized role</text>
+    <text x="464" y="544" font-size="6.1">· role 与方法不匹配 → INVALID_REQUEST</text>
+    <text x="464" y="560" font-size="6.1">· client.invalidated → FORBIDDEN：lost access，请重连</text>
+    <text x="464" y="578" font-size="6.1">· startup 门：unavailable 集合里有、且 registry 无 handler</text>
+    <text x="464" y="594" font-size="6.1" fill="#566270">   → UNAVAILABLE，retryable，retryAfterMs 默认 500ms</text>
+    <text x="464" y="610" font-size="6.1" fill="#566270">   （取值 clamp 在 100 ~ 2000ms）</text>
+    <text x="464" y="628" font-size="6.1">· scope 不足 → missingScopeErrorShape</text>
+    <text x="464" y="644" font-size="6.1" fill="#566270">   未分类方法落到 ADMIN_SCOPE：等效 default-deny</text>
+
+    <!-- panel D -->
+    <rect x="40" y="676" width="800" height="128" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="694" font-size="7.4" fill="#566270">D. 节流期：固定窗口，不是滑动窗口；键把方法也算进去</text>
+
+    <rect x="54" y="702" width="252" height="88" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="66" y="720" font-size="6.4" font-weight="bold">键 = 方法 | 设备 | IP</text>
+    <text x="66" y="736" font-size="6.1">设备/IP 缺失填 unknown-device / unknown-ip</text>
+    <text x="66" y="752" font-size="6.1">两者都缺才退化为 conn=连接号</text>
+    <text x="66" y="770" font-size="6.1" fill="#566270">按方法分桶：一个方法被打满不连累别的</text>
+
+    <rect x="318" y="702" width="252" height="88" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="330" y="720" font-size="6.4" font-weight="bold">窗口 = 30 次 / 60 秒</text>
+    <text x="330" y="736" font-size="6.1">windowStartMs 不随请求滑动</text>
+    <text x="330" y="752" font-size="6.1">拒绝时 retryAfterMs = 窗口末尾 - now</text>
+    <text x="330" y="770" font-size="6.1" fill="#566270">固定窗口的代价：跨窗口边界可双花</text>
+
+    <rect x="582" y="702" width="244" height="88" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="594" y="720" font-size="6.4" font-weight="bold">容量 = 10,000 桶</text>
+    <text x="594" y="736" font-size="6.1">满了先裁到 9,999 再插新桶</text>
+    <text x="594" y="752" font-size="6.1">陈旧 5 分钟的桶可被定期回收</text>
+    <text x="594" y="770" font-size="6.1" fill="#566270">回收是 best-effort，不是定时器</text>
+
+    <text x="40" y="840" font-size="6.2" fill="#566270">出处：src/gateway/methods/registry.ts · methods/core-method-policy.ts · methods/descriptor.ts · server-methods/method-authorization.ts · method-scopes.ts · control-plane-rate-limit.ts · packages/gateway-protocol/src/startup-unavailable.ts</text>
+  </g>
+</svg>

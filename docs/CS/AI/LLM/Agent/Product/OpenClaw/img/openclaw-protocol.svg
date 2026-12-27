@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="790" viewBox="0 0 880 790">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#566270"/>
+    </marker>
+  </defs>
+  <rect width="880" height="790" fill="#ffffff"/>
+
+  <text x="26" y="32" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="16.5" fill="#1F2A3A">gateway-protocol：一封信封、四个版本数、两张能力表、三层码表</text>
+  <text x="26" y="52" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#566270">277 个非测试源文件，不含任何行为；它只规定所有客户端与 Gateway 之间「话怎么说」</text>
+
+  <!-- Cluster A -->
+  <rect x="24" y="66" width="248" height="250" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="60" width="112" height="17" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">① 一封信封</text>
+
+  <text x="40" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">type 判别三种帧：</text>
+  <text x="46" y="118" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#1F2A3A">req    id + method + params?</text>
+  <text x="46" y="138" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#1F2A3A">res    id + ok + payload? / error?</text>
+  <text x="46" y="158" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#1F2A3A">event  event + seq? + stateVersion?</text>
+  <text x="40" y="180" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#566270">req.params 是 Unknown：</text>
+  <text x="40" y="196" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#566270">帧级只认「哪类帧」，参数另校验</text>
+
+  <rect x="40" y="208" width="216" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="50" y="226" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">closedObject 一律关死：</text>
+  <text x="50" y="241" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#8A6D3B">additionalProperties: false</text>
+  <text x="50" y="255" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">多带一个字段即违约，须升版本</text>
+
+  <text x="40" y="276" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#566270">frame-guards 先做形状判断</text>
+  <text x="40" y="290" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#566270">畸形帧在进路由表之前就丢</text>
+  <text x="40" y="303" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">不做 schema 编译，成本必须低</text>
+
+  <!-- Cluster B -->
+  <rect x="288" y="66" width="284" height="250" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="288" y="60" width="142" height="17" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="296" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">② 握手与四个版本数</text>
+
+  <text x="304" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#1F2A3A">PROTOCOL_VERSION = 4</text>
+  <text x="304" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#1F2A3A">MIN_CLIENT = 4</text>
+  <text x="304" y="130" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#1F2A3A">MIN_NODE = 3 · MIN_PROBE = 3</text>
+  <text x="304" y="146" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">node / probe 留一档旧协议：升级节奏不同</text>
+
+  <text x="304" y="168" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#1F2A3A">connect 带 min / maxProtocol</text>
+  <line x1="304" y1="175" x2="552" y2="175" stroke="#566270" stroke-width="1.1" marker-end="url(#ar)"/>
+  <text x="304" y="190" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#1F2A3A">hello-ok：protocol + features + policy</text>
+  <text x="304" y="206" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">features.methods 是「这台上真有的方法」，</text>
+  <text x="304" y="221" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">不是「协议支持的方法」——不可凭版本推断</text>
+
+  <rect x="304" y="232" width="252" height="34" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="313" y="247" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#1F2A3A">auth.method 七值枚举，回答「你凭什么被认出」</text>
+  <text x="313" y="261" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">policy 公告硬限额：maxPayload / tick / 附件</text>
+
+  <text x="304" y="284" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">hello-ok.protocol 回单值，不回区间</text>
+  <text x="304" y="299" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">snapshot 内联在握手里，连上即一致</text>
+
+  <!-- Cluster C -->
+  <rect x="588" y="66" width="268" height="250" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="588" y="60" width="118" height="17" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="596" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">③ 两张能力表</text>
+
+  <text x="604" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#1F2A3A">客户端说「我能处理」：45 个</text>
+  <text x="610" y="115" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10" fill="#566270">inline-widgets · session-row-deltas</text>
+  <text x="610" y="131" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10" fill="#566270">compact-tool-events · ultrafast</text>
+
+  <text x="604" y="156" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.3" fill="#1F2A3A">服务端说「我这版这么做」：65 个</text>
+  <text x="610" y="173" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10" fill="#566270">agent-session-id-create-v1</text>
+  <text x="610" y="189" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10" fill="#566270">node-worker-workspace-result-v2</text>
+  <text x="610" y="205" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10" fill="#566270">session-settings-cas-v1</text>
+
+  <rect x="604" y="216" width="238" height="50" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="613" y="233" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10" fill="#8A6D3B">为何不用版本号表达？</text>
+  <text x="613" y="248" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">它们是正交开关，不是一条时间线；</text>
+  <text x="613" y="262" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">否则每种组合都得造一个版本</text>
+
+  <text x="604" y="284" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">17 个 client id × 8 个 mode</text>
+  <text x="604" y="299" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">caps 缺省 = []，不能靠猜</text>
+
+  <!-- Band 1: 4 + 5 -->
+  <rect x="24" y="332" width="832" height="238" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="326" width="140" height="17" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="338.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">④ 后两层校验</text>
+  <rect x="176" y="326" width="150" height="17" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="184" y="338.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">⑤ 三层错误码表</text>
+
+  <text x="40" y="366" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.4" fill="#1F2A3A">第二层：DerivedProtocolSchemas</text>
+  <text x="48" y="382" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">以 Schema 结尾的导出 → 剥后缀便是方法名</text>
+  <text x="48" y="398" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">黑名单显式排除内部构造块，默认公开</text>
+
+  <text x="40" y="424" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.4" fill="#1F2A3A">第三层：createProtocolValidator</text>
+  <text x="48" y="440" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">precheck 业务前置 → check schema</text>
+  <text x="48" y="456" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">diagnostics 可换措辞，条数截断到原错误数</text>
+  <text x="48" y="472" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">errors 是实例属性，不是返回值</text>
+
+  <text x="40" y="502" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10" fill="#8A6D3B">三层各管一段：帧形状 → 方法参数 → 语义</text>
+  <text x="40" y="520" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10" fill="#8A6D3B">越早失败越好：错的帧不该进路由</text>
+  <text x="40" y="544" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">派生表同时喂给 public-schema 与原生 codegen</text>
+
+  <line x1="432" y1="352" x2="432" y2="556" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4" opacity="0.5"/>
+
+  <text x="452" y="366" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.4" fill="#1F2A3A">ErrorShape 只有五个字段</text>
+  <text x="460" y="382" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">code / message 必填 · details 不限结构</text>
+  <text x="460" y="398" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">retryable / retryAfterMs 供客户端退避</text>
+
+  <text x="452" y="424" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.4" fill="#1F2A3A">ErrorCodes 只留七个，两个留名不发</text>
+  <text x="460" y="440" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">NOT_LINKED / AGENT_TIMEOUT 已 deprecated</text>
+  <text x="460" y="456" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">INVALID_REQUEST / FORBIDDEN / UNAVAILABLE</text>
+
+  <text x="452" y="482" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.4" fill="#1F2A3A">连接期另有 38 个细节码</text>
+  <text x="460" y="498" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">token 没配 ≠ token 不匹配，修复动作不同</text>
+  <text x="460" y="514" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">PAIRING_REQUIRED / DEVICE_AUTH_* / AUTH_*</text>
+
+  <text x="452" y="540" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">classifyGatewayConnectFailure 归成少数类，</text>
+  <text x="452" y="556" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">每类带 remediation：码表精确，分类可操作</text>
+
+  <!-- Band 2: 6 -->
+  <rect x="24" y="582" width="832" height="104" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="576" width="196" height="17" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="588.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">⑥ native codegen 一致性闸</text>
+
+  <text x="40" y="616" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">生成 GatewayModels.swift 与 GatewayProtocol.kt</text>
+  <text x="40" y="633" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">断言三个版本常量与源码逐字相等</text>
+  <text x="40" y="650" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">每个对象 schema 必须有同名 Swift struct</text>
+  <text x="40" y="667" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">每个字面量联合的取值必须出现在 enum 里</text>
+
+  <text x="466" y="616" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#8A6D3B">少一个就构建失败：把「原生端忘了跟进」</text>
+  <text x="466" y="633" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#8A6D3B">从运行时协议错误提前成编译期红叉</text>
+  <text x="466" y="656" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">实测差距：结构级检查目前只在 Swift 侧，</text>
+  <text x="466" y="672" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">Kotlin 只校验版本常量——如实标出，不美化</text>
+
+  <!-- footer -->
+  <line x1="26" y1="704" x2="854" y2="704" stroke="#566270" stroke-width="0.8" stroke-dasharray="5 4"/>
+  <text x="26" y="722" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">读图纪律：① 先看信封——帧只有三类，params 故意不内联校验，别以为帧 schema 管了方法参数。</text>
+  <text x="26" y="740" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">② 再看版本与能力——四常量分客户端与节点两档，能力是正交行为名，方法存在性只信 features。</text>
+  <text x="26" y="758" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">③ 最后看错误与闸门——三层各一套码表，deprecated 是留名不发；codegen 闸只保证它已检查的部分。</text>
+  <text x="26" y="778" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="5.9" fill="#566270">出处：openclaw v2026.12.20 · packages/gateway-protocol/src/{version,client-info,server-capabilities,connect-error-details}.ts · schema/{frames,closed-object,error-shape}.ts</text>
+</svg>

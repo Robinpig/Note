@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="800" viewBox="0 0 880 800" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <rect width="880" height="800" fill="#ffffff"/>
+
+  <text x="24" y="38" font-size="16" font-weight="700" fill="#1F2A3A">CoreUtils：十五个小包，一套公共判断</text>
+  <text x="24" y="58" font-size="9.5" fill="#566270">基线 OpenClaw v2026.12.20 · packages/ 剩余 15 个包 / 约 940 KB / 版本恒 0.0.0-private / 大量窄 subpath</text>
+
+  <!-- A -->
+  <rect x="24" y="74" width="400" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="86" width="164" height="19" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="99.5" font-size="10.5" font-weight="700" fill="#1F2A3A">① 五族，各自守一件事</text>
+  <text x="44" y="118" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">文本</tspan>　normalization-core 34·104.8 KB · markdown-core 34·223.4 KB</text>
+  <text x="44" y="132" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">工具</tspan>　tool-call-repair 11·133.8 KB · retry 1·13.8 KB</text>
+  <text x="44" y="146" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">终端</tspan>　terminal-core 23·55.3 KB（20 个 subpath）</text>
+  <text x="44" y="160" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">策略</tspan>　net-policy 29.3 · media-core 35.9 · media-gen 23.1</text>
+  <text x="44" y="173" font-size="9.2" fill="#1F2A3A">　　　　media-und 16.4 · model-catalog 100.9 · acp-core 55.2</text>
+  <text x="44" y="186" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">契约</tspan>　workboard 23.9 · plugin-package 8.0 · mermaid 23.7</text>
+  <text x="44" y="200" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">门面</tspan>　sdk 93.3（传输复用 gateway-client，自己只做投影/重放）</text>
+  <text x="44" y="213" font-size="8.4" fill="#8A6D3B">零运行时依赖：retry · workboard-contract · plugin-package-contract</text>
+
+  <!-- B -->
+  <rect x="448" y="74" width="408" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="464" y="86" width="196" height="19" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="472" y="99.5" font-size="10.5" font-weight="700" fill="#1F2A3A">② 四种「长度」不能互相替代</text>
+  <text x="464" y="120" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">UTF-16 单元</tspan>　.length；切点先过 avoidTrailingHighSurrogateBreak</text>
+  <text x="464" y="135" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">码点</tspan>　code-points：一个字符一个点，不含代理对</text>
+  <text x="464" y="150" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">字形簇</tspan>　Intl.Segmenter + Uint32Array 位图记边界</text>
+  <text x="464" y="165" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">终端列</tspan>　visibleWidth：ANSI 不算宽、全角算两列</text>
+  <text x="464" y="182" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">token 估算</tspan>　CHARS_PER_TOKEN_ESTIMATE = 4</text>
+  <text x="464" y="196" font-size="9.0" fill="#566270">+ CJK 两档加权区段 · base64 长串压力正则（≥16 字符）</text>
+  <text x="464" y="212" font-size="9.0" fill="#8A6D3B">stable-stringify：WeakSet 防环 · 可注入归一 · write 流式版</text>
+
+  <!-- C -->
+  <rect x="24" y="238" width="832" height="196" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="250" width="228" height="19" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="263.5" font-size="10.5" font-weight="700" fill="#1F2A3A">③ markdown-core：先渲染、再量、超限切源</text>
+
+  <rect x="44" y="284" width="146" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="54" y="301" font-size="9.5" font-weight="700" fill="#1F2A3A">Markdown 源</text>
+  <text x="54" y="314" font-size="8.7" fill="#566270">markdown-it + CJK friendly</text>
+  <text x="54" y="326" font-size="8.7" fill="#566270">GFM 表格扩展</text>
+  <rect x="214" y="284" width="150" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="224" y="301" font-size="9.5" font-weight="700" fill="#1F2A3A">IR（43.1 KB）</text>
+  <text x="224" y="314" font-size="8.7" fill="#566270">span / 元数据 / 列表 marker</text>
+  <text x="224" y="326" font-size="8.7" fill="#566270">切 IR 而不是切字符串</text>
+  <rect x="388" y="284" width="150" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="398" y="301" font-size="9.5" font-weight="700" fill="#1F2A3A">renderChunk</text>
+  <text x="398" y="314" font-size="8.7" fill="#566270">候选块渲染成目标形态</text>
+  <text x="398" y="326" font-size="8.7" fill="#566270">（HTML / 渠道文本）</text>
+  <rect x="562" y="284" width="150" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="572" y="301" font-size="9.5" font-weight="700" fill="#1F2A3A">measureRendered</text>
+  <text x="572" y="314" font-size="8.7" fill="#566270">量渲染后的宽度</text>
+  <text x="572" y="326" font-size="8.7" fill="#566270">与 limit 比</text>
+  <rect x="736" y="284" width="108" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="746" y="301" font-size="9.5" font-weight="700" fill="#1F2A3A">落块</text>
+  <text x="746" y="314" font-size="8.7" fill="#566270">带着 source IR</text>
+  <text x="746" y="326" font-size="8.7" fill="#566270">一起交付</text>
+
+  <path d="M190 310 L210 310" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M364 310 L384 310" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M538 310 L558 310" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M712 310 L732 310" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M637 336 L637 352 L289 352 L289 340" stroke="#8A6D3B" stroke-width="1.1" fill="none" stroke-dasharray="4 3" marker-end="url(#a)"/>
+  <text x="392" y="366" font-size="8.6" fill="#8A6D3B">超限 → 回退到更小的源区间重来（不是缩字号，也不是硬切）</text>
+
+  <text x="44" y="390" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">reasoning-tags</tspan>（parser 18.6 + syntax 11.2 + 主 19.2 KB）：找标签还要判「在不在代码区」「是不是容器行」，并做流式增量归约</text>
+  <text x="44" y="406" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">tables</tspan> 10 KB 管 GFM 表格，<tspan font-weight="700">markdown-it-cjk-friendly</tspan> 解决「中文无空格被硬断行」</text>
+  <text x="44" y="424" font-size="8.8" fill="#566270">8 个 subpath：ir · ir 切片 · render · render-aware-chunking · code-spans · fences · frontmatter · tables</text>
+
+  <!-- D -->
+  <rect x="24" y="452" width="400" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="464" width="196" height="19" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="477.5" font-size="10.5" font-weight="700" fill="#1F2A3A">④ tool-call-repair：四道预算</text>
+  <text x="44" y="498" font-size="9.2" fill="#1F2A3A">MAX_SCAN_CHARS <tspan font-weight="700">20,000</tspan>　单次扫描窗口</text>
+  <text x="44" y="513" font-size="9.2" fill="#1F2A3A">MAX_JSON_CANDIDATES <tspan font-weight="700">20</tspan>　　候选个数</text>
+  <text x="44" y="528" font-size="9.2" fill="#1F2A3A">MAX_JSON_CANDIDATE_CHARS <tspan font-weight="700">8,000</tspan></text>
+  <text x="44" y="543" font-size="9.2" fill="#1F2A3A">MAX_ATTEMPT_CHARS <tspan font-weight="700">256,000</tspan>　整体规模</text>
+  <text x="44" y="562" font-size="9.2" fill="#1F2A3A">四种形状：json / xml / bracketed / react_action</text>
+  <text x="44" y="577" font-size="9.0" fill="#566270">先正则粗筛（tool_calls · function_call · &lt;tool_call · Action:）</text>
+  <text x="44" y="592" font-size="9.0" fill="#8A6D3B">保护区快速跳过：代码块里的同名片段不算真调用</text>
+
+  <!-- E -->
+  <rect x="448" y="452" width="408" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="464" y="464" width="196" height="19" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="472" y="477.5" font-size="10.5" font-weight="700" fill="#1F2A3A">⑤ terminal-core：宽度与序列</text>
+  <text x="464" y="498" font-size="9.2" fill="#1F2A3A">ansi-sequences：拆出「控制序列 / 可见文本」两段</text>
+  <text x="464" y="513" font-size="9.2" fill="#1F2A3A">ansi：visibleWidth · truncateToVisibleWidth · iterateGraphemes</text>
+  <text x="464" y="528" font-size="9.2" fill="#1F2A3A">table 17.5 KB：三对齐 + 全角 + ANSI + home 折叠</text>
+  <text x="464" y="543" font-size="9.2" fill="#1F2A3A">safe-text：sanitizeTerminalText 挡住控制字符</text>
+  <text x="464" y="558" font-size="9.2" fill="#1F2A3A">restore：异常退出后把终端状态还回去</text>
+  <text x="464" y="573" font-size="9.0" fill="#566270">osc-progress / progress-line / note / palette / prompt-*</text>
+  <text x="464" y="590" font-size="8.8" fill="#8A6D3B">20 个 subpath：只 import 需要的那一件</text>
+
+  <!-- F -->
+  <rect x="24" y="616" width="832" height="120" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="628" width="196" height="19" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="641.5" font-size="10.5" font-weight="700" fill="#1F2A3A">⑥ 策略层的三条链</text>
+  <text x="44" y="662" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">出站</tspan>　net-policy：云元数据 100.100.100.200 / fd00:ec2::254 · v4-mapped 折回 · 非 canonical 写法拒 · URL userinfo 脱敏</text>
+  <text x="44" y="678" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">附件</tspan>　media-core：嗅探 ≤ 1 MiB → 7 类（text/document/image/audio/video/archive/binary）→ charset 三值 → 才看扩展名</text>
+  <text x="44" y="694" font-size="9.2" fill="#1F2A3A"><tspan font-weight="700">模型</tspan>　model-catalog-core：inputs 四值 / statuses 四值 / MAX_CONTEXT_WINDOWS = 16 · mergeKey 判「是否同一条」</text>
+  <text x="44" y="708" font-size="9.2" fill="#566270">retry：MAX_TIMER_TIMEOUT_MS = 2_147_000_000（超了退避变忙等）· abort 竞速 · 非 Error 归一为 “Non-Error thrown”</text>
+  <text x="44" y="724" font-size="9.2" fill="#566270">sdk：EventHub replayLimit 默认 0（不重放）· 重放靠 computeBackoff + 收据判幂等 · 会话键先校验再重放</text>
+
+  <text x="24" y="756" font-size="5.9" fill="#566270">读图纪律：先把 ② 的四种长度记住，再看 ③ 为什么「先渲染再切」；④⑤ 是两处「必须自己实现」的地方；⑥ 是出站、附件、模型三条链的判据起点。</text>
+  <text x="24" y="770" font-size="5.9" fill="#566270">数字可回源：CHARS_PER_TOKEN_ESTIMATE=4、FILE_TYPE_SNIFF_MAX_BYTES=1 MiB、MODEL_CATALOG_MAX_CONTEXT_WINDOWS=16、MAX_TIMER_TIMEOUT_MS=2_147_000_000、TOOL_TEXT 四预算（packages/*/src）。</text>
+  <text x="24" y="784" font-size="5.9" fill="#566270">出处：OpenClaw v2026.12.20（commit 23b5b23c）packages/{normalization-core,markdown-core,tool-call-repair,terminal-core,retry,model-catalog-core,acp-core,media-core,media-generation-core,media-understanding-common,net-policy,sdk,workboard-contract,mermaid-renderer,plugin-package-contract}/src。</text>
+
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1e1e1e"/></marker></defs>
+</svg>

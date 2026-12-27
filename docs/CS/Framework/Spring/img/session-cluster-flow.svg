@@ -35,7 +35,7 @@
   <rect x="670.8" y="96" width="3.6" height="64" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
 <text x="701.0" y="121.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Store</text>
 <text x="701.0" y="136.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">Redis / JDBC</text>
-<text x="46" y="180" font-size="6.7" fill="#495057">Cookie 里仍是 JSESSIONID（或自定义 cookie），客户端无感知；容器原生 HttpSession 被包装对象替代，业务代码继续用 HttpServletRequest.getSession()。</text>
+<text x="46" y="180" font-size="6.7" fill="#495057">Cookie 默认名是 SESSION（可自定义），客户端无感知；容器原生 HttpSession 被包装对象替代，业务代码继续用 request.getSession()。</text>
 <text x="46" y="198" font-size="6.7" fill="#495057">响应提交前 / 请求结束时 Filter 统一写回：只持久化变更过的属性（delta），减少 Redis 往返。</text>
   <rect x="32" y="214" width="696" height="142" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
 <text x="46" y="230" font-size="10.5" fill="#1B7A4B" font-weight="600">② 存储与集群策略</text>

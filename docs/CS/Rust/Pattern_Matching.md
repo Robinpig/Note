@@ -335,6 +335,14 @@ help: ensure that all possible cases are being handled by adding a match arm wit
 
 注意最后那句 `= note:` 的措辞——它要求的是 `_`，而**不是**「把新变体列出来」。因为 `#[non_exhaustive]` 的语义就是「你列不全，别列」。同样的属性也能加在 struct / variant 上，效果是禁止下游用 struct 字面量构造、禁止穷尽 struct 模式（本机实测：同 crate 内 `let S { a } = s;` 仍编译通过，判据同上）。
 
+<div style="text-align: center;">
+
+![图 1. 一次 match 要过三关](./img/pattern-three-gates.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 一次 match 要过三关：读法——从上往下就是编译器实际的检查次第（类型可反驳性 → 穷尽性 → 所有权），每一层右侧的小字是该层最常见「能编过但会后悔」的写法。</p>
+
 ## Guards, if let, while let, and let-else
 
 **match guard** 是 arm 上的 `if` 条件：`Some(x) if x > 0 => ..`。守卫在模式匹配成功**之后**求值，失败就继续试下一条 arm。守卫里的绑定是借用语义（守卫不能夺走所有权），这是它被限制的直接原因。

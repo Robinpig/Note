@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">宏在名字解析之前就展开了</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">token 树层面匹配与转录，展开完才轮到名字解析与类型检查——这一条位置决定了宏能做什么、不能做什么</text>
+
+  <!-- pipeline -->
+  <rect x="40" y="62" width="880" height="128" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.4" fill="#2b4a72">一次展开的路径</text>
+
+  <rect x="56" y="92" width="126" height="40" rx="6" fill="#fbfbf8" stroke="#c8d6e8" stroke-width="1"/>
+  <text x="68" y="108" font-size="8.8" fill="#41556f">源 token 流</text>
+  <text x="68" y="124" font-size="8" fill="#6b7d95">已分词，未解析</text>
+
+  <line x1="184" y1="112" x2="208" y2="112" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="210" y="92" width="150" height="40" rx="6" fill="#dff0e4" stroke="#8fbf9c" stroke-width="1"/>
+  <text x="222" y="108" font-size="8.8" fill="#2f6b45">匹配规则 → 转录</text>
+  <text x="222" y="124" font-size="8" fill="#5b7a66">无前瞻、单遍、递归展开</text>
+
+  <line x1="362" y1="112" x2="386" y2="112" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="388" y="92" width="140" height="40" rx="6" fill="#fbfbf8" stroke="#c8d6e8" stroke-width="1"/>
+  <text x="400" y="108" font-size="8.8" fill="#41556f">展开后的 token 流</text>
+  <text x="400" y="124" font-size="8" fill="#6b7d95">此刻还只是一堆词法单元</text>
+
+  <line x1="530" y1="112" x2="554" y2="112" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="556" y="92" width="120" height="40" rx="6" fill="#fbfbf8" stroke="#c8d6e8" stroke-width="1"/>
+  <text x="568" y="108" font-size="8.8" fill="#41556f">名字解析</text>
+  <text x="568" y="124" font-size="8" fill="#6b7d95">hygiene 在这一步生效</text>
+
+  <line x1="678" y1="112" x2="702" y2="112" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="704" y="92" width="96" height="40" rx="6" fill="#fbfbf8" stroke="#c8d6e8" stroke-width="1"/>
+  <text x="716" y="108" font-size="8.8" fill="#41556f">类型检查</text>
+  <text x="716" y="124" font-size="8" fill="#6b7d95">宏早已消失</text>
+
+  <line x1="802" y1="112" x2="826" y2="112" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <rect x="828" y="92" width="76" height="40" rx="6" fill="#f6f2e6" stroke="#cfc7b3" stroke-width="1"/>
+  <text x="838" y="108" font-size="8.8" fill="#6b6350">代码生成</text>
+  <text x="838" y="124" font-size="8" fill="#6b6350">与手写无差别</text>
+
+  <text x="56" y="176" font-size="9" fill="#6b7d95">关键推论：宏在这一步只看得到"写法"，看不到类型、trait 实现、生命周期——所以它不能替你判断"这个值能不能比较"，只能拼出代码让编译器去判断。</text>
+
+  <!-- three disciplines -->
+  <rect x="40" y="200" width="286" height="182" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="220" font-size="10.2" fill="#a03b33">纪律一 · 无前瞻</text>
+  <text x="56" y="242" font-size="9" fill="#96322a">规则匹配是"看一个 token 就决定"，</text>
+  <text x="56" y="258" font-size="9" fill="#96322a">不允许"再往后看一眼"。于是</text>
+  <text x="56" y="274" font-size="9" fill="#96322a">$e:expr 后面不能紧跟 + 之类会被</text>
+  <text x="56" y="290" font-size="9" fill="#96322a">吃进表达式里的符号（follow set）。</text>
+  <text x="56" y="314" font-size="9" fill="#7d6a66">报错形态：no rules expected the token</text>
+  <text x="56" y="330" font-size="9" fill="#7d6a66">解法：加分隔符 , ; 把边界写死。</text>
+  <text x="56" y="356" font-size="8.8" fill="#8d867a">edition 2024 把 expr 换成 expr_2021，</text>
+  <text x="56" y="370" font-size="8.8" fill="#8d867a">就是为了给将来扩大表达式语法留口子。</text>
+
+  <rect x="338" y="200" width="286" height="182" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="354" y="220" font-size="10.2" fill="#7a5a14">纪律二 · 混合站点 hygiene</text>
+  <text x="354" y="242" font-size="9" fill="#5d5228">宏定义里的标识符与调用处的标识符</text>
+  <text x="354" y="258" font-size="9" fill="#5d5228">住在不同的"站点"，不会意外互撞；</text>
+  <text x="354" y="274" font-size="9" fill="#5d5228">但 $crate 与显式传入的路径是例外，</text>
+  <text x="354" y="290" font-size="9" fill="#5d5228">它们必须由宏作者自己管住可见性。</text>
+  <text x="354" y="314" font-size="9" fill="#8a7333">所以宏里写 let tmp = ... 不会污染</text>
+  <text x="354" y="330" font-size="9" fill="#8a7333">调用方的 tmp——这是与 C 宏的</text>
+  <text x="354" y="346" font-size="9" fill="#8a7333">文本替换最本质的差别之一。</text>
+  <text x="354" y="370" font-size="8.8" fill="#8d867a">代价：报错位置可能指向宏内部，需要 --pretty 视角读。</text>
+
+  <rect x="636" y="200" width="284" height="182" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="652" y="220" font-size="10.2" fill="#2f6b45">纪律三 · 递归有上限</text>
+  <text x="652" y="242" font-size="9" fill="#3f6b52">macro_rules 靠"自己调自己 + 剥掉</text>
+  <text x="652" y="258" font-size="9" fill="#3f6b52">第一个参数"做循环，天然带一个</text>
+  <text x="652" y="274" font-size="9" fill="#3f6b52">递归深度上限（recursion_limit）。</text>
+  <text x="652" y="298" font-size="9" fill="#5b7a66">超过就报 recursion limit reached，</text>
+  <text x="652" y="314" font-size="9" fill="#5b7a66">只能在 crate 根上 #![recursion_limit]</text>
+  <text x="652" y="330" font-size="9" fill="#5b7a66">抬高——而抬高会拖慢编译。</text>
+  <text x="652" y="354" font-size="8.8" fill="#8d867a">推论：宏不是"图灵完备的编译期语言"，</text>
+  <text x="652" y="368" font-size="8.8" fill="#8d867a">复杂逻辑应交给 proc macro 或 build.rs。</text>
+
+  <!-- bottom: contrast -->
+  <rect x="40" y="398" width="880" height="100" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="418" font-size="10.4" fill="#553a72">和 C 预处理器差在哪：一条界，两处收益</text>
+  <text x="56" y="440" font-size="9.2" fill="#5a4a6b">C 的 #define 在字符串层面替换，替换结果不保证是合法 token；Rust 的宏在 token 树层面工作，展开结果永远是可解析的语法片段。</text>
+  <text x="56" y="458" font-size="9.2" fill="#5a4a6b">收益一：错误信息落在真正的语法位置上（而不是展开后的乱码）；收益二：宏不能"偷看"上下文，因此也不会悄悄改写调用方的名字。</text>
+  <text x="56" y="480" font-size="9" fill="#8d867a">反过来也别高估它：宏拿不到类型信息，复杂校验只能交给 proc macro（syn + quote）或编译期断言。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：上方那条流水线是"位置"，下方三条纪律是"位置带来的三个约束"；记住流水线，三条纪律都是它的推论而不是规则背诵。</text>
+</svg>

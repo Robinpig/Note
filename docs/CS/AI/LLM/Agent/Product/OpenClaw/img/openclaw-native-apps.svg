@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Native Apps：一个 App，两重身份</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · apps/ 8 目录（ios 1137 / android 963 / macos 851 / shared 1034 / linux 174 / swabble 38）· 协议面 packages/gateway-protocol/src/schema/nodes.ts。</text>
+
+    <!-- cluster 1 -->
+    <rect x="40" y="60" width="246" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 四个壳，压同一套协议</text>
+
+    <text x="54" y="98" font-size="6.1" font-weight="bold">iOS · Swift 672</text>
+    <text x="54" y="110" font-size="5.9">主应用 + WatchApp + Widget + Share</text>
+    <text x="54" y="122" font-size="5.9" fill="#566270">与 macOS 共用 OpenClawKit（796 Swift）</text>
+
+    <text x="54" y="142" font-size="6.1" font-weight="bold">Android · Kotlin 705</text>
+    <text x="54" y="154" font-size="5.9">Google Play 官方件，能力最全的手机 node</text>
+    <text x="54" y="166" font-size="5.9" fill="#566270">Wear 端不存 Gateway 凭据，一律经手机</text>
+
+    <text x="54" y="186" font-size="6.1" font-weight="bold">macOS · Swift 794</text>
+    <text x="54" y="198" font-size="5.9">原生 App + Mac node 服务 + LaunchAgent</text>
+    <text x="54" y="210" font-size="5.9" fill="#566270">命名 profile 稳定派生 20000–59999 端口</text>
+
+    <text x="54" y="230" font-size="6.1" font-weight="bold">Linux / Windows · Rust 64（Tauri v2）</text>
+    <text x="54" y="242" font-size="5.9">不写第二套会话逻辑，只做发现 / 托盘 / 壳</text>
+    <text x="54" y="254" font-size="5.9" fill="#566270">glibc 2.35 是 ABI 下限，解包也绕不过</text>
+
+    <text x="54" y="274" font-size="6.1" font-weight="bold">swabble · Swift 30</text>
+    <text x="54" y="286" font-size="5.9">macOS 26 唤醒词守护，纯本地 Speech</text>
+    <text x="54" y="298" font-size="5.9" fill="#566270">默认 clawd，别名 claude，零网络</text>
+
+    <text x="54" y="320" font-size="5.8" fill="#566270">OpenClawKit 不是工具库：连接、凭据、渲染数据</text>
+    <text x="54" y="332" font-size="5.8" fill="#566270">形状都在里面，改一个字段两端一起动。</text>
+    <text x="54" y="350" font-size="5.8" fill="#8A6D3B">同一个进程既是 UI 客户端，又是 role: node。</text>
+    <text x="54" y="362" font-size="5.8" fill="#8A6D3B">聊天能用，不等于 system.run 能用。</text>
+
+    <!-- cluster 2 -->
+    <rect x="298" y="60" width="286" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="312" y="78" font-size="7.4" fill="#566270">② 三径入闸，逐条审批</text>
+
+    <rect x="312" y="88" width="258" height="44" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="322" y="104" font-size="6.0" font-weight="bold">setup code · oc-pair:// + base64url(JSON)</text>
+    <text x="322" y="118" font-size="5.8">url / urls≤8 / expiresAtMs / tlsFingerprint</text>
+    <text x="322" y="128" font-size="5.6" fill="#566270">解出后必须与规范化结果逐字相等，否则判非法</text>
+
+    <rect x="312" y="140" width="258" height="44" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="322" y="156" font-size="6.0" font-weight="bold">join code · 16 字节 → 22 字符</text>
+    <text x="322" y="170" font-size="5.8">路径 /j 或 /j/&lt;code&gt;</text>
+    <text x="322" y="180" font-size="5.6" fill="#566270">前缀段须通过 advertised context path 校验</text>
+
+    <rect x="312" y="192" width="258" height="44" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="322" y="208" font-size="6.0" font-weight="bold">channel code · 8 位 / 32 符号</text>
+    <text x="322" y="222" font-size="5.8">1 h TTL · 同时最多 3 条 · 生成 500 次护栏</text>
+    <text x="322" y="232" font-size="5.6" fill="#566270">剔掉 I O 0 1：用户要照着屏幕手打</text>
+
+    <rect x="312" y="246" width="258" height="54" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="322" y="262" font-size="6.0" font-weight="bold">审批在 Gateway：四个 RPC，逐条批</text>
+    <text x="322" y="276" font-size="5.8">node.pair.list / approve / reject / remove</text>
+    <text x="322" y="290" font-size="5.6" fill="#566270">设备侧只能等；没有自助通过，也没有批量通过</text>
+
+    <text x="312" y="320" font-size="5.8" fill="#8A6D3B">带凭据的 URL 一律拒；http 有 scheme 无 authority 也拒。</text>
+    <text x="312" y="332" font-size="5.8" fill="#8A6D3B">loopback 目标直接驳回：连上也连不通，早失败便宜。</text>
+    <text x="312" y="350" font-size="5.8" fill="#566270">凭据在手机上只有一份：手表、壳、端都不各存一份。</text>
+
+    <!-- cluster 3 -->
+    <rect x="596" y="60" width="244" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="610" y="78" font-size="7.4" fill="#566270">③ node 通道上真正跑的</text>
+
+    <text x="610" y="98" font-size="6.1" font-weight="bold">node.invoke</text>
+    <text x="610" y="110" font-size="5.9">idempotencyKey 必填：重发不能执行两次</text>
+    <text x="610" y="122" font-size="5.9" fill="#566270">turnSource* 可选，副作用可追回源会话</text>
+
+    <text x="610" y="142" font-size="6.1" font-weight="bold">invoke.result</text>
+    <text x="610" y="154" font-size="5.9">error.details 是结构化权限，不是字符串</text>
+
+    <text x="610" y="174" font-size="6.1" font-weight="bold">progress / input / cancel</text>
+    <text x="610" y="186" font-size="5.9">每片 ≤ 16 KiB，seq 单调递增</text>
+
+    <text x="610" y="206" font-size="6.1" font-weight="bold">pending drain</text>
+    <text x="610" y="218" font-size="5.9">只有 status.request / location.request</text>
+    <text x="610" y="230" font-size="5.9" fill="#566270">1 s–24 h 过期，一次最多取 10 条</text>
+
+    <text x="610" y="250" font-size="6.1" font-weight="bold">presence alive（六种理由）</text>
+    <text x="610" y="262" font-size="5.9">background / silent_push / bg_app_refresh</text>
+    <text x="610" y="274" font-size="5.9">significant_location / manual / connect</text>
+    <text x="610" y="286" font-size="5.9" fill="#566270">可信度不同：动了 ≠ 刚连上 ≠ 有人在用</text>
+
+    <text x="610" y="306" font-size="6.1" font-weight="bold">host stats</text>
+    <text x="610" y="318" font-size="5.9">free ≤ total，磁盘两个值必须成对</text>
+    <text x="610" y="330" font-size="5.9" fill="#8A6D3B">读不到就 undefined，绝不报 0</text>
+
+    <text x="610" y="352" font-size="5.8" fill="#566270">idleSeconds 上限 30 天，另有 saturated</text>
+    <text x="610" y="364" font-size="5.8" fill="#566270">位区分「封顶」与「恰好这么久」。</text>
+
+    <!-- band -->
+    <rect x="40" y="402" width="800" height="112" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="420" font-size="7.4" fill="#566270">④ 权限是五态，不是布尔——每一种的处置都不同</text>
+
+    <rect x="54" y="430" width="150" height="50" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="63" y="446" font-size="5.9" font-weight="bold">not-determined</text>
+    <text x="63" y="460" font-size="5.6">从未询问过</text>
+    <text x="63" y="472" font-size="5.6" fill="#566270">触发系统授权弹窗</text>
+
+    <rect x="212" y="430" width="150" height="50" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="221" y="446" font-size="5.9" font-weight="bold">denied</text>
+    <text x="221" y="460" font-size="5.6">用户或系统已拒</text>
+    <text x="221" y="472" font-size="5.6" fill="#566270">去系统设置手动恢复</text>
+
+    <rect x="370" y="430" width="150" height="50" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="379" y="446" font-size="5.9" font-weight="bold">restart-required</text>
+    <text x="379" y="460" font-size="5.6">授权变了进程未重启</text>
+    <text x="379" y="472" font-size="5.6" fill="#566270">重启 App 或进程</text>
+
+    <rect x="528" y="430" width="150" height="50" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="537" y="446" font-size="5.9" font-weight="bold">stale-grant</text>
+    <text x="537" y="460" font-size="5.6">升级 / 换签名后失效</text>
+    <text x="537" y="472" font-size="5.6" fill="#566270">重新授权一次</text>
+
+    <rect x="686" y="430" width="140" height="50" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="695" y="446" font-size="5.9" font-weight="bold">disabled-in-openclaw</text>
+    <text x="695" y="460" font-size="5.6">系统允许，自己关了</text>
+    <text x="695" y="472" font-size="5.6" fill="#566270">改 OpenClaw 配置</text>
+
+    <text x="54" y="500" font-size="5.8" fill="#8A6D3B">最深的一条：disabled-in-openclaw 时系统设置里明明显示「已允许」，用户在系统里怎么找都找不到问题——这个状态存在的唯一理由，就是把「不是系统的事」明确说出来。</text>
+
+    <!-- footer -->
+    <text x="40" y="538" font-size="6.3" fill="#566270">读图纪律：① 先问这条连接是 UI 客户端还是 node，两者的权限模型完全不同；② 配对是把信任收敛成一个字符串的过程，载荷码有自校验与过期、</text>
+    <text x="40" y="550" font-size="6.3" fill="#566270">join code 有路径闸门、渠道码有 TTL 与条数上限，任何一环放宽都会变成攻击面；③ 设备侧永远有 Gateway 管不到的东西——系统权限、平台前台限制、</text>
+    <text x="40" y="562" font-size="6.3" fill="#566270">安装器与设备策略，协议把它们表达成结构化错误，而不是让上层去猜。</text>
+
+    <text x="40" y="586" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · apps/{ios,android,macos,linux,swabble,shared/OpenClawKit} · src/pairing/{setup-code-payload,join-code,pairing-store-model}.ts ·</text>
+    <text x="40" y="598" font-size="5.9" fill="#566270">packages/gateway-protocol/src/{node-permissions,node-presence,schema/nodes,session-companion-contract}.ts · src/node-host/{host-stats,gateway-platform-identity}.ts。</text>
+  </g>
+</svg>

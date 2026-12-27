@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">生命周期是一个区间，不是一个名字</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">'a 不是「这块数据活多久」，而是「这个引用被允许使用的最大区间」——它由使用点与数据存活期共同夹出来</text>
+
+  <rect x="40" y="62" width="880" height="172" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">三条横线，一条包含关系</text>
+
+  <text x="56" y="112" font-size="8.6" fill="#41556f">b 的存活期</text>
+  <rect x="150" y="102" width="420" height="14" rx="7" fill="#cfe3ff" stroke="#9db4cf" stroke-width="0.9"/>
+  <text x="580" y="114" font-size="8.2" fill="#6b7d95">值在作用域末尾被 drop</text>
+
+  <text x="56" y="146" font-size="8.6" fill="#41556f">引用 r: &amp;'a b</text>
+  <rect x="150" y="136" width="250" height="14" rx="7" fill="#fdf3cf" stroke="#d3b06a" stroke-width="0.9"/>
+  <text x="410" y="148" font-size="8.2" fill="#8a7333">'a：最后一次使用之后就可以结束</text>
+
+  <text x="56" y="180" font-size="8.6" fill="#41556f">最后一次使用</text>
+  <line x1="356" y1="132" x2="356" y2="160" stroke="#c2413a" stroke-width="1.4"/>
+  <text x="272" y="180" font-size="8.2" fill="#96322a">r.len() 在这里，之后引用区间就可以结束</text>
+
+  <text x="56" y="210" font-size="9" fill="#2b4a72">约束一：'a 必须覆盖到最后一个使用点（NLL 的松弛点）；约束二：'a 必须被 b 的存活期包住——两条同时成立，借用才检查通过。</text>
+
+  <rect x="40" y="250" width="430" height="146" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="270" font-size="10.2" fill="#7a5a14">三种写法，三种含义</text>
+  <text x="56" y="292" font-size="8.6" fill="#5d5228">&amp;'a T：这个引用最多活 'a，T 里的数据也至少活 'a。</text>
+  <text x="56" y="312" font-size="8.6" fill="#5d5228">T: 'a：T 里含有的所有引用都至少活 'a（含结构体字段）。</text>
+  <text x="56" y="332" font-size="8.6" fill="#5d5228">'static：整个程序期间都有效，只有字面量与泄露的堆数据办得到。</text>
+  <text x="56" y="356" font-size="8.6" fill="#8a7333">注意 &amp;'static T 与 T: 'static 不是一回事：前者钉住引用，</text>
+  <text x="56" y="372" font-size="8.6" fill="#8a7333">后者只是说「借来的东西里没有短命引用」，值本身仍可被 drop。</text>
+
+  <rect x="482" y="250" width="438" height="146" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="270" font-size="10.2" fill="#2f6b45">省略规则只有三条，背完就不用猜</text>
+  <text x="498" y="292" font-size="8.6" fill="#3f6b52">① 每个省略的输入引用各得一个独立参数：fn f(x: &amp;T, y: &amp;U)</text>
+  <text x="498" y="308" font-size="8.6" fill="#3f6b52">　 等价于 f&lt;'a, 'b&gt;(x: &amp;'a T, y: &amp;'b U)。</text>
+  <text x="498" y="328" font-size="8.6" fill="#3f6b52">② 只有一个输入引用时，输出引用的参数取它。</text>
+  <text x="498" y="348" font-size="8.6" fill="#3f6b52">③ 方法里出现 &amp;self / &amp;mut self 时，输出引用跟随 self。</text>
+  <text x="498" y="372" font-size="8.4" fill="#8d867a">规则之外必须显式写：多个输入 + 有输出且输出不来自 self。</text>
+
+  <rect x="40" y="408" width="880" height="104" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="428" font-size="10.2" fill="#a03b33">三个高频报错，各自缺的是哪一条</text>
+  <text x="56" y="450" font-size="8.8" fill="#96322a">E0106 missing lifetime specifier：输出引用没写 'a，编译器无法从多个输入里挑一个（对应省略规则②的边界）。</text>
+  <text x="56" y="470" font-size="8.8" fill="#96322a">E0515 cannot return reference to local：'a 被要求覆盖到调用方，但值的存活期只到函数末尾——包含关系反了。</text>
+  <text x="56" y="490" font-size="8.8" fill="#96322a">E0597 does not live long enough：使用点落在数据存活期之外，通常是把借用存进了更长的容器或闭包。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面一条包含关系解释「谁包住谁」，中间两块是写法与省略，底部三个报错各自对应哪一条约束被破坏。</text>
+</svg>

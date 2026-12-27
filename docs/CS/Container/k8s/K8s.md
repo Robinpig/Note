@@ -320,7 +320,7 @@ Service 的实现权在 kube-proxy。它把 Service 与 EndpointSlice 翻译成 
 
 K8s 的内建对象总有不够用的一天，所以它把扩展点也做成了 API。四类扩展复杂度依次上升：CRD 在不改 apiserver 的前提下注册新类型，只是多了个 GVK 与存储；Controller / Operator 在此之上加调谐逻辑，得自己起进程；聚合 apiserver 提供完整的 REST 能力（含子资源、watch、protobuf）；准入 Webhook 守在写入路径上做校验或改写。
 
-准入这一层近年往进程内搬了不少。ValidatingAdmissionPolicy 从 1.30 起 GA，1.36 时 feature gate 已经移除，属于无条件可用；MutatingAdmissionPolicy 在 1.36 GA 并默认开启，把"补默认值、加标签"这类简单 mutation 从 webhook 服务搬回 apiserver，少一个故障点。扩展点也会自伤：`failurePolicy: Fail` 的 webhook 挂掉会直接卡住写请求，这类事故比想象中常见。四类扩展的分工与失败模式见 [扩展机制](/docs/CS/Container/k8s/Extension.md)。
+准入这一层近年往进程内搬了不少。ValidatingAdmissionPolicy 从 1.30 起 GA，1.36 时 feature gate 已经移除，属于无条件可用；MutatingAdmissionPolicy 在 1.36 GA 并默认开启，把"补默认值、加标签"这类简单 mutation 从 webhook 服务搬回 apiserver，少一个故障点。扩展点也会自伤：`failurePolicy: Fail` 的 webhook 挂掉会直接卡住写请求，这类事故比想象中常见。四类扩展的分工与失败模式见 [扩展机制](/docs/CS/Container/k8s/Extension.md)；把准入写成策略的四种做法（PSA、VAP/MAP、OPA Gatekeeper、Kyverno）与选型见 [Policy Engines](/docs/CS/Container/k8s/PolicyEngines.md)。
 
 ## Security and Identity
 
@@ -345,6 +345,8 @@ K8s 的内建对象总有不够用的一天，所以它把扩展点也做成了 
 Helm 解决的是同一套应用在 dev / staging / prod 之间参数不同、以及几十个对象要作为一个整体安装和回滚的问题。Chart 是打包格式，Release 是版本化实例，`helm rollback` 的可信度建立在 revision 上，见 [Helm](/docs/CS/Container/k8s/Helm.md)。
 
 YAML 怎么进集群也在换代。过去是 CI 里 `kubectl apply` 的 push 模型，现在更多是集群内 agent 持续拉 Git 的 pull 模型。[GitOps](/docs/CS/Container/k8s/GitOps.md) 的关键约束只有两条：Git 是期望状态的唯一来源，集群内只有一个写入者。Argo CD 和 Flux 只是这两条约束的两种实现，漂移纠正、渐进式发布、Secret 要不要入库，都是这两条约束的推论。
+
+这一层的三件常用工具各有专题：[Argo](/docs/CS/Container/k8s/Argo.md) 拆开讲 Argo CD 的 diff/sync/健康评估、Argo Rollouts 的 canary/blueGreen 与指标分析、Argo Workflows 的批处理；[Tekton](/docs/CS/Container/k8s/Tekton.md) 是 K8s 原生 CI 的对象模型（Task / Pipeline / TaskRun，一个 TaskRun 一个 Pod）；两者与通用 Job 的分界也在各自页里。交付物来源是否可信，再回到 [SupplyChain](/docs/CS/Container/SupplyChain.md) 与 [Policy Engines](/docs/CS/Container/k8s/PolicyEngines.md)。
 
 日常操作还是靠 [kubectl](/docs/CS/Container/k8s/kubectl.md)，集群引导与升级靠 [kubeadm](/docs/CS/Container/k8s/kubeadm.md)。
 

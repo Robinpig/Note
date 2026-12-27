@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="470" viewBox="0 0 980 470" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2406" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2420" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="470" fill="#FCFBF6"/>
+  <rect width="980" height="470" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Argo：交付、渐进发布、批处理，各有一个控制器</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">三个子项目都是 CRD + 控制器，但盯的东西不同：CD 盯 Git 与集群的差异，Rollouts 盯一次发布，Workflows 盯一批任务</text>
+  <rect x="36" y="92" width="290" height="260" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="266" height="4" rx="2" fill="#C8553D"/>
+  <text x="50" y="120" font-size="14" fill="#22303C" font-weight="700">Argo CD（交付）</text>
+  <text x="50" y="142" font-size="11" fill="#33414F">Git → repo-server 渲染</text>
+  <text x="50" y="160" font-size="11" fill="#33414F">application-controller 对账</text>
+  <text x="50" y="178" font-size="11" fill="#33414F">三种 diff：desired / live /</text>
+  <text x="50" y="196" font-size="11" fill="#33414F">last-applied（SSA 走服务端 diff）</text>
+  <text x="50" y="214" font-size="11" fill="#33414F">auto-sync：prune + selfHeal</text>
+  <text x="50" y="340" font-size="10.5" fill="#8A6A4F">Application / AppProject</text>
+  <rect x="344" y="92" width="290" height="260" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="356" y="92" width="266" height="4" rx="2" fill="#C08A2E"/>
+  <text x="358" y="120" font-size="14" fill="#22303C" font-weight="700">Argo Rollouts（渐进发布）</text>
+  <text x="358" y="142" font-size="11" fill="#33414F">Rollout CRD 取代 Deployment</text>
+  <text x="358" y="160" font-size="11" fill="#33414F">canary：setWeight → pause</text>
+  <text x="358" y="178" font-size="11" fill="#33414F">blueGreen：previewService</text>
+  <text x="358" y="196" font-size="11" fill="#33414F">AnalysisRun 查指标，决定</text>
+  <text x="358" y="214" font-size="11" fill="#33414F">promote 还是 abort</text>
+  <text x="358" y="340" font-size="10.5" fill="#8A6A4F">流量靠 Ingress / 网格切</text>
+  <rect x="652" y="92" width="290" height="260" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="664" y="92" width="266" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="666" y="120" font-size="14" fill="#22303C" font-weight="700">Argo Workflows（批处理）</text>
+  <text x="666" y="142" font-size="11" fill="#33414F">Workflow 里是 Pod 模板</text>
+  <text x="666" y="160" font-size="11" fill="#33414F">steps 串行，DAG 有依赖</text>
+  <text x="666" y="178" font-size="11" fill="#33414F">参数、artifact、TTL 清理</text>
+  <text x="666" y="196" font-size="11" fill="#33414F">CronWorkflow 定时</text>
+  <text x="666" y="214" font-size="11" fill="#33414F">controller 负责起 Pod</text>
+  <text x="666" y="340" font-size="10.5" fill="#8A6A4F">适合 CI 与离线作业</text>
+  <path d="M328 200 L342 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M636 200 L650 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="366" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="390" font-size="12.5" fill="#22303C" font-weight="700">别把它们当成一个产品</text>
+  <text x="54" y="412" font-size="11" fill="#4B5B6B">Argo CD 管的是「集群里应该是什么」（持续对账，漂移就同步）；Rollouts 管的是「一次发布怎么分步骤放量」（它是 Deployment 的替代，不是 CD 的替代）</text>
+  <text x="54" y="432" font-size="11" fill="#4B5B6B">Workflows 管的是「一批任务怎么跑完」（每个节点是一个 Pod，不是常驻服务）；三者可以同时装、各自独立；Argo Events 负责事件触发，与 Tekton 的 CI 边界见 Tekton 一篇</text>
+</svg>

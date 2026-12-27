@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Observability：记的不是内容，是「当时为什么这样」的证据</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · logging 170 文件 · audit 57 · 五类证据五个 owner，只有日志不写库。</text>
+
+    <!-- left: evidence -->
+    <rect x="40" y="60" width="272" height="290" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 五类证据与它的落点</text>
+
+    <rect x="54" y="88" width="244" height="44" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="88" width="4" height="44" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="104" font-size="6.2" font-weight="bold">日志（logging 170）</text>
+    <text x="64" y="118" font-size="6">落文件、不入库：唯一「具名用户产物」</text>
+    <text x="64" y="129" font-size="5.9" fill="#566270">openclaw[-profile]-YYYY-MM-DD.log，滚动 100 MB / 24h</text>
+
+    <rect x="54" y="140" width="244" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="156" font-size="6.2" font-weight="bold">抓包（proxy-capture）</text>
+    <text x="64" y="170" font-size="6">state 库三表：capture_sessions / events / blobs</text>
+
+    <rect x="54" y="188" width="244" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="204" font-size="6.2" font-weight="bold">会议转写（transcripts）</text>
+    <text x="64" y="218" font-size="6">sessions / utterances / summaries，与 transcript_events 无关</text>
+
+    <rect x="54" y="236" width="244" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="236" width="4" height="52" rx="2" fill="#A8D5BA"/>
+    <text x="64" y="252" font-size="6.2" font-weight="bold">执行轨迹（trajectory）</text>
+    <text x="64" y="266" font-size="6">per-agent 库，SQLite-first；JSONL 是 legacy</text>
+    <text x="64" y="280" font-size="5.9" fill="#566270">记 run 内部事实，不是 chat 历史</text>
+
+    <rect x="54" y="296" width="244" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="312" font-size="6.2" font-weight="bold">快照备份（snapshot）</text>
+    <text x="64" y="326" font-size="6">目录或独立 git repo；只备份数据库，不备份 workspace</text>
+
+    <text x="54" y="345" font-size="5.9" fill="#8A6D3B">判据不是「记没记」，而是「事后还能不能信」。</text>
+
+    <!-- middle: probes -->
+    <rect x="328" y="60" width="268" height="290" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="342" y="78" font-size="7.4" fill="#566270">② 诊断探针：按需 vs 周期，两条路径</text>
+
+    <rect x="342" y="88" width="240" height="58" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="352" y="104" font-size="6.2" font-weight="bold">按需：Gateway RPC</text>
+    <text x="352" y="118" font-size="6">diagnostics.cpuProfile / diagnostics.heapProfile</text>
+    <text x="352" y="132" font-size="5.9" fill="#566270">hasCurrentClientAuthority 门控；连接退役即中止投递</text>
+    <text x="352" y="143" font-size="5.9" fill="#8A6D3B">采样在进程内，不是常驻采集</text>
+
+    <rect x="342" y="152" width="240" height="96" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="352" y="168" font-size="6.2" font-weight="bold">四个探针的硬上限</text>
+    <text x="352" y="182" font-size="6">heap profile ≤ 30 s（HeapProfiler.startSampling）</text>
+    <text x="352" y="196" font-size="6">cpu profile 5 s / 10 ms 采样，16k 节点 / 65k 样本</text>
+    <text x="352" y="210" font-size="6">GC：PerformanceObserver("gc")，有监听者才发</text>
+    <text x="352" y="224" font-size="6">heartbeat：run-activity / stability / GC / memory / liveness</text>
+    <text x="352" y="238" font-size="5.9" fill="#566270">含 stuck-session recovery——心跳不只是看，还会救</text>
+
+    <rect x="342" y="254" width="240" height="70" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="352" y="270" font-size="6.2" font-weight="bold">两处同名异主，别混</text>
+    <text x="352" y="284" font-size="6">gateway-heap：启动 --max-old-space-size 预算（Daemon）</text>
+    <text x="352" y="298" font-size="6">diagnostic-heap-profile：运行期采样快照（logging）</text>
+    <text x="352" y="312" font-size="5.9" fill="#8A6D3B">OTEL / Prometheus 也不是 logging 成员，是 edge 插件订阅总线</text>
+    <text x="352" y="323" font-size="5.9" fill="#566270">经 plugins/services.ts 注册为可信诊断监听者</text>
+
+    <text x="342" y="342" font-size="5.9" fill="#566270">结构化记录同时扇两条：log.record 与 diagnostic.*</text>
+
+    <!-- right: boundaries -->
+    <rect x="604" y="60" width="236" height="290" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="618" y="78" font-size="7.4" fill="#566270">③ 三条边界：明文、脱敏、快照</text>
+
+    <rect x="618" y="88" width="208" height="86" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="618" y="88" width="4" height="86" rx="2" fill="#F0B58B"/>
+    <text x="628" y="104" font-size="6.2" font-weight="bold">抓的是明文，不是 MITM</text>
+    <text x="628" y="118" font-size="6">全局 fetch patch 抓 pre-TLS 请求；不解密 HTTPS</text>
+    <text x="628" y="132" font-size="6">HTTP 代理下记录头（脱敏）与 body 预览 8192 B</text>
+    <text x="628" y="146" font-size="6">CONNECT 是裸 TCP 隧道，只记 connect/error</text>
+    <text x="628" y="160" font-size="5.9" fill="#8A6D3B">真 TLS-MITM 在 secrets/egress-proxy，只借用了 ca.ts</text>
+    <text x="628" y="171" font-size="5.9" fill="#566270">两个 CA 有效期刻意拉开：debug 7 天 / egress 3650 天</text>
+
+    <rect x="618" y="182" width="208" height="58" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="628" y="198" font-size="6.2" font-weight="bold">脱敏在落盘前</text>
+    <text x="628" y="212" font-size="6">与 Security 的 secret-mask 同源，默认 mode=tools</text>
+    <text x="628" y="226" font-size="6">最小长度 18、保留前 6 后 4；覆盖 PEM / AWS / 支付凭据</text>
+    <text x="628" y="237" font-size="5.9" fill="#8A6D3B">漏凭据的抓取不如不抓</text>
+
+    <rect x="618" y="248" width="208" height="76" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="628" y="264" font-size="6.2" font-weight="bold">快照：一个契约两个 provider</text>
+    <text x="628" y="278" font-size="6">SqliteSnapshotProvider{create,list,restoreFresh,verify}</text>
+    <text x="628" y="292" font-size="6">local：manifest(sha256/size/userVersion) + database.sqlite</text>
+    <text x="628" y="306" font-size="6">git：确定性文本 dump，故意排除投影表以保幂等</text>
+    <text x="628" y="319" font-size="5.9" fill="#8A6D3B">updater 回滚不走此模块——那归 infra/backup-create.ts</text>
+
+    <!-- band -->
+    <rect x="40" y="364" width="800" height="126" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="382" font-size="7.4" fill="#566270">Trajectory：默认开启的 run 事实流，与 chat 历史是两回事</text>
+
+    <rect x="54" y="392" width="248" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="408" font-size="6.2" font-weight="bold">记录侧</text>
+    <text x="64" y="422" font-size="6">默认开，OPENCLAW_TRAJECTORY=0 才关</text>
+    <text x="64" y="436" font-size="5.9" fill="#566270">单事件 256 KiB，shedding 顺序固定：快照→消息→系统提示</text>
+
+    <rect x="314" y="392" width="248" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="324" y="408" font-size="6.2" font-weight="bold">预算侧</text>
+    <text x="324" y="422" font-size="6">14 天 / 512 MiB 缺省（均可被入参覆盖）</text>
+    <text x="324" y="436" font-size="5.9" fill="#566270">每批 32 条；per-session 按 octet_length 做 newest-suffix trim</text>
+
+    <rect x="574" y="392" width="252" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="584" y="408" font-size="6.2" font-weight="bold">导出侧</text>
+    <text x="584" y="422" font-size="6">bundle：events.jsonl + session-branch + manifest …</text>
+    <text x="584" y="436" font-size="5.9" fill="#566270">200k runtime / 250k total / 50 MiB；请求 8192 字符</text>
+
+    <text x="54" y="462" font-size="6.2" fill="#566270">每条有人看的路径都要能回答「这条记录凭什么可信」：脱敏在写入前做、字节预算在写入前算、抓的是明文就写明是明文。</text>
+    <text x="54" y="478" font-size="6.2" fill="#8A6D3B">诚实线：没有直接 wiring 把 trajectory 导出喂给 subagent 或 eval，不要写「导出即评测数据源」。</text>
+
+    <text x="40" y="512" font-size="6.9" fill="#8A6D3B">读图纪律：① 日志是唯一不入库的证据——它服务「人」，其余四类服务「查」；② 抓包抓的是 pre-TLS 明文，把它当 MITM 会得出错误的信任结论；③ 探针都是进程内按需采样，没有常驻采集器，所以「没数据」不等于「没发生」。</text>
+    <text x="40" y="540" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/logging/* · src/proxy-capture/* · src/transcripts/* · src/snapshot/* · src/agents/session-actor-memory-trajectory.ts</text>
+    <text x="40" y="553" font-size="6.1" fill="#566270">· src/commands/{commands-export-trajectory,export-trajectory}.ts · src/infra/backup-create.ts · extensions/diagnostics-{otel,prometheus}</text>
+    <text x="40" y="572" font-size="6.1" fill="#566270">相关册：Storage（库与表族）/ Security（secret-mask 与 egress-proxy）/ Deployment（gateway-heap 与备份 cron）/ Media（meeting-bot 转录桥）</text>
+  </g>
+</svg>

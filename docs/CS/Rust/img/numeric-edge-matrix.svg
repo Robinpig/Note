@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">整数的边界行为，取决于你怎么编译</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">同一行 a + b，debug 下 panic、release 下回绕；想要确定行为，就显式选一套 API</text>
+
+  <rect x="40" y="62" width="880" height="164" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">溢出：默认行为随 profile 变，显式 API 不随</text>
+
+  <rect x="56" y="96" width="196" height="72" rx="6" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1"/>
+  <text x="68" y="114" font-size="8.6" fill="#a03b33">debug（overflow-checks = on）</text>
+  <text x="68" y="132" font-size="8" fill="#96322a">越界即 panic：attempt to add</text>
+  <text x="68" y="146" font-size="8" fill="#96322a">with overflow。</text>
+  <text x="68" y="162" font-size="7.6" fill="#8d867a">开发期用它抓错最好用。</text>
+
+  <rect x="270" y="96" width="196" height="72" rx="6" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="282" y="114" font-size="8.6" fill="#7a5a14">release（默认关闭检查）</text>
+  <text x="282" y="132" font-size="8" fill="#5d5228">按二进制补码回绕（wrap），</text>
+  <text x="282" y="146" font-size="8" fill="#5d5228">不 panic、不报错。</text>
+  <text x="282" y="162" font-size="7.6" fill="#8a7333">所以「本地好的，线上算错」多半是它。</text>
+
+  <rect x="484" y="96" width="420" height="72" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="496" y="114" font-size="8.6" fill="#2f6b45">四套显式 API，语义固定</text>
+  <text x="496" y="132" font-size="8" fill="#3f6b52">wrapping_* 回绕　checked_* 返回 Option　saturating_* 夹到边界　overflowing_* 返回值 + 标志位</text>
+  <text x="496" y="148" font-size="8" fill="#3f6b52">想「无论什么 profile 都一样」，就必须显式选其中一套，别依赖默认。</text>
+  <text x="496" y="162" font-size="7.6" fill="#6b7d95">整数字面量与 const 求值按「检查开」处理，与 release 不同。</text>
+
+  <text x="56" y="192" font-size="8.8" fill="#2b4a72">判据：这个值会超过类型范围吗？会 → 显式 API 或换更宽类型（u64 / i128 / 大整数库）；不会 → 默认写法足够，不必到处 wrapping。</text>
+  <text x="56" y="212" font-size="8.4" fill="#8d867a">同一份源码在 debug 与 release 下行为不同，是 Rust 里少数「配置影响语义」的地方，测试必须两边都跑。</text>
+
+  <rect x="40" y="240" width="430" height="150" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="260" font-size="10.2" fill="#7a5a14">另外三处也会 panic</text>
+  <text x="56" y="282" font-size="8.6" fill="#5d5228">除零与取模零：整数除零永远 panic，与 profile 无关。</text>
+  <text x="56" y="302" font-size="8.6" fill="#5d5228">移位超位宽：debug 下 panic；release 下按位宽取模后移位。</text>
+  <text x="56" y="322" font-size="8.6" fill="#5d5228">i32::MIN / -1：溢出（结果无法表示），同样按溢出规则处理。</text>
+  <text x="56" y="344" font-size="8.6" fill="#8a7333">usize 的宽度随平台变：32 位上是 4 字节，序列化与哈希里要当心。</text>
+  <text x="56" y="366" font-size="8.4" fill="#8d867a">想跨平台一致就显式用 u32 / u64，别在协议里用 usize。</text>
+
+  <rect x="482" y="240" width="438" height="150" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="260" font-size="10.2" fill="#553a72">浮点：三条反直觉的事实</text>
+  <text x="498" y="282" font-size="8.6" fill="#5a4a6b">① NaN != NaN，且 NaN 与任何比较都是 false；判 NaN 用 is_nan()。</text>
+  <text x="498" y="302" font-size="8.6" fill="#5a4a6b">② -0.0 == 0.0 为真，但 1.0 / -0.0 得 -inf，符号位还在。</text>
+  <text x="498" y="322" font-size="8.6" fill="#5a4a6b">③ f32 只有约 7 位十进制精度：金额、ID 一律用整数或定点。</text>
+  <text x="498" y="344" font-size="8.6" fill="#8a7333">要全序（排序、BTreeMap 键）用 total_cmp，别用 partial_cmp 解包。</text>
+  <text x="498" y="366" font-size="8.4" fill="#8d867a">浮点运算不满足结合律：并行求和结果依赖分组顺序。</text>
+
+  <rect x="40" y="404" width="880" height="118" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="424" font-size="10" fill="#2f6b45">落地四条</text>
+  <text x="56" y="446" font-size="8.8" fill="#3f6b52">① 对外 API 不暴露 usize：长度用 usize（与切片一致）没问题，但协议字段、持久化格式一律定宽整数。</text>
+  <text x="56" y="466" font-size="8.8" fill="#3f6b52">② 解析外部输入用 checked_* 或 TryFrom，把「越界」变成可处理的错误而不是 panic 或静默回绕。</text>
+  <text x="56" y="486" font-size="8.8" fill="#3f6b52">③ CI 同时跑 debug 与 release 两套测试：溢出、移位、浮点这三类差异只有两边都跑才会暴露。</text>
+  <text x="56" y="506" font-size="8.8" fill="#8d867a">④ 需要「一定 panic 或一定不 panic」时，写测试锁住行为，而不是依赖 profile 默认值。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面一行是「溢出随 profile 变 vs 显式 API 不变」，中间两块是其余 panic 点与浮点怪癖，底部是四条落地纪律。</text>
+</svg>

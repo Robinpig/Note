@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="580" viewBox="0 0 880 580">
+  <rect width="880" height="580" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">NodeHost：Gateway 给意图，NodeHost 管落地</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/node-host 238 文件 · 最厚的不是 RPC，是工作区 / bundle / 进程监督——「落地」的事。</text>
+
+    <!-- left: connection -->
+    <rect x="40" y="60" width="232" height="268" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 先有身份，才有命令</text>
+
+    <rect x="54" y="88" width="204" height="62" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="88" width="4" height="62" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="104" font-size="6.2" font-weight="bold">connection.ts（19.6 KB）</text>
+    <text x="64" y="118" font-size="6">唯一入口；launch 只从这里进来</text>
+    <text x="64" y="132" font-size="6">回传 stdout / stderr / 退出码 / 心跳</text>
+    <text x="64" y="145" font-size="5.9" fill="#566270">远端日志比本地更容易失控，故独立预算</text>
+
+    <rect x="54" y="158" width="204" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="174" font-size="6.2" font-weight="bold">配置只有一个键</text>
+    <text x="64" y="188" font-size="6" font-family="Consolas, Menlo, monospace">nodeHost.config</text>
+    <text x="64" y="202" font-size="6">老文件 node.json，迁移占位 .doctor-importing</text>
+    <text x="64" y="210" font-size="5.9" fill="#566270">防 doctor 与运行时同时写同一份配置</text>
+
+    <rect x="54" y="222" width="204" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="238" font-size="6.2" font-weight="bold">凭据随连接走，不落 launch 记录</text>
+    <text x="64" y="252" font-size="5.9" fill="#8A6D3B">测试用的凭据里带引号与反斜杠：不能假定安全字符集</text>
+
+    <text x="54" y="292" font-size="5.9" fill="#566270">Gateway 是唯一上游：NodeHost 不主动连别人。</text>
+    <text x="54" y="308" font-size="5.9" fill="#566270">所以它是「被动执行端」，不是对等节点。</text>
+
+    <!-- middle: launch -->
+    <rect x="288" y="60" width="332" height="268" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="302" y="78" font-size="7.4" fill="#566270">② launch 五段：顺序不能换</text>
+
+    <rect x="302" y="88" width="304" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="312" y="107" font-size="6.1">⓿ ensureNodeWorkerLaunchSchema：先有账本再干活</text>
+
+
+    <rect x="302" y="126" width="304" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="312" y="145" font-size="6.1">① 准备：prepared-workspace 建/复用工作区 + manifest</text>
+
+    <rect x="302" y="164" width="304" height="34" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="302" y="164" width="4" height="34" rx="2" fill="#F0B58B"/>
+    <text x="312" y="180" font-size="6.1">② 装包：bundle-installer 落 bundle（必须幂等可重放）</text>
+    <text x="312" y="193" font-size="5.9" fill="#8A6D3B">②与③之间必有窗口：已落盘、未起进程 → 重试会叠半成品</text>
+
+    <rect x="302" y="206" width="304" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="312" y="225" font-size="6.1">③ 起进程：child-lifecycle fork 子进程并挂 supervisor</text>
+
+    <rect x="302" y="244" width="304" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="302" y="244" width="4" height="30" rx="2" fill="#A8D5BA"/>
+    <text x="312" y="263" font-size="6.1">④ 监工：心跳 / 超时 / 停止 / 强杀（ownership 才收尸）</text>
+
+    <rect x="302" y="282" width="304" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="312" y="301" font-size="6.1">⑤ 收尾：journal + launch-store.kernel 记账、清理、落状态</text>
+
+    <text x="302" y="320" font-size="5.9" fill="#566270">invoke-system-run 32 KB：先出 plan（可审）再执行（不可逆）。</text>
+
+    <!-- right: budgets -->
+    <rect x="636" y="60" width="204" height="268" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="650" y="78" font-size="7.4" fill="#566270">③ 四道预算 + 三 label</text>
+
+    <rect x="650" y="88" width="176" height="66" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="660" y="104" font-size="6.2" font-weight="bold">输出的 16:1</text>
+    <text x="660" y="118" font-size="6">stdout ≤ 64 KiB</text>
+    <text x="660" y="132" font-size="6">stderr ≤ 4 KiB</text>
+    <text x="660" y="146" font-size="5.9" fill="#8A6D3B">成功要上下文，失败要第一现场</text>
+
+    <rect x="650" y="162" width="176" height="66" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="660" y="178" font-size="6.2" font-weight="bold">停止的两段</text>
+    <text x="660" y="192" font-size="6">SIGTERM 后宽限 1 s</text>
+    <text x="660" y="206" font-size="6">SIGKILL 后等 4 s 确认</text>
+    <text x="660" y="220" font-size="5.9" fill="#566270">等不到就认定不可回收，上报</text>
+
+    <rect x="650" y="236" width="176" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="660" y="252" font-size="6.2" font-weight="bold">MCP 错误文案</text>
+    <text x="660" y="266" font-size="6">NODE_MCP_ERROR_MAX_CHARS = 1,024</text>
+
+    <text x="650" y="296" font-size="5.9" fill="#566270">三个 label：host / gateway / launch</text>
+    <text x="650" y="310" font-size="5.9" fill="#8A6D3B">pid 不够——重启后要分清「上代遗留」与「别人在用」</text>
+
+    <!-- band -->
+    <rect x="40" y="344" width="800" height="128" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="362" font-size="7.4" fill="#566270">与其它子系统的边界：审批在上游，执行在这里，托管在 Deployment</text>
+
+    <rect x="54" y="372" width="248" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="388" font-size="6.2" font-weight="bold">Security / Gateway</text>
+    <text x="64" y="402" font-size="6">审批与 scope 在上游判定，NodeHost 只执行已批准的计划</text>
+    <text x="64" y="412" font-size="5.9" fill="#566270">没有第二条执行路径：MCP 也走同一个 plan</text>
+
+    <rect x="314" y="372" width="248" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="324" y="388" font-size="6.2" font-weight="bold">Runtime / Lifecycle</text>
+    <text x="324" y="402" font-size="6">跑的是 agent turn，消费 runtime 的 run 身份</text>
+    <text x="324" y="412" font-size="5.9" fill="#566270">重启后重认领在途 launch，靠账本 + 三 label</text>
+
+    <rect x="574" y="372" width="252" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="584" y="388" font-size="6.2" font-weight="bold">Deployment</text>
+    <text x="584" y="402" font-size="6">NodeHost 自己怎么被托管在那一页（daemon / 容器）</text>
+    <text x="584" y="412" font-size="5.9" fill="#566270">容器化才用得上三个 label 的区分</text>
+
+    <text x="54" y="440" font-size="6.2" fill="#566270">工作区 / bundle / 进程监督占了这一层的大半体积——因为「落地」比「通信」难：通信失败只是重试，落地失败会留下半成品与孤儿进程。</text>
+    <text x="54" y="456" font-size="6.2" fill="#8A6D3B">所以每一步都要能回答：崩在这一步，下一代会看到什么？</text>
+
+    <text x="40" y="498" font-size="6.9" fill="#8A6D3B">读图纪律：① 先账本后干活——schema 未就位就开工，崩了说不清进度；② 预算按方向分，stdout 64 KiB 与 stderr 4 KiB 不是笔误；③ 收尸要靠 ownership，pid 单独不足以判断归属。</text>
+    <text x="40" y="524" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/node-host/{connection,runtime,runner,invoke,invoke-system-run,node-worker-workspace,</text>
+    <text x="40" y="537" font-size="6.1" fill="#566270">node-worker-bundle-installer,node-worker-supervisor,node-worker-supervisor-ownership,node-worker-child-lifecycle,node-worker-output,node-worker-launch-schema,mcp}.ts</text>
+    <text x="40" y="556" font-size="6.1" fill="#566270">相关册：Gateway（唯一上游）/ Deployment（托管形态）/ Security（审批在上游）/ Lifecycle（重启重认领）</text>
+  </g>
+</svg>

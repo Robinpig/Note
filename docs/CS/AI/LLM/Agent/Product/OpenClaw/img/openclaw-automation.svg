@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Automation：时间表之外的两条侧翼</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · cron 块是 strictObject · 出站政策 src/config/zod-schema.core.ts（SsrFPolicyConfigSchema）· 目标校验 src/cron/webhook-url.ts。</text>
+
+    <!-- cluster 1 -->
+    <rect x="40" y="60" width="286" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 四条进路，两级闸</text>
+
+    <rect x="54" y="88" width="258" height="20" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="102" font-size="5.9">时间槽 · at / every / cron</text>
+    <rect x="54" y="112" width="258" height="20" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="126" font-size="5.9">事件源 · event（准入 + source 正则）</text>
+    <rect x="54" y="136" width="258" height="20" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="150" font-size="5.9">流式 · stream（line / match）</text>
+    <rect x="54" y="160" width="258" height="20" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="174" font-size="5.9">边沿 · on-exit（命令退出码）</text>
+
+    <text x="54" y="198" font-size="6.1" font-weight="bold">cron.enabled = 总闸</text>
+    <text x="54" y="212" font-size="5.8" fill="#566270">false 只停执行，不删 job；恢复后 job 还在</text>
+
+    <text x="54" y="232" font-size="6.1" font-weight="bold">triggers.enabled = 事件侧分闸</text>
+    <text x="54" y="246" font-size="5.8">一关四样：条件触发 / 脚本 payload /</text>
+    <text x="54" y="258" font-size="5.8">stream schedule / 事件源准入</text>
+    <text x="54" y="270" font-size="5.7" fill="#8A6D3B">它不等于「暂停所有自动化」：cron 表达式照响</text>
+
+    <text x="54" y="292" font-size="6.1" font-weight="bold">skipMissedJobs 只管重复任务</text>
+    <text x="54" y="306" font-size="5.8">cron / every 的错过槽位可跳过推进；</text>
+    <text x="54" y="318" font-size="5.8">at 的补跑是另一条规则（陈腐窗口），不受它控</text>
+
+    <text x="54" y="340" font-size="5.8" fill="#566270">defaultTools 在源码里合法，但配置文档的</text>
+    <text x="54" y="352" font-size="5.8" fill="#566270">「唯一可接受键」清单漏了它——以源码为准。</text>
+
+    <text x="54" y="374" font-size="5.8" fill="#8A6D3B">strictObject：多写一个键直接报错，</text>
+    <text x="54" y="386" font-size="5.8" fill="#8A6D3B">不是「忽略」。</text>
+
+    <!-- cluster 2 -->
+    <rect x="342" y="60" width="286" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="356" y="78" font-size="7.4" fill="#566270">② 投递五级：整体替换，不合并字段</text>
+
+    <rect x="356" y="88" width="258" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="366" y="103" font-size="5.9">1 · job 自身的 delivery</text>
+    <rect x="372" y="116" width="242" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="382" y="131" font-size="5.9">2 · creators.&lt;profileId&gt;.delivery</text>
+    <rect x="388" y="144" width="226" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="398" y="159" font-size="5.9">3 · agents.&lt;agentId&gt;.delivery</text>
+    <rect x="404" y="172" width="210" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="414" y="187" font-size="5.9">4 · cron.delivery（全局默认）</text>
+    <rect x="420" y="200" width="194" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="430" y="215" font-size="5.9">5 · 记住的创建时会话路由</text>
+
+    <text x="356" y="240" font-size="5.8" fill="#8A6D3B">存在即整块生效：agents.ops.delivery 一旦写了，</text>
+    <text x="356" y="252" font-size="5.8" fill="#8A6D3B">cron.delivery 全失效，哪怕它只写了 channel。</text>
+
+    <text x="356" y="272" font-size="6.1" font-weight="bold">默认只在运行时解析，绝不回写 job</text>
+    <text x="356" y="286" font-size="5.8">改默认 → 所有「自己没写路由」的 job 跟着改；</text>
+    <text x="356" y="298" font-size="5.8">历史与 job 记录本身不变。</text>
+
+    <text x="356" y="318" font-size="6.1" font-weight="bold">失败路由同序，但只换「送哪儿」</text>
+    <text x="356" y="332" font-size="5.8">job → creator → agent → cron.failureAlert</text>
+    <text x="356" y="344" font-size="5.8">after 最小 1（默认 1）· cooldown 默认 3,600,000</text>
+    <text x="356" y="356" font-size="5.8">includeSkipped 默认 false：跳过不算失败</text>
+    <text x="356" y="368" font-size="5.7" fill="#566270">enabled / after / cooldown / includeSkipped 仍是全局</text>
+
+    <text x="356" y="386" font-size="5.7" fill="#566270">mode 为 none 或 webhook 的 job，永不被默认路由污染。</text>
+
+    <!-- cluster 3 -->
+    <rect x="644" y="60" width="196" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="658" y="78" font-size="7.4" fill="#566270">③ 出站闸门</text>
+
+    <text x="658" y="98" font-size="6.0" font-weight="bold">目标只收干净 HTTP</text>
+    <text x="658" y="112" font-size="5.7">HTTP(S)、可解析、</text>
+    <text x="658" y="124" font-size="5.7">不带内嵌凭据</text>
+    <text x="658" y="136" font-size="5.7" fill="#566270">凭据走 webhookToken bearer</text>
+
+    <text x="658" y="158" font-size="6.0" font-weight="bold">SSRF 五字段</text>
+    <text x="658" y="172" font-size="5.7">allowedHostnames 精确放行</text>
+    <text x="658" y="184" font-size="5.7">blockedHostnames 先拒</text>
+    <text x="658" y="196" font-size="5.7">dangerouslyAllowPrivate-</text>
+    <text x="658" y="208" font-size="5.7">Network（名字自带警告）</text>
+    <text x="658" y="220" font-size="5.7">allowRfc2544BenchmarkRange</text>
+    <text x="658" y="232" font-size="5.7">allowIpv6UniqueLocalRange</text>
+
+    <text x="658" y="254" font-size="5.7" fill="#8A6D3B">缺省即拦私有与内网目标：</text>
+    <text x="658" y="266" font-size="5.7" fill="#8A6D3B">默认是拒绝，不是放行。</text>
+
+    <text x="658" y="286" font-size="5.7" fill="#566270">blocked 在 DNS 之前、在所有</text>
+    <text x="658" y="298" font-size="5.7" fill="#566270">allow 之前生效：拒绝永远赢。</text>
+    <text x="658" y="310" font-size="5.7" fill="#566270">*.example.com 不含 apex，</text>
+    <text x="658" y="322" font-size="5.7" fill="#566270">要两条都写。</text>
+
+    <text x="658" y="344" font-size="5.7" fill="#566270">一份政策共享四条路径：主投递、</text>
+    <text x="658" y="356" font-size="5.7" fill="#566270">完成通知、失败目的地、失败告警。</text>
+
+    <!-- band -->
+    <rect x="40" y="406" width="800" height="96" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="424" font-size="7.4" fill="#566270">④ 保留期三条：时间与行数是两个独立封顶</text>
+
+    <rect x="54" y="434" width="248" height="54" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="450" font-size="5.9" font-weight="bold">隔离运行会话 · 默认 24h</text>
+    <text x="64" y="464" font-size="5.6">cron.sessionRetention；false / "0h" 关闭</text>
+    <text x="64" y="476" font-size="5.6" fill="#566270">同时清会话行与已归档 transcript</text>
+
+    <rect x="312" y="434" width="248" height="54" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="322" y="450" font-size="5.9" font-weight="bold">终止态历史 · 7 天</text>
+    <text x="322" y="464" font-size="5.6">其中 lost 行只留 24 小时</text>
+    <text x="322" y="476" font-size="5.6" fill="#566270">lost = 不知道结果，可查但不久留</text>
+
+    <rect x="570" y="434" width="256" height="54" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="580" y="450" font-size="5.9" font-weight="bold">每 job 每类 · 最新 2,000 行</text>
+    <text x="580" y="464" font-size="5.6">与 7 天并行生效的第二道天花板</text>
+    <text x="580" y="476" font-size="5.6" fill="#566270">高频 job 靠行数、低频 job 靠天数</text>
+
+    <text x="54" y="498" font-size="5.7" fill="#566270">只按天数封顶，高频 job 会把历史表撑到拖慢查询；只按行数封顶，低频 job 的旧错误会永久留着。</text>
+
+    <!-- footer -->
+    <text x="40" y="528" font-size="6.3" fill="#566270">读图纪律：① 先分清这次运行是四条进路里的哪一条——只有时间槽受 skipMissedJobs 影响，只有事件侧受 triggers.enabled 影响；</text>
+    <text x="40" y="540" font-size="6.3" fill="#566270">② 投递是五级「整体替换」，不是字段合并；想改一部分只能把整块写全，none / webhook 的 job 不会被默认路由污染；</text>
+    <text x="40" y="552" font-size="6.3" fill="#566270">③ 出站默认拒绝：无凭据 HTTP(S)、SSRF 缺省即拦内网、blockedHostnames 先于 DNS 且通配不含 apex。</text>
+
+    <text x="40" y="576" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/config/{zod-schema.root-shape,zod-schema.core,types.cron}.ts · src/cron/webhook-url.ts · docs/gateway/config-automation.md ·</text>
+    <text x="40" y="588" font-size="5.9" fill="#566270">docs/automation/cron-jobs/delivery · 与 Cron 册互补：那一册讲「什么时候跑」，这一册讲「谁触发、往哪送、怎么拦、留多久」。</text>
+  </g>
+</svg>

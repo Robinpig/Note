@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="790" viewBox="0 0 880 790" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <rect width="880" height="790" fill="#ffffff"/>
+
+  <text x="24" y="38" font-size="16" font-weight="700" fill="#1F2A3A">Crates：Rust 这侧只做实现与边界</text>
+  <text x="24" y="58" font-size="9.5" fill="#566270">基线 OpenClaw v2026.12.20 · crates/ 4 个 crate（2 个 workspace 成员 + 2 个独立孤岛）· MSRV 1.93 · publish = false</text>
+
+  <!-- A -->
+  <rect x="24" y="74" width="400" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="86" width="176" height="19" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="99.5" font-size="10.5" font-weight="700" fill="#1F2A3A">① 四个 crate，两座工作区</text>
+  <rect x="40" y="112" width="368" height="46" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="127" font-size="9.3" font-weight="700" fill="#1F2A3A">crates/ workspace：members 只有 2 个</text>
+  <text x="48" y="141" font-size="9.0" fill="#566270">gateway-client 128.2 KB · node-host 428.8 KB（含 bin openclaw-node）</text>
+  <text x="48" y="153" font-size="9.0" fill="#566270">edition 2021 · resolver 2 · 无共享 [workspace.dependencies]</text>
+  <rect x="40" y="164" width="368" height="52" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="179" font-size="9.3" font-weight="700" fill="#1F2A3A">两个空 [workspace] 表 = 自己是自己的根</text>
+  <text x="48" y="193" font-size="9.0" fill="#566270">iroh-node：cdylib（napi v3）· 工具链锁 1.99.0</text>
+  <text x="48" y="206" font-size="9.0" fill="#566270">iroh-ffi：rlib+cdylib+staticlib（uniffi 0.31.2）</text>
+  <text x="264" y="206" font-size="8.4" fill="#8A6D3B">iroh =1.7.0 精确钉</text>
+
+  <!-- B -->
+  <rect x="448" y="74" width="408" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="464" y="86" width="196" height="19" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="472" y="99.5" font-size="10.5" font-weight="700" fill="#1F2A3A">② 协议版本生成，信任三支</text>
+  <text x="464" y="120" font-size="9.2" fill="#1F2A3A">build.rs 读 <tspan font-weight="700">packages/gateway-protocol/src/version.ts</tspan></text>
+  <text x="464" y="133" font-size="9.2" fill="#1F2A3A">四个常量 → $OUT_DIR/protocol_versions.rs</text>
+  <text x="464" y="146" font-size="8.9" fill="#8A6D3B">缺常量就 panic：编译期炸，不留过期数字</text>
+  <text x="464" y="164" font-size="9.2" fill="#1F2A3A">信任三支：SystemRoots · Pinned(ct_eq) · Deferred(policy)</text>
+  <text x="464" y="178" font-size="9.0" fill="#566270">pin 只替代 CA + 主机名，签名校验照旧执行</text>
+  <text x="464" y="191" font-size="9.0" fill="#566270">deferred：关 resumption、关 early data、链 ≤ 64 KiB</text>
+  <text x="464" y="205" font-size="9.0" fill="#566270">先取证书证据 → policy 拍板 → 才发 WS 升级与凭据</text>
+
+  <!-- C -->
+  <rect x="24" y="238" width="832" height="220" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="250" width="236" height="19" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="263.5" font-size="10.5" font-weight="700" fill="#1F2A3A">③ 一条有界命令流：容量 = in_flight + 1</text>
+
+  <rect x="44" y="286" width="150" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="54" y="303" font-size="9.6" font-weight="700" fill="#1F2A3A">调用方</text>
+  <text x="54" y="317" font-size="8.8" fill="#566270">request 30 s 截止</text>
+  <text x="54" y="329" font-size="8.8" fill="#566270">with_deadline：守卫</text>
+  <text x="54" y="340" font-size="8.8" fill="#566270">until_cancelled：无截止</text>
+  <rect x="218" y="286" width="150" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="228" y="303" font-size="9.6" font-weight="700" fill="#1F2A3A">信号量 permit</text>
+  <text x="228" y="317" font-size="8.8" fill="#566270">max_in_flight（64）</text>
+  <text x="228" y="329" font-size="8.8" fill="#566270">permit 随命令穿过</text>
+  <text x="228" y="340" font-size="8.8" fill="#566270">drop future 也不超发</text>
+  <rect x="392" y="286" width="150" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="402" y="303" font-size="9.6" font-weight="700" fill="#1F2A3A">mpsc 命令流</text>
+  <text x="402" y="317" font-size="8.8" fill="#566270">容量 max(1)+1 = 65</text>
+  <text x="402" y="329" font-size="8.8" fill="#566270">Request / CancelRequest</text>
+  <text x="402" y="340" font-size="8.8" fill="#8A6D3B">+1 专给取消留格</text>
+  <rect x="566" y="286" width="150" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="576" y="303" font-size="9.6" font-weight="700" fill="#1F2A3A">session task</text>
+  <text x="576" y="317" font-size="8.8" fill="#566270">单任务持有 socket</text>
+  <text x="576" y="329" font-size="8.8" fill="#566270">守卫在入队前跑</text>
+  <text x="576" y="340" font-size="8.8" fill="#566270">写超时 10 s</text>
+  <rect x="740" y="286" width="100" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="750" y="303" font-size="9.6" font-weight="700" fill="#1F2A3A">WebSocket</text>
+  <text x="750" y="317" font-size="8.6" fill="#566270">帧 16 MiB</text>
+  <text x="750" y="329" font-size="8.6" fill="#566270">消息 64 MiB</text>
+
+  <path d="M194 314 L214 314" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M368 314 L388 314" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M542 314 L562 314" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M716 314 L736 314" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+
+  <text x="44" y="366" font-size="9.3" fill="#1F2A3A"><tspan font-weight="700">取消</tspan>：Drop 时发 CancelRequest + AtomicBool 标记，正常完成先 disarm</text>
+  <text x="44" y="382" font-size="9.3" fill="#1F2A3A"><tspan font-weight="700">事件</tspan>：EventHub 上限 256 条 / 64 MiB，落后不静默丢，回 EventLagged(lag)</text>
+  <text x="44" y="398" font-size="9.3" fill="#1F2A3A"><tspan font-weight="700">控制</tspan>：ping 走容量 1 的 control 通道与独立信号量，不占 RPC 槽</text>
+  <text x="44" y="418" font-size="9.3" fill="#1F2A3A"><tspan font-weight="700">回退</tspan>：只在 connect 且 expectedProtocol 对得上、code=PROTOCOL_MISMATCH 时重连一次，并重取 challenge</text>
+  <text x="44" y="438" font-size="9.2" fill="#8A6D3B">守卫纪律：enqueue 之后再拒绝要退役会话 —— 帧已经进了 sink，收不回来</text>
+
+  <!-- D -->
+  <rect x="24" y="472" width="400" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="484" width="176" height="19" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="497.5" font-size="10.5" font-weight="700" fill="#1F2A3A">④ node-host：六个预算一个洞</text>
+  <text x="44" y="518" font-size="9.3" fill="#1F2A3A">8 并发 · 256 KiB 入 · 256 KiB 出</text>
+  <text x="44" y="534" font-size="9.3" fill="#1F2A3A">30 s 默认超时 → 5 min 上限 · 100 ms 结果宽限</text>
+  <text x="44" y="550" font-size="9.3" fill="#1F2A3A">5 s 双工心跳 · 64 KiB 待处理输入 · 16 KiB 进度分片</text>
+  <text x="44" y="570" font-size="9.3" fill="#1F2A3A">洞：admission_policy 在 handler 前跑，只叠本机审批</text>
+  <text x="44" y="584" font-size="9.0" fill="#566270">配对与授权权威永远在 Gateway</text>
+  <text x="44" y="602" font-size="9.0" fill="#566270">unsafe_code = "forbid" · pedantic warn · too_many_lines 放开</text>
+  <text x="44" y="616" font-size="9.0" fill="#566270">bin 只认 --config &lt;path&gt; · 文件 ≤ 64 KiB · 密钥不进文件</text>
+
+  <!-- E -->
+  <rect x="448" y="472" width="408" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="464" y="484" width="196" height="19" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="472" y="497.5" font-size="10.5" font-weight="700" fill="#1F2A3A">⑤ v3 证明与重连四态</text>
+  <text x="464" y="518" font-size="8.6" fill="#1F2A3A">v3|sha256(pk)|node-host|node|node||ts|token|nonce|platform|family</text>
+  <text x="464" y="533" font-size="9.0" fill="#566270">十一字段竖线连接，第六段恒空；device_id = sha256(pk) 小写 hex</text>
+  <text x="464" y="547" font-size="9.0" fill="#566270">私钥可不在库里：交载荷 → 宿主签 → finish() 自检签名</text>
+  <text x="464" y="561" font-size="9.0" fill="#566270">Debug 打 &lt;redacted&gt;；SessionKey Drop 时 zeroize</text>
+  <text x="464" y="579" font-size="9.3" fill="#1F2A3A">四态：KeepSession · Token(250 ms，全局一次)</text>
+  <text x="464" y="593" font-size="9.3" fill="#1F2A3A">　　　Pause(配对/认证/协议/配置/本机身份) · Retry(1 s 起倍增封顶 30 s)</text>
+  <text x="464" y="610" font-size="9.0" fill="#8A6D3B">Gateway 给了 retryAfter 也用，但仍 min(maximum_delay)</text>
+
+  <!-- F -->
+  <rect x="24" y="636" width="832" height="86" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="648" width="216" height="19" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="661.5" font-size="10.5" font-weight="700" fill="#1F2A3A">⑥ sidecar 帧与 iroh 两件</text>
+  <rect x="44" y="674" width="792" height="14" rx="3" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="50" y="684" font-size="8.2" fill="#1F2A3A">OCSC 4 | major 2 | minor 2 | dir 1 | gen 8 | seq 8 | slen 2 | plen 4 | session_id | JSON payload | HMAC-SHA256 32</text>
+  <text x="44" y="701" font-size="9.2" fill="#1F2A3A">固定头 31 B、最小帧 65 B；协商只取交集与最小值，feature ≤ 2^53-1；拒一帧即退役整条通道</text>
+  <text x="44" y="716" font-size="9.2" fill="#566270">iroh：=1.7.0 精确钉版 · Buffer 过界一次 memcpy · stop/reset 先抬 cancel 再等对端 · CancelToken 补 Swift 不能取消 async</text>
+
+  <text x="24" y="740" font-size="5.9" fill="#566270">读图纪律：① 先记住「两座工作区」，② 是唯一真相怎么进 Rust，③ 是每条请求的路与每个「有界」的由来，④⑤ 是 node 侧自有的一层，⑥ 只在本机子进程与原生绑定里出现。</text>
+  <text x="24" y="754" font-size="5.9" fill="#566270">数字可回源：connect 10 s / challenge 15 s / request 30 s / write 10 s / msg 64 MiB / frame 16 MiB / event 256·64 MiB / in_flight 64（openclaw-gateway-client/src/session.rs）。</text>
+  <text x="24" y="768" font-size="5.9" fill="#566270">出处：OpenClaw v2026.12.20（commit 23b5b23c）crates/{Cargo.toml, openclaw-gateway-client/{build.rs,src/*}, openclaw-node-host/src/*, openclaw-iroh-node/*, openclaw-iroh-ffi/*}；.github/ 未在 sparse 检出内。</text>
+
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1e1e1e"/></marker></defs>
+</svg>

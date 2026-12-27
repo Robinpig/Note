@@ -7,6 +7,14 @@
 > [!NOTE]
 > 写作时最新 stable 为 **Rust 1.99.0（2026-10-01）**。本篇所有编译行为差异都在本机 `rustc 1.98.1 (48a229cea 2026-09-01)`（host `aarch64-apple-darwin`）上跑了双 edition 对照实测，诊断原文照抄；跨版本对照用本机 pin 的 `+1.95.0` 工具链实测；1.99.0 独有事项按 release notes 记为"自 1.99.0 起"，不谎称实测。
 
+<div style="text-align: center;">
+
+![图 1. edition、MSRV 与 resolver 三个旋钮](./img/edition-msrv-three-axes.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. edition、MSRV 与 resolver 三个旋钮：读法——上面三格是三个旋钮各自的作用域，左下是四个常见误判，右下是把承诺变成 CI 检查，底部是四者的一句话分工。</p>
+
 ## Three Orthogonal Axes
 
 | 轴 | 在哪里声明 | 作用粒度 | 演进规则 |

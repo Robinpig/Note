@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="836" viewBox="0 0 880 836">
+  <rect width="880" height="836" fill="#ffffff"/>
+
+  <text x="26" y="32" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="16.5" fill="#1F2A3A">ai + llm-core：契约先行、注册即绑定、传输按协议切、厂商细节按厂商切</text>
+  <text x="26" y="52" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#566270">228 + 14 个非测试文件：providers 81 / transports 87 / utils 24 / internal 13，根目录负责装配</text>
+
+  <!-- A: contract -->
+  <rect x="24" y="66" width="278" height="244" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="60" width="150" height="17" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">① 契约（llm-core）</text>
+
+  <text x="40" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">KnownApi 十个 + (string &amp; {})</text>
+  <text x="46" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">completions / responses / anthropic-messages</text>
+  <text x="46" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">google-generative-ai / google-interactions …</text>
+  <text x="46" y="142" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">开放字面量：注册表用 Map，switch 永不穷尽</text>
+
+  <text x="40" y="166" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">一条流 = push / end / result</text>
+  <text x="46" y="182" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">事件流与最终结果是同一对象的两面</text>
+  <text x="46" y="196" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">complete() 就是 stream().result()</text>
+
+  <rect x="40" y="206" width="246" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="50" y="222" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#1F2A3A">11 种事件严格成对：</text>
+  <text x="50" y="236" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">done 只允许 stop/length/toolUse，</text>
+  <text x="50" y="249" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">aborted 只能走 error</text>
+
+  <text x="40" y="272" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">StreamOptions 承载全部策略：transport</text>
+  <text x="40" y="286" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">cacheRetention · onPayload · steer() · TTL</text>
+  <text x="40" y="301" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">maxRetries 已废弃：重试归 host runner</text>
+
+  <!-- B: registry + host -->
+  <rect x="318" y="66" width="264" height="244" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="318" y="60" width="150" height="17" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="326" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">② 注册表与运行时</text>
+
+  <text x="334" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">Map&lt;api, provider&gt;</text>
+  <text x="340" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">wrapStream 当场校验 model.api</text>
+  <text x="340" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">错配即抛 Mismatched api（类型拦不住）</text>
+  <text x="340" y="142" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">sourceId 支持整批卸载扩展注册的 api</text>
+
+  <text x="334" y="166" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">host：把宿主能力注入进来</text>
+  <text x="340" y="182" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">fetch · 时钟 · uuid · sha256 抽成接口</text>
+  <text x="340" y="196" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">Node 用 AsyncLocalStorage 做作用域</text>
+
+  <rect x="334" y="206" width="232" height="48" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="343" y="222" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">浏览器没有 ALS：退化为「先缓冲」</text>
+  <text x="343" y="236" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">事件全部夹住，保证回调仍在同一 host</text>
+  <text x="343" y="249" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">代价是多一份事件缓冲</text>
+
+  <text x="334" y="274" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">createNodeLlmRuntime 显式 host；</text>
+  <text x="334" y="288" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">无 ALS 时直接拒绝，不静默降级</text>
+  <text x="334" y="302" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">cleanupSessionResources 按 session 收尾</text>
+
+  <!-- C: transcript transform -->
+  <rect x="598" y="66" width="258" height="244" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="598" y="60" width="134" height="17" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="606" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">③ 转录转换</text>
+
+  <text x="614" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">模型看到的 ≠ 存储里的</text>
+  <text x="620" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">非视觉模型吞图，用户图与工具图</text>
+  <text x="620" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">两句不同的占位话，分开才解释得清</text>
+
+  <text x="614" y="152" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">runtime context 投影</text>
+  <text x="620" y="168" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">包固定信封，并同步平移 data range</text>
+  <text x="620" y="182" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">不平移，按字节切片就会切错</text>
+
+  <rect x="614" y="194" width="228" height="66" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="623" y="210" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#1F2A3A">失败轮三态：keep / marker / drop</text>
+  <text x="623" y="225" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">keep：有 toolCall 且配对可处理，</text>
+  <text x="623" y="238" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">或 errorCode 是 repetitive_output</text>
+  <text x="623" y="251" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">marker：有真文本 → 换「别重做」提示</text>
+
+  <text x="614" y="278" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">marker 与 drop 不能合并：</text>
+  <text x="614" y="292" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">半截内容会被模型顺着编下去，</text>
+  <text x="614" y="306" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">但「试过且失败」这个事实要留</text>
+
+  <!-- band 1: transports -->
+  <rect x="24" y="326" width="832" height="196" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="320" width="176" height="17" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="332.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">④ 四家传输各管一段</text>
+
+  <text x="40" y="360" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">completions：SSE 解帧 + 脏活</text>
+  <text x="46" y="376" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">decodeSseFrames / iterateSseFrames</text>
+  <text x="46" y="390" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">usage 兼容、工具增量拼接、空结果占位</text>
+  <text x="46" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#8A6D3B">每 6ms 或 64 事件让出事件循环</text>
+  <text x="46" y="418" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">起始工作配额 8：先干一点再让</text>
+
+  <text x="40" y="444" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">anthropic：缓存断点上限 4</text>
+  <text x="46" y="460" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">system blocks 复用，前缀字节必须一致</text>
+  <text x="46" y="474" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">直连与 Vertex 能力分叉看 endpoint class</text>
+  <text x="46" y="488" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">context management / beta header 单独成策</text>
+
+  <line x1="446" y1="344" x2="446" y2="512" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4" opacity="0.5"/>
+
+  <text x="466" y="360" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">responses：续传是租约，不是缓存</text>
+  <text x="472" y="376" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">claimed 状态下第二个请求拿不到 → 走全量</text>
+  <text x="472" y="390" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">id 只能消费一次，否则服务端状态分叉</text>
+  <text x="472" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">read（够不够续）与 claim（占住）分开</text>
+  <text x="472" y="418" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">store:false 直接跳过续传，只发全量</text>
+
+  <rect x="466" y="428" width="372" height="34" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="475" y="443" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#1F2A3A">租约表三重上限：TTL 90 分钟 · 1000 条 ready · 64 MiB</text>
+  <text x="475" y="456" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">存的是「请求指纹 + 响应 items」，不是响应体</text>
+
+  <text x="466" y="484" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">google：两套 api 并存</text>
+  <text x="472" y="500" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">generative-ai 与 interactions 各有请求与流消费</text>
+  <text x="472" y="512" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.5" fill="#566270">clean-for-gemini 洗角色交替与空块；视频先占位后实体化</text>
+
+  <!-- band 2: three caches -->
+  <rect x="24" y="534" width="832" height="112" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="528" width="196" height="17" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="540.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">⑤ 三种「缓存」不是一回事</text>
+
+  <text x="40" y="566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">prompt cache：厂商侧前缀哈希</text>
+  <text x="46" y="582" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">省 token 计费与前缀计算</text>
+  <text x="46" y="596" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">断点 4 个 / TTL 30m · 12h</text>
+
+  <text x="318" y="566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">response continuation：本进程内存</text>
+  <text x="324" y="582" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">省的是「重传历史」</text>
+  <text x="324" y="596" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">只发增量，失败即回全量</text>
+
+  <text x="600" y="566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">websocket-cached：连接本身</text>
+  <text x="606" y="582" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">省 TLS 与 HTTP 握手</text>
+  <text x="606" y="596" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#566270">Transport: sse / ws / ws-cached / auto</text>
+
+  <text x="40" y="628" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">混为一谈就会得出「开了缓存为什么还慢」——三者各自独立失效，也能同时开</text>
+
+  <!-- band 3: tools + cost -->
+  <rect x="24" y="654" width="832" height="86" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="648" width="188" height="17" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="660.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">⑥ 工具参数与成本记账</text>
+
+  <text x="40" y="686" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">参数：流里是字符串片段，请求里必须是对象</text>
+  <text x="40" y="702" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">坏 JSON 不抛异常，落终态码 malformed_tool_call_arguments</text>
+  <text x="40" y="718" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">空结果统一 "(no output)"：空 content 会被端点判非法</text>
+
+  <text x="470" y="686" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">tool_call id 形态按目标端点重塑</text>
+  <text x="470" y="702" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">usage-cost 只算钱，不记账：累计与超预算中止在上层</text>
+  <text x="470" y="718" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">cost 支持 tieredPricing，按区间费率累加</text>
+
+  <line x1="26" y1="752" x2="854" y2="752" stroke="#566270" stroke-width="0.8" stroke-dasharray="5 4"/>
+  <text x="26" y="770" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">读图纪律：① 先认契约——Api 是开放的、事件 11 种且 done/error 的 reason 各有禁区。</text>
+  <text x="26" y="788" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">② 再认两层切法——transports 按协议、providers 按厂商；model.api 错配当场抛，不靠类型。</text>
+  <text x="26" y="806" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">③ 最后分清三种缓存与重试归属——续传是租约，重试在 host runner，传输层只发一次。</text>
+  <text x="26" y="820" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="5.9" fill="#566270">出处：openclaw v2026.12.20 · packages/llm-core/src/{types.ts,utils/event-stream.ts} · packages/ai/src/{api-registry,stream,host,transcript-transform,replay-turn-classification}.ts · transports/{openai-responses-continuation,anthropic-payload-policy,transport-stream-shared}.ts</text>
+</svg>
