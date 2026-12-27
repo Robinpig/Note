@@ -2,6 +2,8 @@
 
 HBase 的读路径是「内存 + 若干不可变文件」的归并：MemStore 与各 HFile 借索引与 Bloom 跳过无关文件，再按时间戳与 tombstone 归并。本页覆盖读放大来源、Bloom filter、BlockCache 两种实现（Lru / Bucket / Combined）、scanner caching 与超时重试，以及列族数量对读的连锁影响。写路径与 compaction 见 [Write Path](/docs/CS/DB/HBase/Write_Path.md) 与 [Compaction](/docs/CS/DB/HBase/Compaction.md)。
 
+![图 1. 读路径：Bloom 决定是否打开文件、索引决定读哪一块、BlockCache 决定是否打 HDFS，最后在内存里按 key 归并。](./img/hbase-read-path.svg)
+
 ## Read Path and Caching
 
 一次 Get 要问的地方是「内存 + 若干不可变文件」：MemStore → 各 HFile（借索引与 Bloom 跳过），再按时间戳与删除标记归并。所以**读放大 = 未合并的 HFile 数**，compaction 策略直接决定 P99。

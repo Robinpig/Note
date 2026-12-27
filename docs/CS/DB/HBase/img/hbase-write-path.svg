@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="636" viewBox="0 0 980 636" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5521" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5538" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="636" fill="#FCFBF6"/>
+  <rect width="980" height="636" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">写路径：WAL 先落地，MemStore 立刻返回</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">HBase 3.0 / 2.x —— 三个阻塞闸门决定“写入为什么突然停住”</text>
+  <rect x="34" y="92" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 正常路径：一次 Put 只碰两处</text>
+  <rect x="48" y="118" width="190" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="143.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">客户端缓冲</text>
+  <text x="143.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">BufferedMutator 2MB</text>
+  <rect x="266" y="118" width="190" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="361.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Append WAL</text>
+  <text x="361.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按 RS 单管道顺序追加</text>
+  <rect x="484" y="118" width="190" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="579.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">写 MemStore</text>
+  <text x="579.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">跳表按 key 有序</text>
+  <rect x="702" y="118" width="230" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="817.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">返回客户端</text>
+  <text x="817.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">此时数据只在内存 + WAL</text>
+  <path d="M238 148 L264 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M456 148 L482 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M674 148 L700 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="206" font-size="9.2" fill="#495057">两步顺序不可交换：先 WAL 后 MemStore，崩溃时才能靠 replay 补回“已经答应过”的写。</text>
+  <text x="48" y="230" font-size="9.2" fill="#B03A2E">`SKIP_WAL` 省掉第一步，同时也省掉了唯一的恢复凭据——除批量导入外都是拿数据换吞吐。</text>
+  <text x="48" y="254" font-size="9.2" fill="#495057">sequence id 由 WAL 侧分配，MemStore 与 HFile 都靠它判断新旧，重放因此是幂等的。</text>
+  <rect x="34" y="298" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="313" font-size="10.5" fill="#D9822B" font-weight="700">② 落盘：MemStore 满一次，就多一个文件</text>
+  <rect x="48" y="324" width="220" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="158.0" y="357.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">MemStore 达到阈值</text>
+  <text x="158.0" y="374.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 128MB</text>
+  <rect x="296" y="324" width="200" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="396.0" y="357.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">flush 成 HFile</text>
+  <text x="396.0" y="374.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">不可变，写一次不再改</text>
+  <rect x="524" y="324" width="200" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="624.0" y="357.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">文件数上升</text>
+  <text x="624.0" y="374.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">读放大随之上升</text>
+  <rect x="752" y="324" width="180" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="842.0" y="357.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">minor / major</text>
+  <text x="842.0" y="374.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">compaction 收敛</text>
+  <path d="M268 353 L294 353" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M496 353 L522 353" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M724 353 L750 353" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="408" font-size="9.2" fill="#495057">flush 只解决“内存装不下”，不解决“文件太多”；把两者混为一谈，会把读变慢归因成内存不足。</text>
+  <text x="48" y="432" font-size="9.2" fill="#495057">major compaction 才真正清掉 tombstone 与过期版本，默认周期 7 天且带 0.5 抖动，通常应关掉自动、改手工调度。</text>
+  <rect x="34" y="484" width="912" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="499" font-size="10.5" fill="#D9822B" font-weight="700">③ 三道闸门：写入卡住时按顺序查</text>
+  <text x="48" y="510" font-size="9.4" fill="#B03A2E">① 单 Store 文件数 &gt; `blockingStoreFiles`（16）→ 阻塞该 Region 更新，超过 `blockingWaitTime`（90s）自行放行。</text>
+  <text x="48" y="534" font-size="9.4" fill="#B03A2E">② MemStore 超过 flush 阈值的 4 倍 → 阻塞该 Region 更新，等 flush 追上来。</text>
+  <text x="48" y="558" font-size="9.4" fill="#B03A2E">③ 全 RS MemStore 用满堆的 40% → 强制 flush 并对多个 Region 施压，此时表现为整机写入抖动。</text>
+  <text x="48" y="626" font-size="9.8" fill="#33414F">读法：先看是哪一级闸门（Region / RS / 全局），再看是 flush 慢还是 compaction 慢——两者都不在写同步路径上。</text>
+</svg>

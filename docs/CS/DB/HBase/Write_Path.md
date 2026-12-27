@@ -2,6 +2,8 @@
 
 HBase 的写路径是 LSM 写优化的典型实现：WAL 顺序追加 → MemStore 内存有序 → flush 成 HFile → compaction 收敛。本页覆盖写流程、写侧背压与删除 tombstone 语义、Bulk Load 这条绕开写路径的 TB 级灌数通道，以及 WAL 的多 provider 设计与 RegionServer 崩溃后的 WAL split / replay 恢复。读路径与 compaction 策略分别见 [Read Path](/docs/CS/DB/HBase/Read_Path.md) 与 [Compaction](/docs/CS/DB/HBase/Compaction.md)。
 
+![图 1. 写路径：WAL 顺序追加后即可返回，MemStore 满则 flush 成 HFile，三道闸门分别卡在文件数、单 Store 内存与全机内存。](./img/hbase-write-path.svg)
+
 ## Write Path and Compaction
 
 写路径（LSM 的写优化本质）：
