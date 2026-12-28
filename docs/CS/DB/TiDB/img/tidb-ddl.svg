@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9111" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9128" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">DDL 任务流：job 写进表，owner 用 scheduler/worker 推进</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">v26.9.0 的任务表 mysql.tidb_ddl_job —— owner 切换是平滑交接，因为状态全在表里</text>
+  <rect x="34" y="92" width="912" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① SQL 层提交 → 任务落表</text>
+  <rect x="48" y="118" width="220" height="60" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="158.0" y="152.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">DDL 语句</text>
+  <text x="158.0" y="169.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">CREATE / ALTER / DROP / ADD INDEX</text>
+  <rect x="300" y="118" width="220" height="60" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="410.0" y="152.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">JobSubmitter</text>
+  <text x="410.0" y="169.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">封装成 model.Job（protobuf）</text>
+  <rect x="552" y="118" width="380" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="742.0" y="152.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">mysql.tidb_ddl_job</text>
+  <text x="742.0" y="169.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">reorg 列区分 general / reorg 两类</text>
+  <path d="M268 148 L300 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M520 148 L552 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.2" fill="#495057">取任务：select reorg, job_meta ... order by job_id；推进：update ... set job_meta = ? where job_id = ?</text>
+  <rect x="34" y="234" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="249" font-size="10.5" fill="#D9822B" font-weight="700">② Owner 内部分工</text>
+  <rect x="48" y="260" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="148.0" y="294.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">JobScheduler</text>
+  <text x="148.0" y="311.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">取任务、判并行、分派</text>
+  <rect x="272" y="260" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="372.0" y="294.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">JobWorker</text>
+  <text x="372.0" y="311.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">推进状态机（含 backfill）</text>
+  <rect x="496" y="260" width="200" height="60" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="596.0" y="294.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">SchemaVersionManager</text>
+  <text x="596.0" y="311.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">全局版本 +1 与 SchemaDiff</text>
+  <rect x="720" y="260" width="212" height="60" rx="9" fill="#F8FAFC" stroke="#495057" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="826.0" y="294.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">DelRangeManager</text>
+  <text x="826.0" y="311.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">DROP/TRUNCATE 的区间交给 GC</text>
+  <path d="M248 290 L272 290" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="350" font-size="9.2" fill="#495057">owner 当选时装配：sysTblMgr · schemaLoader · minJobIDRefresher · unSyncedTracker · schemaVerSyncer · delRangeMgr。</text>
+  <text x="48" y="372" font-size="9.2" fill="#33414F">并行规则：不同表的 general 之间可并行；不同表的 reorg 可并行；同表任意两个 DDL 互斥。</text>
+  <rect x="34" y="400" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="415" font-size="10.5" fill="#D9822B" font-weight="700">③ ADD INDEX 的五个状态（F1 在线算法）</text>
+  <text x="48" y="426" font-size="9.4" fill="#495057">absent → delete only（只维护删除）→ write only（双写）→ write reorg（回填历史）→ public（对优化器可见）。</text>
+  <text x="48" y="452" font-size="9.2" fill="#495057">write reorg 是最耗时阶段：reorg_worker_cnt 默认 4 · batch_size 默认 256 · max_write_speed 默认 0（不限）。</text>
+  <text x="48" y="476" font-size="9.2" fill="#495057">tidb_enable_dist_task 默认 true：backfill 可拆成子任务分给多个 TiDB 节点并行，突破单节点吞吐。</text>
+  <text x="48" y="500" font-size="9.2" fill="#33414F">Fast Online DDL（v8.5 起）复用表校验时已有的扫描结果，加速元信息切换。</text>
+  <rect x="34" y="544" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="559" font-size="10.5" fill="#D9822B" font-weight="700">④ MDL（默认开启）：表级、由 owner 裁决</text>
+  <text x="48" y="570" font-size="9.2" fill="#495057">要解决的竞态：长事务正在读表，另一个 session 改元信息 → 后续语句读到「结构已变、数据还是旧的」。</text>
+  <text x="48" y="594" font-size="9.2" fill="#33414F">DDL 在有长事务持表时等待，超时后自己失败，不强杀事务——所以「DDL 卡住」先查长事务。</text>
+  <text x="48" y="618" font-size="9.2" fill="#495057">注意：information_schema / SHOW CREATE TABLE 这类读也会参与互锁。</text>
+  <text x="48" y="678" font-size="9.4" fill="#33414F">读法：左侧是「谁提交」，中间是「谁推进、谁记账」，右侧的状态机只关心「索引什么时候可见」。</text>
+</svg>

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9106" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9123" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Region 的切分与桶：256 MiB 分裂、384 MiB 强制，key 数按 100 B 折算</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">TiKV v8.5.8 —— 四个阈值其实是两条推导：max = split × 3/2，split_keys = split_MB × 10000</text>
+  <rect x="34" y="92" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① key 空间切成连续 Region，左闭右开</text>
+  <rect x="48" y="118" width="212" height="56" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="154.0" y="150.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Region 1 [a, f)</text>
+  <text x="154.0" y="167.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">约 200 MiB · 约 180 万 key</text>
+  <rect x="268" y="118" width="212" height="56" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="374.0" y="150.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Region 2 [f, m)</text>
+  <text x="374.0" y="167.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">约 200 MiB · 约 180 万 key</text>
+  <rect x="488" y="118" width="212" height="56" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="594.0" y="150.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Region 3 [m, t)</text>
+  <text x="594.0" y="167.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">约 200 MiB · 约 180 万 key</text>
+  <text x="48" y="200" font-size="9.4" fill="#495057">每个 Region 三副本构成一组 Raft；请求只能落 leader，follower 返回 NotLeader 并带新地址。</text>
+  <text x="48" y="224" font-size="9.4" fill="#33414F">Region 是分片、复制、调度的共同单位——不是「每个 Region 一个 RocksDB」。</text>
+  <rect x="34" y="262" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="277" font-size="10.5" fill="#D9822B" font-weight="700">② 两条水位线：分裂与强制分裂</text>
+  <path d="M70 330 L890 330" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="80" y="320" font-size="9.2" fill="#6C7A88">0</text>
+  <path d="M560 300 L560 360" fill="none" stroke="#3C6E9F" stroke-width="1.8" marker-end="url(#ar2)"/>
+  <text x="570" y="316" font-size="9.4" fill="#3C6E9F">split-size = 256 MiB  → 触发分裂</text>
+  <path d="M760 300 L760 360" fill="none" stroke="#B03A2E" stroke-width="1.8" marker-end="url(#ar3)"/>
+  <text x="770" y="316" font-size="9.4" fill="#B03A2E">max-size = 384 MiB  → 强制分裂</text>
+  <text x="48" y="384" font-size="9.4" fill="#495057">split-keys = 2 560 000（256 × 10000，按平均 100 B/key 折）；max-keys = 3 840 000。</text>
+  <text x="48" y="408" font-size="9.4" fill="#33414F">v8.3.0 起 split-size 从 96 MiB 上调到 256 MiB；raftstore-v2（多 RocksDB）下是 10 GiB。</text>
+  <rect x="34" y="450" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="465" font-size="10.5" fill="#D9822B" font-weight="700">③ bucket：Region 内的读并行单位（默认关闭）</text>
+  <rect x="48" y="476" width="210" height="50" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="153.0" y="505.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">bucket 1</text>
+  <text x="153.0" y="522.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">50 MiB 起，2 倍触发分裂</text>
+  <rect x="274" y="476" width="210" height="50" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="379.0" y="505.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">bucket 2</text>
+  <text x="379.0" y="522.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">50 MiB 起，2 倍触发分裂</text>
+  <rect x="500" y="476" width="210" height="50" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="605.0" y="505.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">bucket 3</text>
+  <text x="605.0" y="522.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">50 MiB 起，2 倍触发分裂</text>
+  <rect x="726" y="476" width="210" height="50" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="831.0" y="505.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">bucket 4</text>
+  <text x="831.0" y="522.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">50 MiB 起，2 倍触发分裂</text>
+  <text x="48" y="548" font-size="9.4" fill="#495057">enable_region_bucket 默认 false；batch_split_limit = 10，一次分裂最多产出 10 个新 Region。</text>
+  <text x="48" y="572" font-size="9.4" fill="#33414F">bucket 只提高 cop 请求在一个 Region 内的并行度，不改变 Raft 副本边界。</text>
+  <rect x="34" y="620" width="912" height="60" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="635" font-size="10.5" fill="#D9822B" font-weight="700">④ 调大还是调小的判断</text>
+  <text x="48" y="646" font-size="9.2" fill="#495057">调小：扫描并行度↑、调度更细；代价是心跳、PD 元信息与 cop 请求数量同时上升。</text>
+  <text x="48" y="668" font-size="9.2" fill="#495057">调大：Region 少、调度轻；代价是单 Region 内并行度不足，大扫描被钉死在少数 leader 上。</text>
+  <text x="48" y="704" font-size="9.4" fill="#33414F">读法：先记 split 与 max 是 1 : 1.5 的两条线，再看 bucket 只是 Region 内部再切一刀。</text>
+</svg>

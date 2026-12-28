@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9102" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9119" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">关系模型到有序 KV：一张表就是两段 key 空间</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">TableID / IndexID 做前缀，RowID 做后缀；MVCC 版本靠 commit_ts 拼在 key 尾部并按降序排</text>
+  <rect x="34" y="92" width="440" height="250" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 行数据：t{TableID}_r{RowID}</text>
+  <text x="48" y="118" font-size="9.6" fill="#33414F">user 表（TableID = 42）</text>
+  <rect x="48" y="134" width="200" height="34" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="58" y="155" font-size="8.8" fill="#33414F">id=1, name=Alice, age=30</text>
+  <path d="M254 151 L286 151" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar2)"/>
+  <text x="292" y="155" font-size="9.4" fill="#3C6E9F">t42_r1</text>
+  <rect x="48" y="180" width="200" height="34" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="58" y="201" font-size="8.8" fill="#33414F">id=2, name=Bob, age=25</text>
+  <path d="M254 197 L286 197" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar2)"/>
+  <text x="292" y="201" font-size="9.4" fill="#3C6E9F">t42_r2</text>
+  <rect x="48" y="226" width="200" height="34" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="58" y="247" font-size="8.8" fill="#33414F">id=3, name=Cara, age=41</text>
+  <path d="M254 243 L286 243" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar2)"/>
+  <text x="292" y="247" font-size="9.4" fill="#3C6E9F">t42_r3</text>
+  <text x="48" y="292" font-size="9.2" fill="#495057">整数主键直接复用主键值当 RowID，省掉一次索引查找。</text>
+  <text x="48" y="316" font-size="9.2" fill="#495057">行内列序即编码顺序：加列只能追加，不能插队。</text>
+  <rect x="504" y="92" width="442" height="250" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="107" font-size="10.5" fill="#D9822B" font-weight="700">② 索引：另一段有序 key 区间</text>
+  <text x="518" y="118" font-size="9.6" fill="#33414F">普通二级索引 age_idx（IndexID = 7）</text>
+  <rect x="518" y="134" width="300" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="668.0" y="150.4" font-size="8.8" fill="#495057" text-anchor="middle">t42_i7_25_2  →  value 为空</text>
+  <rect x="518" y="174" width="300" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="668.0" y="190.4" font-size="8.8" fill="#495057" text-anchor="middle">t42_i7_30_1  →  value 为空</text>
+  <rect x="518" y="214" width="300" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="668.0" y="230.4" font-size="8.8" fill="#495057" text-anchor="middle">t42_i7_41_3  →  value 为空</text>
+  <text x="518" y="292" font-size="9.2" fill="#495057">唯一索引省掉尾部 RowID，值即索引列本身。</text>
+  <text x="518" y="316" font-size="9.2" fill="#495057">所以「走索引」= 扫一段更短的 key 区间，加回表。</text>
+  <rect x="34" y="366" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="381" font-size="10.5" fill="#D9822B" font-weight="700">③ 同一行的 MVCC 三个版本：按 commit_ts 降序排在 key 前缀之后</text>
+  <rect x="48" y="392" width="268" height="46" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="182.0" y="419.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">write CF：t42_r1 + ts=120</text>
+  <text x="182.0" y="436.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">type=Put → 指向 default 的 ts=110</text>
+  <rect x="48" y="448" width="268" height="46" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="182.0" y="475.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">write CF：t42_r1 + ts=110</text>
+  <text x="182.0" y="492.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">type=Put → 指向 default 的 ts=95</text>
+  <rect x="48" y="504" width="268" height="46" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="182.0" y="531.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">write CF：t42_r1 + ts=95</text>
+  <text x="182.0" y="548.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">type=Put → 指向 default 的 ts=80</text>
+  <text x="340" y="410" font-size="9.2" fill="#495057">读 start_ts=105 时：Seek 命中 ts=110 的版本不满足（110 &gt; 105），</text>
+  <text x="340" y="434" font-size="9.2" fill="#495057">继续往后取 ts=110 之后的第一个 ≤105 的记录，即 ts=110 那条之前的 ts=95。</text>
+  <text x="340" y="470" font-size="9.2" fill="#33414F">时间戳编码时按位取反（!ts）再大端写入，所以最新版本永远在一个 key 前缀的最前面。</text>
+  <text x="340" y="500" font-size="9.2" fill="#495057">旧版本不会被原地覆盖，只有 GC 推进到 safepoint 之后才会被物理删除。</text>
+  <text x="340" y="524" font-size="9.2" fill="#495057">删除也是一次写入：type=Delete，value 里只记「这行被删了」。</text>
+  <rect x="34" y="596" width="912" height="60" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="611" font-size="10.5" fill="#D9822B" font-weight="700">④ m_ 前缀：库表元信息同存 TiKV</text>
+  <text x="48" y="620" font-size="9.2" fill="#495057">元信息内容在 TiKV，协调状态（全局 schema version）在 PD——两者不是一回事。</text>
+  <text x="48" y="642" font-size="9.2" fill="#495057">统计信息也在 TiKV（mysql.stats_* 的 KV 形态），所以 ANALYZE 是大范围扫表。</text>
+  <text x="48" y="684" font-size="9.6" fill="#33414F">读法：左侧「行 → key」与右侧「索引 → key」是同一段有序空间的两种切法，MVCC 只是给 key 尾巴加时间戳。</text>
+</svg>

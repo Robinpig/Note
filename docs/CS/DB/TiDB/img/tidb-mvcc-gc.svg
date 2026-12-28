@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9105" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9122" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三个列族与 GC 水位：新版本写在前面，旧版本等 safepoint 放行</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">lock 不带时间戳（一个 key 一把锁），write 带 commit_ts（降序），default 带 start_ts（真正的值）</text>
+  <rect x="34" y="92" width="300" height="240" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① lock CF（key 不带 ts）</text>
+  <rect x="48" y="118" width="268" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="182.0" y="134.4" font-size="8.8" fill="#495057" text-anchor="middle">userkey → 锁：ts · ttl · 指向 P</text>
+  <text x="48" y="162" font-size="9.2" fill="#495057">一把锁 = 一次未定论的写意图</text>
+  <text x="48" y="186" font-size="9.2" fill="#495057">正常应小于 1 GB；持续增长</text>
+  <text x="48" y="210" font-size="9.2" fill="#495057">说明长事务或悬挂事务在堆积</text>
+  <text x="48" y="240" font-size="9.2" fill="#33414F">读到锁 → resolve：查 P 有没有</text>
+  <text x="48" y="264" font-size="9.2" fill="#33414F">对应 Write；有=已提交，无=回滚</text>
+  <text x="48" y="288" font-size="9.2" fill="#495057">清理交由任意读者代劳，安全</text>
+  <rect x="348" y="92" width="300" height="240" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="358" y="107" font-size="10.5" fill="#D9822B" font-weight="700">② write CF（key 带 commit_ts）</text>
+  <rect x="362" y="118" width="272" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="498.0" y="134.4" font-size="8.8" fill="#495057" text-anchor="middle">ts=120  Put → default@110</text>
+  <rect x="362" y="162" width="272" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="498.0" y="178.4" font-size="8.8" fill="#495057" text-anchor="middle">ts=110  Put → default@95</text>
+  <rect x="362" y="206" width="272" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="498.0" y="222.4" font-size="8.8" fill="#495057" text-anchor="middle">ts=95  Delete（无数据）</text>
+  <text x="362" y="262" font-size="9.2" fill="#33414F">按 !ts 编码后大端写入 → 最新在前</text>
+  <text x="362" y="286" font-size="9.2" fill="#495057">Seek 一次就命中最新版本</text>
+  <text x="362" y="310" font-size="9.2" fill="#495057">Rollback 记录是墓碑：防止同 ts 重写</text>
+  <rect x="662" y="92" width="284" height="240" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="672" y="107" font-size="10.5" fill="#D9822B" font-weight="700">③ default CF（key 带 start_ts）</text>
+  <rect x="676" y="118" width="256" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="804.0" y="134.4" font-size="8.6" fill="#495057" text-anchor="middle">userkey@110 → 行值（可拆多段）</text>
+  <rect x="676" y="148" width="256" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="804.0" y="164.4" font-size="8.6" fill="#495057" text-anchor="middle">userkey@95  → 行值</text>
+  <text x="676" y="200" font-size="9.2" fill="#495057">大 value 拆分存放，因此支持</text>
+  <text x="676" y="224" font-size="9.2" fill="#495057">跨行原子更新（同一事务内）</text>
+  <text x="676" y="254" font-size="9.2" fill="#33414F">写入量最大、GC 首当其冲</text>
+  <text x="676" y="278" font-size="9.2" fill="#495057">空间异常先看它 vs write 的比例</text>
+  <rect x="34" y="356" width="912" height="180" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="371" font-size="10.5" fill="#D9822B" font-weight="700">④ safepoint 把时间轴切成两段</text>
+  <path d="M70 424 L890 424" fill="none" stroke="#33414F" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="78" y="414" font-size="9.4" fill="#495057">过去（可回收）</text>
+  <text x="806" y="414" font-size="9.4" fill="#495057">现在</text>
+  <path d="M440 396 L440 448" fill="none" stroke="#B03A2E" stroke-width="1.8" marker-end="url(#ar3)"/>
+  <text x="452" y="420" font-size="9.6" fill="#B03A2E">safepoint = min(now − life_time, 活跃事务 start_ts)</text>
+  <text x="48" y="466" font-size="9.2" fill="#495057">约束一：时间下界 now − tikv_gc_life_time（默认 10 min）；约束二：不超过任何活跃事务的 start_ts。</text>
+  <text x="48" y="490" font-size="9.2" fill="#495057">强制推进：tidb_gc_max_wait_time 默认 24 h —— 长事务不能永久钉住水位。</text>
+  <text x="48" y="514" font-size="9.2" fill="#33414F">对每个 key：safepoint 之前的最后一条 mutation 必须保留，这是「还能读到上一版」的前提。</text>
+  <rect x="34" y="556" width="912" height="146" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="571" font-size="10.5" fill="#D9822B" font-weight="700">⑤ 一轮 GC 的三步，顺序不可换（gcworker：tick 1 min / 租约 2 min / 每轮 10 min）</text>
+  <rect x="48" y="582" width="280" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="188.0" y="615.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">① Resolve Locks</text>
+  <text x="188.0" y="632.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">清 safepoint 之前所有锁（并发 8）</text>
+  <rect x="352" y="582" width="280" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="492.0" y="615.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">② Delete Ranges</text>
+  <text x="492.0" y="632.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">mysql.gc_delete_range：DROP/TRUNCATE 整段</text>
+  <rect x="656" y="582" width="276" height="58" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="794.0" y="615.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">③ Do GC</text>
+  <text x="794.0" y="632.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">先 default，再 write，最后 lock</text>
+  <path d="M328 611 L352 611" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M632 611 L656 611" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="668" font-size="9.2" fill="#495057">tikv_gc_mode 的 central 已废弃：源码注释直接写 obsolete、实际流程永远是 distributed。</text>
+  <text x="48" y="690" font-size="9.2" fill="#495057">gc.enable-compaction-filter 默认关闭：开了省一次全扫 I/O，但进度取决于 compaction 何时跑到那些文件。</text>
+  <text x="48" y="712" font-size="9.4" fill="#33414F">读法：上面三列是「同一份数据的三张脸」，下面时间轴是「谁允许你删」。</text>
+</svg>

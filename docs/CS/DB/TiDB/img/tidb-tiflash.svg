@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9110" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9127" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">TiFlash：Learner 追日志，读之前先对一下进度</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">复制异步所以不拖慢写；读有一致性锚点所以不会读到旧数据——两句话必须一起说</text>
+  <rect x="34" y="92" width="500" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 同一个 Raft Group 里的两种成员</text>
+  <rect x="48" y="118" width="140" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="118.0" y="150.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">voter 1</text>
+  <text x="118.0" y="167.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">TiKV leader</text>
+  <rect x="204" y="118" width="140" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="274.0" y="150.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">voter 2</text>
+  <text x="274.0" y="167.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">TiKV follower</text>
+  <rect x="360" y="118" width="140" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="430.0" y="150.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">voter 3</text>
+  <text x="430.0" y="167.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">TiKV follower</text>
+  <rect x="204" y="196" width="296" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="352.0" y="230.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">learner（TiFlash）</text>
+  <text x="352.0" y="247.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">接收日志、apply，但不投票、不计 quorum</text>
+  <path d="M274 178 L274 196" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M434 178 L400 196" fill="none" stroke="#D9822B" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="48" y="276" font-size="9.2" fill="#33414F">写只要多数派 voter 落盘即返回 → TiFlash 挂/慢都不影响 OLTP。</text>
+  <rect x="556" y="92" width="390" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="566" y="107" font-size="10.5" fill="#D9822B" font-weight="700">② 读的一致性检查</text>
+  <text x="570" y="118" font-size="9.2" fill="#495057">TiDB 带 MVCC 快照 ts 请求 →</text>
+  <text x="570" y="142" font-size="9.2" fill="#495057">TiFlash 确认 applied index 已覆盖该 ts</text>
+  <text x="570" y="166" font-size="9.2" fill="#33414F">→ 返回；否则报 region not ready</text>
+  <text x="570" y="200" font-size="9.2" fill="#495057">所以异步的是复制进度，不是读的正确性。</text>
+  <text x="570" y="224" font-size="9.2" fill="#495057">建副本只需 ALTER TABLE ... SET</text>
+  <text x="570" y="246" font-size="9.2" fill="#495057">TIFLASH REPLICA 1，历史数据走快照复制。</text>
+  <text x="570" y="276" font-size="9.2" fill="#495057">副本进度看 information_schema.tiflash_replica。</text>
+  <rect x="34" y="320" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="335" font-size="10.5" fill="#D9822B" font-weight="700">③ DeltaTree：Delta 层（行式可变）+ Stable 层（列式不可变）</text>
+  <rect x="48" y="346" width="240" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="168.0" y="380.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Delta 层</text>
+  <text x="168.0" y="397.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">按行，带 MVCC 版本位图</text>
+  <rect x="330" y="346" width="240" height="60" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="450.0" y="380.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">delta merge（后台）</text>
+  <text x="450.0" y="397.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">合并时机是核心调优点</text>
+  <rect x="612" y="346" width="320" height="60" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="772.0" y="380.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Stable 层：DTFile / segment / pack</text>
+  <text x="772.0" y="397.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">列块 + min/max 索引，只读需要的列</text>
+  <path d="M288 376 L330 376" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M570 376 L612 376" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="428" font-size="9.2" fill="#495057">读 = 同时扫 Delta + Stable，按 ts 过滤可见行；Delta 太厚 → 小文件多 → P99 抖动。</text>
+  <text x="48" y="452" font-size="9.2" fill="#33414F">与 Parquet + 外表查询的区别：可写、带 MVCC、在线合并，不必先导入数仓。</text>
+  <text x="48" y="476" font-size="9.2" fill="#495057">列上可建普通索引与倒排索引（USING INVERTED），用于字符串等值/全文过滤的 pack 裁剪。</text>
+  <rect x="34" y="528" width="912" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="543" font-size="10.5" fill="#D9822B" font-weight="700">④ 两条读路径：cop（表扫描下推）与 MPP（跨节点 shuffle）</text>
+  <rect x="48" y="554" width="420" height="88" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="258.0" y="602.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">cop / batchCop</text>
+  <text x="258.0" y="619.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">谓词与聚合下推，join 回 TiDB 层做</text>
+  <rect x="500" y="554" width="430" height="88" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="715.0" y="602.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">mpp</text>
+  <text x="715.0" y="619.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">ExchangeSender/Receiver 按 hash 重分布后再算 join/聚合</text>
+  <text x="48" y="660" font-size="9.2" fill="#495057">tidb_allow_batch_cop 默认 1（仅 TiFlash 开）；tidb_allow_mpp 默认 ON，但是否真的走 MPP 要看代价与算子支持。</text>
+  <text x="48" y="700" font-size="9.4" fill="#33414F">读法：先看 learner 的位置（不投票），再看读路径的进度校验——这两点决定了 TiFlash 能不能上线。</text>
+</svg>

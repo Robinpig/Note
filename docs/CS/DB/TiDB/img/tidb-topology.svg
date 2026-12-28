@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9101" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9118" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">TiDB 集群拓扑：三层账本与一条时间轴</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">TiDB v26.9.0 / TiKV v8.5.8 —— SQL 层无状态、存储层分片多副本、元数据层授时与调度</text>
+  <rect x="34" y="92" width="912" height="104" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 接入：客户端只说 MySQL 协议</text>
+  <rect x="48" y="116" width="210" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="153.0" y="151.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">MySQL 客户端 / ORM</text>
+  <text x="153.0" y="168.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">JDBC · MyBatis · 各语言驱动</text>
+  <rect x="300" y="116" width="210" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="405.0" y="151.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">负载均衡 / TiProxy</text>
+  <text x="405.0" y="168.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">连接保持 · 服务发现 · 故障转移</text>
+  <rect x="552" y="116" width="380" height="62" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="742.0" y="151.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">TiDB Server ×N（4000 端口）</text>
+  <text x="742.0" y="168.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">节点完全对等，会话状态不跨节点迁移</text>
+  <path d="M258 147 L300 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M510 147 L552 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="34" y="214" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="229" font-size="10.5" fill="#D9822B" font-weight="700">② SQL 层：解析 → 优化 → distsql，一步不落数据</text>
+  <rect x="48" y="238" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="148.0" y="270.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Protocol / Parser</text>
+  <text x="148.0" y="287.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">AST + 语义校验</text>
+  <rect x="272" y="238" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="372.0" y="270.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Optimizer</text>
+  <text x="372.0" y="287.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">逻辑优化 + 代价优化</text>
+  <rect x="496" y="238" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="596.0" y="270.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Executor</text>
+  <text x="596.0" y="287.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">root / cop / mpp task</text>
+  <rect x="720" y="238" width="212" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="826.0" y="270.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">distsql + Region Cache</text>
+  <text x="826.0" y="287.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">稳态不访问 PD，epoch 变了才重取</text>
+  <path d="M248 266 L272 266" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M472 266 L496 266" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M696 266 L720 266" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="34" y="328" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="343" font-size="10.5" fill="#D9822B" font-weight="700">③ 存储层与元数据层</text>
+  <rect x="48" y="356" width="270" height="96" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="183.0" y="408.0" font-size="11.0" fill="#22303C" text-anchor="middle" font-weight="700">TiKV ×3（20160）</text>
+  <text x="183.0" y="425.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">Region + multi-raft + RocksDB</text>
+  <rect x="352" y="356" width="270" height="96" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="487.0" y="408.0" font-size="11.0" fill="#22303C" text-anchor="middle" font-weight="700">TiFlash ×2（9000 / 3930）</text>
+  <text x="487.0" y="425.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">Learner 副本 + DeltaTree + MPP</text>
+  <rect x="656" y="356" width="276" height="96" rx="9" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="794.0" y="408.0" font-size="11.0" fill="#22303C" text-anchor="middle" font-weight="700">PD ×3（2379）</text>
+  <text x="794.0" y="425.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">TSO 授时 · 调度 · Placement Rules</text>
+  <text x="48" y="480" font-size="9.4" fill="#495057">行存：写走 Raft 多数派，读按 start_ts 取快照；列存：异步追日志，读前校验 applied index。</text>
+  <text x="48" y="504" font-size="9.4" fill="#495057">PD 三条射线：授时（每个事务两个 ts）、路由（key→Region）、调度（副本均衡与热点打散）。</text>
+  <text x="48" y="528" font-size="9.4" fill="#33414F">用户数据与表结构都落在 TiKV 的 key 空间，PD 只存协调状态——这是最常被写错的一条。</text>
+  <path d="M183 316 L183 356" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M769 316 L769 356" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <path d="M866 314 L794 356" fill="none" stroke="#D9822B" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="560" y="330" font-size="8.8" fill="#3C6E9F">cop / batchCop</text>
+  <rect x="34" y="556" width="912" height="104" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="571" font-size="10.5" fill="#D9822B" font-weight="700">④ 时间轴：TSO = physical_ms &lt;&lt; 18 | logical</text>
+  <text x="48" y="582" font-size="9.4" fill="#495057">同一条时间轴同时是 MVCC 版本号、事务开始/提交时间、Region 快照时间与 GC 水位。</text>
+  <text x="48" y="606" font-size="9.4" fill="#495057">TSO 丢了 → 新事务起不来；调度丢了 → 集群能读写但不再自愈；etcd 丢了 → 路由不更新、请求大面积失败。</text>
+  <text x="48" y="630" font-size="9.4" fill="#33414F">计算存储分离的真实含义：SQL 层挂掉不丢数据，但本地临时表与会话变量随连接消失。</text>
+  <text x="48" y="694" font-size="9.8" fill="#33414F">读法：先认三层的位置，再看 PD 的三条射线——后面每一册都只是把其中一格放大。</text>
+</svg>

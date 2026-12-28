@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9112" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9129" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">DAG 与 MPP：一个把结果拉回来，一个先按 key 重分布</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">普通 cop 一次只服务一个 Region；batchCop 覆盖同节点多 Region；MPP 才能跨节点 shuffle 后算 join</text>
+  <rect x="34" y="92" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① DAG：每个 Region 各算各的，结果全部回 TiDB 汇总</text>
+  <rect x="48" y="118" width="160" height="56" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="128.0" y="150.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">Region 1 + cop</text>
+  <text x="128.0" y="167.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">扫描 → 过滤 → 局部聚合</text>
+  <rect x="224" y="118" width="160" height="56" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="304.0" y="150.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">Region 2 + cop</text>
+  <text x="304.0" y="167.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">扫描 → 过滤 → 局部聚合</text>
+  <rect x="400" y="118" width="160" height="56" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="480.0" y="150.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">Region 3 + cop</text>
+  <text x="480.0" y="167.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">扫描 → 过滤 → 局部聚合</text>
+  <rect x="576" y="118" width="356" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="754.0" y="150.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">TiDB：最终聚合 / join / 排序</text>
+  <text x="754.0" y="167.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">跨 Region 的部分都回到这里做</text>
+  <path d="M124 174 L720 178" fill="none" stroke="#3C6E9F" stroke-width="1.1" marker-end="url(#ar2)"/>
+  <path d="M300 174 L720 178" fill="none" stroke="#3C6E9F" stroke-width="1.1" marker-end="url(#ar2)"/>
+  <path d="M476 174 L720 178" fill="none" stroke="#3C6E9F" stroke-width="1.1" marker-end="url(#ar2)"/>
+  <text x="48" y="208" font-size="9.2" fill="#495057">优点：谓词与可分解聚合在存储侧先瘦身，省网络。缺点：join 与跨片聚合的中间结果仍要上浮。</text>
+  <text x="48" y="232" font-size="9.2" fill="#495057">单 Region 并行度受 Region 大小限制：小表只有一个 Region 时，加并发也只有一路。</text>
+  <text x="48" y="256" font-size="9.2" fill="#33414F">tidb_allow_batch_cop 默认 1：仅对 TiFlash 打开 batchCop，一个请求可覆盖同节点多个 Region。</text>
+  <rect x="34" y="286" width="912" height="226" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="301" font-size="10.5" fill="#D9822B" font-weight="700">② MPP：Exchange 显式声明「谁需要什么数据」</text>
+  <rect x="48" y="312" width="220" height="56" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="158.0" y="344.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">TiFlash A 本地扫描</text>
+  <text x="158.0" y="361.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">按 hash 分区后发出</text>
+  <rect x="292" y="312" width="220" height="56" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="402.0" y="344.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">TiFlash B 本地扫描</text>
+  <text x="402.0" y="361.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">同样按 hash 分区发出</text>
+  <rect x="536" y="312" width="396" height="56" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="734.0" y="344.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">ExchangeSender(HashPartition) / Receiver</text>
+  <text x="734.0" y="361.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">按 key 重分布，两侧数据对齐后本地 join</text>
+  <path d="M268 340 L292 340" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M512 340 L536 340" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="48" y="406" width="420" height="56" rx="9" fill="#F8FAFC" stroke="#495057" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="258.0" y="438.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">ExchangeSender(SinglePartition / PassThrough)</text>
+  <text x="258.0" y="455.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">最终聚合只在一个节点做</text>
+  <rect x="500" y="406" width="432" height="56" rx="9" fill="#FDF1E4" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="716.0" y="438.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">MPP Gather → 回 TiDB</text>
+  <text x="716.0" y="455.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">结果集在这里收敛</text>
+  <path d="M468 434 L500 434" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="484" font-size="9.2" fill="#495057">四种交换模式：HashPartition（join / GROUP BY）· Broadcast（小表）· PassThrough（单点汇总）· SinglePartition。</text>
+  <rect x="34" y="532" width="912" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="547" font-size="10.5" fill="#D9822B" font-weight="700">③ 什么时候不该走 MPP</text>
+  <text x="48" y="558" font-size="9.2" fill="#495057">两侧都大：HashPartition 的网络开销可能超过收益，优化器会算出「不如扫描下推 + TiDB 层 join」。</text>
+  <text x="48" y="582" font-size="9.2" fill="#495057">结果集极小：多两次 exchange 纯亏，代价模型倾向普通 cop。</text>
+  <text x="48" y="606" font-size="9.2" fill="#495057">算子不支持：部分窗口函数与相关子查询无法 MPP 化，会自动退回。</text>
+  <text x="48" y="630" font-size="9.2" fill="#33414F">判断只看 EXPLAIN：出现 ExchangeSender / ExchangeReceiver 才是真 MPP，只看到 cop[tiflash] 是表扫描模式。</text>
+  <text x="48" y="686" font-size="9.4" fill="#33414F">读法：上半是「汇总在 TiDB」，下半是「汇总在存储层」——差别只有一个问题：数据在哪一侧对齐。</text>
+</svg>

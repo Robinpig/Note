@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9107" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9124" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">TiKV 内部：三个接口、一条 raftstore 流水线、两个共享 RocksDB</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">propose → append → commit（多数派）→ apply；写入必须过 Raft，不是直接写 RocksDB</text>
+  <rect x="34" y="92" width="250" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三个接口</text>
+  <rect x="48" y="118" width="222" height="74" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="159.0" y="159.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">KV（txn / raw）</text>
+  <text x="159.0" y="176.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">PointGet、prewrite、commit、GC</text>
+  <rect x="48" y="208" width="222" height="74" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="159.0" y="249.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">Coprocessor</text>
+  <text x="159.0" y="266.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">Region 内跑 DAG，返回局部结果</text>
+  <rect x="48" y="298" width="222" height="74" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="159.0" y="339.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">resolved-ts / CDC</text>
+  <text x="159.0" y="356.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">时间线推进给 TiFlash 与 TiCDC</text>
+  <text x="48" y="390" font-size="9.2" fill="#495057">raw 与 txn 共用 RocksDB，</text>
+  <text x="48" y="412" font-size="9.2" fill="#495057">但 GC 语义不同，所以一致性</text>
+  <text x="48" y="434" font-size="9.2" fill="#495057">校验方式也要跟着换。</text>
+  <rect x="300" y="92" width="646" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="310" y="107" font-size="10.5" fill="#D9822B" font-weight="700">② raftstore 流水线（每 Region 一组 Raft）</text>
+  <rect x="316" y="118" width="190" height="60" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="411.0" y="152.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">propose</text>
+  <text x="411.0" y="169.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">leader 收请求 → 追加本地日志</text>
+  <rect x="530" y="118" width="190" height="60" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="625.0" y="152.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">append</text>
+  <text x="625.0" y="169.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">并发发 followers 落盘</text>
+  <rect x="744" y="118" width="186" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="837.0" y="152.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">commit</text>
+  <text x="837.0" y="169.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">多数派持久化后确认</text>
+  <path d="M506 148 L530 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M720 148 L744 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="316" y="200" width="300" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="466.0" y="234.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">apply 线程池</text>
+  <text x="466.0" y="251.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">把日志应用到状态机（写 kvdb 列族）</text>
+  <rect x="640" y="200" width="290" height="60" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="785.0" y="234.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">响应客户端</text>
+  <text x="785.0" y="251.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">3 副本时至少 2 个落盘才返回成功</text>
+  <path d="M837 178 L837 200" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M466 178 L466 200" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <path d="M616 230 L640 230" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="316" y="288" font-size="9.2" fill="#495057">节拍默认：tick 1 s · 心跳 2 ticks · 选举 10 ticks · prevote 开 · hibernate-regions 开。</text>
+  <text x="316" y="312" font-size="9.2" fill="#495057">换副本走 Learner 过渡：AddLearner → 追上 → PromoteLearner → RemovePeer；</text>
+  <text x="316" y="336" font-size="9.2" fill="#495057">enable-joint-consensus 默认开，换副本期间仍有多数派保护。</text>
+  <text x="316" y="362" font-size="9.2" fill="#33414F">store-io-pool-size 默认 1：控制 raft log 写盘并发，也是写延迟尖刺的常见旋钮。</text>
+  <rect x="34" y="412" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="427" font-size="10.5" fill="#D9822B" font-weight="700">③ 两个 RocksDB 实例：把「流式日志」与「长期资产」分开</text>
+  <rect x="48" y="438" width="430" height="118" rx="9" fill="#F8FAFC" stroke="#495057" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="263.0" y="501.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">raftdb（default CF）</text>
+  <text x="263.0" y="518.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">Raft 日志与 Raft 元信息；写完就该丢，靠 compaction 回收</text>
+  <rect x="500" y="438" width="430" height="118" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="715.0" y="501.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">kvdb（raft / lock / write / default）</text>
+  <text x="715.0" y="518.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">用户数据 + MVCC + Region 元信息；BlockCache 默认 45% 内存</text>
+  <text x="48" y="570" font-size="9.2" fill="#495057">MemTable 每 CF 128 MiB × 最多 5 个：写满且不能 flush 时阻塞前台写入。</text>
+  <rect x="34" y="596" width="912" height="82" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="611" font-size="10.5" fill="#D9822B" font-weight="700">④ resolved-ts：advance 20 s · scan-lock-pool 2</text>
+  <text x="48" y="622" font-size="9.2" fill="#495057">它承诺「小于该 ts 的事务都已有结论」，是异步提交可见性、TiFlash 读一致性、GC 下界的共同锚点。</text>
+  <text x="48" y="646" font-size="9.2" fill="#33414F">停摆的表现不是明确报错，而是「读延迟上升 + TiFlash 报 region not ready」。</text>
+  <text x="48" y="668" font-size="9.2" fill="#495057">Titan 自 v7.6.0 起是默认引擎；IME 自 v8.5 起把最新 MVCC 版本缓在内存，改善小事务写放大。</text>
+  <text x="48" y="706" font-size="9.4" fill="#33414F">读法：接口在左、流水线在中、落盘在右下——任何写都必须走完 propose→commit→apply 三段。</text>
+</svg>

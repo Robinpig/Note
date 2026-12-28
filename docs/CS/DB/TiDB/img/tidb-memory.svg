@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9114" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9131" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">内存管控：Tracker 树 + 带优先级的动作链</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">tidb_mem_oom_action 只有 CANCEL / LOG 两个取值，但实现是一条会自动缩短的 fallback 链</text>
+  <rect x="34" y="92" width="440" height="250" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① Tracker 树：每一层都能设配额</text>
+  <rect x="48" y="118" width="412" height="46" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="254.0" y="145.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">实例 / 进程</text>
+  <text x="254.0" y="162.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">tidb_server_memory_limit · GC 触发 0.7</text>
+  <rect x="78" y="184" width="352" height="46" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="254.0" y="211.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">会话</text>
+  <text x="254.0" y="228.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">累计超限 → 进入可 kill 候选（≥128 MiB）</text>
+  <rect x="108" y="250" width="292" height="46" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="254.0" y="277.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">语句（query）</text>
+  <text x="254.0" y="294.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">tidb_mem_quota_query 默认 1 GiB</text>
+  <rect x="138" y="316" width="232" height="46" rx="9" fill="#F8FAFC" stroke="#495057" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="254.0" y="343.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">算子 / 子任务</text>
+  <text x="254.0" y="360.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">先申请后使用，被拒就 spill 或报错</text>
+  <path d="M254 164 L254 184" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M254 230 L254 250" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M254 296 L254 316" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="386" font-size="9.2" fill="#495057">超限会沿树向上冒泡；「memory exceeds quota on hashAgg」就是 Tracker 报的，不是 OS。</text>
+  <rect x="498" y="92" width="448" height="250" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="508" y="107" font-size="10.5" fill="#D9822B" font-weight="700">② 动作链：优先级从低到高依次 fallback</text>
+  <rect x="512" y="118" width="420" height="38" rx="9" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="722.0" y="141.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">PanicOnExceed（0）</text>
+  <text x="722.0" y="158.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">发 QueryMemoryExceeded kill 信号</text>
+  <rect x="512" y="162" width="420" height="38" rx="9" fill="#F8FAFC" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="722.0" y="185.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">LogOnExceed（1）</text>
+  <text x="722.0" y="202.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只记一条 warning，语句继续</text>
+  <rect x="512" y="206" width="420" height="38" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="722.0" y="229.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">磁盘 spill（2）</text>
+  <text x="722.0" y="246.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">中间结果落盘换内存</text>
+  <rect x="512" y="250" width="420" height="38" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="722.0" y="273.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">游标 spill（3）</text>
+  <text x="722.0" y="290.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只写不读，换回更多、损失更小</text>
+  <rect x="512" y="294" width="420" height="38" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="722.0" y="317.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">反压限流（4）</text>
+  <text x="722.0" y="334.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">降速而不是报错</text>
+  <text x="512" y="386" font-size="9.2" fill="#33414F">GetFallback 会跳过已 finished 的动作 → 第一次打日志、第二次就 kill。</text>
+  <rect x="34" y="420" width="912" height="110" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="435" font-size="10.5" fill="#D9822B" font-weight="700">③ 两层语义别混</text>
+  <text x="48" y="446" font-size="9.2" fill="#495057">单语句超限：只影响这一条语句（CANCEL 中断 / LOG 继续）——调大 quota 不是解法，让它 spill 或拆批才对。</text>
+  <text x="48" y="470" font-size="9.2" fill="#33414F">实例超限：不是杀当前语句，而是按占用排序找最大会话 kill —— 牺牲少数保住进程。</text>
+  <text x="48" y="494" font-size="9.2" fill="#495057">GC 触发 0.7：接近上限就先强制 GC；关掉它只会让进程更快被 OOM killer 干掉。</text>
+  <rect x="34" y="546" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="561" font-size="10.5" fill="#D9822B" font-weight="700">④ 资源管控：RU 是「按租户」限，不是「按节点」限</text>
+  <text x="48" y="572" font-size="9.2" fill="#495057">RU 按 CPU、读写字节、KV 请求加权折算；资源组设 RU_PER_SEC，超限排队而不是失败。</text>
+  <text x="48" y="596" font-size="9.2" fill="#33414F">tidb_enable_resource_control 默认 true，但只有定义了资源组才真正生效；default 组不设限等于没开。</text>
+  <text x="48" y="620" font-size="9.2" fill="#495057">TiKV 的 rate-bytes-per-sec 是按存储节点限，两者互补而非替代。</text>
+  <text x="48" y="668" font-size="9.4" fill="#33414F">读法：左边「谁在吃」，右边「吃超了怎么办」——两条线交点就是 tidb_mem_quota_query 与实例上限。</text>
+</svg>

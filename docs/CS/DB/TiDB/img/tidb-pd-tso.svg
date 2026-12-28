@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9108" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9125" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">TSO：physical_ms &lt;&lt; 18 | logical，且总把未来 5 秒写进 etcd</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">PD v26.9.1 —— 每毫秒 2^18 个逻辑位；已发出的时间戳永远落后于已持久化的窗口</text>
+  <rect x="34" y="92" width="912" height="110" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 64 位结构</text>
+  <rect x="48" y="118" width="500" height="46" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="298.0" y="145.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">physical（毫秒，高 46 位）</text>
+  <rect x="556" y="118" width="372" height="46" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="742.0" y="145.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">logical（低 18 位，0 ~ 262143）</text>
+  <text x="48" y="188" font-size="9.4" fill="#495057">ComposeTS = uint64(physical)&lt;&lt;18 | uint64(logical)&amp;0x3FFFF；ParseTS 取高 46 位即物理毫秒。</text>
+  <rect x="34" y="214" width="912" height="160" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="229" font-size="10.5" fill="#D9822B" font-weight="700">② 逻辑位耗尽就推物理时间：maxLogical = 1 &lt;&lt; 18</text>
+  <text x="48" y="240" font-size="9.4" fill="#495057">同一毫秒内最多 262144 个时间戳；耗尽时把物理时间 +1 ms 再清零逻辑位，保证严格单调。</text>
+  <text x="48" y="266" font-size="9.4" fill="#33414F">updateTimestampGuard = 1 ms：新取的物理时间必须比已持久化的值大至少 1 ms。</text>
+  <text x="48" y="292" font-size="9.4" fill="#495057">jetLagWarningThreshold = 150 ms：时钟回拨过大直接告警，宁可停也不发错时间戳。</text>
+  <text x="48" y="322" font-size="9.4" fill="#33414F">所以 PD 与 TiKV 必须同源 NTP：虚拟机热迁移、容器时钟漂移都会触发这条保护。</text>
+  <text x="48" y="348" font-size="9.4" fill="#495057">反解时间戳也是运维常用手法：SHOW TABLE ... REGIONS 里的长数字能算出真实时刻。</text>
+  <rect x="34" y="390" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="405" font-size="10.5" fill="#D9822B" font-weight="700">③ 持久化窗口：save = next + saveInterval（默认 = leaderLease = 5 s）</text>
+  <path d="M70 500 L890 500" fill="none" stroke="#33414F" stroke-width="1.8" marker-end="url(#ar)"/>
+  <path d="M300 470 L300 528" fill="none" stroke="#3C6E9F" stroke-width="1.8" marker-end="url(#ar2)"/>
+  <text x="70" y="488" font-size="9.2" fill="#3C6E9F">已发出 TSO 的最右端</text>
+  <path d="M560 470 L560 528" fill="none" stroke="#B03A2E" stroke-width="1.8" marker-end="url(#ar3)"/>
+  <text x="572" y="486" font-size="9.2" fill="#B03A2E">已持久化到 etcd 的窗口右端</text>
+  <text x="48" y="552" font-size="9.2" fill="#495057">流程：内存推进到 next → 计算 save = next + 5 s → 持久化 save → 内存只允许发到 save 之前。</text>
+  <text x="48" y="576" font-size="9.2" fill="#33414F">leader 崩溃后新 leader 从 etcd 读到的下界已超过所有已发出的 ts，因此不会出现两个 leader 发同一段时间。</text>
+  <rect x="34" y="598" width="912" height="84" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="613" font-size="10.5" fill="#D9822B" font-weight="700">④ 为什么单点授时没成为瓶颈：批量 + 流式</text>
+  <text x="48" y="624" font-size="9.2" fill="#495057">TSO 请求在 PD 侧按批次合并，一个 gRPC 流里多个请求共享一次物理时间推进。</text>
+  <text x="48" y="648" font-size="9.2" fill="#495057">副产物：同批取到的时间戳可能相同或极近——别用 ts 差值估事务耗时。</text>
+  <text x="48" y="672" font-size="9.2" fill="#495057">多租户下按 keyspace group 分组授时，避免单租户把逻辑位吃满。</text>
+  <text x="48" y="706" font-size="9.4" fill="#33414F">读法：右上 18 位是「同毫秒内的序号」，下面时间轴是「谁允许我发下一个」。</text>
+</svg>

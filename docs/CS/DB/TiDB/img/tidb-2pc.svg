@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9104" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9121" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Percolator 两阶段提交：Primary 的 Write 记录才是判决书</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">锁 TTL 3 s 起、20 s 封顶，并额外补偿 start_ts 到 prewrite 的已耗时；残留锁只是待清理，不是不一致</text>
+  <rect x="34" y="92" width="912" height="208" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① prewrite：所有 key 写成 Lock，Secondary 的锁指向 Primary</text>
+  <rect x="60" y="118" width="200" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="160.0" y="153.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Primary（key P）</text>
+  <text x="160.0" y="170.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">Lock：ts · ttl · min_ts</text>
+  <rect x="360" y="118" width="200" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="460.0" y="153.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Secondary（key S1）</text>
+  <text x="460.0" y="170.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">Lock + 指向 P 的指针</text>
+  <rect x="660" y="118" width="240" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="780.0" y="153.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Secondary（key S2）</text>
+  <text x="780.0" y="170.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">Lock + 指向 P 的指针</text>
+  <text x="48" y="204" font-size="9.4" fill="#495057">按 key 排序后按 Region 分组，第一组的第一个 key 当 Primary。</text>
+  <text x="48" y="228" font-size="9.4" fill="#495057">冲突检测在 TiKV 侧做：目标 key 上已有 commit_ts &gt; start_ts 的版本，或已有别人的锁，即失败。</text>
+  <text x="48" y="252" font-size="9.4" fill="#33414F">任一 prewrite 失败 → cleanup 把已写的锁回滚；三种提交模式（1PC / 异步 / 普通）在监控上分开计数。</text>
+  <text x="48" y="276" font-size="9.4" fill="#495057">写集在 TiDB 内存暂存，这是单事务内存压力的唯一来源。</text>
+  <rect x="34" y="324" width="912" height="156" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="339" font-size="10.5" fill="#D9822B" font-weight="700">② commit：只把 Primary 的 Lock 换成 Write 记录</text>
+  <rect x="60" y="350" width="300" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="210.0" y="385.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">Primary：写 Write + 删 Lock</text>
+  <text x="210.0" y="402.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">落盘的这一刻事务语义上已提交</text>
+  <rect x="500" y="350" width="300" height="62" rx="9" fill="#F8FAFC" stroke="#495057" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="650.0" y="385.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">异步清 Secondary 锁</text>
+  <text x="650.0" y="402.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">失败也不影响正确性</text>
+  <path d="M360 381 L500 381" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="48" y="436" font-size="9.4" fill="#495057">commit_ts 必须大于 start_ts；需要线性一致时还要大于已存在读的快照版本。</text>
+  <text x="48" y="460" font-size="9.4" fill="#33414F">Secondary 残留锁被任意读者 resolve：沿指针查 Primary 有无对应 Write 记录，有则补写并清锁，无则视为回滚。</text>
+  <rect x="34" y="504" width="912" height="124" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="519" font-size="10.5" fill="#D9822B" font-weight="700">③ 锁 TTL：为什么是 3 s 到 20 s，且要加 elapsed</text>
+  <text x="48" y="530" font-size="9.4" fill="#495057">defaultLockTTL = 3000 ms；大事务 ttl = 6000 × sqrt(sizeMiB)，夹在 [3 s, 20 s]（ManagedLockTTL）。</text>
+  <text x="48" y="554" font-size="9.4" fill="#33414F">再 + elapsed（start_ts 到 prewrite 的毫秒数）：不然长事务刚写完锁，几秒后就被别人当死锁清掉。</text>
+  <text x="48" y="578" font-size="9.4" fill="#495057">sqrt 而非线性：写集翻 100 倍只从 6 s 涨到上限附近——大事务该被超时与 GC 管住，而不是靠更长的锁活着。</text>
+  <text x="48" y="602" font-size="9.4" fill="#495057">运维信号：lock CF 持续增长或大量锁接近 20 s → 先查长事务，别先调 TTL。</text>
+  <rect x="34" y="646" width="912" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="661" font-size="10.5" fill="#D9822B" font-weight="700">④ 上限：MaxTxnTimeUse = 24 h；大事务超过 10 万 key 或 32 MiB 会先预分裂 Region</text>
+  <text x="48" y="698" font-size="9.6" fill="#33414F">读法：把这张图想成「谁有证据」——只有 Primary 的 Write 记录能证明提交，其余都是可回收的中间态。</text>
+</svg>
