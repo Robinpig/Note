@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 940" width="1260" height="940">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="21" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b4b3a"/>
+    </marker>
+    <style>
+      text{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:#3c3024}
+      .t{font-size:23px;font-weight:700}
+      .h{font-size:15px;font-weight:700}
+      .b{font-size:12.5px}
+      .s{font-size:11.5px;fill:#6b5b48}
+      .mono{font-family:"SF Mono","Menlo","Consolas",monospace;font-size:11.5px}
+    </style>
+  </defs>
+  <rect width="1260" height="940" fill="#fbf7ec"/>
+  <text x="40" y="48" class="t" filter="url(#rough)">ai-cache：三套 provider 组成的语义缓存与逐块缓存写入</text>
+  <text x="40" y="74" class="s">依据 higress-2.2.5 · plugins/wasm-go/extensions/ai-cache（main.go / core.go / util.go / config / cache / embedding / vector）</text>
+
+  <!-- 配置 -->
+  <text x="40" y="108" class="h">① 配置装配：cache / vector / embedding 三个独立 provider，至少配一个</text>
+  <rect x="40" y="122" width="380" height="108" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="146" class="h">cache：只有 redis 一个实现</text>
+  <text x="56" y="168" class="b">serviceName 必填；cacheTTL=0 用 SET（永久），</text>
+  <text x="56" y="187" class="b">&gt;0 用 SetEx；cacheKeyPrefix 默认</text>
+  <text x="56" y="206" class="mono">higress-ai-cache:</text>
+  <text x="236" y="206" class="s">（注释写的不是这个值）</text>
+  <text x="56" y="224" class="s">兼容旧式顶层 redis 对象（ConvertLegacyJson）</text>
+
+  <rect x="440" y="122" width="390" height="108" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="456" y="146" class="h">vector：7 个向量库实现</text>
+  <text x="456" y="168" class="b">dashvector / chroma / elasticsearch /</text>
+  <text x="456" y="187" class="b">milvus / pinecone / qdrant / weaviate</text>
+  <text x="456" y="206" class="b">topK 默认 1；threshold 默认 1000；</text>
+  <text x="456" y="224" class="b">thresholdRelation 默认 lt（只允许 lt/lte/gt/gte）</text>
+
+  <rect x="850" y="122" width="370" height="108" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="866" y="146" class="h">embedding：8 个文本向量化实现</text>
+  <text x="866" y="168" class="b">dashscope / openai / ollama / azure /</text>
+  <text x="866" y="187" class="b">cohere / huggingface / textin / xfyun</text>
+  <text x="866" y="206" class="b">serviceHost/Port 有各自默认域名与端口；</text>
+  <text x="866" y="224" class="s">7 个实现把 key 存在包级全局变量里</text>
+
+  <!-- 请求 -->
+  <text x="40" y="270" class="h">② 请求阶段：请求头先挂起，body 里提取 key 后暂停请求做查找</text>
+  <rect x="40" y="284" width="280" height="168" rx="12" fill="#e8f1e4" stroke="#7fa276" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="308" class="h">Request Headers</text>
+  <text x="56" y="330" class="b">• x-higress-skip-ai-cache: on</text>
+  <text x="56" y="348" class="b">  → 记 skip、DontReadRequestBody</text>
+  <text x="56" y="368" class="b">• content-type 非 application/json</text>
+  <text x="56" y="386" class="b">  → 不读 body、直接放行</text>
+  <text x="56" y="406" class="b">• 否则：buffer 上限 100MB、删</text>
+  <text x="56" y="424" class="b">  Accept-Encoding、返回 StopIteration</text>
+  <text x="56" y="442" class="s">头先不发给上游，等 miss 再放行</text>
+
+  <path d="M320 368 L340 368" stroke="#5b4b3a" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="345" y="284" width="330" height="168" rx="12" fill="#e8f1e4" stroke="#7fa276" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="361" y="308" class="h">Request Body：提取 cache key</text>
+  <text x="361" y="330" class="b">1. body.stream=true → 记 stream 标记</text>
+  <text x="361" y="350" class="b">2. lastQuestion（默认）：</text>
+  <text x="361" y="368" class="mono">   gjson(messages.@reverse.0.content)</text>
+  <text x="361" y="388" class="b">3. allQuestions：只取 role=user 的</text>
+  <text x="361" y="406" class="b">   content，用换行拼接（不含 system）</text>
+  <text x="361" y="426" class="b">4. disabled / 未知 / 空 key：不读响应</text>
+  <text x="361" y="444" class="s">成功：写 ctx cacheKey → CheckCacheForKey → Pause</text>
+
+  <path d="M675 368 L700 368" stroke="#5b4b3a" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="705" y="284" width="515" height="168" rx="12" fill="#e6eff3" stroke="#6f95a8" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="721" y="308" class="h">查找顺序：先 Redis 精确键，miss 后再语义检索</text>
+  <text x="721" y="330" class="b">1. cache 配了 Redis：GET 前缀+key。命中 → 模板直接回 200</text>
+  <text x="721" y="350" class="b">   （detail=ai-cache.hit；流式用 streamResponseTemplate）</text>
+  <text x="721" y="370" class="b">2. Redis miss 或未配 cache：若 enableSemanticCache 且有 vector：</text>
+  <text x="721" y="390" class="b">   embedding(key) → 存 ctx cacheKeyEmbedding → 向量库查 topK</text>
+  <text x="721" y="410" class="b">3. 只看 results[0]：按 thresholdRelation 比较 score 与 threshold</text>
+  <text x="721" y="430" class="b">   过阈值且有 Answer → 回写 Redis 并直接返回答案</text>
+  <text x="721" y="448" class="s">StringQuerier 在 v2.2.5 没有任何实现，实际总走 EmbeddingQuerier</text>
+
+  <!-- 响应 -->
+  <text x="40" y="494" class="h">③ 响应阶段：上游返回后逐块解析；工具调用响应放弃写缓存</text>
+  <rect x="40" y="508" width="380" height="176" rx="12" fill="#fbe8e1" stroke="#c98b74" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="532" class="h">Response Headers</text>
+  <text x="56" y="554" class="b">• skip 标记存在 → cache_status=skip，不读响应体</text>
+  <text x="56" y="574" class="b">• cacheKey 存在 → cache_status=miss（此刻先记）</text>
+  <text x="56" y="594" class="b">• content-type 含 text/event-stream → 记 stream</text>
+  <text x="56" y="612" class="b">• 否则响应体 buffer 上限 100MB</text>
+  <text x="56" y="634" class="s">cache_status 写进 wrapper.AILogKey 对应的 AI 日志属性</text>
+  <text x="56" y="656" class="s">skip 优先级最高；miss 在真正写缓存前就记账</text>
+  <text x="56" y="676" class="s">ai-cache 不检查上游状态码，错误响应也可能被解析</text>
+
+  <path d="M420 596 L445 596" stroke="#5b4b3a" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="450" y="508" width="390" height="176" rx="12" fill="#e6eff3" stroke="#6f95a8" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="466" y="532" class="h">非最后一块：累积或拆 SSE 事件</text>
+  <text x="466" y="554" class="b">非流式：raw chunk 追加到 cacheContent（[]byte）</text>
+  <text x="466" y="574" class="b">流式：CRLF/CR 归一成 LF，按空行拆事件；</text>
+  <text x="466" y="592" class="b">末尾不完整片段留到下一 chunk 再拼</text>
+  <text x="466" y="612" class="b">每个事件取 data: 行 → 读 delta.content 累加；</text>
+  <text x="466" y="630" class="b">若出现 tool_calls 字段 → 记 toolCalls 标记</text>
+  <text x="466" y="652" class="b">[DONE]：循环内只置 done，循环外统一合并</text>
+  <text x="466" y="674" class="s">任何块解析出错 → 记 errorPartialMessage，后续整条放弃</text>
+
+  <path d="M840 596 L865 596" stroke="#5b4b3a" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="870" y="508" width="350" height="176" rx="12" fill="#e6eff3" stroke="#6f95a8" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="886" y="532" class="h">最后一块：提取 value 并落库</text>
+  <text x="886" y="554" class="b">非流式：合并整包 JSON，取</text>
+  <text x="886" y="572" class="mono">  choices.0.message.content</text>
+  <text x="886" y="592" class="b">流式：要求以空行结尾；取已累积文本，</text>
+  <text x="886" y="610" class="b">   空则回退 ctx 里的 cacheContent</text>
+  <text x="886" y="632" class="b">→ cacheResponse：SET 前缀+key</text>
+  <text x="886" y="652" class="b">→ uploadEmbeddingAndAnswer：仅当本次</text>
+  <text x="886" y="670" class="b">   查过 embedding，才把问题/答案写向量库</text>
+
+  <!-- 写入与边界 -->
+  <text x="40" y="724" class="h">④ 两条边界：向量库的字段约定，与几个容易踩中的静态行为</text>
+  <rect x="40" y="738" width="600" height="168" rx="12" fill="#f1e9f4" stroke="#9a7fa8" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="762" class="h">向量库写入：都存“问题文本 + 向量 + 答案”，但字段名与协议各异</text>
+  <text x="56" y="784" class="b">DashVector /docs（query/answer 字段）；Chroma /add（id=问题，document=答案）；</text>
+  <text x="56" y="802" class="b">ES /index/_doc（question/answer/embedding）；Milvus /v2/vectordb/entities/insert</text>
+  <text x="56" y="820" class="b">（question/answer/vector）；Pinecone /vectors/upsert（metadata）；Qdrant PUT points</text>
+  <text x="56" y="838" class="b">（payload）；Weaviate /v1/objects。Pinecone 与 Qdrant 每次生成随机 uuid，无去重。</text>
+  <text x="56" y="860" class="s">只有 DashVector 实现 UploadEmbedding；AnswerAndEmbedding 上传失败才回退普通上传</text>
+  <text x="56" y="878" class="s">Chroma/Weaviate 返回的是距离（越小越近），其余多看 score/distance，阈值方向要按库配</text>
+
+  <rect x="660" y="738" width="560" height="168" rx="12" fill="#f1e9f4" stroke="#9a7fa8" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="676" y="762" class="h">源码里比文档更“硬”的几条行为</text>
+  <text x="676" y="784" class="b">• 默认 threshold=1000 + lt：对 score∈[0,1] 的余弦是几乎必命中，</text>
+  <text x="676" y="802" class="b">  不是“永不命中”；用 gt 才需要把阈值设在 (0,1)</text>
+  <text x="676" y="822" class="b">• 默认响应模板的 id/model 是 from-cache；ai-cache.hit 只是 Envoy detail</text>
+  <text x="676" y="842" class="b">• enableSemanticCache 缺省：无 vector 才 false，有 vector 即 true</text>
+  <text x="676" y="862" class="b">• embedding provider 的 key 放包级全局变量，配置重建会覆盖同 VM 旧值</text>
+  <text x="676" y="882" class="s">• 语义缓存触发写入向量库的前提：本次执行过 embedding 查询（即走了语义检索）</text>
+</svg>

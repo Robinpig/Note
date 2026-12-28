@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="800" viewBox="0 0 1160 800" font-family="'PingFang SC','Comic Sans MS',sans-serif">
+<defs>
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2"/></filter>
+  <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#4a4a4a"/></marker>
+</defs>
+<rect width="1160" height="800" fill="#fbf7ec"/>
+<text x="30" y="40" font-size="23" font-weight="700" fill="#2b2b2b">higress serve：从 main 到停机（v2.2.5）</text>
+<text x="30" y="60" font-size="11.5" fill="#666">实线框 = 主仓 pkg/ 内可核实；虚线框涉及的 fork 实现只在 Unverified 中说明</text>
+
+<g filter="url(#rough)" stroke="#4a4a4a" stroke-width="1.6">
+  <!-- CLI -->
+  <rect x="30" y="78" width="520" height="62" rx="10" fill="#eef6ff"/>
+  <text x="46" y="100" font-size="14" font-weight="700" fill="#222">CLI 入口：cmd/higress/main.go</text>
+  <text x="46" y="119" font-size="11.5" fill="#555">log.EnableKlogWithCobra() → cmd.GetRootCommand().Execute()</text>
+  <text x="46" y="134" font-size="11.5" fill="#555">根命令只有 serve / version；version 读 -ldflags 注入的版本变量</text>
+
+  <rect x="30" y="156" width="520" height="68" rx="10" fill="#fff2d9"/>
+  <text x="46" y="178" font-size="14" font-weight="700" fill="#222">serve：pkg/cmd/server.go</text>
+  <text x="46" y="197" font-size="11.5" fill="#555">serverArgs（默认值） → serverProvider(serverArgs) = bootstrap.NewServer</text>
+  <text x="46" y="213" font-size="11.5" fill="#555">Start(stop) → waitForMonitorSignal(stop) → WaitUntilCompletion()</text>
+
+  <!-- NewServer init -->
+  <rect x="30" y="240" width="520" height="296" rx="10" fill="#fffdf7"/>
+  <text x="46" y="262" font-size="14" font-weight="700" fill="#222">NewServer：模型环境 + 7 个串行 init 函数（任一 error 即启动失败）</text>
+  <text x="46" y="280" font-size="10.8" fill="#666">e := model.NewEnvironment() · DomainSuffix=cluster.local · ServiceDiscovery=aggregate · Watcher=空 MeshConfig</text>
+
+  <rect x="44" y="290" width="492" height="28" rx="6" fill="#eef6ff" stroke-width="1"/>
+  <text x="54" y="309" font-size="11.2" fill="#333">1 initKubeClient：rest.Config(QPS 80/Burst 160) → NewClient → EnableCrdWatcher</text>
+
+  <rect x="44" y="323" width="492" height="28" rx="6" fill="#eef6ff" stroke-width="1"/>
+  <text x="54" y="342" font-size="11.2" fill="#333">2 initXdsServer：DiscoveryServer + 6 Generators + Fallback → initGrpcServer</text>
+
+  <rect x="44" y="356" width="492" height="28" rx="6" fill="#eef6ff" stroke-width="1"/>
+  <text x="54" y="375" font-size="11.2" fill="#333">3 initHttpServer：/debug/* + /ready + /registry/watcherStatus（Idle 90s / Read 30s）</text>
+
+  <rect x="44" y="389" width="492" height="42" rx="6" fill="#ffe9e4" stroke-width="1"/>
+  <text x="54" y="407" font-size="11.2" fill="#333">4 initConfigController：NewIngressTranslation → AddLocalCluster → MakeCache</text>
+  <text x="54" y="423" font-size="10.8" fill="#b03a2e">s.environment.IngressStore = ingressConfig 被注释 → 该字段保持零值</text>
+
+  <rect x="44" y="436" width="492" height="28" rx="6" fill="#eaf7ea" stroke-width="1"/>
+  <text x="54" y="455" font-size="11.2" fill="#333">5 initRegistryEventHandlers：IngressIR 六类 GVK → Full PushRequest(ConfigUpdate)</text>
+
+  <rect x="44" y="469" width="492" height="26" rx="6" fill="#eaf7ea" stroke-width="1"/>
+  <text x="54" y="487" font-size="11.2" fill="#333">6 initAuthenticators：仅 features.XDSAuth 为真时挂 ClientCert + KubeJWT</text>
+
+  <rect x="44" y="500" width="492" height="26" rx="6" fill="#f4ecff" stroke-width="1"/>
+  <text x="54" y="518" font-size="11.2" fill="#333">7 initAutomaticHttps：cert.NewServer 总建 + InitDefaultConfig；开关决定 InitServer</text>
+
+  <!-- component registration -->
+  <rect x="30" y="550" width="520" height="54" rx="10" fill="#fff2d9"/>
+  <text x="46" y="571" font-size="13.5" font-weight="700" fill="#222">组件登记（只登记，不运行）</text>
+  <text x="46" y="590" font-size="11.5" fill="#555">xds-server → config-controller → kube-client；readinessProbes["xds"] = IsServerReady</text>
+
+  <!-- Start column -->
+  <rect x="590" y="78" width="540" height="42" rx="10" fill="#fff2d9"/>
+  <text x="606" y="104" font-size="14" font-weight="700" fill="#222">Start(stop)：三个阶段 + 两道就绪门</text>
+
+  <rect x="590" y="132" width="540" height="66" rx="10" fill="#eef6ff"/>
+  <text x="606" y="153" font-size="13" font-weight="700" fill="#222">阶段 1 · CRD 版本体检（之前）</text>
+  <text x="606" y="171" font-size="11.3" fill="#555">CheckCRDVersions：30s 超时 ctx，stop 到达即取消；只打印 WARN，不阻断</text>
+  <text x="606" y="186" font-size="11.3" fill="#555">契约来自嵌入的 customresourcedefinitions.gen.yaml</text>
+
+  <rect x="590" y="210" width="540" height="120" rx="10" fill="#ffe9e4"/>
+  <text x="606" y="231" font-size="13" font-weight="700" fill="#222">阶段 2 · s.server.Start(stop) → waitForCacheSync</text>
+  <text x="606" y="250" font-size="11.3" fill="#555">第一道：configController.HasSynced()</text>
+  <text x="606" y="268" font-size="11.3" fill="#555">第二道：expected := InboundUpdates；等 CommittedUpdates ≥ expected</text>
+  <text x="606" y="286" font-size="11.3" fill="#555">（expected 在第一道通过那一刻快照，防止 ready 早于 push context）</text>
+  <text x="606" y="307" font-size="11.5" font-weight="700" fill="#b03a2e">任一未过 → 返回 failed to sync cache；gRPC / HTTP 都不监听</text>
+
+  <rect x="590" y="342" width="540" height="164" rx="10" fill="#eaf7ea"/>
+  <text x="606" y="363" font-size="13" font-weight="700" fill="#222">阶段 3 · 监听（通过两道门后按序）</text>
+  <text x="606" y="382" font-size="11.3" fill="#555">① xdsServer.CachesSynced()</text>
+  <text x="606" y="400" font-size="11.3" fill="#555">② net.Listen(gRPC :15051) → grpcServer.Serve（xDS + reflection）</text>
+  <text x="606" y="418" font-size="11.3" fill="#555">③ net.Listen(HTTP :8888) → httpServer.Serve（/debug/* /ready /watcherStatus）</text>
+  <text x="606" y="436" font-size="11.3" fill="#555">④ if EnableAutomaticHttps → certServer.Run(stop)（:8889）</text>
+  <text x="606" y="456" font-size="11.3" fill="#555">Serve 出错只 log.Errorf，不退出进程</text>
+  <text x="606" y="476" font-size="11.3" fill="#555">之后 waitForShutDown(stop) 挂协程并返回 → serve 阻塞在 WaitSignal(stop)</text>
+
+  <!-- fork note -->
+  <rect x="590" y="518" width="540" height="86" rx="10" fill="none" stroke-dasharray="6 5" stroke="#8a6d3b"/>
+  <text x="606" y="539" font-size="12.5" font-weight="700" fill="#8a6d3b">fork 边界（本仓 istio/ 子模块为空，未核实）</text>
+  <text x="606" y="557" font-size="11.2" fill="#8a6d3b">server.Instance 的 RunComponent / Start / Wait、cmd.WaitSignal</text>
+  <text x="606" y="573" font-size="11.2" fill="#8a6d3b">DiscoveryServer.IsServerReady / CachesSynced / Shutdown 与计数时点</text>
+  <text x="606" y="589" font-size="11.2" fill="#8a6d3b">features.XDSAuth / DebugAuth / EnableDebugOnHTTP 的默认值</text>
+
+  <!-- shutdown -->
+  <rect x="30" y="628" width="1100" height="132" rx="10" fill="#fff2d9"/>
+  <text x="46" y="650" font-size="14" font-weight="700" fill="#222">停机：stop 关闭 → waitForShutDown 协程</text>
+  <rect x="46" y="662" width="290" height="78" rx="8" fill="#fffdf7" stroke-width="1"/>
+  <text x="60" y="682" font-size="12" font-weight="700" fill="#222">gRPC 优雅停</text>
+  <text x="60" y="700" font-size="11" fill="#555">GracefulStop 等 RPC 结束</text>
+  <text x="60" y="716" font-size="11" fill="#555">panic → recover 后 Stop()</text>
+  <text x="60" y="732" font-size="11" fill="#555">Stopped 通道关闭或 2s 计时</text>
+
+  <rect x="372" y="662" width="270" height="78" rx="8" fill="#fffdf7" stroke-width="1"/>
+  <text x="386" y="682" font-size="12" font-weight="700" fill="#222">2 秒超时 → 强停</text>
+  <text x="386" y="700" font-size="11" fill="#555">timer.C → grpcServer.Stop()</text>
+  <text x="386" y="716" font-size="11" fill="#555">然后 xdsServer.Shutdown()</text>
+  <text x="386" y="732" font-size="11" fill="#555">HTTP / cert 无显式 Shutdown</text>
+
+  <rect x="678" y="662" width="436" height="78" rx="8" fill="#fffdf7" stroke-width="1"/>
+  <text x="692" y="682" font-size="12" font-weight="700" fill="#222">等组件退出</text>
+  <text x="692" y="700" font-size="11" fill="#555">WaitUntilCompletion() → s.server.Wait()</text>
+  <text x="692" y="716" font-size="11" fill="#555">xds-server 随 DiscoveryServer.Start(stop) 返回而结束</text>
+  <text x="692" y="732" font-size="11" fill="#555">certServer 通过 Run(stop) 收到 stop；HTTP 随进程退出</text>
+
+  <!-- arrows -->
+  <line x1="290" y1="140" x2="290" y2="154" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="290" y1="224" x2="290" y2="238" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="290" y1="536" x2="290" y2="548" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="550" y1="577" x2="588" y2="577" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="860" y1="120" x2="860" y2="130" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="860" y1="198" x2="860" y2="208" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="860" y1="330" x2="860" y2="340" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="860" y1="506" x2="860" y2="516" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="580" y1="758" x2="580" y2="770" stroke-width="0"/>
+  <path d="M 550 600 C 564 640, 566 660, 588 694" fill="none" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M 560 694 L 676 694" fill="none" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M 648 694 L 676 694" fill="none" stroke-width="0"/>
+</g>
+</svg>

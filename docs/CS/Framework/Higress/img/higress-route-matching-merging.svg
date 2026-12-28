@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="700" viewBox="0 0 1160 700" font-family="'PingFang SC','Comic Sans MS',sans-serif">
+<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2"/></filter>
+<marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#4a4a4a"/></marker></defs>
+<rect width="1160" height="700" fill="#fbf7ec"/>
+<text x="30" y="40" font-size="23" font-weight="700" fill="#2b2b2b">Ingress 路由匹配与合并：一条 Ingress 规则变成 VirtualService.HTTPRoute 的五步（v2.2.5）</text>
+
+<g filter="url(#rough)" stroke="#4a4a4a" stroke-width="1.6">
+<rect x="28" y="64" width="680" height="52" rx="10" fill="#eef6ff"/>
+<text x="46" y="86" font-size="14" font-weight="700" fill="#222">入口：Ingress / Ingress v1beta1 / kingress 的 ConvertHTTPRoute</text>
+<text x="46" y="106" font-size="12" fill="#555">Canary Ingress 不在此转换，先收进 CanaryIngresses 等主路由就绪</text>
+
+<rect x="28" y="144" width="680" height="96" rx="10" fill="#fffdf7"/>
+<text x="46" y="167" font-size="14" font-weight="700" fill="#222">① 生成 WrapperHTTPRoute（OriginPathType / Match / Route 列表 / RuleKey / WeightTotal）</text>
+<text x="46" y="189" font-size="12" fill="#555">NeedRegexMatch 为假：Exact → exact；Prefix → prefix（去掉尾部 / 存进 originPath）</text>
+<text x="46" y="209" font-size="12" fill="#555">为真：full-path-regex ? FullPathRegex : PrefixRegex（Exact 路径类型也可走正则）</text>
+<text x="46" y="229" font-size="12" fill="#555">generateHttpMatches 产出匹配条件；路由名经 GenerateUniqueRouteName 生成</text>
+
+<rect x="28" y="268" width="680" height="72" rx="10" fill="#ffe9e4"/>
+<text x="46" y="291" font-size="14" font-weight="700" fill="#222">② 冲突判定：两级键，重复者丢弃</text>
+<text x="46" y="312" font-size="12" fill="#555">同 Ingress：definedRules 只看 host + pathType + originPath，header 不同也算重复</text>
+<text x="46" y="331" font-size="12" fill="#555">跨 Ingress：createRuleKey 拼入 match-method 与排序后的 match-header / pseudo-header / query</text>
+
+<rect x="28" y="366" width="680" height="50" rx="10" fill="#eaf7ea"/>
+<text x="46" y="397" font-size="14" font-weight="700" fill="#222">③ 注解 Handler ApplyRoute（重写、超时、重试、Header 控制等落到这条 route）</text>
+
+<rect x="28" y="440" width="680" height="96" rx="10" fill="#fff2d9"/>
+<text x="46" y="463" font-size="14" font-weight="700" fill="#222">④ 灰度合并 applyCanaryIngresses 与权重归一 normalizeWeightedCluster</text>
+<text x="46" y="485" font-size="12" fill="#555">header / cookie：复制 base 后替换 Match 与后端，插到 base 紧后，并继承 base 注解与 Auth</text>
+<text x="46" y="505" font-size="12" fill="#555">weight：把 canary destination 追加进 base.Route，canary 失败时回退 base 与 base 的 fallback</text>
+<text x="46" y="525" font-size="12" fill="#555">归一：首个 destination 权重 = 100 − 其余截断权重之和；仅剩 1 个时强制 100</text>
+
+<rect x="28" y="560" width="680" height="56" rx="10" fill="#f4ecff"/>
+<text x="46" y="583" font-size="14" font-weight="700" fill="#222">⑤ SortHTTPRoutes 排序后按 host 追加进 VirtualService.Http</text>
+<text x="46" y="603" font-size="12" fill="#555">ApplyDefaultBackend 插在排序前：host 已有根前缀 / 时不再追加 spec.defaultBackend</text>
+
+<rect x="736" y="64" width="396" height="56" rx="10" fill="#fffdf7"/>
+<text x="754" y="87" font-size="13" font-weight="700" fill="#222">正则路径生成</text>
+<text x="754" y="106" font-size="12" fill="#555">PrefixRegex → path+".*"；FullPathRegex → path+"$"</text>
+
+<rect x="736" y="132" width="396" height="86" rx="10" fill="#fffdf7"/>
+<text x="754" y="154" font-size="13" font-weight="700" fill="#222">非根 Prefix 一拆二</text>
+<text x="754" y="174" font-size="12" fill="#555">/foo/ → 先生成 exact /foo，再生成 prefix /foo/</text>
+<text x="754" y="194" font-size="12" fill="#555">所以 /foo 与 /foo/bar 各命中不同 match；根 / 只有一条 prefix /</text>
+
+<rect x="736" y="232" width="396" height="76" rx="10" fill="#fffdf7"/>
+<text x="754" y="255" font-size="13" font-weight="700" fill="#222">重复路由的下场</text>
+<text x="754" y="275" font-size="12" fill="#555">缓存里记 Event=DuplicatedRoute，先到者保留</text>
+<text x="754" y="295" font-size="12" fill="#555">后来的 route 不 append，VirtualService 里查不到它</text>
+
+<rect x="736" y="322" width="396" height="76" rx="10" fill="#fffdf7"/>
+<text x="754" y="345" font-size="13" font-weight="700" fill="#222">Canary 找宿主</text>
+<text x="754" y="365" font-size="12" fill="#555">在已有路由里找非 canary 且 RuleKey 相同的 target</text>
+<text x="754" y="385" font-size="12" fill="#555">找不到直接跳过；header / cookie 优先于 weight</text>
+
+<rect x="736" y="412" width="396" height="104" rx="10" fill="#fffdf7"/>
+<text x="754" y="435" font-size="13" font-weight="700" fill="#222">权重怎么算</text>
+<text x="754" y="455" font-size="12" fill="#555">weightTotal = max(除首项外的权重和, route.WeightTotal)</text>
+<text x="754" y="475" font-size="12" fill="#555">其余项 = int32(w / weightTotal × 100)，截断</text>
+<text x="754" y="495" font-size="12" fill="#555">首项 = 100 − 其余项之和（吃余数，不是固定默认）</text>
+
+<rect x="736" y="530" width="396" height="86" rx="10" fill="#fffdf7"/>
+<text x="754" y="553" font-size="13" font-weight="700" fill="#222">排序关键字（稳定排序）</text>
+<text x="754" y="573" font-size="12" fill="#555">defaultBackend 与 all-catch 恒最后 → PathType：Exact &gt; Prefix &gt; Regex</text>
+<text x="754" y="593" font-size="12" fill="#555">同型：路径长者优先 → 带 Match &gt; 无 Match → method 短正则优先</text>
+<text x="754" y="612" font-size="12" fill="#555">再比 header 数、query 数（多者优先）；都相同保持输入顺序</text>
+</g>
+
+<g stroke="#4a4a4a" stroke-width="1.6" fill="none" marker-end="url(#arr)">
+<path d="M 368 116 L 368 142"/>
+<path d="M 368 240 L 368 266"/>
+<path d="M 368 340 L 368 364"/>
+<path d="M 368 416 L 368 438"/>
+<path d="M 368 536 L 368 558"/>
+</g>
+
+<text x="30" y="654" font-size="12.5" fill="#555">判断口诀：同一份 YAML 里两条路由 header 不同 ≠ 能共存，因为 definedRules 不看 Match；跨 Ingress 想靠 match-* 注解区分，</text>
+<text x="30" y="675" font-size="12.5" fill="#555">两边注解要完全一致才会被 createRuleKey 视为同一规则；注解少写或 key 拼写不同会让它们变成两条各自生效的路由。</text>
+</svg>

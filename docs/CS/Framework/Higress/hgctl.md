@@ -8,6 +8,14 @@
 
 这一页按"命令怎么进来、profile 怎么选安装形态、哪些命令在什么环境有效"组织。**最容易踩的命名坑**：抓网关配置的命令叫 `gateway-config`（别名 `gc`），不叫 `config`；而 `hgctl` 启动参数里还有顶层一个 `profile` 分组，二者不要混。
 
+<div style="text-align: center;">
+
+![hgctl 命令面与使用链](./img/higress-hgctl.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. hgctl 命令面与使用链：读法。</p>
+
 ## Command Tree
 
 `hgctl/pkg/root.go` 的 `GetRootCommand()` 是唯一注册点：
@@ -118,9 +126,9 @@ const (
 
 ## Plugin and Agent Commands
 
-- `plugin` 的完整二级 / 三级命令集以 `hgctl/pkg/plugin/` 的 cobra 定义为据：`init`（初始化 Go Wasm 插件工程）、`build`、`install`、`ls`、`uninstall`、`config`（`create` / `edit`）、`test`（本地测试环境：`create` / `ls` / `start` / `stop` / `clean`）。细节与主仓插件体系的对应关系见 [Plugin System](/docs/CS/Framework/Higress/Plugin.md) 与 [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)。
-- `agent`：`agent` 启动本地交互式窗口；`agent new` 新建或从 core 导入；`agent add [name] [url]` 添加并可选发布到 Higress；`agent deploy [name]` 本地或云端部署。
-- `mcp add [name] [url]`：添加 MCP server（支持 http 与 OpenAPI），把远端描述转成可调用工具。
+- `plugin` 的完整二级 / 三级命令集以 `hgctl/pkg/plugin/` 的 cobra 定义为据：`init`（初始化 Go Wasm 插件工程）、`build`、`install`、`ls`、`uninstall`、`config`（`create` / `edit`）、`test`（本地测试环境：`create` / `ls` / `start` / `stop` / `clean`）。细节与主仓插件体系的对应关系见 [Plugin System](/docs/CS/Framework/Higress/Plugin.md) 与 [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)。
+- `agent`：`agent` 启动本地交互式窗口——`getCore()` 先由 `EnvProvisioner` 检查 Node 与 Agentic Core CLI（`CORE_CLAUDE="claude"` / `CORE_QODERCLI="qodercli"`，由 viper 配置选择，缺 CLI 时会提示 `npm install -g @anthropic-ai/claude-code` 或 `@qoder-ai/qodercli`），`core.Start()` 最终 `exec.Command(binaryName).Run()` 并把 stdin/stdout/stderr 直接接到当前终端；首次运行 `Setup()` 会把内嵌 `agent` manifests 解到 `~/.hgctl` 与 `~/.claude`（或 core 对应目录），并自动注册预置 MCP 与 `higress-api` MCP。`agent new` 新建或从 core 导入；`agent add [name] [url]` 的类型 `--type` 默认 `model`（支持 `a2a` / `restful` / `model`），带 `--scope project|global`、`--no-publish`、`--as-product`；`agent deploy [name]` 本地或云端部署。
+- `mcp add [name] [url]`：`--type` 默认 `http`；`--transport` 默认 `streamable`，传给 core 前会被改写为 `http`（core 的 `mcp add --transport http ...`）。HTTP 模式把服务注册发布到 Higress（可配 `--no-publish` 跳过）。**`--type openapi` 的转换链**：要求第二个参数是 OpenAPI 文件路径，拒绝 `--no-publish` 与 `--url`；用 `github.com/higress-group/openapi-to-mcpserver` 的 `parser.NewParser()`（`SetValidation(true)`）解析文件，再 `converter.NewConverter(p, ConvertOptions{ServerName: arg.name, ToolNamePrefix: "", TemplatePath: ""})` 生成 `models.MCPConfig`，以 `streamable` transport 发布到 Higress，随后把 `http://<gateway>/mcp-servers/<name>` 注册进 Agentic Core；`prepareOpenAPIMCPConfig` 在 v2.2.5 是**空函数**（源码注释明确不能注入 `DefaultCredential`，缺失凭据保持空串以便请求期报配置错误）。OpenAPI 解析/转换失败直接 `os.Exit(1)`。
 
 ## Pitfalls
 
@@ -134,11 +142,65 @@ const (
 | `dashboard prometheus` 打不开 | 内置 o11y 套件未装（`console.o11yEnabled` / `global.o11y.enabled` 为 false），Prometheus Pod 不存在 |
 | `uninstall` 后 CRD/资源还在 | 默认不 purge，需要 `--purge-resources` |
 
+## Internals: How gateway-config Reaches Envoy
+
+`gateway-config` 不是直接连 Envoy Admin，也不是 `kubectl exec curl`，而是一条 **Kubernetes PortForward + 本地 HTTP 请求** 的短命通道：
+
+1. 未指定 pod 名时按 selector `app=higress-gateway` 查命名空间内 Pod，取列表第一个；空列表直接报 gateway pod not existed。
+2. `portForwarder` 先确认 Pod `Status.Phase == Running`，再调 `kubernetes.NewLocalPortForwarder`。
+3. `NewLocalPortForwarder` 向 `bindAddress:0` 申请随机本地端口（默认 `localhost`），通道实现是 client-go `portforward` + SPDY：`POST pods/<name>/portforward` 子资源，`spdy.RoundTripperFor` 建升级连接，本地随机端口映射到 Pod 的 `15000`；连不上会重试，直到 `stopCh` 被关闭。
+4. `Start` 驱动 port-forward，`fetchGatewayConfig` 对 `http://<local>/config_dump` 发 GET，`all` 带 `?include_eds`，否则按资源视图从 `configs` 数组里按 `@type` 挑 `BootstrapConfigDump` / `ClustersConfigDump` / `EndpointsConfigDump` / `ListenersConfigDump` / `RoutesConfigDump`。
+5. 输出层先 `json.Unmarshal` 成通用 map，`-o yaml` 再走 `yaml.JSONToYAML`；`all` 原样返回完整 dump，不经过 Istio `configdump` writer。`setupConfigdumpEnvoyConfigWriter` 与 `configdump.ConfigWriter` 只服务于另一条 writer 入口，不是默认 JSON/YAML 格式化的必经路径。
+
+值得注意的是 Pod 只检查 phase 是否 Running，不校验容器 readiness；端口转发随机端口避免了并发冲突，但命令退出即 `defer fw.Stop()`，dump 不会被缓存。
+
+## Internals: code-debug Rewrites xDS Address
+
+`code-debug start` 的目标不是启动本地进程，而是**让集群内 gateway 连回开发机的 xDS**：
+
+- 先检查所有已安装 profile，**只要有一个不是 `InstallLocalK8s` 就直接退出**（提示需要本地安装）；没有 profile 则提示尚未安装。
+- 取本机第一个非 loopback、Up 状态网卡上的 IPv4 地址；找不到则报错。
+- 读 `higress-system/higress-config`，必须存在 `mesh` 键，否则报 `mesh not found`；用正则 `xds://[0-9.:]+` 全量替换为 `xds://<本机IP>:15051`（`DefaultIp=127.0.0.1`、`DefaultPort=:15051`）。ConfigMap 更新带 10 秒超时。
+- 给 `higress-system` 下的 `higress-controller` 与 `higress-gateway` 两个 Deployment 的 Pod template 写 `labels["version"] = 当前时间 yyyyMMddHHmmss` 来触发 rollout。
+- `stop` 是同一逻辑的逆操作：把 `mesh` 中的 xDS 地址改回 `127.0.0.1:15051` 并再次 rollout。
+
+因为替换使用全量正则并直接改 `mesh` 文本，它会覆盖 `mesh` 字段里所有 `xds://` 前缀地址；若配置里本来有多个不同地址，这些地址会被统一改写。
+
+## Internals: upgrade --from-helm
+
+`upgrade` 不带 `--from-helm` 时是交互式的：读取已安装 profile → 叠加 `-f`/`-s` → 校验 → 二次确认 → 升级；`local-docker` 升级前还会校验 overlay。带 `--from-helm` 时走一条严格得多的恢复链：
+
+1. `--helm-release` / `--helm-namespace` / `--yes` **只能与 `--from-helm` 同用**；反之 `--from-helm` 也不允许 `--set profile=...`，profile 由源 release 决定。
+2. 用 Helm release reader 找父 chart 为 `higress` 的已部署 release，按 namespace + name 排序；0 个报错；多个时交互终端让用户选，非交互必须用 `--helm-release` / `--helm-namespace` 精确指定。
+3. 读取保留 values，`helm.ReconstructProfileFromHelm` 重建 profile 并输出诊断；然后做 `checkRecoveredProfileCollisions` 冲突检查。
+4. 把 `-f` 与 `-s` 以 `OverlayRecoveredProfile` 合入，再用 `validateRecoveredProtectedFields` 校验保护字段——**`profile`、`global.install`、`global.namespace` 不允许通过升级被改动**。
+5. 校验通过后：`--yes` 直接执行；否则非交互模式直接报 `--from-helm requires --yes in non-interactive mode`，交互模式还要用户确认。取消时返回 nil，不做任何 mutation。
+
+## Internals: plugin test Environment
+
+`hgctl plugin test create` 生成一套 **Docker Compose + 独立 Envoy** 的本地联调环境（模板在 `pkg/plugin/test/templates.go`），输入输出与参数在源码里是固定的：
+
+| 子命令 | 参数（默认值） | 关键行为 |
+| --- | --- | --- |
+| `create` / `c` | `-d/--from-path`（`./out`）、`-t/--test-path`（`./test`），另支持 `option.AddOptionFileFlag` 的选项文件与环境变量 | 把两个路径转绝对路径；读 `from-path/spec.yaml`（`types.ParseSpecYAML`）→ `config.ExtractPluginConfFrom` 抽配置写 `plugin-conf.yaml`；取 `spec.GetConfigExample()` 反序列化再 marshal 成 2 空格缩进的 JSON，作为 Envoy wasm `configuration` 的示例；`os.MkdirAll(test-path, 0755)` 后写出 `plugin-conf.yaml`、`docker-compose.yaml`、`envoy.yaml` |
+| `start` / `s` | `-p/--name`（`wasm-test`）、`-t/--test-path`（`./test`）、`-c/--compose-file`（空）、`-d/--detach`（`false`） | 用 `docker.NewCompose` 调 `cli.Up(ctx, name, configs, testPath, detach)`；没有健康检查/就绪等待，`-d` 为 false 时注册 `formatter.NewLogConsumer` 并附加全部服务日志，命令会持续跟随日志直到退出 |
+| `stop` / `st` | `-p/--name`（`wasm-test`） | `cli.Down(ctx, name)`，传空 `api.DownOptions{}`，不做额外清理 |
+| `clean` / `cl` | `-p/--name`（`wasm-test`）、`-t/--test-path`（`./test`） | 先 `cli.Down`，再 `os.RemoveAll` 删掉整个 `test-path` 目录（注意目录是整目录删除，不是只删生成文件） |
+| `ls` / `l` | 无参数 | `cli.List` 列出 compose 栈，表格列只有 `NAME` 与 `STATUS` |
+
+| 文件/服务 | 内容 |
+| --- | --- |
+| `docker-compose.yaml` | version `3.7`、network `wasmtest`；`envoy` 镜像 `higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/envoy:1.20`，命令 `envoy -c /etc/envoy/envoy.yaml --component-log-level wasm:debug`，依赖 `httpbin`，挂载 `test-path/envoy.yaml` 与 `from-path/plugin.wasm`，映射 `10000:10000`；`httpbin` 镜像 `kennethreitz/httpbin:latest`，映射 `12345:80`，作为演示上游 |
+| `envoy.yaml` | 单 listener `10000` + HCM（`scheme_to_overwrite: https`、access log 输出到 `/dev/stdout` 且跳过健康检查），Wasm filter 名为 `wasmtest`、runtime `envoy.wasm.runtime.v8`、加载路径 `/etc/envoy/plugin.wasm`，`configuration` 直接填入插件 JSON 示例；下游 cluster 为 `httpbin`，`LOGICAL_DNS` + `ROUND_ROBIN`，`connect_timeout: 30s`、`dns_lookup_family: V4_ONLY`；admin `9901` |
+| compose 生命周期 | `test start/stop/ls/clean` 都通过 `docker.NewCompose` 驱动 docker compose，不自己实现容器编排；`Up` 只组装 project labels 并调 compose-go 的 `client.Up`，没有 `Wait` 或健康探测，生成的 compose 里也没有 `healthcheck` 段 |
+
+这套环境只覆盖单插件、单路由的请求/响应路径，不模拟 Higress 控制面、WCD 配置下发或多插件优先级；需要验证 ECDS 与插件链顺序时应回到集群环境。两个容易踩的点：`create` 完全依赖 `from-path/spec.yaml` 存在且可解析，构建产物目录里没有 `spec.yaml` 会直接失败；`start` 不会替你等待 Envoy 就绪，脚本里若紧跟请求需要自行重试 10000 端口。
+
 ## Verification Protocol
 
 ### Sources and Verification Rules
 
-- 源码基线：`E:\Projects\higress-2.2.5\hgctl\`（`pkg/root.go`、`pkg/config_cmd.go`、`pkg/dashboard.go`、`pkg/install.go`、`pkg/upgrade.go`、`pkg/uninstall.go`、`pkg/manifest.go`、`pkg/profile_*.go`、`pkg/installer/`、`pkg/manifests/profiles/`、`pkg/plugin/`、`pkg/agent/`、`pkg/code_debug.go`）。
+- 源码基线：`<higress-2.2.5>/hgctl/`（`pkg/root.go`、`pkg/config_cmd.go`、`pkg/dashboard.go`、`pkg/install.go`、`pkg/upgrade.go`、`pkg/uninstall.go`、`pkg/manifest.go`、`pkg/profile_*.go`、`pkg/installer/`、`pkg/manifests/profiles/`、`pkg/plugin/`（含 `pkg/plugin/test/`）、`pkg/agent/`、`pkg/docker/`、`pkg/code_debug.go`）。
 - 命令清单与 flag 均从 cobra `Use:` / `PersistentFlags()` 摘录；默认值取自常量与内置 YAML，不抄文档站描述。
 
 ### Disproved Claims
@@ -151,18 +213,15 @@ const (
 
 ## Unverified
 
-- `hgctl/cmd/hgctl/config` 包内部如何建立到 Pod 的通道（端口转发还是 `kubectl exec` / admin API）未逐行读，只确认默认端口常量与六个视图入口。
-- `code-debug start` 的具体实现（是否用 `telepresence` / `dlv` 或仅端口转发）未读 `pkg/code_debug.go`。
-- `pkg/agent` 的交互窗口实现与 `mcp add` 抓取 OpenAPI 转换的细节未读。
-- `pkg/plugin/test` 的本地测试环境具体容器编排（docker-compose? 单容器?）未核实。
-- `hgctl upgrade` 的 Helm 恢复与校验流程（`--from-helm` 的校验项）只看到 flag，未读 `upgrade.go` 实现。
+- `plugin test` 的 flag、默认模板、输入 `spec.yaml` 解析与 `start` 无就绪等待已有源码依据，但未在真实 Docker 环境运行验证生成的 compose/Envoy 是否能拉起插件（镜像拉取、V8 runtime 兼容性与端口占用未实测）。
+- `code-debug` 的本地调试进程配置（dlv / IDE 侧）不在 `hgctl` 内，仓库只负责改写 `mesh` 与触发 rollout。
 
 ## Links
 
 - [Higress](/docs/CS/Framework/Higress/Higress.md)
 - [Deployment and Ops](/docs/CS/Framework/Higress/Deployment_and_Ops.md)
 - [Plugin System](/docs/CS/Framework/Higress/Plugin.md)
-- [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)
+- [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)
 - [Observability](/docs/CS/Framework/Higress/Observability.md)
 - [Build and Release](/docs/CS/Framework/Higress/Build_and_Release.md)
 

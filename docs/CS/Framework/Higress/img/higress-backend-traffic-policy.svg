@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="660" viewBox="0 0 1160 660" font-family="'PingFang SC','Comic Sans MS',sans-serif">
+<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="23" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2"/></filter>
+<marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#4a4a4a"/></marker></defs>
+<rect width="1160" height="660" fill="#fbf7ec"/>
+<text x="30" y="40" font-size="23" font-weight="700" fill="#2b2b2b">后端目标与 DestinationRule：两条后端来源、一张策略表（Ingress v1，v2.2.5）</text>
+
+<g filter="url(#rough)" stroke="#4a4a4a" stroke-width="1.6">
+<text x="30" y="72" font-size="15" font-weight="700" fill="#333">route.Route 怎么来（backendToRouteDestination）</text>
+<rect x="28" y="86" width="540" height="126" rx="10" fill="#eef6ff"/>
+<text x="46" y="110" font-size="14" font-weight="700" fill="#222">分支 A：backend.service（集群内 K8s Service）</text>
+<text x="46" y="132" font-size="12" fill="#555">port.Number &gt; 0 直接用；否则 resolveNamedPort 按 Port.Name 查 Service</text>
+<text x="46" y="152" font-size="12" fill="#555">Host = CreateServiceFQDN(ns, name)，PortSelector，Weight = 100</text>
+<text x="46" y="172" font-size="12" fill="#b03a2e">higress.io/destination 在这里不参与：写了也被忽略，不替换/不追加目标</text>
+<text x="46" y="194" font-size="12" fill="#555">命名端口查不到 → 事件 PortNameResolveError；无 service/resource → InvalidBackendService</text>
+
+<rect x="28" y="236" width="540" height="150" rx="10" fill="#fff2d9"/>
+<text x="46" y="260" font-size="14" font-weight="700" fill="#222">分支 B：backend.resource + higress.io/destination</text>
+<text x="46" y="282" font-size="12" fill="#555">每行：[weight%] [http://|https://]host[:port] [subset]；weight 省略为 100，末段是 subset</text>
+<text x="46" y="302" font-size="12" fill="#555">权重和只告警不拒绝（WeightSum 交给后续归一）；非法 weight 或空地址整段解析失败</text>
+<text x="46" y="322" font-size="12" fill="#555">scheme 只记到当前 host:port 的 protocols 表，http:// 清 TLS，https:// 置 HTTPS</text>
+<text x="46" y="342" font-size="12" fill="#555">无 scheme 的条目继承 higress.io/backend-protocol；Ingress 本身不生成 subset 定义</text>
+<text x="46" y="364" font-size="12" fill="#555">进入 Route[].Destination{Host, Subset, Port} 与 Weight，无 Service 时不查 K8s Service</text>
+
+<text x="610" y="72" font-size="15" font-weight="700" fill="#333">DestinationRule 怎么来（convertDestinationRule）</text>
+<rect x="608" y="86" width="524" height="96" rx="10" fill="#eaf7ea"/>
+<text x="626" y="110" font-size="14" font-weight="700" fill="#222">入口闸门：NeedTrafficPolicy()</text>
+<text x="626" y="131" font-size="12" fill="#555">UpstreamTLS ≠ nil  或  LoadBalance ≠ nil  或  Destination 记过 scheme</text>
+<text x="626" y="151" font-size="12" fill="#555">ConvertTrafficPolicy 遍历 defaultBackend 与每条 path：按 ServiceKey 只在不存在时写入</text>
+<text x="626" y="171" font-size="12" fill="#555">Ingress 先按创建时间升序排序 ⇒ 同一个（服务, 端口）最早创建的 Ingress 胜出</text>
+
+<rect x="608" y="202" width="524" height="126" rx="10" fill="#f4ecff"/>
+<text x="626" y="226" font-size="14" font-weight="700" fill="#222">只有两个 TrafficPolicyHandler</text>
+<text x="626" y="248" font-size="12" fill="#555">loadBalance：cookie 亲和 &gt; upstream-hash-by &gt; load-balance</text>
+<text x="626" y="267" font-size="12" fill="#555">cookie → HttpCookie(默认 INGRESSCOOKIE, /)；$remote_addr→源 IP；$http_x→header；$arg_x→query</text>
+<text x="626" y="286" font-size="12" fill="#555">MCP-SSE 另触发 EnvoyFilter（stateful session），不是 TrafficPolicy 字段</text>
+<text x="626" y="306" font-size="12" fill="#555">upstreamTLS：HTTP 最终值等于默认 ⇒ UpstreamTLS 被清空（单写 proxy-ssl-secret 无效）</text>
+
+<rect x="608" y="348" width="524" height="162" rx="10" fill="#fffdf7"/>
+<text x="626" y="372" font-size="14" font-weight="700" fill="#222">DR 组装与合并</text>
+<text x="626" y="394" font-size="12" fill="#555">普通 Service：key=(ns,svc-name,port) → PortLevelSettings；MCP：key=(mcp,host,port)</text>
+<text x="626" y="414" font-size="12" fill="#555">port&gt;0 写 PortTrafficPolicy；port=0 写顶层 TrafficPolicy（同 host 首条定形态）</text>
+<text x="626" y="434" font-size="12" fill="#555">合并 RegistryReconciler 的 DR：只补缺失的 LB / Tls / port 策略，不覆盖已有值</text>
+<text x="626" y="454" font-size="12" fill="#555">来源：direct HTTPS→Simple TLS+SNI；MCP SSE→源 IP hash；MCP HTTPS→Simple TLS</text>
+<text x="626" y="474" font-size="12" fill="#555">PortLevelSettings 按端口号升序（Port 为 nil 排最前）</text>
+<text x="626" y="494" font-size="12" fill="#555">DR 名 = 前缀 + md5(cluster/ns/name) 前 8 字节的 16 进制，落控制面系统命名空间</text>
+</g>
+
+<g stroke="#4a4a4a" stroke-width="1.6" fill="none" marker-end="url(#arr)" stroke-dasharray="7 5">
+<path d="M 568 150 L 606 150"/>
+<path d="M 568 310 L 606 250"/>
+</g>
+
+<text x="30" y="540" font-size="12.5" fill="#555">两条链互不依赖：路由目标决定请求发往哪些 host / subset；DestinationRule 决定到这些 host 的 LB、H2 升级与 TLS。</text>
+<text x="30" y="562" font-size="12.5" fill="#555">想给普通 K8s Service 做加权多目标，v2.2.5 的 Ingress 注解层做不到：唯一多目标入口是 resource + destination。</text>
+<text x="30" y="590" font-size="12.5" fill="#555">排障顺序：先看 VirtualService 里 Route[].Destination 是哪套分支产出的；再看 DestinationRule 是否存在、</text>
+<text x="30" y="612" font-size="12.5" fill="#555">NeedTrafficPolicy 是否命中、同一服务端口是否被更早创建的 Ingress 抢先写入了策略。</text>
+</svg>

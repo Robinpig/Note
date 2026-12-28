@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 980" width="1280" height="980">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="51" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b4b3a"/>
+    </marker>
+    <style>
+      text{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:#3c3024}
+      .t{font-size:23px;font-weight:700}
+      .h{font-size:15px;font-weight:700}
+      .b{font-size:12.5px}
+      .s{font-size:11.5px;fill:#6b5b48}
+      .mono{font-family:"SF Mono","Menlo","Consolas",monospace;font-size:11.5px}
+    </style>
+  </defs>
+  <rect width="1280" height="980" fill="#fbf7ec"/>
+  <text x="40" y="48" class="t" filter="url(#rough)">ai-quota：按 consumer 查余额、响应结束后一次性扣减的配额与三个管理端点</text>
+  <text x="40" y="74" class="s">依据 higress-2.2.5 · plugins/wasm-go/extensions/ai-quota（main.go / util/http.go）</text>
+
+  <!-- 路由识别 -->
+  <text x="40" y="108" class="h">① 路径识别（请求头阶段）：先判管理端点，再判是否 completion 请求</text>
+  <rect x="40" y="122" width="390" height="172" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="146" class="h">管理端点固定挂在 /v1/chat/completions 下</text>
+  <text x="56" y="168" class="b">fullAdminPath = "/v1/chat/completions" + admin_path</text>
+  <text x="56" y="187" class="b">admin_path 默认 /quota</text>
+  <text x="56" y="206" class="b">后缀匹配：.../quota/refresh → refresh</text>
+  <text x="56" y="225" class="b">.../quota/delta → delta；.../quota → query</text>
+  <text x="56" y="244" class="b">其他路径再看 enable_path_suffixes（默认</text>
+  <text x="56" y="263" class="b">/v1/chat/completions、/v1/messages）→ completion</text>
+  <text x="56" y="281" class="s">都不匹配：chatMode=none，后续完全放行</text>
+
+  <rect x="450" y="122" width="400" height="172" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="466" y="146" class="h">身份来源：只信 x-mse-consumer 请求头</text>
+  <text x="466" y="168" class="b">缺该请求头 → 401 no_key</text>
+  <text x="466" y="187" class="b">值为空串 → 403 unauthorized</text>
+  <text x="466" y="206" class="b">管理端点另校验该值 == admin_consumer</text>
+  <text x="466" y="225" class="b">否则 403 Unauthorized admin consumer</text>
+  <text x="466" y="246" class="s">consumer 名称来自认证插件（key-auth / jwt-auth 等）注入</text>
+  <text x="466" y="268" class="b">QuotaConfig 里还有未使用的 yaml 结构体 Consumer</text>
+  <text x="466" y="285" class="s">credential2Name 字段不在 parseConfig 中填充</text>
+
+  <rect x="870" y="122" width="370" height="172" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="886" y="146" class="h">配置解析</text>
+  <text x="886" y="168" class="b">admin_consumer 必填，缺失报错</text>
+  <text x="886" y="187" class="b">admin_path 默认 /quota</text>
+  <text x="886" y="206" class="b">redis_key_prefix 默认 chat_quota:</text>
+  <text x="886" y="225" class="b">enable_path_suffixes 必须是数组，空项丢弃；</text>
+  <text x="886" y="244" class="b">为空或全空白报错；非数组报错</text>
+  <text x="886" y="263" class="b">redis.service_name 必填，端口默认 .static→80，</text>
+  <text x="886" y="282" class="s">否则 6379；timeout 默认 1000ms；Init 失败直接返回错</text>
+
+  <!-- completion -->
+  <text x="40" y="338" class="h">② Completion 请求：进站查余额与出站扣 token 分离，余额只做一次性非原子检查</text>
+  <rect x="40" y="352" width="390" height="200" rx="12" fill="#e8f1e4" stroke="#7fa276" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="376" class="h">Request Headers：GET 余额</text>
+  <text x="56" y="398" class="b">DontReadRequestBody；key = prefix + consumer</text>
+  <text x="56" y="417" class="b">GET 回调里以下任一情况立即 403：</text>
+  <text x="56" y="436" class="b">  Redis 响应报错 / 值为 null / 值 &lt;= 0</text>
+  <text x="56" y="455" class="b">响应：text/plain，detail ai-quota.noquota，</text>
+  <text x="56" y="474" class="b">body "Request denied by ai quota check, No quota left"</text>
+  <text x="56" y="493" class="b">有余额才 ResumeHttpRequest</text>
+  <text x="56" y="514" class="s">返回 HeaderStopAllIterationAndWatermark 等异步回调</text>
+  <text x="56" y="534" class="s">注意：Redis 出错也按无余额 403（fail-close）</text>
+
+  <line x1="430" y1="452" x2="485" y2="452" stroke="#5b4b3a" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="492" y="352" width="392" height="200" rx="12" fill="#fff" stroke="#b9a78f" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="508" y="376" class="h">Response Headers / Body</text>
+  <text x="508" y="398" class="b">非 completion：DontReadResponseBody 直接透传</text>
+  <text x="508" y="417" class="b">completion 且 content-type 非 text/event-stream：</text>
+  <text x="508" y="436" class="b">BufferResponseBody 整包缓冲，走 ResponseBody</text>
+  <text x="508" y="455" class="b">completion 且 SSE：不暂停，流式块直接回调</text>
+  <text x="508" y="474" class="b">两块路径都调 processResponseUsage(ctx, data, end)</text>
+  <text x="508" y="493" class="b">非流式传 endOfStream=true；流式等最后一块</text>
+  <text x="508" y="514" class="s">每次调用：usage.TotalToken &gt; 0 就刷新 input / output ctx</text>
+  <text x="508" y="534" class="s">ctxKeyQuotaDeducted=true 后后续回调直接 return</text>
+
+  <line x1="884" y1="452" x2="939" y2="452" stroke="#5b4b3a" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="946" y="352" width="294" height="200" rx="12" fill="#f6e6e0" stroke="#c08b78" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="962" y="376" class="h">扣减：仅流结束时一次</text>
+  <text x="962" y="398" class="b">需 input、output 都是 int64</text>
+  <text x="962" y="417" class="b">且 consumer 非空</text>
+  <text x="962" y="436" class="b">total = input + output</text>
+  <text x="962" y="455" class="b">先置 quotaDeducted=true</text>
+  <text x="962" y="474" class="b">再 DecrBy(key, total, nil)</text>
+  <text x="962" y="493" class="b">同步派发失败：复位 false + 打日志</text>
+  <text x="962" y="514" class="s">异步回调为 nil，Redis 执行错误看不到</text>
+  <text x="962" y="534" class="s">流断 / 无 usage → 不扣，余额可为负</text>
+
+  <!-- admin -->
+  <text x="40" y="592" class="h">③ 三个管理端点：都以 x-mse-consumer == admin_consumer 鉴权，直接操作同一个 quota key</text>
+  <rect x="40" y="606" width="390" height="222" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="630" class="h">GET /v1/chat/completions{admin_path}?consumer=X</text>
+  <text x="56" y="652" class="b">query quota：只从 URL query 读 consumer，空 → 403</text>
+  <text x="56" y="671" class="b">Redis GET 回调：出错 → 503；null → 0</text>
+  <text x="56" y="690" class="b">成功返回 200 JSON <tspan class="mono">{"consumer":"X","quota":N}</tspan></text>
+  <text x="56" y="709" class="b">detail ai-quota.queryquota，content-type application/json</text>
+  <text x="56" y="730" class="b">同步派发失败 → 503 redis error</text>
+  <text x="56" y="751" class="s">不存在的 consumer 返回 quota=0，与真正余额为 0 无法区分</text>
+  <text x="56" y="772" class="s">query 请求体不读，参数只认 query string</text>
+  <text x="56" y="795" class="b">返回前需要 ActionPause 等 Redis 回调</text>
+
+  <rect x="450" y="606" width="400" height="222" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="466" y="630" class="h">POST .../quota/refresh  （x-www-form-urlencoded 请求体）</text>
+  <text x="466" y="652" class="b">BufferRequestBody + HeaderStopIteration，body 期间解析</text>
+  <text x="466" y="671" class="b">读 body：<tspan class="mono">consumer=...&amp;quota=整数</tspan></text>
+  <text x="466" y="690" class="b">consumer 空或 quota 非整数 → 403</text>
+  <text x="466" y="709" class="b">Redis SET key quota（不带 TTL，负数也接受）</text>
+  <text x="466" y="728" class="b">回调出错 → 503；成功 200 "refresh quota successful"</text>
+  <text x="466" y="749" class="s">同步 SET 失败分支拼错误文本时引用了 Atoi 的 err（此时为 nil）</text>
+  <text x="466" y="770" class="s">curl 示例默认 Content-Type 需为表单；JSON body 不会被解析</text>
+  <text x="466" y="791" class="b">admin_path 可自定义，但前缀固定 /v1/chat/completions</text>
+
+  <rect x="870" y="606" width="370" height="222" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="886" y="630" class="h">POST .../quota/delta  （同样表单请求体）</text>
+  <text x="886" y="652" class="b">读 body：<tspan class="mono">consumer=...&amp;value=整数</tspan></text>
+  <text x="886" y="671" class="b">consumer 空或 value 非整数 → 403</text>
+  <text x="886" y="690" class="b">value &gt;= 0：INCRBY key value</text>
+  <text x="886" y="709" class="b">value &lt; 0：DECRBY key -value</text>
+  <text x="886" y="728" class="b">回调出错 → 503；成功 200 "delta quota successful"</text>
+  <text x="886" y="749" class="b">key 不存在时 Redis 自动创建：INCR 从 0 起，</text>
+  <text x="886" y="770" class="b">DECR 直接得到负余额（不会拒绝）</text>
+  <text x="886" y="791" class="b">管理接口不受 enable_path_suffixes 影响</text>
+
+  <!-- 语义 -->
+  <text x="40" y="858" class="b">核心语义边界：① 余额检查在请求头阶段只读一次，响应结束才扣减，无预占、无原子性，高并发下多个请求可同时通过并把余额扣成负值；② 上游不回 usage、流中断、被拒请求都不扣 token；</text>
+  <text x="40" y="882" class="b">③ 非 completion 路径不检查也不扣减；④ Redis 查询报错时按无额度 403 拒绝，与 ai-token-ratelimit 的 fail-open 相反；⑤ 插件不注册任何 metric，也不写 safecheck 等审计字段。</text>
+  <text x="40" y="910" class="s">源码注释称需配合 ai-statistics 获取统计，实际实现直接调 pkg/tokenusage.GetTokenUsage 解析响应 usage，与 ai-statistics 无运行时依赖。</text>
+</svg>

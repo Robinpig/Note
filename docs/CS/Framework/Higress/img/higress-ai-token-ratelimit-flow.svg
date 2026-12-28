@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 960" width="1280" height="960">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b4b3a"/>
+    </marker>
+    <style>
+      text{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:#3c3024}
+      .t{font-size:23px;font-weight:700}
+      .h{font-size:15px;font-weight:700}
+      .b{font-size:12.5px}
+      .s{font-size:11.5px;fill:#6b5b48}
+      .mono{font-family:"SF Mono","Menlo","Consolas",monospace;font-size:11.5px}
+    </style>
+  </defs>
+  <rect width="1280" height="960" fill="#fbf7ec"/>
+  <text x="40" y="48" class="t" filter="url(#rough)">ai-token-ratelimit：请求查 Redis 阈值、响应结束才按 token 记账的两阶段限流</text>
+  <text x="40" y="74" class="s">依据 higress-2.2.5 · plugins/wasm-go/extensions/ai-token-ratelimit（main.go / config/config.go / util/utils.go）</text>
+
+  <!-- 配置 -->
+  <text x="40" y="108" class="h">① 配置与匹配：global_threshold 与 rule_items 可混合，最多 10 条，全部命中规则都参与</text>
+  <rect x="40" y="122" width="390" height="150" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="146" class="h">解析规则</text>
+  <text x="56" y="168" class="b">rule_name 必填；redis.service_name 必填，默认端口</text>
+  <text x="56" y="187" class="b">.static 后缀用 80，否则 6379；timeout 默认 1000ms</text>
+  <text x="56" y="206" class="b">global_threshold 与 rule_items 至少配一个，可同时配</text>
+  <text x="56" y="225" class="b">rule_items ≤ 10 条；重复 (limit_type, key) 只警告不报错</text>
+  <text x="56" y="244" class="b">时间档仅 4 个：秒 / 分 / 时 / 天（1 / 60 / 3600 / 86400s）</text>
+  <text x="56" y="263" class="s">同一对象配多个时间档时遍历 map 无序，只取先遇到的那个</text>
+
+  <rect x="450" y="122" width="400" height="150" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="466" y="146" class="h">9 种 key 来源</text>
+  <text x="466" y="168" class="b">精确型：limit_by_header / param / consumer / cookie</text>
+  <text x="466" y="187" class="b">逐值型：limit_by_per_header / per_param / per_consumer /</text>
+  <text x="466" y="206" class="b">per_cookie / per_ip（无裸 limit_by_ip）</text>
+  <text x="466" y="225" class="b">逐值型 limit_keys 只接受 <tspan class="mono">*</tspan> 或 <tspan class="mono">regexp:...</tspan>，精确值用非 per 变体</text>
+  <text x="466" y="244" class="b">per_ip 的 rule key 是 from-header-&lt;名&gt; 或 from-remote-addr，</text>
+  <text x="466" y="261" class="s">limit_keys 填 IP / CIDR，按数组顺序取第一个命中的网段</text>
+
+  <rect x="870" y="122" width="370" height="150" rx="12" fill="#f6e6e0" stroke="#c08b78" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="886" y="146" class="h">Redis key 与拒绝响应</text>
+  <text x="886" y="168" class="mono">higress-token-ratelimit:{rule}:global_threshold:w</text>
+  <text x="886" y="187" class="mono">higress-token-ratelimit:{rule}:type:w:key:val</text>
+  <text x="886" y="207" class="b">{rule} 作为 hash tag，让多键 Eval 落同一 slot；</text>
+  <text x="886" y="226" class="b">旧版无 hash tag 的计数数据不兼容</text>
+  <text x="886" y="245" class="b">拒绝默认 429 / "Too many requests"，带</text>
+  <text x="886" y="263" class="mono">X-TokenRateLimit-Reset: &lt;ttl秒&gt;</text>
+
+  <!-- 请求阶段 -->
+  <text x="40" y="316" class="h">② 请求阶段：只读检查不预占，任一所选命中规则 current &gt; threshold 即拒绝</text>
+  <rect x="40" y="330" width="330" height="188" rx="12" fill="#e8f1e4" stroke="#7fa276" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="354" class="h">collectMatchedRules（顺序固定）</text>
+  <text x="56" y="376" class="b">1. 有 global_threshold 先加一条全局规则</text>
+  <text x="56" y="395" class="b">2. 按数组顺序遍历每条 rule_item 匹配：</text>
+  <text x="56" y="414" class="b">   header / param / consumer / cookie 取动态值</text>
+  <text x="56" y="433" class="b">   per_* 用 * 或正则匹配 limit_keys</text>
+  <text x="56" y="452" class="b">   per_ip 取 header 首段或 source.address，转 IP 后查 CIDR</text>
+  <text x="56" y="471" class="b">3. 没命中任何规则：直接 ActionContinue</text>
+  <text x="56" y="492" class="s">consumer 固定读请求头 x-mse-consumer（非认证插件注入）</text>
+
+  <line x1="370" y1="424" x2="425" y2="424" stroke="#5b4b3a" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="432" y="330" width="408" height="188" rx="12" fill="#fff" stroke="#b9a78f" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="448" y="354" class="h">一次多键 Eval 读状态（RequestPhaseScript）</text>
+  <text x="448" y="376" class="b">KEYS = 全部命中规则的 Redis key；ARGV = 每规则 (threshold, window)</text>
+  <text x="448" y="395" class="b">Lua 对每个 key：GET 当前值 + TTL</text>
+  <text x="448" y="414" class="b">key 不存在 → {threshold, 0, window}</text>
+  <text x="448" y="433" class="b">存在但 TTL &lt; 0（无过期）→ TTL 回落成 window</text>
+  <text x="448" y="452" class="b">Go 按顺序检查，第一条 current &gt; threshold 即拒绝</text>
+  <text x="448" y="471" class="b">否则 ResumeHttpRequest 放行</text>
+  <text x="448" y="492" class="s">返回 HeaderStopAllIterationAndWatermark 暂停请求；不预占额度</text>
+
+  <line x1="840" y1="424" x2="895" y2="424" stroke="#5b4b3a" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="902" y="330" width="338" height="188" rx="12" fill="#f6e6e0" stroke="#c08b78" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="918" y="354" class="h">拒绝与容错</text>
+  <text x="918" y="376" class="b">拒绝：SendHttpResponseWithDetail(rejected_code)</text>
+  <text x="918" y="395" class="b">响应头 X-TokenRateLimit-Reset = ttl（剩余秒）</text>
+  <text x="918" y="414" class="b">ctx 写 token_ratelimit_status=limited 并写 AI 日志</text>
+  <text x="918" y="433" class="mono">metric: route.R.upstream.C.model.none.consumer.X.metric.token_ratelimit_count</text>
+  <text x="918" y="456" class="b">Redis Eval 调用失败 / 返回长度不匹配 → fail-open 直接放行</text>
+  <text x="918" y="475" class="b">注意判断是严格 &gt;：current == threshold 仍放行，</text>
+  <text x="918" y="494" class="s">此时响应阶段还会继续累加，可能一次越过阈值很多</text>
+
+  <!-- 响应阶段 -->
+  <text x="40" y="554" class="h">③ 响应阶段：只在流结束时从响应体取 usage，请求通过过的每条规则都 incrby（input + output）</text>
+  <rect x="40" y="568" width="390" height="196" rx="12" fill="#e8f1e4" stroke="#7fa276" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="592" class="h">OnHttpStreamingBody</text>
+  <text x="56" y="614" class="b">每块调用 tokenusage.GetTokenUsage(ctx, data)</text>
+  <text x="56" y="633" class="b">TotalToken &gt; 0 时把 input / output 存进 ctx</text>
+  <text x="56" y="652" class="b">非流结束块：原样返回 data，不暂停、不等待</text>
+  <text x="56" y="671" class="b">endOfStream=true 时：</text>
+  <text x="56" y="690" class="b">  取 input / output（任一 nil 或非 int64 → 跳过）</text>
+  <text x="56" y="709" class="b">  取请求阶段存的 LimitRedisContext（无则跳过）</text>
+  <text x="56" y="728" class="b">  added = inputToken + outputToken</text>
+  <text x="56" y="747" class="s">流中途断开 / 上游不回 usage / client 取消 → 本次不计费</text>
+
+  <line x1="430" y1="666" x2="485" y2="666" stroke="#5b4b3a" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="492" y="568" width="392" height="196" rx="12" fill="#fff" stroke="#b9a78f" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="508" y="592" class="h">多键 Eval 累加（ResponsePhaseScript）</text>
+  <text x="508" y="614" class="b">KEYS 同请求阶段的规则 key；ARGV 每组 (threshold, window, added)</text>
+  <text x="508" y="633" class="b">对每个 key：current = GET 或 0</text>
+  <text x="508" y="652" class="b">仅当 current &lt;= threshold 才 INCRBY added：</text>
+  <text x="508" y="671" class="b">  新键（current == added）→ EXPIRE window</text>
+  <text x="508" y="690" class="b">  已有键且 TTL &lt; 0 → 补 EXPIRE window</text>
+  <text x="508" y="709" class="b">current 已超阈值 → 该键不再继续累加，等自然过期</text>
+  <text x="508" y="728" class="s">Lua 返回 KEYS 数量；失败只打日志，不影响响应</text>
+  <text x="508" y="747" class="s">响应在累加前已持续流向客户端，记账是异步补写</text>
+
+  <rect x="902" y="568" width="338" height="196" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="918" y="592" class="h">并发与语义后果</text>
+  <text x="918" y="614" class="b">检查（请求阶段）与记账（响应结束）分离，</text>
+  <text x="918" y="633" class="b">没有原子预占：阈值 1000 时并发 N 个请求</text>
+  <text x="918" y="652" class="b">只要当前计数 ≤ 1000 就都能通过</text>
+  <text x="918" y="671" class="b">限流单位是 token 而非请求数，但限的是</text>
+  <text x="918" y="690" class="b">“上一批已结束请求消耗的 token 总和”</text>
+  <text x="918" y="709" class="b">重复规则若指向同一 Redis key（同 rule_name、</text>
+  <text x="918" y="728" class="s">同类型同 key 值），响应阶段会对同一 key 重复累加</text>
+
+  <text x="40" y="806" class="b">限制与缺口：只有秒/分/时/天四种窗口，没有周/月；没有输入/输出 token 分开限流；没有本地内存兜底，Redis 不可用时直接 fail-open；请求阶段不写 X-RateLimit-Limit/Remaining 等限额头，只在拒绝时返回 X-TokenRateLimit-Reset。</text>
+  <text x="40" y="834" class="b">指标名：route.&lt;route&gt;.upstream.&lt;cluster&gt;.model.none.consumer.&lt;consumer&gt;.metric.token_ratelimit_count；审计属性 token_ratelimit_status 只在拒绝时写 limited，通过时不写值。</text>
+  <text x="40" y="862" class="s">源码中 metric 的 model 段硬编码为 "none"，不区分模型；同一插件配置被多处复用时只按 rule_name 区分 Redis key 前缀。</text>
+</svg>

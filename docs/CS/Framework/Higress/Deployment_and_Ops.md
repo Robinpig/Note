@@ -1,6 +1,14 @@
 ## Introduction
 
-Higress 有四种官方部署形态，但**它们不是"从重到轻"的同一条谱系**：云原生 Helm 是唯一被推荐用于生产的形态，其余三种官方都明确写着"没有大规模生产使用过"。这一页收命令、参数、升级顺序和"配置改了没生效"的定位手法。控制面本身的结构在 [Higress Architecture](/docs/CS/Framework/Higress/Higress.md?id=architecture)。
+Higress 有四种官方部署形态，但**它们不是"从重到轻"的同一条谱系**：云原生 Helm 是唯一被推荐用于生产的形态，其余三种官方都明确写着"没有大规模生产使用过"。这一页收命令、参数、升级顺序和"配置改了没生效"的定位手法。控制面本身的结构在 [Higress Architecture](/docs/CS/Framework/Higress/Higress.md?id=architecture)；进程级启动顺序、就绪门与停机路径见 [Bootstrap](/docs/CS/Framework/Higress/Bootstrap.md)；模板层把 values 渲染成哪些对象、哪些值会被 `lookup`/`merge` 改写，见 [Helm Chart](/docs/CS/Framework/Higress/Helm_Chart.md)。
+
+<div style="text-align: center;">
+
+![部署形态、升级与排障](./img/higress-deploy-ops.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 部署形态、升级与排障：读法。</p>
 
 ## Four Forms
 
@@ -28,13 +36,13 @@ Higress 有四种官方部署形态，但**它们不是"从重到轻"的同一�
 
 Standalone 形态值得记的是它的**配置源选择**：`-c/--config-url` 可指向独立 Nacos（**版本不低于 2.0.0**，格式 `nacos://192.168.0.1:8848`）或本地磁盘（`file:///opt/higress/conf`）；`--use-builtin-nacos` 用内置 Nacos、官方注明不建议用于生产；`--nacos-ns` 默认 `higress-system`；`-k/--data-enc-key` 是敏感信息加密密钥，**长度必须 32 个字符**，不设则随机生成，**集群部署时必须显式设置**否则各节点密钥不一致（这里只记机制，不记值）。容器名在官方两处文档不一致（创建用 `higress-ai`，`view-logs` 的示例是 `docker exec -it higress-ai-gateway bash`），**照抄前先换成自己创建的名字**。
 
-源码侧（`higress-standalone` @ `aio-v2.2.5`）把这段"脱离 K8s"的实现说清楚了，也修正了两处常见误解：**默认 profile 实际常驻约 10 个容器而不是 5 个**（另有 nacos、plugin-server 与观测四件套），且 apiserver 的持久层**没有 etcd**——`--storage` 只有 `nacos`（默认）与 `file` 两个合法值，CR 实例分别落到 Nacos 配置项（`dataId = <resource>.<name>` + `ListenConfig` 模拟 watch）与本地文件树（fsnotify 模拟 watch）。那个"模拟 K8s API Server"的组件是 **kubernetes `sample-apiserver` 的直接 fork**（`k8s.io/apiserver` v0.31.2），不是 k3s / kine / envtest；controller / pilot / console 拿 precheck 现生成的自签证书与 kubeconfig 连它的 8443，走的就是常规 list/watch，**所以主仓控制面不需要为此改一行代码**。另外，那串端口与凭据参数属于 **`bin/configure.sh`**（822 行，参数逐个核到 case 块 `:85-191`，还有一批文档未列的 `-r/--rerun`、`-s/--storage`、`--nacos-service-port` 等）；本仓另有一个 `src/get-higress.sh` **与主仓同名但不同物**，它是安装器、只认 `-h` 与 `-u`，**不吃这些参数**。All-in-One 则是 supervisord 编排 10 个进程、按 priority 0→3000 依次拉起，且**只有 file 存储、没有 Nacos**，网关端口默认也变成 8080 / 8443。这些细节、参数对照表与可复现性凭据（`release-provenance.json` 把主仓 commit 与五个镜像 digest 钉死）在 [Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md)。
+源码侧（`higress-standalone` @ `aio-v2.2.5`）把这段"脱离 K8s"的实现说清楚了，也修正了两处常见误解：**默认 profile 实际常驻约 10 个容器而不是 5 个**（另有 nacos、plugin-server 与观测四件套），且 apiserver 的持久层**没有 etcd**——`--storage` 只有 `nacos`（默认）与 `file` 两个合法值，CR 实例分别落到 Nacos 配置项（`dataId = <resource>.<name>` + `ListenConfig` 模拟 watch）与本地文件树（fsnotify 模拟 watch）。那个"模拟 K8s API Server"的组件是 **kubernetes `sample-apiserver` 的直接 fork**（`k8s.io/apiserver` v0.31.2），不是 k3s / kine / envtest；controller / pilot / console 拿 precheck 现生成的自签证书与 kubeconfig 连它的 8443，走的就是常规 list/watch，**所以主仓控制面不需要为此改一行代码**。另外，那串端口与凭据参数属于 **`bin/configure.sh`**（822 行，参数逐个核到 case 块 ，还有一批文档未列的 `-r/--rerun`、`-s/--storage`、`--nacos-service-port` 等）；本仓另有一个 `src/get-higress.sh` **与主仓同名但不同物**，它是安装器、只认 `-h` 与 `-u`，**不吃这些参数**。All-in-One 则是 supervisord 编排 10 个进程、按 priority 0→3000 依次拉起，且**只有 file 存储、没有 Nacos**，网关端口默认也变成 8080 / 8443。这些细节、参数对照表与可复现性凭据（`release-provenance.json` 把主仓 commit 与五个镜像 digest 钉死）在 [Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md)。
 
 控制台侧的登录口径是：**首次访问需先初始化管理员账号，初始化完成后跳转登录页**，没有"内置默认口令"这回事；集群内可用 `hgctl dashboard console` 打开。相关 values：`higress-console.web.login.prompt`（登录页提示文案）、`higress-console.swagger.enabled`（默认 false）。
 
 ## Helm Values That Matter
 
-参数全集在 [Higress 参数配置](https://higress.ai/docs/latest/user/configurations/)，这里只留决策相关的：
+参数全集在 [Higress 参数配置](https://higress.ai/docs/latest/user/configurations/)，这里只留决策相关的。另一条必读规则：`higress-config.data.higress` 里的已有键在 `helm upgrade` 时**不会**被 values 覆盖，而 `mesh` 里的 `global.meshConfig` 会覆盖默认生成值——两处合并方向相反，推导与排障见 [Helm Chart](/docs/CS/Framework/Higress/Helm_Chart.md)。
 
 | 参数 | 默认 | 为什么重要 |
 | --- | --- | --- |
@@ -101,17 +109,17 @@ helm upgrade higress --version ${higress_version} -n higress-system higress.io/h
 
 ## hgctl and Troubleshooting Chain
 
-`hgctl` 的源码在顶层 `hgctl/`（独立 go module，**不是文档目录表暗示的 `tools/hgctl`**），命令树在 `hgctl/pkg/root.go:35-47`，共 13 个顶层子命令：`profile`（list / dump）、`install`、`upgrade`、`dashboard`、`uninstall`、`plugin`，另有 `version`、**`config`**、`manifest`、`completion`、`code-debug`、`mcp`、`agent`。
+`hgctl` 的源码在顶层 `hgctl/`（独立 go module，**不是文档目录表暗示的 `tools/hgctl`**），命令树在 `hgctl/pkg/root.go`，共 13 个顶层子命令：`profile`（list / dump）、`install`、`upgrade`、`dashboard`、`uninstall`、`plugin`，另有 `version`、**`config`**、`manifest`、`completion`、`code-debug`、`mcp`、`agent`。
 
 > [!WARNING]
-> **`hgctl config` 确实存在**，但它的语义是**抓 xDS 配置**——二级命令 `all` / `bootstrap` / `cluster` / `endpoint` / `listener` / `route`（`hgctl/pkg/config_cmd.go:45-50`），文档站的 hgctl 页整段没提它。反过来，`profile` / `install` / `upgrade` / `dashboard` / `uninstall` 这些是 **root 的子命令**，不是 `config` 的子命令；旧资料把两组混成"hgctl config 的子命令是 profile / install / …"是错的。`plugin` 子命令组的真实动作是 `build` / `install` / `uninstall` / `ls` / `test` / `config` / `init`（`hgctl/pkg/plugin/plugin.go:36-42`）。
+> **`hgctl config` 确实存在**，但它的语义是**抓 xDS 配置**——二级命令 `all` / `bootstrap` / `cluster` / `endpoint` / `listener` / `route`（`hgctl/pkg/config_cmd.go`），文档站的 hgctl 页整段没提它。反过来，`profile` / `install` / `upgrade` / `dashboard` / `uninstall` 这些是 **root 的子命令**，不是 `config` 的子命令；旧资料把两组混成"hgctl config 的子命令是 profile / install / …"是错的。`plugin` 子命令组的真实动作是 `build` / `install` / `uninstall` / `ls` / `test` / `config` / `init`（`hgctl/pkg/plugin/plugin.go`）。
 
-`hgctl install` 的参数全集（源码 `hgctl/pkg/install.go:76-81` + `options.AddKubeConfigFlags`）：`-f/--filename`（helm 自定义 values 文件，可多次）、`-s/--set`（`path=value`，既能覆盖 profile 字段如 `profile=local-k8s` / `gateway.replicas=2`，也能透传 helm values 如 `values.global.proxy.resources.requests.cpu=500m`）、`-d/--manifests`（本地 manifests/profiles 目录，内部别名成 `--set installPackagePath=`）、`--devel`（version=latest 时拉取 alpha/beta/rc 而非 stable），以及标准的 kube config 旗（`--kubeconfig` / `--context` / `--namespace` 等）。
+`hgctl install` 的参数全集（源码 `hgctl/pkg/install.go` + `options.AddKubeConfigFlags`）：`-f/--filename`（helm 自定义 values 文件，可多次）、`-s/--set`（`path=value`，既能覆盖 profile 字段如 `profile=local-k8s` / `gateway.replicas=2`，也能透传 helm values 如 `values.global.proxy.resources.requests.cpu=500m`）、`-d/--manifests`（本地 manifests/profiles 目录，内部别名成 `--set installPackagePath=`）、`--devel`（version=latest 时拉取 alpha/beta/rc 而非 stable），以及标准的 kube config 旗（`--kubeconfig` / `--context` / `--namespace` 等）。
 
-profile 取值（`hgctl/pkg/manifests/profiles/` + `hgctl/pkg/helm/profile.go`）：`hgctl profile list` 只列出 **`k8s`、`local-k8s`、`local-docker`** 三个（`readProfiles` 跳过内部模板 `_all.yaml`）；另有 `_all.yaml`（`profile: all`，含 higress + standalone 双 chart 段）是内部汇总模板、不可选。默认 profile 是 **`local-k8s`**（`DefaultProfileName`，`render.go:47`）——但 `install` 不静默取默认：未写 `--set profile=` 时会交互提示「1=local-k8s / 2=k8s / 3=local-docker」。三个 profile 的差异在全局开关与默认值：`k8s` 关 IstioAPI/GatewayAPI、gateway 副本 2；`local-k8s` 开两者 + `global.local=true`、o11y 开、gateway 副本 1；`local-docker` 走 `storage.url=file://`、显式给 console.port / gateway 三端口。`global.install` 枚举虽写了 `k8s/local-k8s/local-docker/local` 四个值，但 `Validate` 只接受前三个（`local` 已定义却被拒）。
+profile 取值（`hgctl/pkg/manifests/profiles/` + `hgctl/pkg/helm/profile.go`）：`hgctl profile list` 只列出 **`k8s`、`local-k8s`、`local-docker`** 三个（`readProfiles` 跳过内部模板 `_all.yaml`）；另有 `_all.yaml`（`profile: all`，含 higress + standalone 双 chart 段）是内部汇总模板、不可选。默认 profile 是 **`local-k8s`**（`DefaultProfileName`，`render.go`）——但 `install` 不静默取默认：未写 `--set profile=` 时会交互提示「1=local-k8s / 2=k8s / 3=local-docker」。三个 profile 的差异在全局开关与默认值：`k8s` 关 IstioAPI/GatewayAPI、gateway 副本 2；`local-k8s` 开两者 + `global.local=true`、o11y 开、gateway 副本 1；`local-docker` 走 `storage.url=file://`、显式给 console.port / gateway 三端口。`global.install` 枚举虽写了 `k8s/local-k8s/local-docker/local` 四个值，但 `Validate` 只接受前三个（`local` 已定义却被拒）。
 
 > [!NOTE]
-> **`hgctl install` 的校验规则（`Profile.Validate()`，`profile.go:400-431`）按 install mode 分级**：① `global.install` 必须是 `k8s`/`local-k8s`/`local-docker` 之一，且 k8s 系下 `global.ingressClass` 与 `global.namespace` 不可为空；② k8s 系要求 `console.replicas`/`gateway.replicas`/`controller.replicas` 均 > 0，`local-docker` 要求 `console.port` 与 `gateway.httpPort`/`httpsPort`/`metricsPort` 均 > 0；③ `local-docker` 下 `storage.url` 必填、须以 `nacos://` 或 `file://` 开头、且**禁止 localhost / 127. 回环地址**（`storage.url` 含 "localhost" 或 "/127." 直接报错），`dataEncKey` 若填则**必须恰好 32 字符**（否则 "expecting 32 characters for dataEncKey"），nacos 的 `username`/`password` 必须同时有或同时空；④ 所有资源字段（CPU/memory）必须匹配 k8s 资源格式正则 `^\d+((n|u|m|k|Ki|M|Mi|G|Gi|T|Ti|P|Pi|E|Ei)?)$` 且不以 `-`/`0` 开头。校验在 `install` 流程里于渲染前执行（`install.go:149-153`），不通过直接返回 error、不会部分落地。资源字段另有默认值回填（如 console 250m/512Mi、gateway 2000m/2048Mi、controller 500m/2048Mi）。
+> **`hgctl install` 的校验规则（`Profile.Validate()`，`profile.go`）按 install mode 分级**：① `global.install` 必须是 `k8s`/`local-k8s`/`local-docker` 之一，且 k8s 系下 `global.ingressClass` 与 `global.namespace` 不可为空；② k8s 系要求 `console.replicas`/`gateway.replicas`/`controller.replicas` 均 > 0，`local-docker` 要求 `console.port` 与 `gateway.httpPort`/`httpsPort`/`metricsPort` 均 > 0；③ `local-docker` 下 `storage.url` 必填、须以 `nacos://` 或 `file://` 开头、且**禁止 localhost / 127. 回环地址**（`storage.url` 含 "localhost" 或 "/127." 直接报错），`dataEncKey` 若填则**必须恰好 32 字符**（否则 "expecting 32 characters for dataEncKey"），nacos 的 `username`/`password` 必须同时有或同时空；④ 所有资源字段（CPU/memory）必须匹配 k8s 资源格式正则 `^\d+((n|u|m|k|Ki|M|Mi|G|Gi|T|Ti|P|Pi|E|Ei)?)$` 且不以 `-`/`0` 开头。校验在 `install` 流程里于渲染前执行（`install.go`），不通过直接返回 error、不会部分落地。资源字段另有默认值回填（如 console 250m/512Mi、gateway 2000m/2048Mi、controller 500m/2048Mi）。
 
 `dashboard` 可打开 Console、Controller Debug、Envoy、Grafana、Prometheus 五个界面（`--browser` 默认 true）。
 
@@ -149,6 +157,7 @@ Istio / Envoy 的内核版本已不再是未决项——主仓 `.gitmodules` 把
 
 ## Links
 
+- [Bootstrap](/docs/CS/Framework/Higress/Bootstrap.md)
 - [Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md)
 - [Certificates and ACME](/docs/CS/Framework/Higress/Certificates_and_ACME.md)
 - [Observability](/docs/CS/Framework/Higress/Observability.md)

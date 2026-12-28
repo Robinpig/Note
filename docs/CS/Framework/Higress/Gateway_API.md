@@ -2,7 +2,7 @@
 
 Higress 对 Gateway API 的实现不是"调用一个上游库"，而是把 Istio 的 Gateway API 控制器 fork 进了自己的 `pkg/ingress/kube/gateway` 包，并围绕 Higress 的**共享网关模型**改了三处根：数据面不再由 Gateway API 为每个 Gateway 创建一个 Deployment，而是所有 Gateway 复用同一组 `higress-gateway` Deployment 和 Service；每个 Gateway listener 被拆成独立的 Istio `Gateway`（内部名 `InternalGatewayName`），再由已有的 Istio 翻译链转成 `VirtualService` / `DestinationRule`；翻译结果通过 `gatewayController.onEvent` 注入三个"永远推送"的伪配置事件，挤进 Higress 原有的推送队列。
 
-这条链路在 v2.2.5 的默认状态是：**Gateway API 控制器本身默认开启**（`global.enableGatewayAPI: true`），但 Deployment 控制器默认关闭（`enableGatewayAPIDeploymentController: false`），alpha 资源（`XBackendTrafficPolicy`）默认关闭（`enableAlphaGatewayAPI: false`），Inference Extension（`InferencePool`）默认关闭（`enableInferenceExtension: false`）。版本对照：v2.2.5 引用的 `sigs.k8s.io/gateway-api` 是 **1.6.0** SDK，但 `SupportedFeatures` 明确删掉了 7 个"SDK 有、数据面没实现"的特性（见下文）。这一点与旧口径里"≥2.2.4 对应 1.6.0、≥2.2.0<2.2.4 对应 1.4.0"一致，但**"完整支持 Gateway API"是 roadmap 的说法，源码里有明确的删减清单**。
+这条链路在 v2.2.5 的默认状态是：**Gateway API 控制器本身默认开启**（`global.enableGatewayAPI: true`），但 Deployment 控制器默认关闭（`enableGatewayAPIDeploymentController: false`），alpha 资源（`XBackendTrafficPolicy`）默认关闭（`enableAlphaGatewayAPI: false`），Inference Extension（`InferencePool`）默认关闭（`enableInferenceExtension: false`）。版本对照：v2.2.5 引用的 `sigs.k8s.io/gateway-api` 是 **1.6.0** SDK，但 `SupportedFeatures` 明确删掉了 7 个"SDK 有、数据面没实现"的特性（见下文）。这一点与旧口径里"≥2.2.4 对应 1.6.0、≥2.2.0<2.2.4 对应 1.4.0"一致，但**"完整支持 Gateway API"是 roadmap 的说法，源码里有明确的删减清单**。另一点容易误判：Gateway API 控制器构造 `crdclient.NewForSchemas` 时没有传 `watchNamespace`，所以 `global.watchNamespace` 只限制 Ingress/Knative/Secret/McpBridge/WasmPlugin/Http2Rpc，**不会限制 Gateway API 资源**，详见 [Resource Scope](/docs/CS/Framework/Higress/Resource_Scope.md)。
 
 ## Design
 
@@ -129,6 +129,38 @@ wasmPluginMetadata := config.Meta{
 </div>
 
 <p style="text-align: center;">图 1. Gateway API 在 Higress 里的翻译路径：三类输入经 krt 图收敛为 Istio Gateway / Route / DestinationRule，InferencePool 走影子 Service，任何变更都由三个 AlwaysPush 伪事件推回 xDS。</p>
+
+### krt 输出图的构建顺序与推送路径
+
+`NewControllerWithDefaultGatewaySelector` 里 krt 集合的构造顺序是固定的，因为下游集合直接消费上游集合：
+
+1. `GatewayClasses` → `ReferenceGrants` → `ListenerSets` → `Gateways`；
+2. `InferencePools`（影子 Service 描述），随后建 `httpRoutesByInferencePool` 索引；
+3. 四类路由集合 `tcpRoutes` / `tlsRoutes` / `httpRoutes` / `grpcRoutes`，共用 `RouteContextInputs`（其中的 `Grants` 就是上一步的 `ReferenceGrants`）；
+4. `RouteAttachments`（四类路由 join）及其索引、`Ancestors`（后端 join）及其索引；
+5. `DestinationRules`、`VirtualServices`（四类路由产出的 join）；最后是 `InferencePoolsByGateway` 索引和 `FinalGatewayStatus`。
+
+所以顺序依赖链是：**ReferenceGrant 必须先于 Gateway/Route 构造**（TLS 证书与跨命名空间 backendRef 都在转换时查它），**Gateway 必须先于路由**（路由要算 parent 绑定），**路由必须早于 DestinationRule 与 VirtualService**（策略需要路由祖先，VS 需要路由结果），而 `attachedRoutes` 只能等 route attachment join 完再回填。变更推送按 `VirtualServices` → `DestinationRules` → `Gateways` → `InferencePools` 注册四个 krt handler：前三个把事件里的对象映射成 `model.ConfigKey` 集合，攒齐后调用一次 `xds.ConfigUpdate(&model.PushRequest{Full: true, ...})`；`InferencePools` 的 handler 不进 xDS，而是把影子 Service 的 key 投给 `shadowServiceReconciler`。`HasSynced()` 要求 `VirtualServices`、`DestinationRules`、`Gateways`、`ReferenceGrants` 四个集合以及所有 handler 都同步。
+
+另外 `buildClient` 对 informer 的过滤器有个例外：除 Gateway 外的 CRD 都叠加 `c.inRevision` 按 revision 过滤；`Gateway` 对象只保留 `kc.ObjectFilter()`，因为 Gateway 既可能按 revision 又可能按 `istio.io/rev` tag 选择，过滤逻辑放在 `GatewayCollection` 里而不是 informer 层。
+
+### ReferenceGrant 的消费路径
+
+`ReferenceGrantsCollection` 把每条 `ReferenceGrant` 的 `from × to` 展开成 `ReferenceGrant{From, To, AllowAll, AllowedName}`：
+
+- `from` 只接受 `Gateway` / `HTTPRoute` / `GRPCRoute` / `TLSRoute` / `TCPRoute` / `ListenerSet`，其它 kind 跳过（可能属于别的控制器）；
+- `to` 只接受 `ConfigMap` / `Secret` / `Service` / `InferencePool`；
+- `to` 的命名空间取自 ReferenceGrant 自身所在命名空间；`to.name` 缺省时 `AllowAll=true`，否则只允许这一个名字；没有"跨任意命名空间"的通配写法。
+
+运行时按 `To → From` 建索引，两个查询入口都要求 **来源 kind、来源命名空间、目标 kind、目标命名空间、可选目标名字** 全部精确匹配：
+
+| 调用点 | 场景 | 不满足时 |
+| --- | --- | --- |
+| `buildTLS` 的 `SecretAllowed` | Gateway 的 `certificateRefs` 或 `caCertificateRefs` 指向别的命名空间的 Secret/ConfigMap | listener 报 `InvalidListenerRefNotPermitted`（错误信息带 "missing a ReferenceGrant?"） |
+| `buildDestination` 的 `BackendAllowed` | HTTPRoute/TCPRoute/TLSRoute/GRPCRoute 的 `backendRef` 指向别的命名空间的目标（Service、ServiceEntry hostname、ServiceImport、InferencePool 等） | 路由报 `InvalidDestinationPermit` |
+| `gatewayController.SecretAllowed` | 外层 `GatewayController` 接口，把查询委托给同一份 `ReferenceGrants` | 返回 false |
+
+`BackendTLSPolicy` 的 `caCertificateRefs` 目前只按 `LocalPolicyRef` 取同命名空间的 ConfigMap，源码注释明确说 Secret 跨命名空间尚未接通 ReferenceGrant，因此不经过上面的 `SecretAllowed` 路径。
 
 ### SupportedFeatures 的删减清单
 
@@ -297,16 +329,43 @@ InferencePoolExtensionRefFailureMode = "higress.io/inferencepool-extension-failu
 
 ### 两种 EPP 模式
 
-`InferencePoolEndpointPickerMode` 有 builtin 与 external 两种：
+`InferencePool` 的 `endpointPickerRef` 先被 `inferencePoolEndpointPickerMode` 分成两类：
 
-| 模式 | 数据面行为 |
-| --- | --- |
-| builtin | 注入内置 `ai-endpoint-picker` Wasm 插件（`PluginName: "ai-endpoint-picker"`，`FailStrategy: FAIL_OPEN`，OCI 默认 `ai-endpoint-picker:2.0.1`，见 `pkg/config/envs.go` 的 `ai-endpoint-picker` 环境变量） |
-| external | 给上游路由打开 `enableExtProc=true`，由外部 EPP 通过 ext_proc 选端点 |
+| 模式 | 判定条件 | 控制面生成物 |
+| --- | --- | --- |
+| builtin | `group`/`kind`/`name` 同时等于 `kube.BuiltinInferenceEndpointPickerGroup/Kind/Name`（常量定义在 istio fork；`plugins/wasm-go/extensions/ai-endpoint-picker/README.md` 记录约定为 `extensions.higress.io` / `WasmPlugin` / `ai-endpoint-picker`） | 汇总所有 builtin 路由后生成一个 `WasmPlugin`，不生成 ext_proc |
+| external | `group` 为空且 `kind` 为 `Service`（缺省 kind 也按 Service 处理） | 只把 EPP 的 FQDN/端口/failure-mode 写进 VirtualService 的 `Extra` 元数据，ext_proc 配置由 istio fork 消费生成 |
 
-`pkg/ingress/config/ingress_config.go` 里内置插件的配置名是 `higress-internal-ai-endpoint-picker`；controller 的 `gateway-api-ai-endpoint-picker` 伪事件就是为它准备的。
+其它任何 group/kind 组合虽然也落入 external 模式，但会带出 `Unsupported ExtensionRef kind or implementation: ...` 状态，`ResolvedRefs=False`（`InvalidExtensionRef`）。
+
+影子 Service 上的 label 是这两条路径的连线：builtin 时打 `constants.InferencePoolEndpointPickerModeLabel=builtin`；external 时写 `higress.io/inferencepool-extension-service`、`...-port`、`...-failure-mode` 三个 label。`buildDestination` 读到 builtin label 就置 `mode=builtin`，否则置 `enableExtProc=true`；external 模式要求三个 label 都非空，缺失时返回 `InferencePool service invalid, extensionRef labels not found`。路由目标统一指向影子 Service 的第一个端口。
+
+路由转换阶段，每个 HTTPRoute 规则把对应 `inferencePoolConfig` 存进 VirtualService 的 `Extra[ConfigExtraPerRouteRuleInferencePoolConfigs][routeName]`，字段是 `Mode`、`FQDN`（`<label-svc>.<pool-ns>.svc.<domainSuffix>`）、`Port`、`FailureModeAllow`（仅 `fail-open` 为 true）。GRPCRoute 目前只有占位注释、没有 inference 逻辑。若同一路由名同时出现 builtin 与 external（不同池或不同规则撞名），`disambiguateHTTPRouteName` 会追加 rule/match 下标，合并后的 VS 还会把多个来源的 `Extra` 按路由名合并。
+
+**builtin 路径的下游生成**在 `pkg/ingress/config/ingress_config.go` 的 `convertBuiltinInferenceEndpointPicker`：遍历所有 VirtualService 的上述 `Extra`，收集 `Mode==builtin` 的路由名，排序后生成唯一一个 `WasmPlugin`：
+
+- `Name: higress-internal-ai-endpoint-picker`、`Namespace: m.namespace`；
+- `Selector` 匹配网关 Pod 的 `GatewaySelectorKey/Value`；
+- `PluginName: ai-endpoint-picker`，`Url` 取 `higressconfig.AIEndpointPickerPluginURL`（默认 `oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/ai-endpoint-picker:2.0.1`）；
+- `PluginConfig._rules_` 里每条规则只带 `_match_route_` 列表，不写权重等调优字段；`FailStrategy: FAIL_OPEN`。
+
+插件 README 还记录了 builtin 模式下控制面会在最终 inference cluster 上配置唯一 `/metrics` health check 与 `store_metrics: true`（替换同 cluster 其它 health check）；这一步位于 fork 数据面翻译，主仓没有对应代码。反过来，**external 模式的 ext_proc 配置在主仓没有生成代码**：`enableExtProc` 只是路由转换期的校验开关，真正的 ext_proc filter 与 route 级配置由 istio fork 翻译 `Extra` 时产生（本机 `istio/` 子模块为空，无法回读）。
+
+`pkg/ingress/kube/gateway/controller.go` 里的 `gateway-api-ai-endpoint-picker` 是 `onEvent` 发给 WasmPlugin handler 的**伪事件名**，用来触发重新 List/推送；它与上面生成的 WasmPlugin 对象名 `higress-internal-ai-endpoint-picker` 不是同一个字段。
+
+### 与其他 EnvoyFilter 在 filter 链上的关系
+
+Gateway API 控制器虽然声明了 `envoyFilterHandlers` 并在 `RegisterEventHandler` 里接收 `gvk.EnvoyFilter`，但 `onEvent` 只分发 VirtualService、Gateway、WasmPlugin 三个伪事件，**Gateway API 翻译本身不产出 EnvoyFilter**，因此不存在"Gateway API 的 EnvoyFilter 与 mcp-session 抢顺序"的问题。`higress-config` 侧确实产出 EnvoyFilter，其锚点是固定的：
+
+- `mcpServer` 控制器：`golang-filter-mcp-session` 用 `INSERT_AFTER` 挂在 `envoy.filters.http.cors` 之后；`golang-filter-mcp-server` 用 `INSERT_BEFORE` 插在 `envoy.filters.http.router` 之前；两份都另带一条 `EXTENSION_CONFIG` 的 `ADD`。
+- `global-option` 控制器：`addXRealIpHeader` 是 `ROUTE_CONFIGURATION` 上的 `MERGE`，给路由加 `request_headers_to_add`（`x-real-ip: %REQ(X-ENVOY-EXTERNAL-ADDRESS)%`，`append: false`）；`disableXEnvoyHeaders` 是 `HTTP_FILTER` 上的 `REPLACE`，匹配到 router 子 filter 后写入 `suppress_envoy_headers: true` 的 Router typed_config。
+- 多个独立 EnvoyFilter 对象之间的全局应用先后由 Istio fork 排序，主仓只决定这些过滤器的匹配锚点；能确定的是 mcp-session 相对 cors 在后、mcp-server 相对 router 在前。
+
+`samples/gateway-api/` 在 v2.2.5 只有 `demo.yaml` 一个示例文件：GatewayClass `higress-gateway` + Gateway `higress-gateway`（HTTP 80，`*.gateway-api.com`）+ HTTPRoute `http`（带 `RequestHeaderModifier` 指向 `foo-service:5678`，另一条 `/by-nacos` 走 `networking.higress.io` 注册中心服务），没有其它示例需要对照。
 
 ## Status
+
+Ingress / Knative 与 Gateway API 两条状态路径的对照见 [Controller](/docs/CS/Framework/Higress/Controller.md)。
 
 - `options.EnableStatus` 为真才起 `status.Manager`，并 `SetStatusWrite(true, statusManager)`；discovery 容器对应的 Helm env 是 `PILOT_ENABLE_GATEWAY_API_STATUS=false`、`PILOT_ENABLE_GATEWAY_API=false`，即**status 只由 controller 侧的 `higress-core` 写**。
 - 状态对象：GatewayClass、Gateway、ListenerSet、HTTPRoute / GRPCRoute / TCPRoute / TLSRoute。
@@ -345,7 +404,7 @@ v2.2.5 内置的示例在 `samples/gateway-api/demo.yaml`：GatewayClass `higres
 
 ### Sources and Verification Rules
 
-- 源码基线：`E:\Projects\higress-2.2.5`，本页所有机制结论均来自 `pkg/ingress/kube/gateway/` 与 `pkg/ingress/kube/gateway/istio/`，Helm 默认值来自 `helm/core/values.yaml` 与 `helm/core/templates/controller-deployment.yaml`。
+- 源码基线：`<higress-2.2.5>`，本页所有机制结论均来自 `pkg/ingress/kube/gateway/` 与 `pkg/ingress/kube/gateway/istio/`，Helm 默认值来自 `helm/core/values.yaml` 与 `helm/core/templates/controller-deployment.yaml`。
 - 只贴原文片段，不写行号；连续代码块为真实上下文摘录，表格里的"不支持"均对照 `skippedExtendedFeatures` 或源码注释。
 
 ### Disproved Claims
@@ -356,13 +415,13 @@ v2.2.5 内置的示例在 `samples/gateway-api/demo.yaml`：GatewayClass `higres
 - ❌ "Gateway API 也可以像 Ingress 一样用全局 ACME 证书"——Gateway listener 的证书只来自引用的 Secret，ACME 仅挂在 Ingress 模式。
 - ❌ "多 Gateway API 策略冲突按最新生效"——DestinationRule 合并按 `CreationTime` 最早者胜出。
 - ❌ "`ExtensionRef` 可以把自定义 filter 插进 HTTPRoute"——filter 是白名单，其它类型一律 `InvalidFilter`。
+- ❌ "Gateway API 翻译会产出 EnvoyFilter 并与 mcp-session 竞争 filter 顺序"——`onEvent` 只发 VirtualService / Gateway / WasmPlugin 三类事件，Gateway API 不产出 EnvoyFilter。
+- ❌ "external EPP 的 ext_proc 配置由主仓 controller 生成"——主仓只把 `endpointPicker` 的 FQDN/端口/failure-mode 写入 VirtualService 的 `Extra`，ext_proc 由 fork 翻译层消费。
 
 ## Unverified
 
-- `gateway/istio/controller.go` 里 `Outputs` 各集合的具体注册顺序与 xDS 生成时对 `ReferenceGrants` 的消费路径尚未逐行读完，只确认了输出类型。
-- `InferencePoolEndpointPickerMode` 的 external 模式里 ext_proc 的完整配置生成未读（只确认 `enableExtProc=true` 这一处）。
-- Gateway API 与 `higress-config` 里其他 EnvoyFilter（如 mcp-session）在 filter 链上的相对顺序未核实。
-- `samples/gateway-api` 目录下除 `demo.yaml` 外的其它示例未逐一核对。
+- external EPP 模式下 ext_proc filter 的实际 Envoy 配置与插入点位于 istio fork 的翻译层（本机 `istio/` 子模块为空），主仓只能核实到 `Extra` 元数据与 `enableExtProc` 校验；builtin 模式下 fork 对 inference cluster 附加的 `/metrics` health check 与 `store_metrics` 同样不在主仓。
+- 多个独立 EnvoyFilter（`global-option`、`mcp-session`、`mcp-server`）之间的全局应用顺序由 istio fork 的 EnvoyFilter 排序逻辑决定，本仓只核实各自声明的匹配锚点与 patch 操作。
 
 ## Links
 
