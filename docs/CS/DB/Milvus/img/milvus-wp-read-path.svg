@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="97" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="114" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="520" fill="#FCFBF6"/>
+  <rect width="980" height="520" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">读路径与三种「找不到」</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">分段读、尾部追读、截断点、跳过区间——四种语义都收敛到同一个 ErrEntryNotFound</text>
+  <rect x="50" y="92" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="124.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">LogReader</text>
+  <text x="150.0" y="141.0" font-size="9" fill="#6C7A88" text-anchor="middle">按 segment 顺序取</text>
+  <rect x="300" y="92" width="250" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="425.0" y="124.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">段内批量读</text>
+  <text x="425.0" y="141.0" font-size="9" fill="#6C7A88" text-anchor="middle">读到 EOF 才换下一段</text>
+  <rect x="620" y="92" width="150" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="124.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Active 段</text>
+  <text x="695.0" y="141.0" font-size="9" fill="#6C7A88" text-anchor="middle">尾部追读</text>
+  <rect x="790" y="92" width="150" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="865.0" y="124.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Sealed 段</text>
+  <text x="865.0" y="141.0" font-size="9" fill="#6C7A88" text-anchor="middle">可直读对象存储</text>
+  <path d="M250 120 L300 120" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M550 120 L620 120" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M550 130 L790 130" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="620" y="192" width="320" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="780.0" y="224.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">directRead</text>
+  <text x="780.0" y="241.0" font-size="9" fill="#6C7A88" text-anchor="middle">16MB 批 / 4 线程，省 LogStore I/O</text>
+  <path d="M700 148 L700 192" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="300" y="192" width="250" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="425.0" y="224.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">截断点</text>
+  <text x="425.0" y="241.0" font-size="9" fill="#6C7A88" text-anchor="middle">truncatedSegmentId 判 GC 与未写</text>
+  <rect x="300" y="278" width="250" height="56" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="425.0" y="310.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Skip Range</text>
+  <text x="425.0" y="327.0" font-size="9" fill="#6C7A88" text-anchor="middle">运维声明的废弃区间</text>
+  <rect x="50" y="278" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="310.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Auditor</text>
+  <text x="150.0" y="327.0" font-size="9" fill="#6C7A88" text-anchor="middle">每 writer 一个，相位抖动</text>
+  <path d="M150 334 L300 306" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="620" y="300" font-size="10" fill="#495057" font-weight="700">段缺失的两种解释：</text>
+  <text x="620" y="320" font-size="9.5" fill="#495057">id &lt;= 截断点  → 已被 GC，向前跳</text>
+  <text x="620" y="334" font-size="9.5" fill="#495057">id &gt;  截断点  → 尚未写出，原地等</text>
+  <text x="48" y="470" font-size="10" fill="#6C7A88">读法：横向是「读哪一段」，纵向是「读不到时怎么解释」；截断点与 skip range 是两种完全不同的跳过——前者是回收，后者是运维裁决。</text>
+</svg>

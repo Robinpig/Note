@@ -2,16 +2,16 @@
 
 Milvus 不自己实现 ANN 算法。IVF 的聚类中心、HNSW 的图层、Vamana 图、PQ 与 RaBitQ 码本全部在 **Knowhere** 里；`internal/core/src/index/` 这层 C++ 代码的职责是把「某个 segment 的某一列」翻译成 Knowhere 能吃的 dataset 与 config，再把 Knowhere 的产物翻译成对象存储上的索引文件、内存/磁盘预算与检索接口。所以读这一层的重点不是算法，而是**边界**：谁能建哪些索引、参数在哪个进程被校验、加载要花多少内存由谁算。
 
-v3.0.1 有两个容易踩错的结构性事实。其一，**向量索引类型的权威清单不在 Milvus 源码里**：`internal/util/vecindexmgr` 在启动时经 cgo 调 `knowhere::IndexFactory::Instance().GetIndexFeatures()` 拉取一张「索引名 → 特性位」表，Go 里所有 `hnsw_checker.go` / `ivf_pq_checker.go` 之类的逐类型校验器都已消失，只剩同名测试文件，向量索引统一走 `vecIndexChecker`，参数合法性由 `C.ValidateIndexParams` 交给 Knowhere 判定。其二，**标量索引是另一套实现**，完全不经 Knowhere：C++ 侧由 `IndexFactory` 分派到 `ScalarIndexSort` / `StringIndexMarisa` / `BitmapIndex` / `InvertedIndexTantivy` / `HybridScalarIndex` / `NgramInvertedIndex` / `RTreeIndexWrapper`，其中倒排与全文落在 Rust 的 tantivy 绑定上。
+v3.0.8 有两个容易踩错的结构性事实。其一，**向量索引类型的权威清单不在 Milvus 源码里**：`internal/util/vecindexmgr` 在启动时经 cgo 调 `knowhere::IndexFactory::Instance().GetIndexFeatures()` 拉取一张「索引名 → 特性位」表，Go 里所有 `hnsw_checker.go` / `ivf_pq_checker.go` 之类的逐类型校验器都已消失，只剩同名测试文件，向量索引统一走 `vecIndexChecker`，参数合法性由 `C.ValidateIndexParams` 交给 Knowhere 判定。其二，**标量索引是另一套实现**，完全不经 Knowhere：C++ 侧由 `IndexFactory` 分派到 `ScalarIndexSort` / `StringIndexMarisa` / `BitmapIndex` / `InvertedIndexTantivy` / `HybridScalarIndex` / `NgramInvertedIndex` / `RTreeIndexWrapper`，其中倒排与全文落在 Rust 的 tantivy 绑定上。
 
 本篇的边界：索引构建任务的调度与执行者归属（DataCoord 下发、DataNode 本地执行）见 [Write Path](/docs/CS/DB/Milvus/Write_Path.md) 与 [Compaction and Lifecycle](/docs/CS/DB/Milvus/Compaction_and_Lifecycle.md)；segcore 的检索执行、cgo 边界与双态 segment 见 [Query Path](/docs/CS/DB/Milvus/Query_Path.md)；索引文件在对象存储里怎么摆见 [Storage Layer](/docs/CS/DB/Milvus/Storage_Layer.md)。HNSW / IVF / PQ 的算法原理见 [vector](/docs/CS/DB/Concept/vector.md)，向量召回的工程语境见 [Recall](/docs/CS/RecommenderSystem/Recall.md)，本篇不重讲。末尾的能力矩阵与竞品定位是这一篇存在的另一半理由：索引面广不等于适合你。
 
 ## Knowhere Position and Call Path
 
-| 事实 | v3.0.1 取值 | 锚点 |
+| 事实 | v3.0.8 取值 | 锚点 |
 | :-- | :-- | :-- |
 | 仓库 | `github.com/zilliztech/knowhere` | `internal/core/thirdparty/knowhere/CMakeLists.txt` |
-| 版本 | `KNOWHERE_VERSION = v3.0.11`，FetchContent 从源码编译 | 同上 |
+| 版本 | `KNOWHERE_VERSION = v3.0.81`，FetchContent 从源码编译 | 同上 |
 | 磁盘索引开关 | `BUILD_DISK_ANN` → `WITH_DISKANN` | 同上 |
 | GPU 开关 | `MILVUS_GPU_VERSION` → `WITH_CUVS`（RAFT/RMM） | 同上 |
 | Intel SVS | `-DWITH_SVS=ON`（`scripts/core_build.sh -S`），默认 OFF | 同上 |
@@ -40,7 +40,7 @@ v3.0.1 有两个容易踩错的结构性事实。其一，**向量索引类型�
 
 ⚠️ 两个前提偏差值得记下：**没有「多向量字段」位**——一个集合多个向量字段是 schema 层限制（`proxy.maxVectorFieldNum` 默认 10，`enableMultipleVectorFields` 恒为 true，多字段时检索必须显式给 `anns_field`），与索引类型无关；位掩码里的 `MvFlag` 是 materialized view，不是 multi-vector。另外 `IsDiskANN` / `IsAISAQ` 是**硬编码字符串比较**（只认 `DISKANN`、`AISAQ`），新增磁盘索引不会自动被这两处资源估算分支接住。
 
-`internal/util/vecindexmgr/vector_index_mgr_test.go` 把运行时位钉成了断言，可当作 v3.0.1 的最小可信矩阵：
+`internal/util/vecindexmgr/vector_index_mgr_test.go` 把运行时位钉成了断言，可当作 v3.0.8 的最小可信矩阵：
 
 | 索引 | Float32 | Float16 | BFloat16 | Binary | Sparse | 需训练 | 磁盘 | 物化视图 |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
@@ -78,7 +78,7 @@ Int8 向量在 python 用例里只对 `HNSW`（`int8_vector_index = ["HNSW"]`）
 
 - **稀疏向量**：`SPARSE_INVERTED_INDEX`、`SPARSE_WAND`，构建期 `drop_ratio_build`、检索期 `drop_ratio_search` 丢低权重项换速度与内存。算法实现由 `inverted_index_algo` 选择，合法值 `TAAT_NAIVE` `DAAT_WAND` `DAAT_MAXSCORE` `BLOCK_MAX_MAXSCORE` `BLOCK_MAX_WAND` `SINDI`。这个枚举校验**在 Go 侧**做——注释写明 Knowhere 已移除该校验，属于「校验责任回流」的例子。度量只允许 `IP` 与 `BM25`，而 `BM25` 只允许出现在 BM25 function 的输出字段上。
 - **二进制向量**：`BIN_FLAT`、`BIN_IVF_FLAT`（度量 `HAMMING` `JACCARD` `SUBSTRUCTURE` `SUPERSTRUCTURE` `MHJACCARD`），以及唯一同时吃二进制稠密索引 `HNSW`。`MHJACCARD` 是去重度量的特殊通道，会把 AutoIndex 解析到 `MINHASH_LSH`。
-- **EmbeddingList / StructArray**：`DataType_ArrayOfVector` 字段用 `MAX_SIM*` 度量走 MaxSim（ColBERT 式 late interaction）；不带 MaxSim 的 `COSINE`/`L2`/`IP` 则把数组内每个向量当独立向量建普通索引，此时索引能力按 `element_type` 判定。可建类型（v3.0.1 用例覆盖）：`HNSW` `HNSW_SQ` `HNSW_PQ` `HNSW_PRQ` `IVF_FLAT` `IVF_FLAT_CC` `DISKANN`。另有 `emb_list_strategy` ∈ `tokenann` | `muvera` | `lemur`（后者带 `muvera_num_projections`、`lemur_hidden_dim` 等训练参数）与检索期 `retrieval_ann_ratio`、`emb_list_rerank` 做段内再精排。
+- **EmbeddingList / StructArray**：`DataType_ArrayOfVector` 字段用 `MAX_SIM*` 度量走 MaxSim（ColBERT 式 late interaction）；不带 MaxSim 的 `COSINE`/`L2`/`IP` 则把数组内每个向量当独立向量建普通索引，此时索引能力按 `element_type` 判定。可建类型（v3.0.8 用例覆盖）：`HNSW` `HNSW_SQ` `HNSW_PQ` `HNSW_PRQ` `IVF_FLAT` `IVF_FLAT_CC` `DISKANN`。另有 `emb_list_strategy` ∈ `tokenann` | `muvera` | `lemur`（后者带 `muvera_num_projections`、`lemur_hidden_dim` 等训练参数）与检索期 `retrieval_ann_ratio`、`emb_list_rerank` 做段内再精排。
 
 ## Metrics and Defaults
 
@@ -89,7 +89,7 @@ Int8 向量在 python 用例里只对 `HNSW`（`int8_vector_index = ["HNSW"]`）
 | BinaryVector | `HAMMING` `JACCARD` `SUBSTRUCTURE` `SUPERSTRUCTURE` `MHJACCARD` | `HAMMING` |
 | ArrayOfVector | 元素类型的度量 + `MAX_SIM` `MAX_SIM_COSINE` `MAX_SIM_L2` `MAX_SIM_IP` `MAX_SIM_HAMMING` `MAX_SIM_JACCARD` | 按元素类型 |
 
-`constraints.go` 仍保留 `HnswMetrics` `BinIvfMetrics` `RaftMetrics` `MaxNList` 等旧逐类型常量，但 v3.0.1 的向量路径只在 `StaticCheck` 里按**数据类型**查度量白名单，其余（含参数取值范围）交给 Knowhere，别把这些常量当成生效的门禁。默认度量由 `SetDefaultMetricTypeIfNotExist` 注入。
+`constraints.go` 仍保留 `HnswMetrics` `BinIvfMetrics` `RaftMetrics` `MaxNList` 等旧逐类型常量，但 v3.0.8 的向量路径只在 `StaticCheck` 里按**数据类型**查度量白名单，其余（含参数取值范围）交给 Knowhere，别把这些常量当成生效的门禁。默认度量由 `SetDefaultMetricTypeIfNotExist` 注入。
 
 ## Scalar Index Types
 
@@ -135,13 +135,13 @@ Int8 向量在 python 用例里只对 `HNSW`（`int8_vector_index = ["HNSW"]`）
 
 行为约束值得记全：用 `AUTOINDEX` 时**除 `metric_type` 外不许传任何参数**（否则报 "only metric type can be passed when use AutoIndex"），用户显式给的度量优先于配置；`autoIndex.enable=true`（面向云实例）会**覆盖用户显式指定的 index_type**；对 fp16/bf16 向量，`refine_type` 会被 `AdjustAutoIndexParamsByDataType` 自动纠正成 `FP16`/`BF16`（`sq8` 之类不动）；AutoIndex 模式下向量字段不允许写 `mmap.enabled`。真正"自适应"的只有两处：标量 HYBRID 按基数选类型，以及 growing 段的 interim index 按段生成——检索侧的自适应要靠下面两个 3.0 新开关。
 
-参数注入还有第三层：`knowhere.enable`（默认 true）会把 `configs/milvus.yaml` 里 `knowhere.<TYPE>.build.*` 并进建索引参数（Proxy create_index、DataCoord、RootCoord 三处，`override_index_type` 还能借用另一类型的参数并改写 index_type），load 阶段由 `AppendPrepareLoadParams` 处理 `knowhere.<TYPE>.load.*`，建索引前 DataNode 还会 `MergeResourceParams` 注入 `build_dram_budget_gb`（本机空闲内存）与 `vec_field_size_gb`。⚠️ 但 `SearchStage` 常量在 v3.0.1 **没有任何生产调用点**——YAML 里的 `knowhere.DISKANN.search.beam_width_ratio: 4` 不会被自动并入检索请求，检索期参数只能由请求里的 `search_params` 透传。「配置项存在 ≠ 生效」在这一层同样成立。
+参数注入还有第三层：`knowhere.enable`（默认 true）会把 `configs/milvus.yaml` 里 `knowhere.<TYPE>.build.*` 并进建索引参数（Proxy create_index、DataCoord、RootCoord 三处，`override_index_type` 还能借用另一类型的参数并改写 index_type），load 阶段由 `AppendPrepareLoadParams` 处理 `knowhere.<TYPE>.load.*`，建索引前 DataNode 还会 `MergeResourceParams` 注入 `build_dram_budget_gb`（本机空闲内存）与 `vec_field_size_gb`。⚠️ 但 `SearchStage` 常量在 v3.0.8 **没有任何生产调用点**——YAML 里的 `knowhere.DISKANN.search.beam_width_ratio: 4` 不会被自动并入检索请求，检索期参数只能由请求里的 `search_params` 透传。「配置项存在 ≠ 生效」在这一层同样成立。
 
 ## Search Parameters and Resource Budget
 
 检索期参数逐次请求传给 Knowhere：IVF 系 `nprobe`、HNSW 系 `ef`、DISKANN/AISAQ `search_list`、SCANN `reorder_k`、IVF_RABITQ `rbq_bits_query` + `refine_k`、稀疏 `drop_ratio_search`，加上与索引无关的 `radius` / `range_filter`（范围检索）与 `iterative_filter`（先过滤后检索的执行策略）。方向上是一致的：调大候选集 → 召回升、延迟升，量化索引还得靠 `refine` 用原始或高精度表示重排把召回找回来。内存维度上，IVF+量化与磁盘图最省（HNSW 是全内存的代表），磁盘型省内存的代价是本地 NVMe 与并发 IO——`beam_width_ratio` 控的正是「每次搜索的 IO 请求数 / CPU 数」。
 
-三个 3.0 新增的自适应检索开关默认全关，都在 `autoIndex.*` 名下：`autoIndex.twoStageSearch.{enabled,minTopk=2000,minNumSegments=5}` 先只跑过滤拿到真实选择率，再据此优化向量检索参数；`autoIndex.globalRefine.{enabled,minDimThreshold=256,searchTopkRatio,refineTopkRatio}` 段内多取一批后截断并重算精确距离；`common.materializedView.enabled` 默认 **true**，建索引时把分区键列作为 optional field 一起喂给 Knowhere（仅稠密 float/binary 且索引带 `MvFlag`，v3.0.1 断言里是 HNSW），检索期再把「命中值数、是否纯 AND、是否含 NOT」作为 `MaterializedViewSearchInfo` 传下去；开启 partition key isolation 时 hints 会被置 `disable`。
+三个 3.0 新增的自适应检索开关默认全关，都在 `autoIndex.*` 名下：`autoIndex.twoStageSearch.{enabled,minTopk=2000,minNumSegments=5}` 先只跑过滤拿到真实选择率，再据此优化向量检索参数；`autoIndex.globalRefine.{enabled,minDimThreshold=256,searchTopkRatio,refineTopkRatio}` 段内多取一批后截断并重算精确距离；`common.materializedView.enabled` 默认 **true**，建索引时把分区键列作为 optional field 一起喂给 Knowhere（仅稠密 float/binary 且索引带 `MvFlag`，v3.0.8 断言里是 HNSW），检索期再把「命中值数、是否纯 AND、是否含 NOT」作为 `MaterializedViewSearchInfo` 传下去；开启 partition key isolation 时 hints 会被置 `disable`。
 
 加载准入由 C++ 算：`IndexFactory::VecIndexLoadResource` 调 Knowhere 的 `EstimateLoadResource`，返回 `final_/max_{memory,disk}_cost`。规则里能读出设计意图——非 mmap 且非磁盘索引 `max_memory_cost = 2 × memoryCost`（预留一倍峰值），磁盘型或 mmap 索引内存只按 `max(memoryCost, 下载缓冲)`、磁盘按实际大小，DISKANN/AISAQ 再叠加 id-map 的 mmap 磁盘开销，`has_raw_data` 决定是否还得留原始向量列。Go 侧 `index_attr_cache.go` 保留粗粒度回退：DISKANN 内存 `IndexSize/4`、AISAQ `IndexSize/64`、标量 INVERTED 记 0 内存并把 binlog 计入磁盘（`IsLoadWithDisk` 对 INVERTED 恒真）。
 
@@ -191,7 +191,7 @@ Milvus 的取舍很直白：它是唯一「开源 + 存算分离 + 水平伸缩 
 ## References
 
 - [Knowhere](https://github.com/zilliztech/knowhere)
-- [Knowhere v3.0.11](https://github.com/zilliztech/knowhere/tree/v3.0.11)
+- [Knowhere v3.0.81](https://github.com/zilliztech/knowhere/tree/v3.0.81)
 - [Faiss](https://github.com/facebookresearch/faiss)
 - [DiskANN](https://github.com/microsoft/DiskANN)
 - [Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs](https://arxiv.org/abs/1603.09320)

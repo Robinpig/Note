@@ -54,7 +54,7 @@ Proxy 收到请求后按消息类型分派，**按 key 清而不是全量清**�
 
 ## Why No Version Numbers
 
-v3.0.1 的缓存条目没有版本号，也不做时间戳比较。支撑这个简化的是一条排空不变量：fill 全程持有 `fillMu` 读锁（RPC、写回、结果投递、singleflight 清理），而失效持有 `fillMu` 写锁，因此一次失效必然先排空所有 in-flight fill。配合 RootCoord「先落盘再广播」的顺序，效果是：失效前已在途的 fill 读到旧快照，但它的结果在失效完成前已投递并被清理；失效后发起的 fill 读到的必然是 post-DDL 状态。旧版本里 per-collection 的 version floor 已删除，请求里携带的 TSO 只是 MsgBase 时间戳，不参与比较。缓存 hit 完全不碰 `fillMu`，fill 之间也互不阻塞。
+v3.0.8 的缓存条目没有版本号，也不做时间戳比较。支撑这个简化的是一条排空不变量：fill 全程持有 `fillMu` 读锁（RPC、写回、结果投递、singleflight 清理），而失效持有 `fillMu` 写锁，因此一次失效必然先排空所有 in-flight fill。配合 RootCoord「先落盘再广播」的顺序，效果是：失效前已在途的 fill 读到旧快照，但它的结果在失效完成前已投递并被清理；失效后发起的 fill 读到的必然是 post-DDL 状态。旧版本里 per-collection 的 version floor 已删除，请求里携带的 TSO 只是 MsgBase 时间戳，不参与比较。缓存 hit 完全不碰 `fillMu`，fill 之间也互不阻塞。
 
 ## Life of One AlterCollection
 
@@ -78,13 +78,13 @@ v3.0.1 的缓存条目没有版本号，也不做时间戳比较。支撑这个�
 - **load/release 生命周期**。load、load config 变更（replica 数与资源组）、release 等 job 完成后，QueryCoord 直接发 `InvalidateShardLeaderCache` 或 `InvalidateCollectionMetaCache`。
 - **Proxy 自我修复**。search / query / statistic 三个任务在收到 `NotShardLeader` 或 QueryNode RPC 错误时，都会 `InvalidateShardLeaderCache(collectionID)` 并重试——leader 迁移期间用户实际感受到的收敛靠的就是这条错误路径（与 [Query Path](/docs/CS/DB/Milvus/Query_Path.md) 里 leader 选择那半段接上）。
 
-缓存只回答「谁是合法 leader」，负载均衡另有策略——由 LBPolicy 的 `selectNode` 在候选列表上选点；`GetReader` 与 `Shuffle` 这类打散接口在 v3.0.1 已无生产调用点，仅存于测试引用。`PurgeClient` 周期回收的是闲置到 60 分钟的 QueryNode 连接，与缓存无关；`RemoveDatabase` 在这个缓存上是 no-op，因为 DropDatabase 要求先清空数据库，逐 collection 的失效已经覆盖。
+缓存只回答「谁是合法 leader」，负载均衡另有策略——由 LBPolicy 的 `selectNode` 在候选列表上选点；`GetReader` 与 `Shuffle` 这类打散接口在 v3.0.8 已无生产调用点，仅存于测试引用。`PurgeClient` 周期回收的是闲置到 60 分钟的 QueryNode 连接，与缓存无关；`RemoveDatabase` 在这个缓存上是 no-op，因为 DropDatabase 要求先清空数据库，逐 collection 的失效已经覆盖。
 
 ## Staleness Cost and Fallbacks
 
 可以接受短暂陈旧，是因为 schema 与分区结构的变化是低频管理操作，而热路径只需要「把名字解析成 id、拿到 schema」，数据层面的一致性由 UpdateTimestamp / guaranteeTs 的可见性等待兜底（机制在 Query Path 篇）。反过来，确实不吃缓存的路径有两条：面向用户的 `DescribeCollection` / `DescribeDatabase` 直接调 MixCoord 拿最新事实；`GetShardLeaders` 支持 `withCache=false` 强制刷新。
 
-失效失败或丢失的兜底分层：① 推送侧对下线 Proxy 容忍，其余错误上抛给 ack callback，让失效失败暴露在 DDL 路径上；② reader 侧的 hint 校验保证陈旧 hint 最多多一次 describe，不会读串目标；③ shard leader 侧由 `NotShardLeader` 错误驱动自愈，配合 QueryCoord 的观察器滚动修正。需要说明的是，v3.0.1 源码中未见对 `MetaCache` 的周期性全量校验或补偿扫描——如果一次 DDL 广播在所有重试窗口内都失败，该 Proxy 在下一个触及此 collection 的 DDL 广播到来之前会持续读到旧 schema。这条风险由 DDL 层的错误上报来暴露，而不是由缓存自身消化。
+失效失败或丢失的兜底分层：① 推送侧对下线 Proxy 容忍，其余错误上抛给 ack callback，让失效失败暴露在 DDL 路径上；② reader 侧的 hint 校验保证陈旧 hint 最多多一次 describe，不会读串目标；③ shard leader 侧由 `NotShardLeader` 错误驱动自愈，配合 QueryCoord 的观察器滚动修正。需要说明的是，v3.0.8 源码中未见对 `MetaCache` 的周期性全量校验或补偿扫描——如果一次 DDL 广播在所有重试窗口内都失败，该 Proxy 在下一个触及此 collection 的 DDL 广播到来之前会持续读到旧 schema。这条风险由 DDL 层的错误上报来暴露，而不是由缓存自身消化。
 
 ## Links
 
@@ -97,10 +97,10 @@ v3.0.1 的缓存条目没有版本号，也不做时间戳比较。支撑这个�
 
 ## References
 
-- [milvus-io/milvus v3.0.1 proxy metacache](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/proxy/metacache/meta_cache.go)
-- [milvus-io/milvus v3.0.1 proxy invalidation handlers](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/proxy/impl.go)
-- [milvus-io/milvus v3.0.1 proxy client manager](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/util/proxyutil/proxy_client_manager.go)
-- [milvus-io/milvus v3.0.1 rootcoord expire cache](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/rootcoord/expire_cache.go)
-- [milvus-io/milvus v3.0.1 rootcoord DDL callbacks](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/rootcoord/ddl_callbacks.go)
-- [milvus-io/milvus v3.0.1 shard client manager](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/proxy/shardclient/manager.go)
-- [milvus-io/milvus v3.0.1 leader cache observer](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/querycoordv2/observers/leader_cache_observer.go)
+- [milvus-io/milvus v3.0.8 proxy metacache](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/proxy/metacache/meta_cache.go)
+- [milvus-io/milvus v3.0.8 proxy invalidation handlers](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/proxy/impl.go)
+- [milvus-io/milvus v3.0.8 proxy client manager](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/util/proxyutil/proxy_client_manager.go)
+- [milvus-io/milvus v3.0.8 rootcoord expire cache](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/rootcoord/expire_cache.go)
+- [milvus-io/milvus v3.0.8 rootcoord DDL callbacks](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/rootcoord/ddl_callbacks.go)
+- [milvus-io/milvus v3.0.8 shard client manager](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/proxy/shardclient/manager.go)
+- [milvus-io/milvus v3.0.8 leader cache observer](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/querycoordv2/observers/leader_cache_observer.go)

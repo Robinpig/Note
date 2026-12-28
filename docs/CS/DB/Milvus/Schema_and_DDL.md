@@ -2,15 +2,15 @@
 
 ## Introduction
 
-向量库的 schema 不是一锤定音的。生产系统上线后总要加字段、改字段属性、换 analyzer、给新老集合切别名，而 Milvus 的分布式形态把每一次 DDL 都放大成一组组合动作：RootCoord 校验并构造变更，StreamingCoord 把它广播出去，各消费端与元数据侧再跟上。本篇锚定 v3.0.1 源码讲两件事：DDL 的**能力边界**（哪些改动能原地完成、哪些只能新建集合加迁移），以及它的**落地机制**（ack callback 框架加 catalog 顺序写）。
+向量库的 schema 不是一锤定音的。生产系统上线后总要加字段、改字段属性、换 analyzer、给新老集合切别名，而 Milvus 的分布式形态把每一次 DDL 都放大成一组组合动作：RootCoord 校验并构造变更，StreamingCoord 把它广播出去，各消费端与元数据侧再跟上。本篇锚定 v3.0.8 源码讲两件事：DDL 的**能力边界**（哪些改动能原地完成、哪些只能新建集合加迁移），以及它的**落地机制**（ack callback 框架加 catalog 顺序写）。
 
-v3.0.1 是 WAL-first 架构：DDL 不再直接改元数据，而是被编码成广播消息，经 StreamingCoord 的 Broadcaster 写到 ControlChannel 与相关 VChannel，WAL append 被 ACK 之后，ack callback 才把结果应用到 MetaTable 并落 catalog。广播本身的原子性、Term 与 fencing 归 [WAL and StreamingNode](/docs/CS/DB/Milvus/WAL_and_StreamingNode.md) 与 [Write Path](/docs/CS/DB/Milvus/Write_Path.md)，本篇只写到广播 ACK 之后的元数据落地这条接缝。
+v3.0.8 是 WAL-first 架构：DDL 不再直接改元数据，而是被编码成广播消息，经 StreamingCoord 的 Broadcaster 写到 ControlChannel 与相关 VChannel，WAL append 被 ACK 之后，ack callback 才把结果应用到 MetaTable 并落 catalog。广播本身的原子性、Term 与 fencing 归 [WAL and StreamingNode](/docs/CS/DB/Milvus/WAL_and_StreamingNode.md) 与 [Write Path](/docs/CS/DB/Milvus/Write_Path.md)，本篇只写到广播 ACK 之后的元数据落地这条接缝。
 
 边界：缓存失效的广播链路在 [Metadata Cache](/docs/CS/DB/Milvus/Metadata_Cache.md)；analyzer 的倒排与资源细节在 [Full Text Search](/docs/CS/DB/Milvus/Full_Text_Search.md)；库级配额与 RBAC 的运营面归 Deployment 篇。本篇覆盖 schema 语义、演进校验与 DDL 回调机制。
 
 ## DDL Inventory
 
-RootCoord 的 ack 回调注册表（`RegisterDDLCallbacks`）直接反映了 v3.0.1 支持的 DDL 全集；索引与 Load 不在其中，由 DataCoord 与 QueryCoord 各自负责。
+RootCoord 的 ack 回调注册表（`RegisterDDLCallbacks`）直接反映了 v3.0.8 支持的 DDL 全集；索引与 Load 不在其中，由 DataCoord 与 QueryCoord 各自负责。
 
 | 对象 | 操作 | 资源锁 | 广播与落地 |
 | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ catalog 顺序写：MetaTable 用一把 ddLock 串行化所有落地。AlterAlia
 
 ## References
 
-- [Milvus v3.0.1 schema_evolution.go](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/util/schemautil/schema_evolution.go)
-- [Milvus v3.0.1 ddl_callbacks.go](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/rootcoord/ddl_callbacks.go)
-- [Milvus v3.0.1 validate_util.go](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/proxy/fieldvalidator/validate_util.go)
-- [Milvus v3.0.1 proxy schema utilities](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/proxy/util.go)
+- [Milvus v3.0.8 schema_evolution.go](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/util/schemautil/schema_evolution.go)
+- [Milvus v3.0.8 ddl_callbacks.go](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/rootcoord/ddl_callbacks.go)
+- [Milvus v3.0.8 validate_util.go](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/proxy/fieldvalidator/validate_util.go)
+- [Milvus v3.0.8 proxy schema utilities](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/proxy/util.go)

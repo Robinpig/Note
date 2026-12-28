@@ -80,7 +80,7 @@ search 侧则相反：plan 里没有聚合节点，也没有排序节点。`orde
 
 ### GracefulTime and speedupGuranteeTS
 
-`Bounded` 的回退量来自配置 `common.gracefulTime`，默认 5000 毫秒，生效点只有两处：`parseGuaranteeTsFromConsistency` 的 `Bounded` 分支与 `parseGuaranteeTs` 的哨兵 `boundedTS` 分支，两者都用 `AddPhysicalDurationOnTs(tMax, -ratio)` 从 tMax 的物理时间往回扣。它不引入任何锁，只是把等待目标从「追上最新」降成「追到约 5 秒前」。
+`Bounded` 的回退量来自配置 `common.gracefulTime`，v3.0.8 的默认值是 **60000 毫秒**（`paramtable.DefaultGracefulTime`，老资料里的 5000 是 2.x 口径），生效点只有两处：`parseGuaranteeTsFromConsistency` 的 `Bounded` 分支与 `parseGuaranteeTs` 的哨兵 `boundedTS` 分支，两者都用 `AddPhysicalDurationOnTs(tMax, -ratio)` 从 tMax 的物理时间往回扣。它不引入任何锁，只是把等待目标从「追上最新」降成「追到约 60 秒前」——这个默认值意味着 Bounded 几乎总能立刻返回，代价是可能读到一分钟前的数据。
 
 反方向的调整发生在 delegator 的 `speedupGuranteeTS`，`Search`、`Query`、`QueryStream` 三个读入口都会先调它：它只作用于 `Strong` 且请求未自带 mvcc ts 的非迭代器读请求——先经 `GetLatestMVCCTimestampIfLocal` 读本地 WAL 的最新 mvcc 水位，若低于 guaranteeTs 就直接把它当等待目标。加速的道理是 Strong 真正要等的其实是「本地已确认写入的最新数据」，而这正是 mvcc 水位的定义，再等 tMax 属于多余。跳过加速的条件在源码里是硬编码的：外部表、迭代器（客户端不支持 shard 级 mvcc，加速会让不同批次落到不同快照）、非 Strong、请求已带非零 `MvccTimestamp`。`GetStatistics` 这类旁路读取只登记不加速。
 
@@ -157,13 +157,13 @@ Go 与 C++ 的错误经 `HandleCStatus` 分类成 merr 哨兵，即 `merr.Segcor
 
 ## References
 
-- [milvus-io/milvus v3.0.1 shardDelegator](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/querynodev2/delegator/delegator.go)
-- [milvus-io/milvus v3.0.1 search reduce pipeline](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/proxy/search_pipeline.go)
-- [milvus-io/milvus v3.0.1 QueryCoord target manager](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/querycoordv2/meta/target_manager.go)
-- [milvus-io/milvus v3.0.1 two-stage search](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/querynodev2/delegator/delegator_twostage.go)
-- [milvus-io/milvus v3.0.1 MvccNode](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/core/src/exec/operator/MvccNode.cpp)
-- [milvus-io/milvus v3.0.1 PlanProto](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/core/src/query/PlanProto.cpp)
-- [milvus-io/milvus v3.0.1 resource manager](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/querycoordv2/meta/resource_manager.go)
-- [milvus-io/milvus v3.0.1 shard client LB policy](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/proxy/shardclient/lb_policy.go)
-- [milvus-io/milvus v3.0.1 empty timetick slowdowner](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/util/pipeline/consuming_slowdown.go)
-- [milvus-io/milvus v3.0.1 query pipeline](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/proxy/query_pipeline.go)
+- [milvus-io/milvus v3.0.8 shardDelegator](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/querynodev2/delegator/delegator.go)
+- [milvus-io/milvus v3.0.8 search reduce pipeline](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/proxy/search_pipeline.go)
+- [milvus-io/milvus v3.0.8 QueryCoord target manager](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/querycoordv2/meta/target_manager.go)
+- [milvus-io/milvus v3.0.8 two-stage search](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/querynodev2/delegator/delegator_twostage.go)
+- [milvus-io/milvus v3.0.8 MvccNode](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/core/src/exec/operator/MvccNode.cpp)
+- [milvus-io/milvus v3.0.8 PlanProto](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/core/src/query/PlanProto.cpp)
+- [milvus-io/milvus v3.0.8 resource manager](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/querycoordv2/meta/resource_manager.go)
+- [milvus-io/milvus v3.0.8 shard client LB policy](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/proxy/shardclient/lb_policy.go)
+- [milvus-io/milvus v3.0.8 empty timetick slowdowner](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/util/pipeline/consuming_slowdown.go)
+- [milvus-io/milvus v3.0.8 query pipeline](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/proxy/query_pipeline.go)

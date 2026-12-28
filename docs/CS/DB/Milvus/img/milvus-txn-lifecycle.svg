@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="167" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="184" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">事务 session 的状态机与三个确定性出口</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">提交结果只有两种：确定未提交，或「可能已提交」——后者一律按已提交记账</text>
+  <rect x="48" y="84" width="470" height="400" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="99" font-size="10.5" fill="#D9822B" font-weight="700">TxnSession 状态机（按 TxnID 一 VChannel 一 session）</text>
+  <rect x="70" y="114" width="200" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="170.0" y="146.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">TxnStateInFlight</text>
+  <text x="170.0" y="163.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">BeginTxn 建立，唯一可加 body</text>
+  <rect x="300" y="114" width="196" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="398.0" y="146.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">TxnStateOnCommit</text>
+  <text x="398.0" y="163.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">CommitTxn 进入，冻结</text>
+  <rect x="300" y="214" width="196" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="398.0" y="246.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">TxnStateCommitted</text>
+  <text x="398.0" y="263.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">CommitDone，清理回调触发</text>
+  <rect x="70" y="214" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="170.0" y="246.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">TxnStateOnRollback</text>
+  <text x="170.0" y="263.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">RequestRollback</text>
+  <rect x="70" y="312" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="170.0" y="344.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">TxnStateRollbacked</text>
+  <text x="170.0" y="361.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">RollbackDone / RejectCommit</text>
+  <rect x="300" y="312" width="196" height="56" rx="9" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="398.0" y="344.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">expired（非状态）</text>
+  <text x="398.0" y="361.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">直接删 session</text>
+  <path d="M270 142 L300 142" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="272" y="132" font-size="9" fill="#D9822B">commit</text>
+  <path d="M398 170 L398 214" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M270 242 L245 242" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M170 270 L170 312" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M300 340 L270 340" fill="none" stroke="#B03A2E" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="70" y="400" font-size="9.6" fill="#6C7A88">续租：每成功追加一条 body 就刷新 lastTimetick，
+expiredTimeTick = lastTimetick + Keepalive（默认 10s，复制来源为无限）。</text>
+  <rect x="70" y="452" width="200" height="24" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="170.0" y="467.4" font-size="9" fill="#495057" text-anchor="middle">过期不可复活</text>
+  <rect x="280" y="452" width="216" height="24" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="388.0" y="467.4" font-size="8.8" fill="#495057" text-anchor="middle">PChannel 换主 = 未决事务全废</text>
+  <rect x="544" y="84" width="388" height="400" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="554" y="99" font-size="10.5" fill="#D9822B" font-weight="700">Commit 的三个出口</text>
+  <rect x="560" y="112" width="356" height="62" rx="9" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="738.0" y="147.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">准入拒绝（append 之前）</text>
+  <text x="738.0" y="164.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">MarkCommitAdmissionRejected → RejectCommit
+确定未提交，客户端可安全换新事务重试</text>
+  <rect x="560" y="194" width="356" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="738.0" y="229.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">已进入 append 阶段</text>
+  <text x="738.0" y="246.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">无论成功失败都记 CommitDone
+失败不能证明 CommitTxn 未持久化</text>
+  <rect x="560" y="276" width="356" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="738.0" y="311.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">bodyCnt 不符</text>
+  <text x="738.0" y="328.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">RequestCommitAndWait 校验期望条数
+置 Rollbacked + definitelyNotCommitted</text>
+  <rect x="560" y="358" width="356" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="738.0" y="393.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">重复提交同一 TxnID</text>
+  <text x="738.0" y="410.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">命中 tombstone 直接返回首次结果
+未命中则按已提交/未知处理</text>
+  <rect x="48" y="508" width="884" height="62" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="523" font-size="10.5" fill="#D9822B" font-weight="700">结果留存窗口：streaming.txn.tombstoneMaxCount 1024（每类缓存）/ tombstoneMaxLifetime 1m（相对 WAL TimeTick）</text>
+  <text x="60" y="546" font-size="9.4" fill="#6C7A88">重复提交不续期；容量淘汰会让窗口短于 1m；墓碑缺失不等于事务已回滚——这正是「未知即已提交」的来源。</text>
+  <text x="48" y="600" font-size="10" fill="#6C7A88">读法：左边是状态机本身，右边是提交结论的四条岔路；只要一条 Commit 可能已落盘，Milvus 就不允许客户端把它当失败重放。</text>
+</svg>

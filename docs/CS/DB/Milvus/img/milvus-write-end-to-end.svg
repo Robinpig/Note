@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="211" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="228" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条 insert 的七跳：写入只有一条总线，消费分两路</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Proxy 不再分配 segment；落盘者与实时读者都是同一条 WAL 的消费者</text>
+  <rect x="48" y="96" width="170" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="133.0" y="130.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Client</text>
+  <text x="133.0" y="147.0" font-size="9" fill="#6C7A88" text-anchor="middle">insert / delete / upsert</text>
+  <rect x="258" y="96" width="210" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="363.0" y="130.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Proxy</text>
+  <text x="363.0" y="147.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">校验 · 令牌桶限流 · 取号 · 按主键哈希路由</text>
+  <rect x="508" y="96" width="200" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="608.0" y="130.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">WAL append</text>
+  <text x="608.0" y="147.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">六层拦截器 · 分配 TimeTick</text>
+  <rect x="748" y="96" width="184" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="840.0" y="130.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">WAL 后端</text>
+  <text x="840.0" y="147.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">Kafka / Pulsar / RMQ / WP</text>
+  <path d="M218 126 L258 126" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M468 126 L508 126" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M708 126 L748 126" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="508" y="176" font-size="9.4" fill="#6C7A88">Router 之后没有 segment 分配：ID 由 shard 拦截器本地生成，再以 CreateSegment 消息广播</text>
+  <rect x="48" y="200" width="430" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="215" font-size="10.5" fill="#D9822B" font-weight="700">第一路消费 · 落盘</text>
+  <rect x="64" y="232" width="190" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="159.0" y="263.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">StreamingNode flusher</text>
+  <text x="159.0" y="280.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">channel 拥有者负责持久化</text>
+  <rect x="272" y="232" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="367.0" y="263.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">writebuffer → SyncManager</text>
+  <text x="367.0" y="280.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">binlog 异步写对象存储</text>
+  <rect x="64" y="306" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="159.0" y="337.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">SaveBinlogPaths</text>
+  <text x="159.0" y="354.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">上报 DataCoord</text>
+  <rect x="272" y="306" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="367.0" y="337.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">sealed segment</text>
+  <text x="367.0" y="354.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">进对象存储 + 等索引</text>
+  <path d="M254 259 L272 259" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M159 286 L159 306" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M254 333 L272 333" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="64" y="384" font-size="9.4" fill="#6C7A88">checkpoint 随之上报，就是截断与恢复的锚点（见 WAL 册的「取最小」）。</text>
+  <rect x="502" y="200" width="430" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="512" y="215" font-size="10.5" fill="#D9822B" font-weight="700">第二路消费 · 实时可见</text>
+  <rect x="518" y="232" width="190" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="613.0" y="263.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">QueryNode dispatcher</text>
+  <text x="613.0" y="280.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">每节点每 PChannel 一个消费者</text>
+  <rect x="726" y="232" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="821.0" y="263.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">growing segment</text>
+  <text x="821.0" y="280.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">内存态，立即参与查询</text>
+  <rect x="518" y="306" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="613.0" y="337.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">tSafe 推进</text>
+  <text x="613.0" y="354.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">latestTsafe 单调跟 WAL</text>
+  <rect x="726" y="306" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="821.0" y="337.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">ReadConsistency</text>
+  <text x="821.0" y="354.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">等得到边界才可见</text>
+  <path d="M708 259 L726 259" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M613 286 L613 306" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M708 333 L726 333" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="518" y="384" font-size="9.4" fill="#6C7A88">「读到自己的写」靠这一路，不等 flush。</text>
+  <rect x="48" y="418" width="884" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="433" font-size="10.5" fill="#D9822B" font-weight="700">封口之后 · 后处理</text>
+  <rect x="64" y="446" width="190" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="159.0" y="476.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">DataCoord</text>
+  <text x="159.0" y="493.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">startFlushLoop / postFlush</text>
+  <rect x="272" y="446" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="372.0" y="476.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">索引构建（DataNode 本地）</text>
+  <text x="372.0" y="493.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">IndexNode 已并入 DataNode</text>
+  <rect x="492" y="446" width="190" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="587.0" y="476.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">QueryCoord CurrentTarget</text>
+  <text x="587.0" y="493.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">新段纳入后才任意可加载</text>
+  <rect x="702" y="446" width="214" height="52" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="809.0" y="476.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">查询命中</text>
+  <text x="809.0" y="493.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">sealed + growing 一起服务</text>
+  <path d="M254 472 L272 472" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M472 472 L492 472" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M682 472 L702 472" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="64" y="526" font-size="9.4" fill="#6C7A88">封口入口有三类：显式 Flush / ManualFlush / FlushAll、growing 段满由 shard 拦截器发 FlushMessage、DataCoord 推进状态机。</text>
+  <text x="48" y="574" font-size="10" fill="#6C7A88">读法：上面一行是写，下面两块是同一份 WAL 的两种物化——一个落对象存储、一个留内存；最下方是封口后的后处理链。</text>
+</svg>

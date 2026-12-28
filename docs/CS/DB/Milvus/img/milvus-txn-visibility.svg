@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="181" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="198" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="560" fill="#FCFBF6"/>
+  <rect width="980" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">提交点即可见点：一条事务消息如何从三段拼成一段</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Begin 与 body 在缓冲区里对读者不存在；Commit 的 TimeTick 成为整组的戳</text>
+  <text x="60" y="92" font-size="10.5" fill="#33414F">WAL 上的物理顺序（同一 PChannel）</text>
+  <rect x="60" y="108" width="150" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="135.0" y="140.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">BeginTxn</text>
+  <text x="135.0" y="157.0" font-size="9" fill="#6C7A88" text-anchor="middle">t=101</text>
+  <path d="M210 136 L232 136" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="232" y="108" width="150" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="307.0" y="140.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">body #1</text>
+  <text x="307.0" y="157.0" font-size="9" fill="#6C7A88" text-anchor="middle">t=102</text>
+  <path d="M382 136 L404 136" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="404" y="108" width="150" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="479.0" y="140.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">body #2</text>
+  <text x="479.0" y="157.0" font-size="9" fill="#6C7A88" text-anchor="middle">t=104</text>
+  <path d="M554 136 L576 136" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="576" y="108" width="150" height="56" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="651.0" y="140.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">CommitTxn</text>
+  <text x="651.0" y="157.0" font-size="9" fill="#6C7A88" text-anchor="middle">t=105</text>
+  <path d="M726 136 L748 136" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="748" y="108" width="150" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="823.0" y="140.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">TimeTick</text>
+  <text x="823.0" y="157.0" font-size="9" fill="#6C7A88" text-anchor="middle">t=106</text>
+  <text x="60" y="188" font-size="9.6" fill="#6C7A88">body 乱序落盘也无妨：消费侧先按 TimeTick 重排，再做事务分组。</text>
+  <rect x="60" y="226" width="150" height="50" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="135.0" y="255.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">ReOrderByTimeTick</text>
+  <text x="135.0" y="272.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">小顶堆按 TimeTick 归序</text>
+  <rect x="240" y="226" width="190" height="50" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="335.0" y="255.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">TxnBuffer</text>
+  <text x="335.0" y="272.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">Begin 开 builder，body 入 builder</text>
+  <rect x="460" y="226" width="210" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="565.0" y="255.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">Commit 触发 Build</text>
+  <text x="565.0" y="272.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">拼成 ImmutableTxnMessage</text>
+  <rect x="700" y="226" width="216" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="808.0" y="255.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">戳取 Commit 那一条</text>
+  <text x="808.0" y="272.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">三戳全取自 Commit 那一条</text>
+  <path d="M210 251 L240 251" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M430 251 L460 251" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M670 251 L700 251" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="48" y="306" width="430" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="321" font-size="10.5" fill="#D9822B" font-weight="700">提交前：可见性水位被钉住</text>
+  <text x="62" y="340" font-size="9.6" fill="#6C7A88">lastConfirmedMessageID 的推进条件之一：
+该消息关联的 TxnSession 为空或已 done / expired。</text>
+  <text x="62" y="386" font-size="9.6" fill="#6C7A88">于是未决事务的 Begin 成为水位上的钉子——
+否则「从 LastConfirmed 之后读」的消费者会漏掉将来的 Commit。</text>
+  <rect x="62" y="424" width="180" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="152.0" y="439.4" font-size="8.8" fill="#495057" text-anchor="middle">承诺：不漏 TimeTick 更大的消息</text>
+  <rect x="500" y="306" width="432" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="321" font-size="10.5" fill="#D9822B" font-weight="700">提交后：一组消息以一段出现</text>
+  <text x="514" y="340" font-size="9.6" fill="#6C7A88">Begin 与 body 被 cloneForTxnBody 重写成
+Commit 的 MessageID 与 TimeTick。</text>
+  <text x="514" y="386" font-size="9.6" fill="#6C7A88">读者看到的不再是三条消息，而是一条：
+要么整组可见，要么一条都看不到。</text>
+  <rect x="514" y="424" width="210" height="24" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="619.0" y="439.4" font-size="8.8" fill="#495057" text-anchor="middle">回滚 / 过期：builder 直接丢弃</text>
+  <text x="48" y="496" font-size="10" fill="#6C7A88">读法：上半张是物理写入，中间是消费侧的两级缓冲，下半张是它带来的两个后果——未提交不可见，已提交不可分割。</text>
+  <text x="48" y="524" font-size="9.6" fill="#6C7A88">所有消费者共享这套语义：StreamingNode flusher、QueryNode dispatcher、CDC 复制输入、WAL 恢复扫描。</text>
+</svg>

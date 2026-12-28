@@ -50,7 +50,7 @@ merr 的分类只有两档，回答的是「谁之过」：`SystemError`（0，�
 
 `retriable` 是 `newMilvusError` 的第三个参数，含义是「重试、或换一个副本/节点重试，可能成功」的瞬时故障位。投影层有一条硬不变量：**InputError 一定 Retriable=false**——`Status()` 即使拿到可重试的底层哨兵也会强制清零，避免给客户端「你的输入是错的但可以重试」的自相矛盾信号。
 
-v3.0.1 中真正消费这个位的边界（它并非处处生效的全局开关）：
+v3.0.8 中真正消费这个位的边界（它并非处处生效的全局开关）：
 
 | 消费点 | 行为 |
 | :--- | :--- |
@@ -123,7 +123,7 @@ Go 侧的统一入口是 `HandleCStatus`：读出 code 与 message 后调用 `me
 
 ## References
 
-- [merr errors.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.1/pkg/util/merr/errors.go)
-- [merr utils.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.1/pkg/util/merr/utils.go)
-- [merr segcore.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.1/pkg/util/merr/segcore.go)
-- [merr error_classification_test.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.1/pkg/util/merr/error_classification_test.go)
+- [merr errors.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/pkg/util/merr/errors.go)
+- [merr utils.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/pkg/util/merr/utils.go)
+- [merr segcore.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/pkg/util/merr/segcore.go)
+- [merr error_classification_test.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/pkg/util/merr/error_classification_test.go)

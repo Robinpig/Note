@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="37" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="54" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="680" fill="#FCFBF6"/>
+  <rect width="980" height="680" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">读写两路与组件全景</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">写只碰 WAL，读同时碰 WAL 与对象存储；协调者不搬数据，只发号与改元数据</text>
+  <rect x="60" y="100" width="150" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="135.0" y="130.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">SDK / REST</text>
+  <text x="135.0" y="147.0" font-size="9" fill="#6C7A88" text-anchor="middle">pymilvus · REST v2</text>
+  <rect x="250" y="100" width="160" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="330.0" y="130.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Proxy</text>
+  <text x="330.0" y="147.0" font-size="9" fill="#6C7A88" text-anchor="middle">校验·限流·扇出</text>
+  <rect x="470" y="100" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="570.0" y="130.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">MixCoord</text>
+  <text x="570.0" y="147.0" font-size="9" fill="#6C7A88" text-anchor="middle">DDL · TSO · ID · 目标视图</text>
+  <rect x="740" y="100" width="180" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="830.0" y="130.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">etcd / TiKV</text>
+  <text x="830.0" y="147.0" font-size="9" fill="#6C7A88" text-anchor="middle">元数据唯一来源</text>
+  <rect x="250" y="196" width="380" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="440.0" y="228.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">StreamingNode</text>
+  <text x="440.0" y="245.0" font-size="9" fill="#6C7A88" text-anchor="middle">持有 PChannel · Term 栅栏 · flusher</text>
+  <rect x="250" y="272" width="380" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="260" y="287" font-size="10.5" fill="#D9822B" font-weight="700">WAL 四后端（mq.type 决定）</text>
+  <rect x="262" y="296" width="84" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="304.0" y="310.4" font-size="9" fill="#495057" text-anchor="middle">rocksmq</text>
+  <rect x="352" y="296" width="84" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="394.0" y="310.4" font-size="9" fill="#495057" text-anchor="middle">Pulsar</text>
+  <rect x="442" y="296" width="84" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="484.0" y="310.4" font-size="9" fill="#495057" text-anchor="middle">Kafka</text>
+  <rect x="532" y="296" width="84" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="574.0" y="310.4" font-size="9" fill="#495057" text-anchor="middle">Woodpecker</text>
+  <text x="262" y="344" font-size="9" fill="#6C7A88">同一份 append 语义，持久化外包给谁不同</text>
+  <rect x="110" y="392" width="270" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="426.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">QueryNode</text>
+  <text x="245.0" y="443.0" font-size="9" fill="#6C7A88" text-anchor="middle">growing + sealed → segcore</text>
+  <rect x="430" y="392" width="270" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="565.0" y="426.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">DataNode</text>
+  <text x="565.0" y="443.0" font-size="9" fill="#6C7A88" text-anchor="middle">compaction · 索引 · stats · import</text>
+  <rect x="740" y="392" width="150" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="815.0" y="426.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">CDC</text>
+  <text x="815.0" y="443.0" font-size="9" fill="#6C7A88" text-anchor="middle">跨集群复制</text>
+  <rect x="110" y="486" width="290" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="255.0" y="518.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">对象存储</text>
+  <text x="255.0" y="535.0" font-size="9" fill="#6C7A88" text-anchor="middle">binlog · 索引 · manifest</text>
+  <rect x="470" y="486" width="230" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="585.0" y="518.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">元数据 KV</text>
+  <text x="585.0" y="535.0" font-size="9" fill="#6C7A88" text-anchor="middle">collection / segment / channel</text>
+  <path d="M210 126 L250 126" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M410 126 L470 126" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="440" y="116" font-size="9" fill="#D9822B" text-anchor="middle">取号</text>
+  <path d="M670 126 L740 126" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M330 152 L330 196" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="344" y="176" font-size="9" fill="#3C6E9F">append</text>
+  <path d="M440 252 L440 272" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M300 368 L240 392" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="238" y="372" font-size="9" fill="#3C6E9F" text-anchor="end">consume</text>
+  <path d="M560 368 L560 392" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="574" y="372" font-size="9" fill="#3C6E9F">消费落盘</text>
+  <path d="M280 252 Q180 360 240 486" fill="none" stroke="#D9822B" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="150" y="300" font-size="9" fill="#D9822B" text-anchor="middle">flusher 写 binlog</text>
+  <path d="M500 452 L400 486" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M540 452 L560 486" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="616" font-size="10" fill="#6C7A88">读法：横向是请求进来的方向（SDK → Proxy → 协调者取号），纵向是数据落下的方向（WAL → StreamingNode → 对象存储）；</text>
+  <text x="48" y="636" font-size="10" fill="#6C7A88">QueryNode 的实时可见来自 WAL 的第二路消费，所以「写完立刻能读」不需要等 flush。</text>
+</svg>

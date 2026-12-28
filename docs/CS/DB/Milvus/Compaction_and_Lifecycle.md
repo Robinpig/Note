@@ -2,7 +2,7 @@
 
 向量库的账单和延迟，绝大部分不是写入路径决定的，而是**封口之后**这一段决定的。段（segment）在 Milvus 里同时是索引单位、加载单位和查询扇出单位：QueryCoord 按段把数据搬到 QueryNode，一次检索要对「每个 VChannel 上所有可见段」各打一发。封口太碎 → 扇出爆炸、每段一份索引和元数据；不合并删除 → 段里留着墓碑，结果要在查询侧现算位图；GC 保守 → 对象存储只涨不跌。这三件事分别对应 compaction、L0 删除段的消化、以及 garbage collection，全部由 **DataCoord** 调度。
 
-本篇讲的是 DataCoord 视角下的 segment 生命周期：`Flushed` 之后到「文件真的从对象存储消失」之前发生的一切——状态机、compaction 类型与触发、L0 删除段、GC 判定、stats/analyze、clustering、TTL 的真实语义、批量导入。锚定 **v3.0.1**：这一版架构迁移剧烈，凡是与 2.x 资料冲突处，一律以 v3.0.1 源码为准。
+本篇讲的是 DataCoord 视角下的 segment 生命周期：`Flushed` 之后到「文件真的从对象存储消失」之前发生的一切——状态机、compaction 类型与触发、L0 删除段、GC 判定、stats/analyze、clustering、TTL 的真实语义、批量导入。锚定 **v3.0.8**：这一版架构迁移剧烈，凡是与 2.x 资料冲突处，一律以 v3.0.8 源码为准。
 
 边界：写入到封口（Proxy → WAL → StreamingNode flusher → `SaveBinlogPaths`）见 [Write Path](/docs/CS/DB/Milvus/Write_Path.md)；段内文件格式与 manifest 见 [Storage Layer](/docs/CS/DB/Milvus/Storage_Layer.md)；索引类型本身见 [Index and Vector Engine](/docs/CS/DB/Milvus/Index_and_Vector_Engine.md)；查询侧如何把删除位图叠到段上见 [Query Path](/docs/CS/DB/Milvus/Query_Path.md)。
 
@@ -10,15 +10,15 @@
 
 ## Segment State Machine
 
-枚举是 `commonpb.SegmentState`（milvus-proto v3.0.1，共 8 个值）。下表只列 **DataCoord 元数据里真实会被写入**的状态与其写入方：
+枚举是 `commonpb.SegmentState`（milvus-proto v3.0.8，共 8 个值）。下表只列 **DataCoord 元数据里真实会被写入**的状态与其写入方：
 
 | 状态 | 谁写入、什么条件 |
 | :--- | :--- |
 | `SegmentStateNone` | 零值；只出现在 `isSegmentHealthy` 的排除判定里 |
-| `NotExist` | v3.0.1 的 DataCoord 侧无写入方，仅作健康性排除 |
+| `NotExist` | v3.0.8 的 DataCoord 侧无写入方，仅作健康性排除 |
 | `Growing` | `buildSegment` / `AllocSegment` RPC——StreamingNode flusher 收到 CreateSegment 消息后回 DataCoord 申请 |
 | `Sealed` | 只有 `SegmentManager.tryToSealSegment` 与 `SealAllSegments` 会写，而 `SealAllSegments` 的调用点被 `!streamingutil.IsStreamingServiceEnabled()` 包着；流式服务在 3.0 恒开 ⇒ 这条边基本不触发 |
-| `Flushing` | v3.0.1 生产链路无写入方——通用写入口只有 `SetSegmentState` RPC，它经 `meta.SetState` 可落任意状态、但全仓无调用方——是 2.x DataNode flush 的遗留状态；读点除 `isFlushState` 判定与重启恢复 `handleFlushingSegments` 外，`services.go`、`index_service.go`、`meta.go` 还各自直读该状态 |
+| `Flushing` | v3.0.8 生产链路无写入方——通用写入口只有 `SetSegmentState` RPC，它经 `meta.SetState` 可落任意状态、但全仓无调用方——是 2.x DataNode flush 的遗留状态；读点除 `isFlushState` 判定与重启恢复 `handleFlushingSegments` 外，`services.go`、`index_service.go`、`meta.go` 还各自直读该状态 |
 | `Flushed` | `SaveBinlogPaths` 带 `flushed=true` → `UpdateStatusOperator`；若 `dataCoord.sortCompaction.enable` 为真，同一次更新还会 `SetSegmentIsInvisible(true)` |
 | `Dropped` | compaction 元数据变异（`completeMixCompactionMutation` / `completeSortCompactionMutation` / clustering 的 `markInputSegmentsDropped`）、零行段 `UpdateAsDroppedIfEmptyWhenFlushing`、`NotifyDropPartition` → `DropSegmentsOfPartition` 与 drop collection |
 | `Importing` | `AllocImportSegment`，见下文 Batch Import 一节 |
@@ -38,7 +38,7 @@
 
 ## Compaction Types
 
-`datapb.CompactionType` 里列了 12 个具名值（另有编号 1 为 `reserved`），但 v3.0.1 **真正会被产出的只有 5 类**：`Level0DeleteCompaction`、`MixCompaction`、`SortCompaction`、`ClusteringCompaction`、`BumpSchemaVersionCompaction`。`MergeCompaction`、`SingleCompaction`、`MinorCompaction`、`MajorCompaction` 是 2.x 的分档遗留，`PartitionKeySortCompaction` / `ClusteringPartitionKeySortCompaction` 只在 LOB 压实策略的 switch 里被读——**没有任何产出方**，照旧资料写它们会错。
+`datapb.CompactionType` 里列了 12 个具名值（另有编号 1 为 `reserved`），但 v3.0.8 **真正会被产出的只有 5 类**：`Level0DeleteCompaction`、`MixCompaction`、`SortCompaction`、`ClusteringCompaction`、`BumpSchemaVersionCompaction`。`MergeCompaction`、`SingleCompaction`、`MinorCompaction`、`MajorCompaction` 是 2.x 的分档遗留，`PartitionKeySortCompaction` / `ClusteringPartitionKeySortCompaction` 只在 LOB 压实策略的 switch 里被读——**没有任何产出方**，照旧资料写它们会错。
 
 「single」「merge」这两个概念在 3.0 并没有消失，只是塌进了 `MixCompaction`：`compactionTrigger.generatePlans` 把候选分成 *prioritized*（单段自身就该压实：删除过多、过期过多、索引版本过老）与 *small*（段太小该合并），前者可以单独成桶，后者按 `MinSegmentToMerge` 打包——一张计划里两种动机共存。
 
@@ -88,7 +88,7 @@
 
 失败重试分两条路。RPC 层：`CreateTaskOnWorker` 或 `QueryTaskOnWorker` 出错就把任务退回 `pipelining` 并把 `nodeID` 清成 `NullNodeID`，等下一轮重新分配节点；重派之间由 `dataCoord.taskRetryBackoffInterval` 1s 起指数退避到 `taskRetryBackoffMaxInterval` 60s。任务层：只有 `clusteringCompactionTask` 实现了 `retryableProcess` + `retryOnError`，可重试错误最多 `maxRetryTimes` 3 次，不可重试（如 collection 已删）直接 `failed`。
 
-⚠️ **超时在 v3.0.1 是虚的**：`dataCoord.compaction.timeout`（900）与 `dataCoord.compaction.clustering.timeout`（3600）在全仓 Go 代码里**没有任何消费方**，只有参数定义；`CompactionTaskState_timeout` 也无人产出（协调器只是镜像 worker 返回的状态，而 DataNode 侧从不返回 timeout）。唯一活着的是 `maxCompactionTaskExecutionDuration` 表（mix/L0 30min、clustering 60min、sort 20min），而它只打一条 "compaction task is delay" 的告警日志，**不杀任务**。想要超时得自己盯指标。
+⚠️ **超时在 v3.0.8 是虚的**：`dataCoord.compaction.timeout`（900）与 `dataCoord.compaction.clustering.timeout`（3600）在全仓 Go 代码里**没有任何消费方**，只有参数定义；`CompactionTaskState_timeout` 也无人产出（协调器只是镜像 worker 返回的状态，而 DataNode 侧从不返回 timeout）。唯一活着的是 `maxCompactionTaskExecutionDuration` 表（mix/L0 30min、clustering 60min、sort 20min），而它只打一条 "compaction task is delay" 的告警日志，**不杀任务**。想要超时得自己盯指标。
 
 已清理的任务元数据由 `loopClean`（`compaction.gcInterval` 1800s）在结束超过 `dropTolerance` 3600s 后删除；partition stats 每个 `(coll, part, vchannel)` 只保留最新 2 个版本。
 
@@ -98,7 +98,7 @@
 
 **创建与封口**：flusher 把删除消息攒成 L0 的 delta binlog，通过 `SaveBinlogPaths` 带 `SegLevel=L0` 上报，DataCoord 侧 `CreateL0Operator` 直接把它建成 `Flushed` 的 L0 段——L0 没有 `Growing`/`Sealed` 过程。封口时机在流式侧的 `StatsManager`：行数 `streaming.flush.l0.maxRowNum` 50 万、体积 `streaming.flush.l0.maxSize` 32m、存活 `streaming.flush.l0.maxLifetime` 10m，三个条件都乘一个 jitter 系数打散同时封口的风暴。
 
-**如何被消化**：`l0CompactionPolicy` 按 collection 分组，再用 `groupL0ViewsByPartChan` 拆到 `(partition, channel)`；每个 view 的 `latestDeletePos` 取 **该 label 下最早 growing 段的 start position**（`GetEarliestStartPositionOfGrowingSegments`），只有 dml 位置不晚于它的 L0 才会被挑进去。这个位置随任务落到 `CompactionTask.Pos`，执行时 `selectFlushedSegment` 用它筛目标段：`segmentEffectiveTs < Pos`。含义是——**只要还有 growing 段的时间区间盖住这批删除，删除就只能继续堆在 L0 里**。于是有了背压：StreamingNode 的 `selectSegmentsWithBlockingL0Policy` 在删除压力（`dataCoord.sealPolicy.channel.blockingL0EntryNum` 500 万条 / `blockingL0SizeInMB` 64）超阈时，提前 seal 该 vchannel 上**最早**的 L1 growing 段。DataCoord 里的同名实现 `sealByBlockingL0` 被**无条件**注册进 `defaultChannelSealPolicy`，只在 `GetFlushableSegments → tryToSealSegment` 这条链上被消费，而 `GetFlushableSegments` 全仓没有生产调用方，于是这条 DataCoord 侧的路径实际从不触发——v3.0.1 真正生效的是流式侧那一份。那道 `!IsStreamingServiceEnabled()` 守卫只包着 `services.go` 里 `SealAllSegments` 的调用点，与 `sealByBlockingL0` 无关。
+**如何被消化**：`l0CompactionPolicy` 按 collection 分组，再用 `groupL0ViewsByPartChan` 拆到 `(partition, channel)`；每个 view 的 `latestDeletePos` 取 **该 label 下最早 growing 段的 start position**（`GetEarliestStartPositionOfGrowingSegments`），只有 dml 位置不晚于它的 L0 才会被挑进去。这个位置随任务落到 `CompactionTask.Pos`，执行时 `selectFlushedSegment` 用它筛目标段：`segmentEffectiveTs < Pos`。含义是——**只要还有 growing 段的时间区间盖住这批删除，删除就只能继续堆在 L0 里**。于是有了背压：StreamingNode 的 `selectSegmentsWithBlockingL0Policy` 在删除压力（`dataCoord.sealPolicy.channel.blockingL0EntryNum` 500 万条 / `blockingL0SizeInMB` 64）超阈时，提前 seal 该 vchannel 上**最早**的 L1 growing 段。DataCoord 里的同名实现 `sealByBlockingL0` 被**无条件**注册进 `defaultChannelSealPolicy`，只在 `GetFlushableSegments → tryToSealSegment` 这条链上被消费，而 `GetFlushableSegments` 全仓没有生产调用方，于是这条 DataCoord 侧的路径实际从不触发——v3.0.8 真正生效的是流式侧那一份。那道 `!IsStreamingServiceEnabled()` 守卫只包着 `services.go` 里 `SealAllSegments` 的调用点，与 `sealByBlockingL0` 无关。
 
 执行时 DataNode 的 `LevelZeroCompactionTask` **不读目标段的数据**，只 `loadBF` 载入各段主键布隆过滤器，`applyBFInParallel` 把删除记录按 PK 命中情况拆开（`levelZeroBatchMemoryRatio` 0.5、`levelZeroMaxBatchSize` -1 控制分批）。产出是**每个目标段一组新的 deltalog**；对 StorageV3 的段，DataCoord 在元数据更新里自己调 `AddDeltaLogsToManifestOverwrite` 把 delta 追加进段 manifest（并发度 `dataCoord.compaction.levelzero.manifestUpdatePoolSize` 16），然后 L0 段被置 `Dropped` + `Compacted`。目标段为空集时走 fast finish，直接把 L0 丢掉不派工。
 
@@ -136,7 +136,7 @@ V3 段的回收方式和 V1/V2 不同：文件由 manifest 的 basePath 统辖�
 
 ## TTL Semantics
 
-v3.0.1 的 TTL 是**两段式**，且**没有任何 TTL 守护任务、没有 `dataCoord.enableTTL` 这类开关、没有专属指标**——`internal/datacoord/` 与 `internal/rootcoord/` 里搜不到 TTL ticker，`garbage_collector.go` 也不参与 TTL 回收。这一点必须先钉死：配置项 `collection.ttl.seconds` 存在，但它不驱动任何后台删除。
+v3.0.8 的 TTL 是**两段式**，且**没有任何 TTL 守护任务、没有 `dataCoord.enableTTL` 这类开关、没有专属指标**——`internal/datacoord/` 与 `internal/rootcoord/` 里搜不到 TTL ticker，`garbage_collector.go` 也不参与 TTL 回收。这一点必须先钉死：配置项 `collection.ttl.seconds` 存在，但它不驱动任何后台删除。
 
 - **逻辑模式二选一**：collection 级 `collection.ttl.seconds`（合法区间 `[-1, 3155760000]` 秒，基准是行的写入 ts）或 entity 级 `ttl_field`（collection property，指向一个 `TIMESTAMPTZ` 列存**绝对过期时刻**，NULL 表示永不过期）。两者互斥，Proxy 在创建与 `AlterCollection` 时双向校验；被引用的列不许 drop。
 - **不可见**是即时的、强制的、关不掉的：Proxy 把 cutoff 随查询计划下传，segcore 在 Mvcc 与表达式层做时间戳掩码（详见 [Query Path](/docs/CS/DB/Milvus/Query_Path.md)）。所以「过期」在用户视角立即生效。
@@ -147,11 +147,11 @@ v3.0.1 的 TTL 是**两段式**，且**没有任何 TTL 守护任务、没有 `d
 
 ## Stats and Analyze
 
-`statsInspector` 与 compaction 共用同一个 `globalScheduler`，作业类型是 `indexpb.StatsSubJob`：v3.0.1 真正在跑的只有 `TextIndexJob`（全文索引）与 `JsonKeyIndexJob`（JSON 打散/shredding）。`Sort = 1` 在 proto 里已注明 deprecated——排序改由 `SortCompaction` 承担；`BM25Job` 的执行体存在但入口写死关闭（`enableBM25()` 与 `needDoBM25()` 恒返回 false）。
+`statsInspector` 与 compaction 共用同一个 `globalScheduler`，作业类型是 `indexpb.StatsSubJob`：v3.0.8 真正在跑的只有 `TextIndexJob`（全文索引）与 `JsonKeyIndexJob`（JSON 打散/shredding）。`Sort = 1` 在 proto 里已注明 deprecated——排序改由 `SortCompaction` 承担；`BM25Job` 的执行体存在但入口写死关闭（`enableBM25()` 与 `needDoBM25()` 恒返回 false）。
 
 发现循环每 `dataCoord.taskCheckInterval` 60s 一轮，文本与 JSON 按轮次交换先后顺序（防止长文本积压饿死 JSON 打散）；准入只看一个预算：全局调度器里 pending 的 stats 任务数超过 `dataCoord.statsTaskPendingLimit` 100 就停止提交。⚠️ 老的 `dataCoord.jsonStatsTriggerCount` / `jsonStatsTriggerInterval` **已经不再节流**，`statsInspector.Start()` 会专门给还留着非默认值的部署打一条 deprecated 警告——典型的「配置项存在但已不生效」。
 
-**Analyze 在 v3.0.1 是纯内部机制**：没有对外 Analyze RPC，`analyzeInspector` 只服务于 clustering compaction 的 kmeans 训练（`CompactionTask.AnalyzeTaskID`），产物是质心与 `PartitionStatsInfo`。段统计（`Statistics` 里的 `insertBinlogCount` / `deltaBinlogCount` / `deleteNumRows` / `timestampQuantiles` / `expirQuantiles`）由 flusher 与 compactor 在写文件时顺带算出、随 `SaveBinlogPaths` 整体上报，是上面所有 compaction 判定的输入——**没有段统计，触发器就是瞎子**。
+**Analyze 在 v3.0.8 是纯内部机制**：没有对外 Analyze RPC，`analyzeInspector` 只服务于 clustering compaction 的 kmeans 训练（`CompactionTask.AnalyzeTaskID`），产物是质心与 `PartitionStatsInfo`。段统计（`Statistics` 里的 `insertBinlogCount` / `deltaBinlogCount` / `deleteNumRows` / `timestampQuantiles` / `expirQuantiles`）由 flusher 与 compactor 在写文件时顺带算出、随 `SaveBinlogPaths` 整体上报，是上面所有 compaction 判定的输入——**没有段统计，触发器就是瞎子**。
 
 ## Clustering Key versus Partition Key
 
@@ -184,7 +184,7 @@ v3.0.1 的 TTL 是**两段式**，且**没有任何 TTL 守护任务、没有 `d
 
 Milvus 的段模型是「不可变文件 + 删除日志 + 后台合并」，与 LSM-tree 同源，对照 [Compaction](/docs/CS/DB/RocksDB/Compaction.md) 与 [Versions and Compaction](/docs/CS/DB/LevelDB/Versions_and_Compaction.md) 能看清差异都出在「数据是要被 ANN 索引的」这一件事上：
 
-| 维度 | LSM-tree | Milvus v3.0.1 |
+| 维度 | LSM-tree | Milvus v3.0.8 |
 | :--- | :--- | :--- |
 | L0 的角色 | 层内 key 区间可重叠，等待下沉 | 同构：L0 段装删除，跨段重叠，等 L0 compaction 摊平 |
 | 分层依据 | 容量阶梯（`max_bytes_for_level_base × multiplier`） | **不是容量阶梯**，而是「有无分布信息」：L1 普通段、L2 clustering 段，段目标大小由 `segment.maxSize` 与索引类型决定 |
@@ -217,8 +217,8 @@ HBase 的 compaction 对照见 [HBase](/docs/CS/DB/HBase/HBase.md)：它同样�
 
 ## References
 
-- [Milvus v3.0.1 configs/milvus.yaml](https://github.com/milvus-io/milvus/blob/v3.0.1/configs/milvus.yaml)
+- [Milvus v3.0.8 configs/milvus.yaml](https://github.com/milvus-io/milvus/blob/v3.0.8/configs/milvus.yaml)
 - [Milvus Entity-Level TTL 设计文档](https://github.com/milvus-io/milvus/blob/master/docs/design-docs/design_docs/20251221-entity_level_ttl.md)
-- [Milvus v3.0.1 DataCoord compaction trigger](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/datacoord/compaction_trigger.go)
+- [Milvus v3.0.8 DataCoord compaction trigger](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/datacoord/compaction_trigger.go)
 - [RocksDB Wiki: Compaction](https://github.com/facebook/rocksdb/wiki/Compaction)
 - [HBase Reference Guide](https://hbase.apache.org/book.html)

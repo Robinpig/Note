@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="241" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="258" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="560" fill="#FCFBF6"/>
+  <rect width="980" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条复制消息的旅程：两次过滤、一道改写、一次去重</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">源端只转「不安全复制」之外的消息；备端只收带复制头且不旧于 checkpoint 的消息</text>
+  <text x="60" y="92" font-size="10.5" fill="#33414F">源端（source CDC）</text>
+  <rect x="60" y="106" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="155.0" y="137.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">WAL Read</text>
+  <text x="155.0" y="154.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">StartFrom + TimeTickGT</text>
+  <rect x="280" y="106" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="375.0" y="137.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">过滤一 selfControlled</text>
+  <text x="375.0" y="154.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">TimeTick / CreateSegment / Flush</text>
+  <rect x="500" y="106" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="595.0" y="137.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">过滤二 unreplicable</text>
+  <text x="595.0" y="154.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">带 _ur 属性</text>
+  <rect x="720" y="106" width="200" height="54" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820.0" y="137.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">pendingMessages</text>
+  <text x="820.0" y="154.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">128 条 / 128MB 有界队列</text>
+  <path d="M250 133 L280 133" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M470 133 L500 133" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M690 133 L720 133" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="60" y="184" font-size="9.4" fill="#6C7A88">事务按 begin / body / commit 拆开逐条发送，但只有 commit 会得到确认，复制进度天然按提交点推进。</text>
+  <text x="60" y="222" font-size="10.5" fill="#33414F">备端（target Proxy）</text>
+  <rect x="60" y="236" width="200" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="160.0" y="267.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">overwriteReplicateMessage</text>
+  <text x="160.0" y="284.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">类型 / 角色 / 通道重映射</text>
+  <rect x="290" y="236" width="200" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="390.0" y="267.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">replicate 拦截器</text>
+  <text x="390.0" y="284.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">SwitchReplicateMode + BeginReplicate</text>
+  <rect x="520" y="236" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="615.0" y="267.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">去重（TimeTick 判旧）</text>
+  <text x="615.0" y="284.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">≤ checkpoint 即 Ignore 并回确认</text>
+  <rect x="740" y="236" width="180" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="830.0" y="267.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">append target WAL</text>
+  <text x="830.0" y="284.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">之后与本地写入同构</text>
+  <path d="M260 263 L290 263" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M490 263 L520 263" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M710 263 L740 263" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="60" y="314" font-size="9.4" fill="#6C7A88">CreateCollection 消息还要重写 body 里的 PhysicalChannelNames / VirtualChannelNames——它们写死在新集合元数据里。</text>
+  <rect x="48" y="344" width="884" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="359" font-size="10.5" fill="#D9822B" font-weight="700">checkpoint 只在能证明「已提交」的位置前推</text>
+  <rect x="64" y="372" width="250" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="189.0" y="402.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">非事务消息</text>
+  <text x="189.0" y="419.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">append 成功后推进</text>
+  <rect x="360" y="372" width="250" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="485.0" y="402.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">事务消息</text>
+  <text x="485.0" y="419.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">仅 commit append 成功后推进</text>
+  <rect x="656" y="372" width="262" height="52" rx="9" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="787.0" y="402.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">强制切换时</text>
+  <text x="787.0" y="419.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">克隆为 salvage checkpoint 按源集群存下</text>
+  <text x="64" y="452" font-size="9.4" fill="#6C7A88">重连 = 至少一次：队列头重发、重启从 InitializedCheckpoint 或 target checkpoint 重扫，重复由上面的 TimeTick 判定吸收。</text>
+  <text x="48" y="520" font-size="10" fill="#6C7A88">读法：上半是源端两次过滤加一个有界队列，下半是备端三道关卡加一个严格比较；checkpoint 的推进条件被刻意收紧到「已提交」，否则切换后会缺一段事务。</text>
+</svg>

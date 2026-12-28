@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="28" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Milvus 的四层心智模型</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">每一层只回答一个问题：谁定义语义、谁保证顺序、谁承载字节、谁做决定</text>
+  <rect x="40" y="88" width="900" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">逻辑层 · 你写 SQL / SDK 时看到的东西</text>
+  <rect x="56" y="124" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="156.0" y="154.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Database</text>
+  <text x="156.0" y="171.0" font-size="9" fill="#6C7A88" text-anchor="middle">库级命名空间与配额</text>
+  <rect x="274" y="124" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="374.0" y="154.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Collection</text>
+  <text x="374.0" y="171.0" font-size="9" fill="#6C7A88" text-anchor="middle">逻辑表：字段 schema + 索引</text>
+  <rect x="492" y="124" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="592.0" y="154.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Partition</text>
+  <text x="592.0" y="171.0" font-size="9" fill="#6C7A88" text-anchor="middle">物理隔离与查询裁剪</text>
+  <rect x="710" y="124" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="810.0" y="154.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Schema 与字段</text>
+  <text x="810.0" y="171.0" font-size="9" fill="#6C7A88" text-anchor="middle">向量·标量·JSON·dynamic</text>
+  <rect x="40" y="214" width="900" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="229" font-size="10.5" fill="#D9822B" font-weight="700">通道层 · 写入顺序的唯一担保</text>
+  <rect x="56" y="250" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="156.0" y="280.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Shard</text>
+  <text x="156.0" y="297.0" font-size="9" fill="#6C7A88" text-anchor="middle">collection 的并行度切分</text>
+  <rect x="274" y="250" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="374.0" y="280.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">VChannel</text>
+  <text x="374.0" y="297.0" font-size="9" fill="#6C7A88" text-anchor="middle">单 shard 内严格有序</text>
+  <rect x="492" y="250" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="592.0" y="280.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">PChannel</text>
+  <text x="592.0" y="297.0" font-size="9" fill="#6C7A88" text-anchor="middle">物理日志分区，可被多 shard 共享</text>
+  <rect x="710" y="250" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="810.0" y="280.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">WAL 后端</text>
+  <text x="810.0" y="297.0" font-size="8" fill="#6C7A88" text-anchor="middle">rocksmq · Pulsar · Kafka · Woodpecker</text>
+  <rect x="40" y="340" width="900" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="355" font-size="10.5" fill="#D9822B" font-weight="700">段与索引层 · 字节真正落下的地方</text>
+  <rect x="56" y="376" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="156.0" y="406.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Growing 段</text>
+  <text x="156.0" y="423.0" font-size="9" fill="#6C7A88" text-anchor="middle">内存可写，实时可查</text>
+  <rect x="274" y="376" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="374.0" y="406.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Sealed 段</text>
+  <text x="374.0" y="423.0" font-size="9" fill="#6C7A88" text-anchor="middle">对象存储上的列存文件</text>
+  <rect x="492" y="376" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="592.0" y="406.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">L0 / L1 / L2</text>
+  <text x="592.0" y="423.0" font-size="9" fill="#6C7A88" text-anchor="middle">删除段 / 普通段 / 聚类段</text>
+  <rect x="710" y="376" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="810.0" y="406.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">索引与 binlog</text>
+  <text x="810.0" y="423.0" font-size="9" fill="#6C7A88" text-anchor="middle">向量索引 + 标量倒排</text>
+  <rect x="40" y="466" width="900" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="481" font-size="10.5" fill="#D9822B" font-weight="700">协调与执行层 · 谁做决定、谁干活</text>
+  <rect x="56" y="502" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="156.0" y="532.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">MixCoord</text>
+  <text x="156.0" y="549.0" font-size="9" fill="#6C7A88" text-anchor="middle">DDL·TSO·调度·目标视图</text>
+  <rect x="274" y="502" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="374.0" y="532.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Proxy</text>
+  <text x="374.0" y="549.0" font-size="9" fill="#6C7A88" text-anchor="middle">校验·限流·扇出·汇聚</text>
+  <rect x="492" y="502" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="592.0" y="532.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">StreamingNode</text>
+  <text x="592.0" y="549.0" font-size="9" fill="#6C7A88" text-anchor="middle">持有 WAL 分区与 flusher</text>
+  <rect x="710" y="502" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="810.0" y="532.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">QueryNode / DataNode</text>
+  <text x="810.0" y="549.0" font-size="9" fill="#6C7A88" text-anchor="middle">执行检索 / 执行压实与建索引</text>
+  <path d="M490 200 L490 214" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M490 326 L490 340" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M490 452 L490 466" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="600" font-size="10" fill="#6C7A88">读法：自上而下是「语义 → 顺序 → 字节 → 决策」；跨层只传两类事实——时间戳（TSO / TimeTick）与通道归属（PChannel + Term）。</text>
+</svg>

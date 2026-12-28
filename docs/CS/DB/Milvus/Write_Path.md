@@ -1,8 +1,8 @@
 ## Introduction
 
-Milvus 2.x 的写链路以 DataNode 为中心：Proxy 把 DML 写进 DML channel，DataNode 经 msgdispatcher 消费、聚段、flush，再向 DataCoord 汇报。**3.0 把这条链路彻底改写**——所有变更统一落到一条 WAL 总线上，落盘的唯一执行者变成了持有该 WAL 的 **StreamingNode flusher**，DataNode 不再消费 WAL（`WatchDmChannels` 在 v3.0.1 是一个只打警告直接返回成功的 no-op，见 `internal/datanode/services.go`）。理解写入链路，关键不在"数据存到哪里"，而在"每一条变更都先变成一条 WAL 记录"。
+Milvus 2.x 的写链路以 DataNode 为中心：Proxy 把 DML 写进 DML channel，DataNode 经 msgdispatcher 消费、聚段、flush，再向 DataCoord 汇报。**3.0 把这条链路彻底改写**——所有变更统一落到一条 WAL 总线上，落盘的唯一执行者变成了持有该 WAL 的 **StreamingNode flusher**，DataNode 不再消费 WAL（`WatchDmChannels` 在 v3.0.8 是一个只打警告直接返回成功的 no-op，见 `internal/datanode/services.go`）。理解写入链路，关键不在"数据存到哪里"，而在"每一条变更都先变成一条 WAL 记录"。
 
-这带来三个结构性变化：其一，**Proxy 写路径上不再有 segment 分配这一步**——`AssignSegmentID` 这个 RPC 本身仍然存在且被服务（`internal/datacoord/services.go` 的 `AssignSegmentID`，经 `internal/coordinator/mix_coord.go` 转发，客户端封装留在 `internal/flushcommon/broker/datacoord.go`），但 **Proxy 与 flusher 的生产写路径在 v3.0.1 都不再调用它**：segment 的创建与分配下沉到 StreamingNode 的 shard interceptor，由它本地生成 segment ID 并以 `CreateSegment` WAL 消息广播出去；其二，**写入的"号码机"是 MixCoord**，TSO、RowID、每条消息的 TimeTick 都向它取号；其三，**落盘与实时可见是 WAL 的两路消费**，对象存储上的 sealed segment 与 QueryNode 内存里的 growing segment 都只是 WAL 的物化投影。
+这带来三个结构性变化：其一，**Proxy 写路径上不再有 segment 分配这一步**——`AssignSegmentID` 这个 RPC 本身仍然存在且被服务（`internal/datacoord/services.go` 的 `AssignSegmentID`，经 `internal/coordinator/mix_coord.go` 转发，客户端封装留在 `internal/flushcommon/broker/datacoord.go`），但 **Proxy 与 flusher 的生产写路径在 v3.0.8 都不再调用它**：segment 的创建与分配下沉到 StreamingNode 的 shard interceptor，由它本地生成 segment ID 并以 `CreateSegment` WAL 消息广播出去；其二，**写入的"号码机"是 MixCoord**，TSO、RowID、每条消息的 TimeTick 都向它取号；其三，**落盘与实时可见是 WAL 的两路消费**，对象存储上的 sealed segment 与 QueryNode 内存里的 growing segment 都只是 WAL 的物化投影。
 
 本篇覆盖端到端写链路本身：Proxy 的处理与约束、DML 如何映射成 WAL 消息并保序、身份与时间戳从哪来、flusher 凭什么封口、索引何时由谁构建。**WAL 基础设施的内部机制**（LogStore 抽象、PChannel/VChannel、fencing、retention）见 [WAL and StreamingNode](/docs/CS/DB/Milvus/WAL_and_StreamingNode.md)；封口之后的 compaction、GC、L0 段见 [Compaction and Lifecycle](/docs/CS/DB/Milvus/Compaction_and_Lifecycle.md)；查询侧的实时读与一致性等待见 [Query Path](/docs/CS/DB/Milvus/Query_Path.md)；对象存储上的文件格式见 [Storage Layer](/docs/CS/DB/Milvus/Storage_Layer.md)。
 
@@ -28,6 +28,8 @@ Client → Proxy（校验 / 限流 / 入队 / TSO+RowID 分配 / 主键哈希路
 | QueryNode | 第二消费者 | growing segment 内存态实时更新，让提交后的写入立即可被 shard leader 读到 |
 | DataCoord | 后处理调度 | 接收 flusher 汇报，驱动 seal / flush / compaction / 索引下发 |
 
+![图 1. 一条 insert 的七跳与两路消费：读法——上一行是写侧单总线（Proxy → 六层拦截器 → WAL 后端），中间两块是同一份 WAL 的两种物化（flusher 落对象存储、QueryNode 留内存 growing），最下一行是封口之后的后处理链；两条消费路径互不等待](./img/milvus-write-end-to-end.svg)
+
 ## Proxy Request Chain
 
 Proxy 是无状态的，gRPC 入口在 `internal/distributed/proxy/service.go`，落到 `internal/proxy/proxy.go` 的 `Proxy` 结构。一条写请求的处理顺序是**先约束、再取号、最后路由**：
@@ -45,7 +47,7 @@ VChannel 是 collection 的逻辑分片，PChannel 是 WAL 的物理流；**VCha
 
 保序性的来源很朴素：**同一条 WAL 流内的消息由持有者单点追加、TimeTick 单调递增**，所以"按主键哈希路由 + 单点 append"就自然保证了同一行（同一主键必然落同一 VChannel）的所有变更在全序上保持发起顺序。跨 VChannel 之间没有用户可感知的相对顺序要求——这也是为什么 Proxy 的 DML 队列可以并行。
 
-值得注意的是 v3.0.1 生产路径上真正串起来的 interceptor 链与骨架文档里的描述并不一致。以 `internal/streamingnode/server/walmanager/manager_impl.go` 的 `newInterceptorBuilders` 为准，append 调用顺序是 **redo → lock → replicate → timetick → shard → partialupdate**。`shard` 在前、`partialupdate` 在后的设计意图，源码注释写得很清楚：让 shard 校验排在 partial-update 写追踪之前，而两者都仍在 TimeTick 发布边界之内。这条链里**没有注册名为 txn 的顶层 interceptor**：`interceptors/txn` 包（`session.go` / `commit.go` / `txn_manager.go`）是被 lock、timetick、shard、replicate、partialupdate 共同引用的事务状态组件，事务语义因此散落在链的各个环节，而不是单列一层。
+值得注意的是 v3.0.8 生产路径上真正串起来的 interceptor 链与骨架文档里的描述并不一致。以 `internal/streamingnode/server/walmanager/manager_impl.go` 的 `newInterceptorBuilders` 为准，append 调用顺序是 **redo → lock → replicate → timetick → shard → partialupdate**。`shard` 在前、`partialupdate` 在后的设计意图，源码注释写得很清楚：让 shard 校验排在 partial-update 写追踪之前，而两者都仍在 TimeTick 发布边界之内。这条链里**没有注册名为 txn 的顶层 interceptor**：`interceptors/txn` 包（`session.go` / `commit.go` / `txn_manager.go`）是被 lock、timetick、shard、replicate、partialupdate 共同引用的事务状态组件，事务语义因此散落在链的各个环节，而不是单列一层。
 
 ## Identity and Timestamp Assignment
 
@@ -67,7 +69,7 @@ VChannel 是 collection 的逻辑分片，PChannel 是 WAL 的物理流；**VCha
 
 ## Flush Entry Points and Seal Conditions
 
-封口落盘的执行者是 StreamingNode flusher（`internal/streamingnode/server/flusher/`，`WALFlusherImpl`）。**`MILVUS_STREAMING_SERVICE_ENABLED` 由 `cmd/main.go` 恒置为 1**，它不是可关的灰度开关；DataNode 那条 2.x 经 msgdispatcher 消费 WAL 的旧路径在 v3.0.1 已无生产调用点。
+封口落盘的执行者是 StreamingNode flusher（`internal/streamingnode/server/flusher/`，`WALFlusherImpl`）。**`MILVUS_STREAMING_SERVICE_ENABLED` 由 `cmd/main.go` 恒置为 1**，它不是可关的灰度开关；DataNode 那条 2.x 经 msgdispatcher 消费 WAL 的旧路径在 v3.0.8 已无生产调用点。
 
 flush 有三类入口，都落成 WAL 控制消息，由 flusher 的 `msg_handler_impl.go` 处理：
 
@@ -90,9 +92,9 @@ flush 有三类入口，都落成 WAL 控制消息，由 flusher 的 `msg_handle
 
 ## Index Build Trigger and Executor
 
-**v3.0.1 里 IndexNode 不再是独立进程**。索引构建任务由 **DataNode 本地执行**：`types.DataNode` 接口同时实现 `datapb.DataNodeServer` 与 `workerpb.IndexNodeServer`，构建逻辑在 `internal/datanode/index/`，内部直接调 segcore 的索引构建 C++ 代码 `internal/core/src/indexbuilder/`。
+**v3.0.8 里 IndexNode 不再是独立进程**。索引构建任务由 **DataNode 本地执行**：`types.DataNode` 接口同时实现 `datapb.DataNodeServer` 与 `workerpb.IndexNodeServer`，构建逻辑在 `internal/datanode/index/`，内部直接调 segcore 的索引构建 C++ 代码 `internal/core/src/indexbuilder/`。
 
-触发在 DataCoord 侧，执行者是 `initIndexInspector` 建出的 `indexInspector`（`internal/datacoord/server.go`、`index_inspector.go`）：它的 `createIndexForSegmentLoop` 有三个事件源——`postFlush` 在 segment 落盘后把 segmentID 推给 `getBuildIndexChSingleton()`（开启 sort compaction 时改推 stats task 通道，由 `compaction_trigger_v2.go` 消费并触发排序 compaction，而未排序的段会被下发逻辑跳过，等排序完成后由 compaction 任务或下面的周期扫描接手）、`CreateIndex` 的 DDL 回调 `ddl_callbacks_create_index.go` 把 collectionID 推给 `notifyIndexChan`（为存量已 flush 段补建），以及按 `dataCoord.taskCheckInterval` 周期扫描「已 flush 且仍未建索引」的段兜底。拿到段后 `createIndexesForSegment` 逐个索引调 `createIndexForSegment`：分配 buildID、写 `SegmentIndex` 元数据，再 `scheduler.Enqueue(newIndexBuildTask(...))` 投进 DataCoord 的全局任务调度器。`build_index_policy.go`（`buildIndexPolicy` / `defaultBuildIndexPolicy`）在 v3.0.1 是**全库零引用的遗留死代码**，不参与任何下发。任务落到 DataNode 本地执行，索引文件写对象存储，供 QueryNode 加载。标量索引与向量索引在此同构处理；具体索引类型与 Knowhere 的算法边界见 [Index and Vector Engine](/docs/CS/DB/Milvus/Index_and_Vector_Engine.md)。
+触发在 DataCoord 侧，执行者是 `initIndexInspector` 建出的 `indexInspector`（`internal/datacoord/server.go`、`index_inspector.go`）：它的 `createIndexForSegmentLoop` 有三个事件源——`postFlush` 在 segment 落盘后把 segmentID 推给 `getBuildIndexChSingleton()`（开启 sort compaction 时改推 stats task 通道，由 `compaction_trigger_v2.go` 消费并触发排序 compaction，而未排序的段会被下发逻辑跳过，等排序完成后由 compaction 任务或下面的周期扫描接手）、`CreateIndex` 的 DDL 回调 `ddl_callbacks_create_index.go` 把 collectionID 推给 `notifyIndexChan`（为存量已 flush 段补建），以及按 `dataCoord.taskCheckInterval` 周期扫描「已 flush 且仍未建索引」的段兜底。拿到段后 `createIndexesForSegment` 逐个索引调 `createIndexForSegment`：分配 buildID、写 `SegmentIndex` 元数据，再 `scheduler.Enqueue(newIndexBuildTask(...))` 投进 DataCoord 的全局任务调度器。`build_index_policy.go`（`buildIndexPolicy` / `defaultBuildIndexPolicy`）在 v3.0.8 是**全库零引用的遗留死代码**，不参与任何下发。任务落到 DataNode 本地执行，索引文件写对象存储，供 QueryNode 加载。标量索引与向量索引在此同构处理；具体索引类型与 Knowhere 的算法边界见 [Index and Vector Engine](/docs/CS/DB/Milvus/Index_and_Vector_Engine.md)。
 
 ## DDL Broadcast Path
 
@@ -113,13 +115,13 @@ DDL/DCL 走的是另一条总线——**广播**。Proxy 的 `ddQueue` 串行化
 
 ## References
 
-- [Milvus v3.0.1 proxy.go](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/proxy/proxy.go)
-- [Milvus v3.0.1 task_insert_streaming.go](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/proxy/task_insert_streaming.go)
-- [Milvus v3.0.1 walmanager manager_impl.go](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/streamingnode/server/walmanager/manager_impl.go)
-- [Milvus v3.0.1 shard interceptor](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/streamingnode/server/wal/interceptors/shard/shard_interceptor.go)
-- [Milvus v3.0.1 flusher msg_handler_impl.go](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/streamingnode/server/flusher/flusherimpl/msg_handler_impl.go)
-- [Milvus v3.0.1 datanode services.go](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/datanode/services.go)
-- [Milvus v3.0.1 datanode index directory](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/datanode/index)
-- [Milvus v3.0.1 core indexbuilder directory](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/core/src/indexbuilder)
-- [Milvus v3.0.1 configs milvus.yaml](https://github.com/milvus-io/milvus/blob/v3.0.1/configs/milvus.yaml)
-- [Milvus v3.0.1 streamingcoord broadcaster directory](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/streamingcoord/server/broadcaster)
+- [Milvus v3.0.8 proxy.go](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/proxy/proxy.go)
+- [Milvus v3.0.8 task_insert_streaming.go](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/proxy/task_insert_streaming.go)
+- [Milvus v3.0.8 walmanager manager_impl.go](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/streamingnode/server/walmanager/manager_impl.go)
+- [Milvus v3.0.8 shard interceptor](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/streamingnode/server/wal/interceptors/shard/shard_interceptor.go)
+- [Milvus v3.0.8 flusher msg_handler_impl.go](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/streamingnode/server/flusher/flusherimpl/msg_handler_impl.go)
+- [Milvus v3.0.8 datanode services.go](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/datanode/services.go)
+- [Milvus v3.0.8 datanode index directory](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/datanode/index)
+- [Milvus v3.0.8 core indexbuilder directory](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/core/src/indexbuilder)
+- [Milvus v3.0.8 configs milvus.yaml](https://github.com/milvus-io/milvus/blob/v3.0.8/configs/milvus.yaml)
+- [Milvus v3.0.8 streamingcoord broadcaster directory](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/streamingcoord/server/broadcaster)

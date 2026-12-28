@@ -33,7 +33,7 @@ WAL 侧调的是「攒批与同步」：批越大、同步越稀，吞吐越高�
 
 ## Index Build Knobs
 
-构建侧调的是「质量、内存、并发」三角：索引类型决定前两项，slot 记账与并发键决定第三项。v3.0.1 构建任务由 DataNode 本地执行（不再有独立 IndexNode 进程），所以构建并发与压缩、导入共享同一槽池。
+构建侧调的是「质量、内存、并发」三角：索引类型决定前两项，slot 记账与并发键决定第三项。v3.0.8 构建任务由 DataNode 本地执行（不再有独立 IndexNode 进程），所以构建并发与压缩、导入共享同一槽池。
 
 | 旋钮 | 默认 | 换来 | 牺牲 | 详见 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -43,7 +43,7 @@ WAL 侧调的是「攒批与同步」：批越大、同步越稀，吞吐越高�
 | `dataCoord.slot.indexTaskSlotUsage` / `scalarIndexTaskSlotUsage` / `statsTaskSlotUsage` | 64 / 16 / 8（每 512 MB） | 大任务按数据量占更多槽，天然限并发 | 大索引接近串行构建 | [Write Path](/docs/CS/DB/Milvus/Write_Path.md) |
 | `dataCoord.slot.mixCompactionUsage` / `l0DeleteCompactionUsage` / `clusteringCompactionUsage` | 4 / 8 / 65535 | 给压缩分级定价；clustering 直接独占一个 worker | 大任务挑低峰执行，否则挤走构建 | [Compaction and Lifecycle](/docs/CS/DB/Milvus/Compaction_and_Lifecycle.md) |
 | `dataNode.slot.slotCap` / `dataNode.workerSlotUnit` / `dataNode.standaloneSlotFactor` | 16 / 16 / 0.25 | 单节点任务容量封顶防过载；standalone 下离线任务只占 25% 槽 | 构建、压缩、导入互相排队 | [Write Path](/docs/CS/DB/Milvus/Write_Path.md) |
-| `indexNode.scheduler.buildParallel` / `dataNode.index.maxVecIndexBuildConcurrency` | 1 / 4 | 抬升单任务并行度与向量构建并发 | 两个键 v3.0.1 仍被 DataNode 索引路径读取，调大直接吃 DataNode CPU | [Index and Vector Engine](/docs/CS/DB/Milvus/Index_and_Vector_Engine.md) |
+| `indexNode.scheduler.buildParallel` / `dataNode.index.maxVecIndexBuildConcurrency` | 1 / 4 | 抬升单任务并行度与向量构建并发 | 两个键 v3.0.8 仍被 DataNode 索引路径读取，调大直接吃 DataNode CPU | [Index and Vector Engine](/docs/CS/DB/Milvus/Index_and_Vector_Engine.md) |
 
 ## Query Path Knobs
 
@@ -51,7 +51,7 @@ WAL 侧调的是「攒批与同步」：批越大、同步越稀，吞吐越高�
 
 | 旋钮 | 默认 | 换来 | 牺牲 | 详见 |
 | :--- | :--- | :--- | :--- | :--- |
-| 一致性级别 + `common.gracefulTime` | Bounded / 5000 ms | 调到 Bounded/Eventually 少等 TimeTick，查询更快 | 数据新鲜度下降；Strong 必须等最新 TimeTick | [Query Path](/docs/CS/DB/Milvus/Query_Path.md) |
+| 一致性级别 + `common.gracefulTime` | Bounded / 60000 ms | 调到 Bounded/Eventually 少等 TimeTick，查询更快 | 数据新鲜度下降（默认回退一分钟）；Strong 必须等最新 TimeTick | [Query Path](/docs/CS/DB/Milvus/Query_Path.md) |
 | `proxy.partialResultRequiredDataRatio` | 1 | 调低后部分 shard 缺失也返回部分结果，可用性换完整性 | 默认 1 意味着宁可失败也不给半份结果 | [Deployment and Ops](/docs/CS/DB/Milvus/Deployment_and_Ops.md) |
 | `queryNode.scheduler.maxReadConcurrentRatio` | 1.0（= CPU×1，Doc 注释写 2.0 系滞后文本） | 调大同时执行的 search/query 更多，吞吐升 | 单查询尾延迟恶化，超过 CPU 承载即互相排队 | [Query Path](/docs/CS/DB/Milvus/Query_Path.md) |
 | `queryNode.segcore.knowhereThreadPoolNumRatio` | 4，但仅 `enableDisk=true` 时生效；否则池大小强制为 CPU×1 | 磁盘索引场景放大检索 IO 并行（钳制 [1, 32]） | 非磁盘场景该值不生效，调了也白调 | [Index and Vector Engine](/docs/CS/DB/Milvus/Index_and_Vector_Engine.md) |
@@ -64,7 +64,7 @@ WAL 侧调的是「攒批与同步」：批越大、同步越稀，吞吐越高�
 
 ## Memory Watermarks and Sizing
 
-内存是跨组件的联锁：QuotaCenter 用「进程内存使用率」决定写限流，QueryNode 用估算量决定加载准入，StreamingNode 用 growing 字节决定封口。水位都是相对进程/容器内存上限的比值——v3.0.1 没有 queryNode/DataNode 的内存硬限额键（`queryNode.cache.memoryLimit` 已标 Deprecated），要控内存只能控工作集本身。
+内存是跨组件的联锁：QuotaCenter 用「进程内存使用率」决定写限流，QueryNode 用估算量决定加载准入，StreamingNode 用 growing 字节决定封口。水位都是相对进程/容器内存上限的比值——v3.0.8 没有 queryNode/DataNode 的内存硬限额键（`queryNode.cache.memoryLimit` 已标 Deprecated），要控内存只能控工作集本身。
 
 | 旋钮 | 默认 | 换来 | 牺牲 | 详见 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -145,10 +145,10 @@ shard 与分区决定写入的并行度，也决定查询的扇出：每个 shar
 
 ## References
 
-- [Milvus v3.0.1 milvus.yaml](https://github.com/milvus-io/milvus/blob/v3.0.1/configs/milvus.yaml)
-- [Milvus v3.0.1 component_param.go](https://github.com/milvus-io/milvus/blob/v3.0.1/pkg/util/paramtable/component_param.go)
-- [Milvus v3.0.1 quota_param.go](https://github.com/milvus-io/milvus/blob/v3.0.1/pkg/util/paramtable/quota_param.go)
-- [Milvus v3.0.1 autoindex_param_nocuda.go](https://github.com/milvus-io/milvus/blob/v3.0.1/pkg/util/paramtable/autoindex_param_nocuda.go)
-- [Milvus v3.0.1 datanode index util.go](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/datanode/index/util.go)
-- [Milvus v3.0.1 delegator_twostage.go](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/querynodev2/delegator/delegator_twostage.go)
-- [Milvus v3.0.1 Release Notes](https://github.com/milvus-io/milvus/releases/tag/v3.0.1)
+- [Milvus v3.0.8 milvus.yaml](https://github.com/milvus-io/milvus/blob/v3.0.8/configs/milvus.yaml)
+- [Milvus v3.0.8 component_param.go](https://github.com/milvus-io/milvus/blob/v3.0.8/pkg/util/paramtable/component_param.go)
+- [Milvus v3.0.8 quota_param.go](https://github.com/milvus-io/milvus/blob/v3.0.8/pkg/util/paramtable/quota_param.go)
+- [Milvus v3.0.8 autoindex_param_nocuda.go](https://github.com/milvus-io/milvus/blob/v3.0.8/pkg/util/paramtable/autoindex_param_nocuda.go)
+- [Milvus v3.0.8 datanode index util.go](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/datanode/index/util.go)
+- [Milvus v3.0.8 delegator_twostage.go](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/querynodev2/delegator/delegator_twostage.go)
+- [Milvus v3.0.8 Release Notes](https://github.com/milvus-io/milvus/releases/tag/v3.0.8)

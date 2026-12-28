@@ -4,7 +4,7 @@ Milvus 的「存算分离」不是一句口号，而是落到三类互不相同�
 
 本篇只讲**文件与 IO 抽象**：一个 segment 在对象存储上究竟产出哪些文件、binlog 与 manifest 两套引擎的物理结构差在哪、哪些字节进了 etcd、以及为什么 etcd 装不下大对象。封口由谁触发、什么时候触发归 [Write Path](/docs/CS/DB/Milvus/Write_Path.md)；封口后文件如何被合并与回收归 [Compaction and Lifecycle](/docs/CS/DB/Milvus/Compaction_and_Lifecycle.md)；索引类型与参数归 [Index and Vector Engine](/docs/CS/DB/Milvus/Index_and_Vector_Engine.md)。
 
-需要先纠正一个常见误解：v3.0.1 里并存的不止两套引擎，而是**三个 storage version 常量**——`internal/storage/rw.go` 定义 `StorageV1 = 0`、`StorageV2 = 2`、`StorageV3 = 3`。V1 是 2.0 时代的逐事件 binlog；V2 是 milvus-storage packed writer 直接产 Parquet；V3 才是在 V2 之上叠加 loon 事务化 manifest。目录名 `internal/storagev2/` 同时承载 V2 与 V3 两条路径，不能望文生义地以为它等于 V3。
+需要先纠正一个常见误解：v3.0.8 里并存的不止两套引擎，而是**三个 storage version 常量**——`internal/storage/rw.go` 定义 `StorageV1 = 0`、`StorageV2 = 2`、`StorageV3 = 3`。V1 是 2.0 时代的逐事件 binlog；V2 是 milvus-storage packed writer 直接产 Parquet；V3 才是在 V2 之上叠加 loon 事务化 manifest。目录名 `internal/storagev2/` 同时承载 V2 与 V3 两条路径，不能望文生义地以为它等于 V3。
 
 ## Three-Tier Storage Model
 
@@ -170,9 +170,9 @@ mmap 的实现是 C++ 侧 `MmapChunkManager` 配 Go 侧 `InitMmapManager`，落�
 
 ## References
 
-- [Milvus Storage Manifest Format design doc](https://github.com/milvus-io/milvus/blob/v3.0.1/docs/design-docs/design_docs/20260226-manifest-format.md)
+- [Milvus Storage Manifest Format design doc](https://github.com/milvus-io/milvus/blob/v3.0.8/docs/design-docs/design_docs/20260226-manifest-format.md)
 - [milvus-io/milvus-storage](https://github.com/milvus-io/milvus-storage)
-- [milvus.yaml at v3.0.1](https://github.com/milvus-io/milvus/blob/v3.0.1/configs/milvus.yaml)
-- [internal/storage/rw.go at v3.0.1](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/storage/rw.go)
-- [internal/storage/remote_chunk_manager.go at v3.0.1](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/storage/remote_chunk_manager.go)
-- [internal/storagev2/packed/manifest_commit.go at v3.0.1](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/storagev2/packed/manifest_commit.go)
+- [milvus.yaml at v3.0.8](https://github.com/milvus-io/milvus/blob/v3.0.8/configs/milvus.yaml)
+- [internal/storage/rw.go at v3.0.8](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/storage/rw.go)
+- [internal/storage/remote_chunk_manager.go at v3.0.8](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/storage/remote_chunk_manager.go)
+- [internal/storagev2/packed/manifest_commit.go at v3.0.8](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/storagev2/packed/manifest_commit.go)

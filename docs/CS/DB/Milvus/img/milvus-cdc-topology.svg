@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="229" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="246" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条复制边：变更流从主集群 WAL 搬到备集群 WAL</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">复制的是日志，不是文件；备集群的落盘与查询链路对复制完全无感知</text>
+  <rect x="48" y="84" width="430" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="99" font-size="10.5" fill="#D9822B" font-weight="700">Primary 集群（可读可写）</text>
+  <rect x="64" y="114" width="180" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="154.0" y="145.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Proxy</text>
+  <text x="154.0" y="162.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">接受客户端写入</text>
+  <rect x="276" y="114" width="186" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="369.0" y="145.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">WAL</text>
+  <text x="369.0" y="162.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">PChannel × N</text>
+  <rect x="64" y="194" width="180" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="154.0" y="225.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">StreamingNode</text>
+  <text x="154.0" y="242.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">持有并落盘</text>
+  <rect x="276" y="194" width="186" height="54" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="369.0" y="225.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">CDC 进程</text>
+  <text x="369.0" y="242.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">无 gRPC 端口，只跑出边</text>
+  <rect x="64" y="274" width="180" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="154.0" y="305.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">etcd</text>
+  <text x="154.0" y="322.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">replicating-pchannel/… /_v&lt;rev&gt;</text>
+  <rect x="276" y="274" width="186" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="369.0" y="305.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">Broadcaster</text>
+  <text x="369.0" y="322.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">AlterReplicateConfig 广播</text>
+  <path d="M154 168 L154 194" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M276 141 L256 141" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="70" y="366" font-size="9.2" fill="#6C7A88">controller watch etcd，按出边增删 replicator；
+同一 PChannel 元数据改一次 = 新一代 replicator。</text>
+  <rect x="502" y="84" width="430" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="512" y="99" font-size="10.5" fill="#D9822B" font-weight="700">Standby 集群（只读）</text>
+  <rect x="518" y="114" width="180" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="608.0" y="145.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">Proxy</text>
+  <text x="608.0" y="162.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">CreateReplicateStream 入口</text>
+  <rect x="730" y="114" width="186" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="823.0" y="145.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">WAL</text>
+  <text x="823.0" y="162.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">只接受带 ReplicateHeader 的消息</text>
+  <rect x="518" y="194" width="180" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="608.0" y="225.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">replicate 拦截器</text>
+  <text x="608.0" y="242.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">角色校验 + 去重</text>
+  <rect x="730" y="194" width="186" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="823.0" y="225.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">StreamingNode</text>
+  <text x="823.0" y="242.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">照常落盘</text>
+  <rect x="518" y="274" width="180" height="54" rx="9" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="608.0" y="305.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">本地客户端</text>
+  <text x="608.0" y="322.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">写入被拒 ReplicateViolation</text>
+  <rect x="730" y="274" width="186" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="823.0" y="305.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">QueryNode</text>
+  <text x="823.0" y="322.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">照常实时可见</text>
+  <path d="M698 141 L730 141" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M608 168 L608 194" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M730 221 L730 194" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="518" y="366" font-size="9.2" fill="#6C7A88">「只读」不靠权限开关，而是 WAL 层拒收
+一切不带复制头的 append。</text>
+  <path d="M462 221 L502 141" fill="none" stroke="#D9822B" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="482" y="176" font-size="9.4" fill="#D9822B" text-anchor="middle">ReplicateStream</text>
+  <rect x="48" y="402" width="884" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="417" font-size="10.5" fill="#D9822B" font-weight="700">配置怎么到两边：一次广播，各自落地自己视角</text>
+  <rect x="64" y="430" width="200" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="164.0" y="461.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">UpdateReplicateConfiguration</text>
+  <text x="164.0" y="478.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">非 primary 调用则等待配置同步</text>
+  <rect x="292" y="430" width="210" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="397.0" y="461.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">广播 AlterReplicateConfig</text>
+  <text x="397.0" y="478.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">排他集群级资源锁 + 全 PChannel ack</text>
+  <rect x="530" y="430" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="625.0" y="461.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">ack 回调</text>
+  <text x="625.0" y="478.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">ChannelManager 解析角色与 target</text>
+  <rect x="748" y="430" width="184" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="840.0" y="461.0" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">ReplicatePChannelMeta</text>
+  <text x="840.0" y="478.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">起点 = 配置消息落点</text>
+  <path d="M264 457 L292 457" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M502 457 L530 457" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M720 457 L748 457" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="64" y="512" font-size="9.4" fill="#6C7A88">只有「新增 pchannel」型任务带 SkipGetReplicateCheckpoint，并把起点 TimeTick 减一，好让配置消息本身被扫到。</text>
+  <text x="48" y="590" font-size="10" fill="#6C7A88">读法：左边产生变更、右边接收变更，中间一条流；下面说明这条流的起点不是一个随意的 checkpoint，而是配置消息自己的落盘点。</text>
+</svg>

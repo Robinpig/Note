@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="83" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="100" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一次 append 的准入、合批与仲裁</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">三个数字决定写入形态：1 万条准入、1000 条合批、3 副本取多数</text>
+  <rect x="50" y="100" width="190" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="145.0" y="132.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Append 请求</text>
+  <text x="145.0" y="149.0" font-size="9" fill="#6C7A88" text-anchor="middle">StreamingNode</text>
+  <rect x="280" y="100" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="380.0" y="132.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Admission</text>
+  <text x="380.0" y="149.0" font-size="9" fill="#6C7A88" text-anchor="middle">queueSize 1万 / 64MB</text>
+  <rect x="520" y="100" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="620.0" y="132.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">合批执行器</text>
+  <text x="620.0" y="149.0" font-size="9" fill="#6C7A88" text-anchor="middle">1000 条 / 2MB</text>
+  <rect x="760" y="84" width="170" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="845.0" y="112.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">LogStore A</text>
+  <rect x="760" y="150" width="170" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="845.0" y="178.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">LogStore B</text>
+  <rect x="760" y="216" width="170" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="845.0" y="244.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">LogStore C</text>
+  <path d="M240 128 L280 128" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M480 128 L520 128" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M720 128 L760 108" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M720 128 L760 174" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M720 128 L760 240" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="736" y="200" font-size="9" fill="#3C6E9F" text-anchor="middle">扇出全部副本</text>
+  <rect x="520" y="290" width="200" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="620.0" y="322.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Quorum 判定</text>
+  <text x="620.0" y="339.0" font-size="9" fill="#6C7A88" text-anchor="middle">AQ = E/2 + 1</text>
+  <rect x="280" y="290" width="200" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="380.0" y="322.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">LAC 推进</text>
+  <text x="380.0" y="339.0" font-size="9" fill="#6C7A88" text-anchor="middle">lastAddConfirmed</text>
+  <rect x="50" y="290" width="190" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="145.0" y="322.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">按序回调</text>
+  <text x="145.0" y="339.0" font-size="9" fill="#6C7A88" text-anchor="middle">提交成功返回</text>
+  <path d="M845 132 L620 290" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M760 198 L620 290" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M675 264 L620 290" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M520 318 L480 318" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M280 318 L240 318" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="50" y="392" width="880" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="60" y="407" font-size="10.5" fill="#D9822B" font-weight="700">Complete：把「写到哪」变成不可争辩的事实</text>
+  <rect x="70" y="420" width="250" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="195.0" y="450.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Fence</text>
+  <text x="195.0" y="467.0" font-size="9" fill="#6C7A88" text-anchor="middle">重试 3 次，定出唯一 targetLAC</text>
+  <rect x="370" y="420" width="250" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="495.0" y="450.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Complete 扇出</text>
+  <text x="495.0" y="467.0" font-size="9" fill="#6C7A88" text-anchor="middle">目标冻结，只重试扇出</text>
+  <rect x="670" y="420" width="240" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="790.0" y="450.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">写 Completed 元数据</text>
+  <text x="790.0" y="467.0" font-size="9" fill="#6C7A88" text-anchor="middle">仅当 Aq 副本已 finalize</text>
+  <path d="M320 446 L370 446" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M620 446 L670 446" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="566" font-size="10" fill="#6C7A88">读法：上面一行是稳态写入，下面一条是把「段结束在哪」写进元数据的两阶段；任一副本失败都不阻塞 LAC，只影响容量与恢复面。</text>
+</svg>

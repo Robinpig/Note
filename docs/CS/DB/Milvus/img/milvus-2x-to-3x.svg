@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="40" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">2.x 印象与 3.0 事实的六处分岔</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">凡是与旧资料冲突处，一律以 v3.0.8 源码为准</text>
+  <text x="52" y="92" font-size="10.5" fill="#6C7A88" font-weight="700">2.x 的讲法</text>
+  <text x="460" y="92" font-size="10.5" fill="#6C7A88" font-weight="700">v3.0.8 的事实</text>
+  <rect x="52" y="100" width="336" height="64" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="64" y="122" font-size="10.5" fill="#22303C" font-weight="700">落盘路径</text>
+  <text x="64" y="153.0" font-size="9.2" fill="#6C7A88">DataNode 消费 DML channel 后 flush</text>
+  <path d="M396 132 L448 132" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="460" y="100" width="470" height="64" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="474" y="153.0" font-size="9.2" fill="#6C7A88">StreamingNode 的 flusher 是唯一落盘路径；DataNode 的 WatchDmChannels 成了空转</text>
+  <rect x="52" y="180" width="336" height="64" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="64" y="202" font-size="10.5" fill="#22303C" font-weight="700">日志角色</text>
+  <text x="64" y="233.0" font-size="9.2" fill="#6C7A88">一条旁路消息总线（msgstream）</text>
+  <path d="M396 212 L448 212" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="460" y="180" width="470" height="64" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="474" y="233.0" font-size="9.2" fill="#6C7A88">WAL 是唯一事实来源：读、恢复、跨集群复制都以日志为准，msgstream 只剩壳</text>
+  <rect x="52" y="260" width="336" height="64" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="64" y="282" font-size="10.5" fill="#22303C" font-weight="700">索引构建</text>
+  <text x="64" y="313.0" font-size="9.2" fill="#6C7A88">独立 IndexNode 进程</text>
+  <path d="M396 292 L448 292" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="460" y="260" width="470" height="64" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="474" y="313.0" font-size="9.2" fill="#6C7A88">DataNode 兼任 workerpb.IndexNodeServer，IndexNode 不再是独立进程</text>
+  <rect x="52" y="340" width="336" height="64" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="64" y="362" font-size="10.5" fill="#22303C" font-weight="700">协调者</text>
+  <text x="64" y="393.0" font-size="9.2" fill="#6C7A88">RootCoord / DataCoord / QueryCoord 三进程</text>
+  <path d="M396 372 L448 372" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="460" y="340" width="470" height="64" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="474" y="393.0" font-size="9.2" fill="#6C7A88">四者合并成 MixCoord 单进程（外加 StreamingCoord），只开一个 gRPC 端口</text>
+  <rect x="52" y="420" width="336" height="64" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="64" y="442" font-size="10.5" fill="#22303C" font-weight="700">段分配</text>
+  <text x="64" y="473.0" font-size="9.2" fill="#6C7A88">Proxy 向 DataCoord 调 AssignSegmentID</text>
+  <path d="M396 452 L448 452" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="460" y="420" width="470" height="64" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="474" y="473.0" font-size="9.2" fill="#6C7A88">段创建下沉到 WAL 的 shard interceptor，再广播 CreateSegment</text>
+  <rect x="52" y="500" width="336" height="64" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="64" y="522" font-size="10.5" fill="#22303C" font-weight="700">灰度开关</text>
+  <text x="64" y="553.0" font-size="9.2" fill="#6C7A88">streaming 服务是可关的实验特性</text>
+  <path d="M396 532 L448 532" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="460" y="500" width="470" height="64" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="474" y="553.0" font-size="9.2" fill="#6C7A88">MILVUS_STREAMING_SERVICE_ENABLED 由 cmd/main.go 恒置 1，是清理残留</text>
+  <text x="48" y="584" font-size="10" fill="#6C7A88">读法：左边是「凭 2.x 印象写出来会错」的说法，右边是 3.0 的补偿机制；六条里前五条解释了为什么 3.0 的资料互相矛盾。</text>
+</svg>

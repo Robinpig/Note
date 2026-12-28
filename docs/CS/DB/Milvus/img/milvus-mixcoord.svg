@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="277" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="294" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">MixCoord：一个进程、四个服务、两套号码、一份会话</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">合体的收益是进程内调用，代价是必须能被主备接管</text>
+  <rect x="48" y="84" width="884" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="99" font-size="10.5" fill="#D9822B" font-weight="700">一个 gRPC server 注册四个服务（同一套准入规则）</text>
+  <rect x="64" y="112" width="200" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="164.0" y="141.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">RootCoord</text>
+  <text x="164.0" y="158.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">DDL 元数据 / RBAC</text>
+  <rect x="282" y="112" width="200" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="382.0" y="141.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">DataCoord</text>
+  <text x="382.0" y="158.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">段 / 快照 / import</text>
+  <rect x="500" y="112" width="200" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="600.0" y="141.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">QueryCoord</text>
+  <text x="600.0" y="158.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">target / replica</text>
+  <rect x="718" y="112" width="200" height="50" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="818.0" y="141.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">StreamingCoord</text>
+  <text x="818.0" y="158.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">balancer / broadcast</text>
+  <text x="64" y="182" font-size="9.4" fill="#6C7A88">ClusterValidation + ServerIDValidation + 内部 TLS：一条规则写错，四个角色一起被拒。</text>
+  <rect x="48" y="226" width="430" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="241" font-size="10.5" fill="#D9822B" font-weight="700">元数据面：四者共用一套 KV</text>
+  <rect x="64" y="254" width="190" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="159.0" y="283.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">RootCoord</text>
+  <text x="159.0" y="300.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">Catalog / RBAC meta</text>
+  <rect x="272" y="254" width="190" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="367.0" y="283.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">DataCoord</text>
+  <text x="367.0" y="300.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">段与快照 meta</text>
+  <rect x="64" y="326" width="398" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="263.0" y="355.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">同一个 kv.MetaKv（etcd.rootPath 默认 by-dev）</text>
+  <text x="263.0" y="372.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">广播 + 元数据必须同库，才有原子顺序</text>
+  <path d="M159 304 L159 326" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M367 304 L367 326" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="502" y="226" width="430" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="512" y="241" font-size="10.5" fill="#D9822B" font-weight="700">号码面：TSO 与 ID 同一个 oracle</text>
+  <rect x="518" y="254" width="398" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="717.0" y="283.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">timestampOracle（只依赖 kv.TxnKV）</text>
+  <text x="717.0" y="300.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">saveInterval 3s · maxResetTSGap 3s</text>
+  <rect x="518" y="326" width="190" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="613.0" y="355.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">TSO：LimitMaxLogic=true</text>
+  <text x="613.0" y="372.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">maxLogical = 1&lt;&lt;18</text>
+  <rect x="726" y="326" width="190" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="821.0" y="355.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">ID：LimitMaxLogic=false</text>
+  <text x="821.0" y="372.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">取逻辑位区间 (start,end)</text>
+  <path d="M717 304 L613 326" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M717 304 L821 326" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="48" y="436" width="884" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="451" font-size="10.5" fill="#D9822B" font-weight="700">会话面：MixCoord 恒走主备</text>
+  <rect x="64" y="464" width="250" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="189.0" y="493.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">session.Init(MixCoordRole)</text>
+  <text x="189.0" y="510.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">SetEnableActiveStandBy(true) 无条件</text>
+  <rect x="352" y="464" width="250" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="477.0" y="493.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">ProcessActiveStandBy</text>
+  <text x="477.0" y="510.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">备副本停在这里等接管</text>
+  <rect x="640" y="464" width="276" height="50" rx="9" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="778.0" y="493.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">onActive 回调只在 ACTIVE 后触发</text>
+  <text x="778.0" y="510.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">备副本永不触发；Stop 先 cancel 再停会话</text>
+  <path d="M314 489 L352 489" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M602 489 L640 489" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="592" font-size="10" fill="#6C7A88">读法：上面是「对外怎么暴露」，中间两行是「数据从哪来、号码从哪取」，最下面是「谁来当主」；四层都在同一个进程里，所以难的是边界而不是调用。</text>
+</svg>

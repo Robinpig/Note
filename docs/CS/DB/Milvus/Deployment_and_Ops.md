@@ -12,7 +12,7 @@ Milvus 没有为 Standalone 或 Cluster 各维护一套代码：同一个二进�
 
 ### Role Assembly by milvus run
 
-入口 `cmd/main.go` 调 `milvus.RunMilvus`，`cmd/milvus/util.go` 的 `GetMilvusRoles` 按第二个参数 `serverType` 直接决定启用哪些角色：`proxy` / `querynode` / `datanode` / `mixcoord` / `cdc` 各启用单一角色；`streamingnode` 会**强制附带一个 QueryNode**（`sessionutil.EnableEmbededQueryNodeLabel` 打 embedded-QN 标签）；`standalone` 与 `embedded` 启用 MixCoord + Proxy + QueryNode + DataNode + StreamingNode 全角色并置 `Local=true`；`mixture` 则逐角色由命令行 flags（`-rootcoord true -querynode true ...`）拼装，用于自定义混合部署。注意 `MilvusRoles` 结构体上的 `env:"ENABLE_PROXY"` 等 tag 在 v3.0.1 **没有任何反射消费者**，是 2.x 遗留——角色装配不看环境变量，只看子命令与 flags；`Run()` 反而会把 `DEPLOY_MODE` 写成 `STANDALONE` 或 `CLUSTER` 供指标标签使用。
+入口 `cmd/main.go` 调 `milvus.RunMilvus`，`cmd/milvus/util.go` 的 `GetMilvusRoles` 按第二个参数 `serverType` 直接决定启用哪些角色：`proxy` / `querynode` / `datanode` / `mixcoord` / `cdc` 各启用单一角色；`streamingnode` 会**强制附带一个 QueryNode**（`sessionutil.EnableEmbededQueryNodeLabel` 打 embedded-QN 标签）；`standalone` 与 `embedded` 启用 MixCoord + Proxy + QueryNode + DataNode + StreamingNode 全角色并置 `Local=true`；`mixture` 则逐角色由命令行 flags（`-rootcoord true -querynode true ...`）拼装，用于自定义混合部署。注意 `MilvusRoles` 结构体上的 `env:"ENABLE_PROXY"` 等 tag 在 v3.0.8 **没有任何反射消费者**，是 2.x 遗留——角色装配不看环境变量，只看子命令与 flags；`Run()` 反而会把 `DEPLOY_MODE` 写成 `STANDALONE` 或 `CLUSTER` 供指标标签使用。
 
 `Run()` 的启动次序里有两个装配级细节：其一，协调者进程（`EnableMixCoord` 或三个 coord 齐开）负责 `util.InitAndSelectWALName()` 解析出实际 WAL 并用 `ProcessImmutableConfigs` 把 `mq.type` 的 `default` 渲染成具体名字**创建式写入 etcd**；其二，`streaming.Init()` 的判据是 `mr.ServerType == StandaloneRole || !mr.EnableDataNode`（`cmd/roles/roles.go`）：standalone 进程恒执行，其余进程只要没启用 DataNode 角色就执行——所以 Proxy / QueryNode / MixCoord 这些单角色进程都会初始化 WAL 客户端，但**任何启用了 DataNode 角色的非 standalone 进程都会跳过**，不限于「纯 DataNode」，`mixture -datanode true -proxy true` 这类组合同样不执行。组件创建并发（`runComponent` 先 Prepare 后 Run），`waitForAllComponentsReady` 采取 fast-fail：任一角色起不来整个进程退出。
 
@@ -35,7 +35,7 @@ Embedded 与 Standalone 的差异只在 `Embedded=true` 时改从 `MILVUSCONF` �
 
 `internal/coordinator/mix_coord.go` 的 `mixCoordImpl` 聚合 `rootcoord.Core`、`datacoord.Server`、`querycoordv2.Server`、`streamingcoord.Server` 四个协调者，对外只监听一个 gRPC 端口（复用 `rootCoord.port`，默认 22125），同一 server 上注册三种 pb service 加 streaming coord 的 gRPC service。
 
-- **选主**：一个 `MixCoordRole` etcd session 代表整个进程。`Register()` 里 `ProcessActiveStandBy(activateFunc)` **无条件启用** active-standby——部署多个 mixcoord 进程即天然主备，不看任何 `enableActiveStandby` 配置键；v3.0.1 里 `mixCoord.enableActiveStandby` 已无消费者，`rootCoord.enableActiveStandby` 同样没有读者、只是这个已死键的 FallbackKey（见 `pkg/util/paramtable/component_param.go` 的 `FallbackKeys`）。全仓唯一还读取 `enableActiveStandby` 的地方是 `queryCoord.enableActiveStandby`（`Params.QueryCoordCfg.EnableActiveStandby`），且只在 QueryCoord 以独立角色进程自建 session 的路径里生效，MixCoord 承载时因共享 session 而跳过。未选上的进程停在 `StateCode_StandBy`，注意 `/healthz` 把 StandBy 也判为健康，「ready」不等于「active」。
+- **选主**：一个 `MixCoordRole` etcd session 代表整个进程。`Register()` 里 `ProcessActiveStandBy(activateFunc)` **无条件启用** active-standby——部署多个 mixcoord 进程即天然主备，不看任何 `enableActiveStandby` 配置键；v3.0.8 里 `mixCoord.enableActiveStandby` 已无消费者，`rootCoord.enableActiveStandby` 同样没有读者、只是这个已死键的 FallbackKey（见 `pkg/util/paramtable/component_param.go` 的 `FallbackKeys`）。全仓唯一还读取 `enableActiveStandby` 的地方是 `queryCoord.enableActiveStandby`（`Params.QueryCoordCfg.EnableActiveStandby`），且只在 QueryCoord 以独立角色进程自建 session 的路径里生效，MixCoord 承载时因共享 session 而跳过。未选上的进程停在 `StateCode_StandBy`，注意 `/healthz` 把 StandBy 也判为健康，「ready」不等于「active」。
 - **激活顺序**：抢到主后按 `streamingCoord.Start` → rootCoord Init+Start → `errgroup` 并行 Init+Start dataCoord 与 queryCoord。顺序有因果：DDL 与元数据变更要写 WAL，所以 streaming 必须先于 RootCoord；DataCoord 与 QueryCoord 彼此独立、只依赖 RootCoord 就绪。
 - **共享 session 生命周期**：`initSession` 后把同一 session 注入三个子协调者并 `SetMixCoordMode(true)`，防止某个子协调者的 Stop 提前 cancel 掉整个 session；MixCoord 在全部子协调者停止后才真正停 session。子协调者自带的 `initSession` 因 session 非 nil 而整体跳过。
 
@@ -51,7 +51,7 @@ Embedded 与 Standalone 的差异只在 `Embedded=true` 时改从 `MILVUSCONF` �
 
 ### Defaults Worth Memorizing
 
-下表全部核对自 v3.0.1 的 `configs/milvus.yaml` 与 paramtable 注册代码（yaml 与代码默认值不一致处单独注明）：
+下表全部核对自 v3.0.8 的 `configs/milvus.yaml` 与 paramtable 注册代码（yaml 与代码默认值不一致处单独注明）：
 
 | 配置键 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -146,7 +146,7 @@ QuotaCenter 的代码在 `internal/rootcoord/quota_center.go`、运行于 MixCoo
 
 ## References
 
-- [Milvus v3.0.1 Release Notes](https://github.com/milvus-io/milvus/releases/tag/v3.0.1)
+- [Milvus v3.0.8 Release Notes](https://github.com/milvus-io/milvus/releases/tag/v3.0.8)
 - [milvus.yaml Default Configuration](https://github.com/milvus-io/milvus/blob/master/configs/milvus.yaml)
 - [standalone_embed.sh](https://github.com/milvus-io/milvus/blob/master/scripts/standalone_embed.sh)
 - [milvus-lite](https://github.com/milvus-io/milvus-lite)

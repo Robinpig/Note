@@ -22,6 +22,8 @@ Milvus 的复制刻意**不是「拷贝数据文件」**。对象存储里的 bi
 
 主从两侧的分工由**出边**决定：controller 对每条元数据只处理 `SourceChannelName` 里包含本地 cluster id 的条目，即「以我为 source」的边才建 replicator；从集群的 etcd 里同样有自己视角的复制配置，但不会去跑别人的出边。所以部署原则是：每个可能成为 source 的集群（当前 primary，以及切换后要接棒的 standby）都需要一个 CDC 实例。
 
+![图 1. 一条复制边的两端与配置投递：读法——左边主集群产生变更，CDC 只跑「以我为 source」的出边；右边备集群经 Proxy 的复制流把消息 append 进自己的 WAL，因此本地写入在 WAL 层就被拒；下面一行说明复制起点不是随手取的 checkpoint，而是 AlterReplicateConfig 这条配置消息自己的落盘点](./img/milvus-cdc-topology.svg)
+
 ## Replication Topology and Config Delivery
 
 拓扑变更的唯一入口是 Proxy 的 `UpdateReplicateConfiguration`，它转给 `streaming.WAL().Replicate()`，最终到达 streamingcoord 的 assignment 服务。该服务先做幂等检查（配置相同直接成功），然后以**排他的集群级资源锁** `NewExclusiveClusterResourceKey` 发起一次广播，消息类型为 `AlterReplicateConfig`。在非 primary 集群上调用会因 `broadcast.ErrNotPrimary` 失败，此时服务端不退化成报错，而是 `waitUntilPrimaryChangeOrConfigurationSame`：等待复制把新配置带到本地后再返回——多集群 A/B/C 各自调用一次接口、全部返回即视为配置已同步。
@@ -80,6 +82,8 @@ skipMessageTypes 还有一个容易忽略的配套动作：被跳过的类型不
 
 从集群重启时 secondary 状态不靠 etcd 保存，而是从 WAL 恢复快照重建（`RecoverReplicateManager` 读取恢复检查点与未提交事务缓冲，按源集群 id 过滤出「从源集群复制来且未提交」的事务继续跟踪）。强制切换时还有一层兜底：提升为 primary 前会把当时的 checkpoint 克隆为 **salvage checkpoint** 按源集群 id 存下。之后 `GetReplicateInfo` 同时返回实时 checkpoint 与按源集群 id 过滤出的那个 salvage checkpoint；此时本地已不是 secondary、实时 checkpoint 不可取，Proxy 对 `ReplicateViolation` 的处理是「降级为只返回 salvage」而不是报错——切换后调用方真正需要的恰恰是它，供运维判断复制停在哪里。
 
+![图 2. 一条复制消息的旅程：读法——上半是源端两次过滤（系统自产消息、标记为不可复制的消息）与一个有界待确认队列；下半是备端三道关卡（改写重映射、角色校验、TimeTick 判旧）；最后一行说明 checkpoint 只在「能证明已提交」的位置前推](./img/milvus-cdc-stream.svg)
+
 ## Switchover and Failover Semantics
 
 计划切换与强制切换走同一条配置广播，区别在消息头：`AlterReplicateConfig` 可以带 `ForcePromote` 与 `Ignore` 两种标记。ForcePromote 在 WAL 拦截器里的处理顺序是「先 append 配置消息，再回滚全部在途事务」（`RollbackAllInFlightTransactions`），保证切换后不残留半提交事务；同时把当时的 secondary checkpoint 存为 salvage。`Ignore` 用于强制切换后补发的、已失去意义的残缺切换消息：拦截器、ack 回调、复制客户端三处见到该标记都只把它当作普通日志写下去，不切换状态、不触发删除。
@@ -120,9 +124,9 @@ CDC 没有独立 RPC 面，运行状态主要看三处：Prometheus 指标、Pro
 
 ## References
 
-- [Milvus CDC Server](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/cdc/server.go)
-- [Milvus CDC Controller](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/cdc/controller/controller.go)
-- [Channel Replicator](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/cdc/replication/replicatemanager/channel_replicator.go)
-- [Replicate Stream Client](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/cdc/replication/replicatestream/replicate_stream_client_impl.go)
-- [Replicate Stream Server](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/proxy/replicate/replicate_stream_server.go)
-- [Replicate Service](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/distributed/streaming/replicate_service.go)
+- [Milvus CDC Server](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/cdc/server.go)
+- [Milvus CDC Controller](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/cdc/controller/controller.go)
+- [Channel Replicator](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/cdc/replication/replicatemanager/channel_replicator.go)
+- [Replicate Stream Client](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/cdc/replication/replicatestream/replicate_stream_client_impl.go)
+- [Replicate Stream Server](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/proxy/replicate/replicate_stream_server.go)
+- [Replicate Service](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/distributed/streaming/replicate_service.go)

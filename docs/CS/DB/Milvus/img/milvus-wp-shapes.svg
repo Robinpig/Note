@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="71" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="88" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="560" fill="#FCFBF6"/>
+  <rect width="980" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Woodpecker 的三种落地形态</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">同一个客户端库，三种持久化边界：对象存储 / 本地盘 / 独立 LogStore</text>
+  <rect x="56" y="84" width="300" height="400" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="99" font-size="10.5" fill="#D9822B" font-weight="700">embed + minio</text>
+  <text x="68" y="108" font-size="9.5" fill="#6C7A88">对象存储直写</text>
+  <rect x="76" y="120" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="206.0" y="153.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Milvus 进程</text>
+  <rect x="76" y="204" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="206.0" y="237.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Woodpecker 客户端</text>
+  <rect x="76" y="288" width="260" height="58" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="206.0" y="321.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">LogStore 库内</text>
+  <rect x="76" y="372" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="206.0" y="405.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">对象存储</text>
+  <rect x="76" y="456" width="260" height="22" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="206.0" y="470.4" font-size="9.5" fill="#495057" text-anchor="middle">零额外服务</text>
+  <rect x="340" y="84" width="300" height="400" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="350" y="99" font-size="10.5" fill="#D9822B" font-weight="700">embed + local</text>
+  <text x="352" y="108" font-size="9.5" fill="#6C7A88">本地盘直写</text>
+  <rect x="360" y="120" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="153.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Milvus 进程</text>
+  <rect x="360" y="204" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="237.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Woodpecker 客户端</text>
+  <rect x="360" y="288" width="260" height="58" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="321.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">LogStore 库内</text>
+  <rect x="360" y="372" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="405.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">本地盘 /wp</text>
+  <rect x="360" y="456" width="260" height="22" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="490.0" y="470.4" font-size="9.5" fill="#495057" text-anchor="middle">仅单机</text>
+  <rect x="624" y="84" width="300" height="400" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="634" y="99" font-size="10.5" fill="#D9822B" font-weight="700">service</text>
+  <text x="636" y="108" font-size="9.5" fill="#6C7A88">先落本地再上传</text>
+  <rect x="644" y="120" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="774.0" y="153.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Milvus 进程</text>
+  <rect x="644" y="204" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="774.0" y="237.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Woodpecker 客户端</text>
+  <rect x="644" y="288" width="260" height="58" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="774.0" y="321.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">LogStore 集群 3/5</text>
+  <rect x="644" y="372" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="774.0" y="405.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">本地 staged + 对象存储</text>
+  <rect x="644" y="456" width="260" height="22" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="774.0" y="470.4" font-size="9.5" fill="#495057" text-anchor="middle">跨 AZ 副本</text>
+  <text x="48" y="512" font-size="10" fill="#6C7A88">读法：三列只差「谁最终持有字节」——第一列在对象存储、第二列在本地盘、第三列先本地再对象存储；客户端与 append 语义完全相同。</text>
+</svg>

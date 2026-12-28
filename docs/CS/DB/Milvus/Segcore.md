@@ -88,7 +88,7 @@ interim index 即 growing 段的增量小索引：`IndexingRecord` 在插入侧�
 
 ## Reduce and Result Assembly
 
-单段内，一次向量检索的原始结果是 `SubSearchResult`（每个查询 topk 的距离与 offset 缓冲）；group-by 与元素级过滤在 C++ 侧完成（`SearchGroupByNode` 会把分组值随 offset 一起写回）。跨段归并在 v3.0.1 主要落在 Go 侧（`internal/util/reduce` 包，QueryNode 侧入口是 `searchReduce.ReduceSearchResultData`；`internal/util/segcore/reduce.go` 只是含 `StorageCost` 的小工具），C++ 侧负责 `ReduceHelper::PreReduce`：对每个段的 `SearchResult` 过滤无效行、按需做 Global Refine（截断加 refine，用占位组里的查询向量）、填充 PK，由 C 导出层 `PrepareSearchResultsForExport` 调用；随后 Go 把准备好的结果按 Arrow 导出并做最终归并。一句话：单段预处理与 PK 回填在 C++，跨段排序与截断在 Go。
+单段内，一次向量检索的原始结果是 `SubSearchResult`（每个查询 topk 的距离与 offset 缓冲）；group-by 与元素级过滤在 C++ 侧完成（`SearchGroupByNode` 会把分组值随 offset 一起写回）。跨段归并在 v3.0.8 主要落在 Go 侧（`internal/util/reduce` 包，QueryNode 侧入口是 `searchReduce.ReduceSearchResultData`；`internal/util/segcore/reduce.go` 只是含 `StorageCost` 的小工具），C++ 侧负责 `ReduceHelper::PreReduce`：对每个段的 `SearchResult` 过滤无效行、按需做 Global Refine（截断加 refine，用占位组里的查询向量）、填充 PK，由 C 导出层 `PrepareSearchResultsForExport` 调用；随后 Go 把准备好的结果按 Arrow 导出并做最终归并。一句话：单段预处理与 PK 回填在 C++，跨段排序与截断在 Go。
 
 导出侧还有两个细节：`PrepareSearchResultsForExport` 会把各段 `total_data_cnt_` 之和写进 `all_search_count`，作为 Go 侧归并的输入之一；group-by 标志、分组上限、扫描字节数等结果元数据由 `GetSearchResultMetadata` 一次读完，减少 cgo 往返。
 
@@ -113,9 +113,9 @@ mmap 与缓存的接入点：`MmapManager` 决定字段是否走 mmap（`GetEnab
 
 ## References
 
-- [SegmentGrowingImpl.h](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/core/src/segcore/SegmentGrowingImpl.h)
-- [segcore](https://github.com/milvus-io/milvus/tree/v3.0.1/internal/core/src/segcore)
-- [plan](https://github.com/milvus-io/milvus/tree/v3.0.1/internal/core/src/plan)
-- [query](https://github.com/milvus-io/milvus/tree/v3.0.1/internal/core/src/query)
-- [exec](https://github.com/milvus-io/milvus/tree/v3.0.1/internal/core/src/exec)
-- [Milvus v3.0.1](https://github.com/milvus-io/milvus/releases/tag/v3.0.1)
+- [SegmentGrowingImpl.h](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/core/src/segcore/SegmentGrowingImpl.h)
+- [segcore](https://github.com/milvus-io/milvus/tree/v3.0.8/internal/core/src/segcore)
+- [plan](https://github.com/milvus-io/milvus/tree/v3.0.8/internal/core/src/plan)
+- [query](https://github.com/milvus-io/milvus/tree/v3.0.8/internal/core/src/query)
+- [exec](https://github.com/milvus-io/milvus/tree/v3.0.8/internal/core/src/exec)
+- [Milvus v3.0.8](https://github.com/milvus-io/milvus/releases/tag/v3.0.8)

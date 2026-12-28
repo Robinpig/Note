@@ -149,7 +149,7 @@ BM25 字段由 function 定义驱动：输入一个文本字段，输出一个�
 ## References
 
 - [Tantivy](https://github.com/quickwit-oss/tantivy)
-- [Milvus InvertedIndexTantivy.h](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/core/src/index/InvertedIndexTantivy.h)
-- [Milvus bm25_function.go](https://github.com/milvus-io/milvus/blob/v3.0.1/internal/util/function/bm25_function.go)
+- [Milvus InvertedIndexTantivy.h](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/core/src/index/InvertedIndexTantivy.h)
+- [Milvus bm25_function.go](https://github.com/milvus-io/milvus/blob/v3.0.8/internal/util/function/bm25_function.go)
 - [Milvus 3.0 Release Blog](https://zilliz.com.cn/blog/milvus-3-0-release)
 - [Lucene BM25Similarity](https://lucene.apache.org/core/9_11_0/core/org/apache/lucene/search/similarities/BM25Similarity.html)

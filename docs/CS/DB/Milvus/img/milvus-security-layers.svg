@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="293" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="310" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三层关卡：身份、授权、运维面各自独立</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">默认全关，打开后每一层都有自己的边界条件与失败模式</text>
+  <rect x="48" y="84" width="590" height="330" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="99" font-size="10.5" fill="#D9822B" font-weight="700">业务 RPC 的两层</text>
+  <rect x="64" y="112" width="250" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="189.0" y="141.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">unary：GrpcAuthInterceptor</text>
+  <text x="189.0" y="158.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">凭据 → 用户名 / 密码</text>
+  <rect x="64" y="174" width="250" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="189.0" y="203.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">stream：GrpcAuthStreamInterceptor</text>
+  <text x="189.0" y="220.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">补上被绕过的流式 RPC</text>
+  <rect x="64" y="236" width="250" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="189.0" y="265.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">MetaCache 就绪闸门</text>
+  <text x="189.0" y="282.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">未发布前一律 ServiceUnavailable</text>
+  <rect x="352" y="112" width="268" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="486.0" y="141.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">casbin SyncedEnforcer</text>
+  <text x="486.0" y="158.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">主体 = 用户 + 角色 + public</text>
+  <rect x="352" y="174" width="268" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="486.0" y="203.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">特权组三档预设</text>
+  <text x="486.0" y="220.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">readonly / readwrite / admin 可配置覆盖</text>
+  <rect x="352" y="236" width="268" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="486.0" y="265.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">作用域换算</text>
+  <text x="486.0" y="282.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">集群级 → db=*；跨库改名 / 跨库恢复同理</text>
+  <rect x="352" y="298" width="268" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="486.0" y="327.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">root bypass</text>
+  <text x="486.0" y="344.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">rootShouldBindRole=false 时不查角色</text>
+  <path d="M314 137 L352 137" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M314 199 L352 199" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M314 261 L352 261" fill="none" stroke="#33414F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="64" y="392" font-size="9.4" fill="#6C7A88">认证失败上报 hookutil.ActionAuthorize；授权关闭时整层短路（authorizationDisabled）。</text>
+  <rect x="662" y="84" width="270" height="330" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="672" y="99" font-size="10.5" fill="#D9822B" font-weight="700">运维面（9091）</text>
+  <rect x="676" y="112" width="242" height="50" rx="9" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="797.0" y="141.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">adminAuthEnabled</text>
+  <text x="797.0" y="158.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">默认 false = 内部端口不鉴权</text>
+  <rect x="676" y="174" width="242" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="797.0" y="203.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">root HTTP Basic</text>
+  <text x="797.0" y="220.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">/management /log /pprof 控制台</text>
+  <rect x="676" y="236" width="242" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="797.0" y="265.0" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">无 Origin 需显式声明</text>
+  <text x="797.0" y="282.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">X-Milvus-Admin-Request: true</text>
+  <rect x="676" y="298" width="242" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="797.0" y="327.0" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">哈希缓存 10s / 沿用 10min</text>
+  <text x="797.0" y="344.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">取不到即 503；端口仍明文</text>
+  <rect x="48" y="430" width="884" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="445" font-size="10.5" fill="#D9822B" font-weight="700">传输与外部凭据：两条独立的信任链</text>
+  <rect x="64" y="458" width="268" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="198.0" y="487.0" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">内部 TLS</text>
+  <text x="198.0" y="504.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">tlsMode + pem 路径；tls.clusters.* 脱敏</text>
+  <rect x="360" y="458" width="268" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="494.0" y="487.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">凭据代理白名单</text>
+  <text x="494.0" y="504.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">JSON 数组 URL，解析失败即 panic</text>
+  <rect x="656" y="458" width="260" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="786.0" y="487.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">endpoint 规范化</text>
+  <text x="786.0" y="504.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">只 http(s)、无 userinfo / fragment</text>
+  <path d="M332 483 L360 483" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M628 483 L656 483" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="592" font-size="10" fill="#6C7A88">读法：左块与右块是两条完全不同的信任链——业务走认证 + casbin，运维走 root Basic；下面的传输与凭据只决定「链路和密钥可信」，不参与授权判定。</text>
+</svg>
