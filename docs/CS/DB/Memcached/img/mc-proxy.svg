@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="151" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="168" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">内建代理：每个 worker 里的 Lua VM</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">1.6.47 · proto_proxy.c / proxy_config.c：配置在启动时广播到所有 worker</text>
+  <rect x="36" y="86" width="908" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="101" font-size="10.5" fill="#D9822B" font-weight="700">请求路径：客户端 → worker 内 Lua → zone/route → pool → 后端</text>
+  <rect x="56" y="122" width="120" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="116.0" y="140.4" font-size="9.2" fill="#495057" text-anchor="middle">客户端</text>
+  <path d="M180 137 L214 137" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="218" y="110" width="190" height="54" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="313.0" y="141.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">worker · Lua VM</text>
+  <text x="313.0" y="158.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">每线程一份独立状态</text>
+  <path d="M412 137 L446 137" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="450" y="110" width="150" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="525.0" y="141.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">route / zone</text>
+  <text x="525.0" y="158.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">按命令与 key 分流</text>
+  <path d="M604 137 L638 137" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="642" y="110" width="140" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="712.0" y="141.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">pool</text>
+  <text x="712.0" y="158.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">复用后端连接</text>
+  <path d="M786 137 L820 137" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="824" y="122" width="104" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="876.0" y="140.4" font-size="9.0" fill="#33414F" text-anchor="middle">后端节点</text>
+  <text x="56" y="196" font-size="8.6" fill="#33414F">· 配置函数在启动/重载时执行一次，结果复制给每个 worker 的 Lua 状态，热路径上没有跨线程共享</text>
+  <text x="56" y="216" font-size="8.6" fill="#6C7A88">· 每个 worker 的 Lua 互不可见：计数、限流这类全局状态要么放后端，要么接受「每线程独立」的近似</text>
+  <text x="56" y="236" font-size="8.6" fill="#6C7A88">· 未写 Lua 配置时，代理层不存在，请求走原生路径——开销为零</text>
+  <rect x="56" y="254" width="210" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="161.0" y="269.4" font-size="8.6" fill="#495057" text-anchor="middle">-e &lt;config.lua&gt; 启用</text>
+  <rect x="278" y="254" width="190" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="373.0" y="269.4" font-size="8.6" fill="#495057" text-anchor="middle">-o proxy_config=... 热加载</text>
+  <rect x="36" y="316" width="908" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="331" font-size="10.5" fill="#D9822B" font-weight="700">三种接后端的方式</text>
+  <rect x="56" y="350" width="280" height="74" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="196.0" y="391.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">直连（透传）</text>
+  <text x="196.0" y="408.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">代理只做路由，不缓存、不合并</text>
+  <rect x="356" y="350" width="280" height="74" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="496.0" y="391.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">pool 复用</text>
+  <text x="496.0" y="408.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">同一后端的连接握手一次、多次复用</text>
+  <rect x="656" y="350" width="268" height="74" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="790.0" y="391.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">请求合并（batching）</text>
+  <text x="790.0" y="408.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">把多条小请求压成一次后端往返</text>
+  <text x="56" y="452" font-size="8.6" fill="#33414F">合并的收益在跨机房/高 RTT 时最明显：一次往返摊掉多条命令的固定开销。</text>
+  <text x="56" y="472" font-size="8.6" fill="#6C7A88">代价是延迟结构变化——单条请求要等批窗口关闭，尾延迟会变差，需要按业务设阈值。</text>
+  <text x="56" y="500" font-size="8.6" fill="#B03A2E">1.6.47 的修复恰好落在这层：后端连接关闭 Nagle、修复重连期间请求挂起、后端源 IP 绑定。</text>
+  <rect x="36" y="550" width="908" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="565" font-size="10.5" fill="#D9822B" font-weight="700">配置的三个入口</text>
+  <text x="56" y="582" font-size="8.8" fill="#33414F">mcp_config_pools()：建 pool、声明后端与连接参数，返回路由要用的对象。</text>
+  <text x="56" y="606" font-size="8.8" fill="#33414F">mcp_config_routes(pools)：把命令/前缀映射到 pool，并挂上处理函数（get/set/delete 等钩子）。</text>
+  <text x="56" y="630" font-size="8.8" fill="#33414F">请求钩子：拿到 key 与参数后决定「查哪个 pool、要不要改写、失败怎么兜」——所有逻辑都在 Lua 里。</text>
+  <text x="36" y="690" font-size="9.4" fill="#33414F">读法：先看请求在 worker 内被 Lua 接管，再看三种后端接法，最后理解配置只在启动/重载时生效。</text>
+</svg>

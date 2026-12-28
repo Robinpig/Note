@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="313" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="330" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">MemTable 的两种结构</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Arena 只前进不回收，跳表只追加不改写；两者共同支撑「单写多读无锁」</text>
+  <rect x="34" y="78" width="912" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 条目编码：一条记录的字节顺序</text>
+  <rect x="50" y="100" width="168" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="134.0" y="127.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">varint32 键长</text>
+  <text x="134.0" y="144.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">internal_key_size</text>
+  <rect x="230" y="100" width="168" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="314.0" y="127.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">user_key</text>
+  <text x="314.0" y="144.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">原样存储</text>
+  <rect x="410" y="100" width="168" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="494.0" y="127.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">fixed64 tag</text>
+  <text x="494.0" y="144.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">seq&lt;&lt;8 | type</text>
+  <rect x="590" y="100" width="168" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="674.0" y="127.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">varint32 值长 + value</text>
+  <text x="674.0" y="144.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">删除时值为空</text>
+  <text x="770" y="162" font-size="9.0" fill="#6C7A88">变长前缀换空间</text>
+  <rect x="34" y="178" width="912" height="148" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="193" font-size="10.5" fill="#D9822B" font-weight="700">② Arena：4 KiB 块顺序切，超过 1 KiB 单独开块</text>
+  <rect x="50" y="202" width="250" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="175.0" y="232.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">块 1（4 KiB）</text>
+  <text x="175.0" y="249.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">小请求顺序切分</text>
+  <rect x="318" y="202" width="250" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="443.0" y="232.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">块 2（4 KiB）</text>
+  <text x="443.0" y="249.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">上一块不够就新开</text>
+  <rect x="586" y="202" width="340" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="756.0" y="232.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">大对象块（独占）</text>
+  <text x="756.0" y="249.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">&gt; 1 KiB：不切分，尾部浪费接受</text>
+  <text x="50" y="280" font-size="9.3" fill="#495057">MemoryUsage = 所有块容量 + 当前块已用；不回收单块，只在整个 memtable 销毁时统一释放</text>
+  <text x="50" y="302" font-size="9.3" fill="#D9822B">所以 4 MB 的写缓冲，峰值是「两个 memtable + 对齐浪费」，不是 4 MB</text>
+  <rect x="34" y="334" width="912" height="236" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="349" font-size="10.5" fill="#D9822B" font-weight="700">③ 跳表：高度随机、逐层挂链</text>
+  <text x="50" y="358" font-size="9.2" fill="#495057">head 固定 12 层；每个节点高度 = 1 加上「连续 1/4 概率成功」的次数，最高 12</text>
+  <rect x="60" y="372" width="72" height="176" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="96.0" y="464.0" font-size="8.6" fill="#22303C" text-anchor="middle" font-weight="700">head</text>
+  <text x="96.0" y="481.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">12 层</text>
+  <path d="M134 526 L900 526" fill="none" stroke="#B9C6D4" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="908" y="529" font-size="8.2" fill="#6C7A88">L0</text>
+  <path d="M134 484 L900 484" fill="none" stroke="#B9C6D4" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="908" y="487" font-size="8.2" fill="#6C7A88">L1</text>
+  <path d="M134 442 L900 442" fill="none" stroke="#B9C6D4" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="908" y="445" font-size="8.2" fill="#6C7A88">L2</text>
+  <path d="M134 400 L900 400" fill="none" stroke="#B9C6D4" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="908" y="403" font-size="8.2" fill="#6C7A88">L3</text>
+  <rect x="124" y="385" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="404.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="150" y="403" font-size="8.0" fill="#33414F" text-anchor="middle">k1</text>
+  <rect x="124" y="427" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="446.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="150" y="445" font-size="8.0" fill="#33414F" text-anchor="middle">k1</text>
+  <rect x="124" y="469" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="488.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="150" y="487" font-size="8.0" fill="#33414F" text-anchor="middle">k1</text>
+  <rect x="124" y="511" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="530.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="150" y="529" font-size="8.0" fill="#33414F" text-anchor="middle">k1</text>
+  <text x="150" y="372" font-size="8.0" fill="#6C7A88" text-anchor="middle" opacity="0.85">4 层</text>
+  <rect x="264" y="469" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="290.0" y="488.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="290" y="487" font-size="8.0" fill="#33414F" text-anchor="middle">k2</text>
+  <rect x="264" y="511" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="290.0" y="530.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="290" y="529" font-size="8.0" fill="#33414F" text-anchor="middle">k2</text>
+  <text x="290" y="372" font-size="8.0" fill="#6C7A88" text-anchor="middle" opacity="0.85">2 层</text>
+  <rect x="404" y="427" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="430.0" y="446.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="430" y="445" font-size="8.0" fill="#33414F" text-anchor="middle">k3</text>
+  <rect x="404" y="469" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="430.0" y="488.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="430" y="487" font-size="8.0" fill="#33414F" text-anchor="middle">k3</text>
+  <rect x="404" y="511" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="430.0" y="530.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="430" y="529" font-size="8.0" fill="#33414F" text-anchor="middle">k3</text>
+  <text x="430" y="372" font-size="8.0" fill="#6C7A88" text-anchor="middle" opacity="0.85">3 层</text>
+  <rect x="544" y="511" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="570.0" y="530.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="570" y="529" font-size="8.0" fill="#33414F" text-anchor="middle">k4</text>
+  <text x="570" y="372" font-size="8.0" fill="#6C7A88" text-anchor="middle" opacity="0.85">1 层</text>
+  <rect x="684" y="469" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="710.0" y="488.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="710" y="487" font-size="8.0" fill="#33414F" text-anchor="middle">k5</text>
+  <rect x="684" y="511" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="710.0" y="530.0" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700"></text>
+  <text x="710" y="529" font-size="8.0" fill="#33414F" text-anchor="middle">k5</text>
+  <text x="710" y="372" font-size="8.0" fill="#6C7A88" text-anchor="middle" opacity="0.85">2 层</text>
+  <text x="50" y="566" font-size="9.2" fill="#495057">FindGreaterOrEqual 自顶向下走，每层尽量右移；插入时把每层前驱记进栈上 prev[12]，再自底向上发布</text>
+  <text x="50" y="588" font-size="9.2" fill="#495057">读侧最多多走几层，绝不会看到半成品；max_height_ 用 relaxed 原子，陈旧值无害</text>
+  <rect x="34" y="588" width="912" height="86" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="603" font-size="10.5" fill="#D9822B" font-weight="700">④ 查找：seek 之后必须逐条扫描</text>
+  <text x="50" y="612" font-size="9.2" fill="#495057">LookupKey 的序号进键：Seek 只能定位到「该键版本区间的开头」，之后逐条比较 user key，键变即停</text>
+  <text x="50" y="634" font-size="9.2" fill="#D9822B">第一条序号 ≤ 快照的记录决定结果：值是 type=1 就返回，是墓碑就 NotFound</text>
+  <text x="50" y="656" font-size="9.2" fill="#495057">墓碑不是「抹掉」，而是「写一条记录」——memtable 因此只需要追加</text>
+  <text x="34" y="700" font-size="9.6" fill="#33414F">读法——把 Arena 看成只前进的分配器、把跳表看成只读的链表：一切「删除」「修改」都退化成追加一条更新版本。</text>
+</svg>

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="113" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="130" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">存储命令：先判断 key 在不在，再决定写不写</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">1.6.47 · add / replace / cas / append 的判定顺序都在写入之前</text>
+  <rect x="56" y="104" width="200" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="156.0" y="120.4" font-size="9.6" fill="#495057" text-anchor="middle">命令</text>
+  <rect x="268" y="104" width="210" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="373.0" y="120.4" font-size="9.6" fill="#495057" text-anchor="middle">key 存在</text>
+  <rect x="490" y="104" width="230" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="605.0" y="120.4" font-size="9.6" fill="#495057" text-anchor="middle">key 不存在</text>
+  <rect x="56" y="142" width="200" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="156.0" y="158.4" font-size="9.2" fill="#33414F" text-anchor="middle">set</text>
+  <rect x="268" y="142" width="210" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="373.0" y="158.4" font-size="9.0" fill="#495057" text-anchor="middle">覆盖 · STORED</text>
+  <rect x="490" y="142" width="230" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="605.0" y="158.4" font-size="9.0" fill="#495057" text-anchor="middle">新建 · STORED</text>
+  <rect x="56" y="176" width="200" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="156.0" y="192.4" font-size="9.2" fill="#33414F" text-anchor="middle">add</text>
+  <rect x="268" y="176" width="210" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="373.0" y="192.4" font-size="9.0" fill="#495057" text-anchor="middle">NOT_STORED</text>
+  <rect x="490" y="176" width="230" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="605.0" y="192.4" font-size="9.0" fill="#495057" text-anchor="middle">STORED</text>
+  <rect x="56" y="210" width="200" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="156.0" y="226.4" font-size="9.2" fill="#33414F" text-anchor="middle">replace</text>
+  <rect x="268" y="210" width="210" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="373.0" y="226.4" font-size="9.0" fill="#495057" text-anchor="middle">STORED</text>
+  <rect x="490" y="210" width="230" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="605.0" y="226.4" font-size="9.0" fill="#495057" text-anchor="middle">NOT_STORED</text>
+  <rect x="56" y="244" width="200" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="156.0" y="260.4" font-size="9.2" fill="#33414F" text-anchor="middle">append / prepend</text>
+  <rect x="268" y="244" width="210" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="373.0" y="260.4" font-size="9.0" fill="#495057" text-anchor="middle">拼接 · STORED</text>
+  <rect x="490" y="244" width="230" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="605.0" y="260.4" font-size="9.0" fill="#495057" text-anchor="middle">NOT_STORED</text>
+  <rect x="56" y="278" width="200" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="156.0" y="294.4" font-size="9.2" fill="#33414F" text-anchor="middle">cas（CAS 匹配）</text>
+  <rect x="268" y="278" width="210" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="373.0" y="294.4" font-size="9.0" fill="#495057" text-anchor="middle">STORED</text>
+  <rect x="490" y="278" width="230" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="605.0" y="294.4" font-size="9.0" fill="#495057" text-anchor="middle">NOT_FOUND</text>
+  <rect x="56" y="312" width="200" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="156.0" y="328.4" font-size="9.2" fill="#33414F" text-anchor="middle">cas（CAS 不符）</text>
+  <rect x="268" y="312" width="210" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="373.0" y="328.4" font-size="9.0" fill="#495057" text-anchor="middle">EXISTS</text>
+  <rect x="490" y="312" width="230" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="605.0" y="328.4" font-size="9.0" fill="#495057" text-anchor="middle">NOT_FOUND</text>
+  <text x="56" y="356" font-size="8.8" fill="#33414F">append/prepend 只接受 key 与 bytes：flags 与 exptime 沿用原 item，</text>
+  <text x="56" y="376" font-size="8.8" fill="#6C7A88">拼接后总长度仍受 1 MB 限制；cas 之外没有别的并发写保护手段。</text>
+  <rect x="736" y="96" width="208" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="746" y="111" font-size="10.5" fill="#D9822B" font-weight="700">exptime 三分支</text>
+  <text x="752" y="126" font-size="10" fill="#22303C" font-weight="700">0</text>
+  <text x="752" y="144" font-size="8.4" fill="#6C7A88">永不过期</text>
+  <text x="752" y="174" font-size="10" fill="#22303C" font-weight="700">1 ~ 30 天（秒）</text>
+  <text x="752" y="192" font-size="8.2" fill="#6C7A88">相对 TTL，加到当前时刻</text>
+  <text x="752" y="222" font-size="10" fill="#22303C" font-weight="700">&gt; 30 天</text>
+  <text x="752" y="240" font-size="8.2" fill="#6C7A88">按 Unix 时间戳解释</text>
+  <text x="752" y="270" font-size="10" fill="#B03A2E" font-weight="700">负数</text>
+  <text x="752" y="288" font-size="8.2" fill="#6C7A88">落在过去，立即过期</text>
+  <text x="752" y="318" font-size="8.2" fill="#6C7A88">上限：30 天以内是</text>
+  <text x="752" y="334" font-size="8.2" fill="#6C7A88">相对值，之外是绝对值</text>
+  <text x="752" y="366" font-size="8.0" fill="#33414F">REALTIME_MAXDELTA</text>
+  <rect x="36" y="404" width="908" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="419" font-size="10.5" fill="#D9822B" font-weight="700">CAS 的闭环：gets → 计算 → cas</text>
+  <rect x="56" y="438" width="180" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="146.0" y="454.4" font-size="9.2" fill="#33414F" text-anchor="middle">gets key</text>
+  <path d="M240 451 L288 451" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="292" y="438" width="230" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="407.0" y="454.4" font-size="9.0" fill="#495057" text-anchor="middle">拿到 value + cas_unique</text>
+  <path d="M526 451 L574 451" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="578" y="438" width="210" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="683.0" y="454.4" font-size="9.0" fill="#495057" text-anchor="middle">客户端改值、算新内容</text>
+  <path d="M792 451 L840 451" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="844" y="438" width="84" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="886.0" y="454.4" font-size="9.0" fill="#33414F" text-anchor="middle">cas 写回</text>
+  <text x="56" y="496" font-size="8.8" fill="#33414F">写入成功 → STORED；期间别人改过 → EXISTS（重新 gets 再来一轮）；key 已消失 → NOT_FOUND</text>
+  <text x="56" y="520" font-size="8.6" fill="#6C7A88">CAS 值来自进程内全局自增计数器（use_cas 默认开）；文本协议用 gets 拿，Meta 协议用 c / C / E 标志</text>
+  <rect x="56" y="544" width="250" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="181.0" y="559.4" font-size="8.6" fill="#495057" text-anchor="middle">incr/decr 是原子操作，不需要 CAS</text>
+  <rect x="318" y="544" width="240" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="438.0" y="559.4" font-size="8.6" fill="#495057" text-anchor="middle">flush_all 只改失效时间，不释放 chunk</text>
+  <text x="56" y="588" font-size="8.6" fill="#B03A2E">delete 只接受 key：旧客户端带的 delay 参数已在现代解析器里移除，带着会报格式错</text>
+  <text x="36" y="660" font-size="9.4" fill="#33414F">读法：先看矩阵确认「命令 × 状态」的四种结果，再看 exptime 的三种解释，最后理解 CAS 闭环。</text>
+  <text x="36" y="682" font-size="8.6" fill="#6C7A88">注：stats sizes 需要启动时开 -o track_sizes，否则该子命令不可用。</text>
+</svg>

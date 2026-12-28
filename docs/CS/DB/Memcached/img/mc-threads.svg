@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="57" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="74" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">线程分工：1 个 accept 线程 + N 个 worker + 后台维护线程</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">1.6.47 · thread.c 分发连接，items.c 管 LRU，crawler.c 管过期回收</text>
+  <rect x="36" y="86" width="296" height="340" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="101" font-size="10.5" fill="#D9822B" font-weight="700">主线程 · main_base</text>
+  <rect x="52" y="116" width="264" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="184.0" y="143.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">监听 socket（conn_listening）</text>
+  <text x="52" y="178" font-size="8.8" fill="#6C7A88">accept → 生成新 fd，进入分发路径</text>
+  <rect x="52" y="196" width="264" height="62" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="184.0" y="231.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">dispatch_conn_new</text>
+  <text x="52" y="274" font-size="8.6" fill="#6C7A88">选线程：round-robin，或按 NAPI id 亲和</text>
+  <rect x="52" y="292" width="264" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="184.0" y="324.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">CQ_ITEM + notify_pipe</text>
+  <text x="52" y="364" font-size="8.6" fill="#6C7A88">写入 1 字节唤醒目标 worker</text>
+  <text x="52" y="392" font-size="8.6" fill="#33414F">clock 事件、stats 聚合也在 main_base 上跑</text>
+  <rect x="360" y="86" width="288" height="340" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="370" y="101" font-size="10.5" fill="#D9822B" font-weight="700">worker 线程 · 各持 event base</text>
+  <rect x="378" y="116" width="252" height="44" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="504.0" y="142.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">worker 1</text>
+  <text x="378" y="170" font-size="8.2" fill="#6C7A88">epoll + 连接表 + 协议状态机</text>
+  <rect x="378" y="174" width="252" height="44" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="504.0" y="200.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">worker 2</text>
+  <text x="378" y="228" font-size="8.2" fill="#6C7A88">epoll + 连接表 + 协议状态机</text>
+  <rect x="378" y="232" width="252" height="44" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="504.0" y="258.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">worker 3</text>
+  <text x="378" y="286" font-size="8.2" fill="#6C7A88">epoll + 连接表 + 协议状态机</text>
+  <rect x="378" y="290" width="252" height="44" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="504.0" y="316.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">worker 4</text>
+  <text x="378" y="344" font-size="8.2" fill="#6C7A88">epoll + 连接表 + 协议状态机</text>
+  <text x="378" y="366" font-size="8.6" fill="#6C7A88">状态机：conn_new_cmd → conn_parse_cmd</text>
+  <text x="378" y="386" font-size="8.6" fill="#6C7A88">→ conn_nread / conn_mwrite → conn_closing</text>
+  <text x="378" y="410" font-size="8.6" fill="#33414F">命令解析、执行、回包全在本线程内完成</text>
+  <rect x="664" y="86" width="280" height="340" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="674" y="101" font-size="10.5" fill="#D9822B" font-weight="700">共享结构与锁</text>
+  <rect x="682" y="118" width="152" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="758.0" y="133.4" font-size="8.8" fill="#495057" text-anchor="middle">item_lock(hv)</text>
+  <text x="682" y="152" font-size="8.2" fill="#6C7A88">哈希桶级，非全表</text>
+  <rect x="682" y="160" width="152" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="758.0" y="175.4" font-size="8.8" fill="#495057" text-anchor="middle">lru_locks[id]</text>
+  <text x="682" y="194" font-size="8.2" fill="#6C7A88">每个 class 每段一把</text>
+  <rect x="682" y="202" width="152" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="758.0" y="217.4" font-size="8.8" fill="#495057" text-anchor="middle">stats mutex</text>
+  <text x="682" y="236" font-size="8.2" fill="#6C7A88">聚合时才争用</text>
+  <rect x="682" y="244" width="152" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="758.0" y="259.4" font-size="8.8" fill="#495057" text-anchor="middle">slab 锁</text>
+  <text x="682" y="278" font-size="8.2" fill="#6C7A88">class 独立 freelist</text>
+  <text x="682" y="300" font-size="8.6" fill="#33414F">扩容期另有 maintenance</text>
+  <text x="682" y="318" font-size="8.6" fill="#6C7A88">线程搬表，主表/旧表各自加锁</text>
+  <text x="682" y="348" font-size="8.6" fill="#33414F">全局分配器 mem_malloced</text>
+  <text x="682" y="366" font-size="8.6" fill="#6C7A88">只在新页分配时短暂持锁</text>
+  <text x="682" y="394" font-size="8.8" fill="#B03A2E">热门路径不碰全局锁</text>
+  <rect x="36" y="446" width="908" height="196" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="461" font-size="10.5" fill="#D9822B" font-weight="700">后台线程：不接客户端请求，只维持缓存健康度</text>
+  <rect x="52" y="480" width="440" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="64" y="500" font-size="9.8" fill="#22303C" font-weight="700">LRU Maintainer</text>
+  <text x="64" y="518" font-size="8.4" fill="#6C7A88">items.c · 四段间迁移、限长、bump</text>
+  <rect x="508" y="480" width="440" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="520" y="500" font-size="9.8" fill="#22303C" font-weight="700">LRU Crawler</text>
+  <text x="520" y="518" font-size="8.4" fill="#6C7A88">crawler.c · 扫过期、统计 TTL 直方图</text>
+  <rect x="52" y="546" width="440" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="64" y="566" font-size="9.8" fill="#22303C" font-weight="700">Slab Maintainer</text>
+  <text x="64" y="584" font-size="8.4" fill="#6C7A88">slab_automove.c · 空闲页跨 class 迁移</text>
+  <rect x="508" y="546" width="440" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="520" y="566" font-size="9.8" fill="#22303C" font-weight="700">Logger / Extstore</text>
+  <text x="520" y="584" font-size="8.4" fill="#6C7A88">异步日志、外存读写与压缩线程</text>
+  <text x="52" y="626" font-size="8.8" fill="#33414F">全部默认启动：start_lru_maintainer=true、start_lru_crawler=true、slab_reassign=true</text>
+  <text x="36" y="682" font-size="9.6" fill="#33414F">读法：主线程只做 accept 与唤醒，worker 独占连接，后台线程只动共享结构——这是它能吃满多核又不打架的原因。</text>
+</svg>

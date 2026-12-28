@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="331" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="348" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一次压实是怎么被挑出来的</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">打分选层 → 轮转选文件 → 扩展输入 → 要么搬元数据、要么重写数据</text>
+  <rect x="34" y="78" width="912" height="106" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 打分：两套公式并存，取最大者</text>
+  <rect x="50" y="102" width="300" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="200.0" y="133.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">L0：文件数 / 4</text>
+  <text x="200.0" y="150.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">按文件数，不按字节</text>
+  <rect x="368" y="102" width="300" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="518.0" y="133.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">L≥1：字节 / (10 MB × 10^(n-1))</text>
+  <text x="518.0" y="150.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">L1 10 MB … L6 1 TB</text>
+  <rect x="686" y="102" width="240" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="806.0" y="133.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">取最大者写入版本</text>
+  <text x="806.0" y="150.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">L6 不参与，永不作源层</text>
+  <text x="50" y="176" font-size="9.2" fill="#495057">score ≥ 1 才算「需要压实」；seek 触发的候选与它并列，但优先级更低</text>
+  <rect x="34" y="192" width="912" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="207" font-size="10.5" fill="#D9822B" font-weight="700">② 挑文件：先看大小、再看 seek</text>
+  <rect x="50" y="216" width="260" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="180.0" y="246.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">size 压实优先</text>
+  <text x="180.0" y="263.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">compaction_score_ &gt;= 1 先判</text>
+  <rect x="326" y="216" width="300" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="476.0" y="246.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">轮转指针选起点</text>
+  <text x="476.0" y="263.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">第一个 largest &gt; compact_pointer_</text>
+  <rect x="642" y="216" width="284" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="784.0" y="246.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">找不到就回绕</text>
+  <text x="784.0" y="263.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">取该层第一个文件</text>
+  <text x="50" y="292" font-size="9.2" fill="#495057">seek 压实：直接拿 file_to_compact_，它由「一次读触达多文件」扣满 allowed_seeks 产生</text>
+  <text x="50" y="314" font-size="9.2" fill="#D9822B">L0 还要重建输入集：层内可重叠，按范围取出全部重叠文件，而不是只拿一个</text>
+  <rect x="34" y="330" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="345" font-size="10.5" fill="#D9822B" font-weight="700">③ 扩展输入：只在不新增 L+1 文件时扩</text>
+  <rect x="50" y="354" width="300" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="200.0" y="385.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">补边界文件</text>
+  <text x="200.0" y="402.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">AddBoundaryInputs 防切断同键</text>
+  <rect x="368" y="354" width="270" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="503.0" y="385.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">取 L+1 重叠文件</text>
+  <text x="503.0" y="402.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">范围由本层输入决定</text>
+  <rect x="656" y="354" width="270" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="791.0" y="385.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">扩到 25 × 2 MB = 50 MB 为止</text>
+  <text x="791.0" y="402.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">且 L+1 文件数不能变多</text>
+  <text x="50" y="430" font-size="9.2" fill="#495057">扩完再算 grandparents（L+2 的重叠）：它是 trivial move 的否决条件，也是切输出文件的唯一边界</text>
+  <text x="50" y="452" font-size="9.2" fill="#D9822B">compact_pointer_ 在压实开始前就推进，失败也不回退——下次换一段 key range 试</text>
+  <rect x="34" y="488" width="912" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="503" font-size="10.5" fill="#D9822B" font-weight="700">④ 两条出口：搬元数据，或重写数据</text>
+  <rect x="50" y="512" width="300" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="200.0" y="543.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">IsTrivialMove：只改元数据</text>
+  <text x="200.0" y="560.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">1 个输入 + 0 个 L+1 + grandparent ≤ 20 MB</text>
+  <rect x="368" y="512" width="270" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="503.0" y="543.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">否则归并重写</text>
+  <text x="503.0" y="560.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">fill_cache=false，不污染块缓存</text>
+  <rect x="656" y="512" width="270" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="791.0" y="543.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">切文件只看 grandparent</text>
+  <text x="791.0" y="560.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">重叠累计 &gt; 20 MB 就切</text>
+  <text x="50" y="588" font-size="9.2" fill="#B03A2E">折叠只两条规则：旧版本已被全部快照看见就丢；墓碑且更低层无同键才丢——丢弃是整条丢，不写占位</text>
+  <rect x="34" y="614" width="912" height="62" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="629" font-size="10.5" fill="#D9822B" font-weight="700">⑤ 收尾顺序固定</text>
+  <text x="50" y="640" font-size="9.2" fill="#495057">DoCompactionWork → CleanupCompaction（Abandon）→ ReleaseInputs（只 Unref 版本）→ RemoveObsoleteFiles（真正删文件）</text>
+  <text x="50" y="662" font-size="9.2" fill="#495057">只有全程成功才 InstallCompactionResults：一次性把输入标删、输出标加，交给 LogAndApply 原子提交</text>
+  <text x="34" y="700" font-size="9.6" fill="#33414F">读法——压实先决定「压哪层」，再决定「哪个文件」，最后才决定「搬还是写」；每一步都有独立的失败口径。</text>
+</svg>

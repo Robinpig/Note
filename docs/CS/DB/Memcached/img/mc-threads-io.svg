@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="241" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="258" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">从 accept 到 conn_yields：一条连接的完整递送路径</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">主线程只做三件事：收连接、判限流、把 fd 塞进某个 worker 的队列并敲一下门</text>
+  <rect x="36" y="96" width="908" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="111" font-size="10.5" fill="#D9822B" font-weight="700">① 主线程（main_base）：只 accept，不解析</text>
+  <rect x="56" y="134" width="118" height="48" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="115.0" y="162.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">listen fd</text>
+  <text x="115.0" y="179.0" font-size="7.4" fill="#6C7A88" text-anchor="middle">backlog 1024</text>
+  <rect x="196" y="134" width="168" height="48" rx="9" fill="#FCFBF6" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="280.0" y="162.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">accept4</text>
+  <text x="280.0" y="179.0" font-size="7.4" fill="#6C7A88" text-anchor="middle">SOCK_NONBLOCK</text>
+  <rect x="386" y="134" width="178" height="48" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="475.0" y="162.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">两道闸</text>
+  <text x="475.0" y="179.0" font-size="7.4" fill="#6C7A88" text-anchor="middle">EMFILE / maxconns</text>
+  <rect x="586" y="134" width="158" height="48" rx="9" fill="#FCFBF6" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="665.0" y="162.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">ssl_accept</text>
+  <text x="665.0" y="179.0" font-size="7.4" fill="#6C7A88" text-anchor="middle">仅 TLS 编译时</text>
+  <rect x="766" y="134" width="158" height="48" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="845.0" y="162.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">dispatch</text>
+  <text x="845.0" y="179.0" font-size="7.4" fill="#6C7A88" text-anchor="middle">下文②</text>
+  <path d="M176 158 L194 158" fill="none" stroke="#495057" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M366 158 L384 158" fill="none" stroke="#495057" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M566 158 L584 158" fill="none" stroke="#495057" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M746 158 L764 158" fill="none" stroke="#495057" stroke-width="1.0" marker-end="url(#ar)"/>
+  <rect x="36" y="244" width="908" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="259" font-size="10.5" fill="#D9822B" font-weight="700">② 跨线程递送：一个队列 + 一次写</text>
+  <rect x="56" y="282" width="176" height="48" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="144.0" y="310.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">选 worker</text>
+  <text x="144.0" y="327.0" font-size="7.4" fill="#6C7A88" text-anchor="middle">round-robin / NAPI</text>
+  <rect x="254" y="282" width="200" height="48" rx="9" fill="#FCFBF6" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="354.0" y="310.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">CQ_ITEM</text>
+  <text x="354.0" y="327.0" font-size="7.4" fill="#6C7A88" text-anchor="middle">STAILQ + 每队列锁</text>
+  <rect x="476" y="282" width="190" height="48" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="571.0" y="310.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">唤醒</text>
+  <text x="571.0" y="327.0" font-size="7.4" fill="#6C7A88" text-anchor="middle">eventfd 或 pipe</text>
+  <rect x="688" y="282" width="236" height="48" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="806.0" y="310.0" font-size="9" fill="#22303C" text-anchor="middle" font-weight="700">worker 的 ev_queue</text>
+  <text x="806.0" y="327.0" font-size="7.4" fill="#6C7A88" text-anchor="middle">没人抢 accept 锁</text>
+  <path d="M234 306 L252 306" fill="none" stroke="#495057" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M456 306 L474 306" fill="none" stroke="#495057" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M668 306 L686 306" fill="none" stroke="#495057" stroke-width="1.0" marker-end="url(#ar)"/>
+  <rect x="36" y="392" width="908" height="152" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="407" font-size="10.5" fill="#D9822B" font-weight="700">③ worker：按预算跑状态机，跑满就让出</text>
+  <rect x="56" y="432" width="176" height="48" rx="9" fill="#FCFBF6" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="144.0" y="460.0" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">cq_pop × ev_count</text>
+  <text x="144.0" y="477.0" font-size="7.2" fill="#6C7A88" text-anchor="middle">eventfd 读到的计数值</text>
+  <rect x="254" y="432" width="186" height="48" rx="9" fill="#FCFBF6" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="347.0" y="460.0" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">conn_new</text>
+  <text x="347.0" y="477.0" font-size="7.2" fill="#6C7A88" text-anchor="middle">注册 EV_READ|EV_PERSIST</text>
+  <rect x="462" y="432" width="176" height="48" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="550.0" y="460.0" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">drive_machine</text>
+  <text x="550.0" y="477.0" font-size="7.2" fill="#6C7A88" text-anchor="middle">显式状态机</text>
+  <rect x="660" y="432" width="264" height="48" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="792.0" y="460.0" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">nreqs 用尽</text>
+  <text x="792.0" y="477.0" font-size="7.2" fill="#6C7A88" text-anchor="middle">conn_yields++，让出连接</text>
+  <path d="M232 456 L250 456" fill="none" stroke="#495057" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M440 456 L458 456" fill="none" stroke="#495057" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M638 456 L656 456" fill="none" stroke="#495057" stroke-width="1.0" marker-end="url(#ar)"/>
+  <text x="56" y="510" font-size="8.2" fill="#33414F">每个 worker 独占自己的 event_base（EVENT_BASE_FLAG_NOLOCK）：连接注册后只由它处理，跨线程同步只发生在队列与唤醒上。</text>
+  <text x="56" y="532" font-size="8.2" fill="#6C7A88">旁路：ion_head 承载 extstore / proxy 的延迟 IO，与 ev_queue 分开唤醒，避免把慢速盘 IO 挤进命令路径。</text>
+  <rect x="36" y="560" width="908" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="575" font-size="10.5" fill="#D9822B" font-weight="700">两处容易记错的地方</text>
+  <text x="56" y="588" font-size="8.2" fill="#33414F">· 唤醒不是「自管道」一条路：Linux 有 eventfd 就直接写一个 uint64 计数，没有才退回 pipe 写 1 字节，因此 ev_count 的语义随平台变。</text>
+  <text x="56" y="610" font-size="8.2" fill="#B03A2E">· CQ 也不是无锁环：它是 STAILQ + 每队列一把互斥锁 + 固定尺寸对象缓存，省的是 malloc 而不是锁。</text>
+  <text x="56" y="632" font-size="8.2" fill="#6C7A88">· 限流发生在 accept 之后而不是之前：sfd ≥ maxconns − 1 时直接回 ERROR 并 close，这意味着「连接被接受过又被关掉」。</text>
+  <text x="36" y="686" font-size="9.0" fill="#33414F">读法：三段顺着走一遍，再记底部三条——它们决定了「多核上不去」和「连接被莫名其妙关掉」两类现象怎么解释。</text>
+</svg>

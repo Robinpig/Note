@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="179" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="196" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三层观测面：计数器 / 采样快照 / 事件流</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">1.6.47 · thread_stats 聚合、stats 子命令族、watch 与 logger</text>
+  <rect x="36" y="86" width="908" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="101" font-size="10.5" fill="#D9822B" font-weight="700">① 累计计数器：每个 worker 各记一份，读的时候才聚合</text>
+  <rect x="56" y="122" width="150" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="140.4" font-size="8.2" fill="#495057" text-anchor="middle">worker 0 thread_stats</text>
+  <rect x="56" y="158" width="160" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="136.0" y="176.4" font-size="8.2" fill="#495057" text-anchor="middle">worker 1…N thread_stats</text>
+  <path d="M222 138 L250 150" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M222 174 L250 166" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="254" y="132" width="180" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344.0" y="166.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">STATS_LOCK 下汇总</text>
+  <text x="344.0" y="183.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">get_stats() 遍历线程</text>
+  <path d="M438 162 L478 162" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="482" y="132" width="190" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="577.0" y="166.0" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">cmd_get / get_hits / evictions</text>
+  <text x="577.0" y="183.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">单调递增，不随采样重启</text>
+  <text x="56" y="216" font-size="8.4" fill="#33414F">· 计数只增不减 → 用两次采样做差得到速率；stats reset 只清计数，不动配置与 uptime。</text>
+  <text x="56" y="240" font-size="8.4" fill="#6C7A88">· 命中率、淘汰率、每连接 op/s 都由这层推出来；单点采样无法反映突发，必须按秒抓差。</text>
+  <rect x="36" y="274" width="908" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="289" font-size="10.5" fill="#D9822B" font-weight="700">② 采样快照：要遍历或加锁，代价随规模上升</text>
+  <rect x="56" y="306" width="210" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="161.0" y="341.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">stats items / slabs</text>
+  <text x="161.0" y="358.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">各 class 的 item 数、年龄、chunk 用量</text>
+  <rect x="286" y="306" width="200" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="386.0" y="341.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">stats conns</text>
+  <text x="386.0" y="358.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">遍历 conns 数组，不加锁（尽力而为）</text>
+  <rect x="506" y="306" width="190" height="62" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="601.0" y="341.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">stats sizes</text>
+  <text x="601.0" y="358.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">需 -o track_sizes，全表扫描</text>
+  <rect x="716" y="306" width="208" height="62" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820.0" y="341.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">stats extstore / proxy</text>
+  <text x="820.0" y="358.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">页与后端的运行态</text>
+  <text x="56" y="392" font-size="8.4" fill="#33414F">· stats conns 在源码里刻意不加锁：conns 数组永不释放，牺牲一致性换「不会卡住连接」</text>
+  <text x="56" y="412" font-size="8.4" fill="#6C7A88">· stats sizes 是 O(n) 全表遍历，压测时调用会把延迟曲线打出一个尖峰</text>
+  <text x="56" y="434" font-size="8.4" fill="#6C7A88">· 采集频率建议控制在 10 s 以上；对高频场景改用 stats 主输出里的聚合字段</text>
+  <text x="56" y="456" font-size="8.6" fill="#B03A2E">· -X 关闭 stats cachedump / stats detail 等元数据导出，避免大 key 名单泄露</text>
+  <rect x="36" y="490" width="908" height="124" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="505" font-size="10.5" fill="#D9822B" font-weight="700">③ 事件流：watch 把逐条事件推给客户端</text>
+  <rect x="56" y="522" width="130" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="121.0" y="540.4" font-size="8.2" fill="#495057" text-anchor="middle">watch evictions</text>
+  <rect x="56" y="558" width="130" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="121.0" y="576.4" font-size="8.2" fill="#495057" text-anchor="middle">watch fetchers</text>
+  <path d="M190 537 L228 545" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M190 573 L228 559" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="232" y="522" width="180" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="322.0" y="557.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">logger 环形缓冲</text>
+  <text x="322.0" y="574.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">64 KB，满了丢事件</text>
+  <path d="M416 553 L456 553" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="460" y="522" width="190" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="555.0" y="557.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">watcher 连接</text>
+  <text x="555.0" y="574.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">逐行文本事件</text>
+  <text x="672" y="537" font-size="8.2" fill="#33414F">事件类别：rawcmds / evictions / fetchers / mutations /</text>
+  <text x="672" y="555" font-size="8.2" fill="#6C7A88">sysevents / connevents / proxyreqs / deletions / extstore</text>
+  <text x="672" y="578" font-size="8.2" fill="#B03A2E">缓冲满即丢，因此 watch 用于「诊断」，不用于审计</text>
+  <text x="36" y="660" font-size="8.8" fill="#33414F">排障顺序：命中率掉了先看 items+slabs，再看 evictions 与 crawler；延迟抖先看 stats sizes / conns 是否被高频调用；单 key 问题用 metadump 与 watch。</text>
+  <text x="36" y="690" font-size="9.4" fill="#33414F">读法：三层观测的代价不同——计数器最便宜、快照要遍历、事件流会丢；先想清楚要回答哪个问题，再选一层。</text>
+</svg>

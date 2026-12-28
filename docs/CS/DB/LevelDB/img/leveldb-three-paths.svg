@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="303" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="320" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三条链路与七层预算</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">写从 WAL 进 memtable，flush 后在 L0 堆积，压实沿斜线逐层搬；读自上而下，只有 L0 要扫多个文件</text>
+  <rect x="34" y="78" width="912" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 写：组批 → WAL → memtable → （冻结）→ L0</text>
+  <rect x="50" y="102" width="168" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="134.0" y="131.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">BuildBatchGroup</text>
+  <text x="134.0" y="148.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">&lt;=1 MiB，sync 不混组</text>
+  <rect x="234" y="102" width="168" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="318.0" y="131.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">log_-&gt;AddRecord</text>
+  <text x="318.0" y="148.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">32 KiB 块 + 7B 头</text>
+  <rect x="418" y="102" width="168" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="502.0" y="131.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">mem_-&gt;Add</text>
+  <text x="502.0" y="148.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">arena 一次分配</text>
+  <rect x="602" y="102" width="168" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="686.0" y="131.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">imm_ 冻结</text>
+  <text x="686.0" y="148.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">新 log 文件号</text>
+  <rect x="786" y="102" width="140" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="856.0" y="131.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">flush 成 L0</text>
+  <text x="856.0" y="148.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">2 MB 切片</text>
+  <text x="50" y="178" font-size="9.3" fill="#D9822B">L0 ≥ 8 文件：每次写最多睡 1 ms；L0 ≥ 12 或 imm_ 未清：直接等后台完成信号</text>
+  <rect x="34" y="208" width="912" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="223" font-size="10.5" fill="#D9822B" font-weight="700">② 读：mem_ → imm_ → L0（新到旧）→ L1..L6（层内二分）</text>
+  <rect x="50" y="232" width="168" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="134.0" y="261.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">mem_ 查跳表</text>
+  <text x="134.0" y="278.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">序号可见即返回</text>
+  <rect x="234" y="232" width="168" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="318.0" y="261.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">imm_ 查跳表</text>
+  <text x="318.0" y="278.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">同一比较器</text>
+  <rect x="418" y="232" width="168" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="502.0" y="261.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">L0 全部重叠文件</text>
+  <text x="502.0" y="278.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">按文件号降序</text>
+  <rect x="602" y="232" width="168" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="686.0" y="261.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">L1..L6 各一个</text>
+  <text x="686.0" y="278.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">层内二分定文件</text>
+  <rect x="786" y="232" width="140" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="856.0" y="261.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">TableCache</text>
+  <text x="856.0" y="278.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">容量 = 打开文件数-10</text>
+  <text x="50" y="308" font-size="9.3" fill="#495057">每层最多一次数据块读；过滤器只削减「读进去发现没有」的那部分，不减少层数</text>
+  <rect x="34" y="338" width="912" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="353" font-size="10.5" fill="#D9822B" font-weight="700">③ 压实：打分 → 挑一个文件 → 与下层重叠归并 → 2 MB 切分 → LogAndApply</text>
+  <text x="50" y="364" font-size="9.3" fill="#495057">L0 分数 = 文件数 / 4；L1..L6 分数 = 该层字节 / (10 MB × 10^(n-1))；最高分 &gt; 1 才触发</text>
+  <text x="50" y="386" font-size="9.3" fill="#495057">每次只挑一个文件，与下一层的全部重叠文件归并；输出文件数由 2 MB 目标决定，避免切断下下层边界</text>
+  <text x="50" y="408" font-size="9.3" fill="#D9822B">allowed_seeks 建版本时按 file_size/16 KiB 算（下限 100）；一次读触达多文件才扣 1，归零即列入候选</text>
+  <text x="50" y="430" font-size="9.3" fill="#D9822B">kMaxMemCompactLevel = 2：flush 产生的文件若与 L1/L2 都不重叠，可直接下沉，省一次压实</text>
+  <rect x="34" y="552" width="912" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="567" font-size="10.5" fill="#D9822B" font-weight="700">④ 层预算与写放大的换算</text>
+  <rect x="50" y="576" width="128" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="114.0" y="592.4" font-size="9.5" fill="#495057" text-anchor="middle">L1 10 MB</text>
+  <rect x="190" y="576" width="128" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="254.0" y="592.4" font-size="9.5" fill="#495057" text-anchor="middle">L2 100 MB</text>
+  <rect x="330" y="576" width="128" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="394.0" y="592.4" font-size="9.5" fill="#495057" text-anchor="middle">L3 1 GB</text>
+  <rect x="470" y="576" width="128" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="534.0" y="592.4" font-size="9.5" fill="#495057" text-anchor="middle">L4 10 GB</text>
+  <rect x="610" y="576" width="128" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="674.0" y="592.4" font-size="9.5" fill="#495057" text-anchor="middle">L5 100 GB</text>
+  <rect x="750" y="576" width="128" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="814.0" y="592.4" font-size="9.5" fill="#495057" text-anchor="middle">L6 1 TB</text>
+  <text x="50" y="622" font-size="9.3" fill="#495057">每往下一层，同一份数据被重写约 10 次——写放大约等于层数 × 10 的来源，也是「7 层够用」的理由</text>
+  <text x="34" y="690" font-size="9.6" fill="#33414F">读法——先判断问题落在哪条链路：写卡住看 L0 与 imm_，读慢看层数与过滤器，写放大看压实挑选与预算。</text>
+</svg>

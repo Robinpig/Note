@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="323" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="340" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一把锁、一条后台线程</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">写者排队成组，组长在写日志时放锁；后台在提交元数据时才短暂拿锁</text>
+  <rect x="34" y="78" width="912" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 写队列：队首当组长，其余等条件变量</text>
+  <rect x="50" y="102" width="200" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="132.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">writers_ 队列</text>
+  <text x="150.0" y="149.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">deque&lt;Writer*&gt;</text>
+  <rect x="266" y="102" width="210" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="371.0" y="132.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">组长 = 队首</text>
+  <text x="371.0" y="149.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">MakeRoomForWrite → 组批</text>
+  <rect x="492" y="102" width="230" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="607.0" y="132.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">跟随者 cv.Wait()</text>
+  <text x="607.0" y="149.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">释放锁让别人进队列</text>
+  <rect x="738" y="102" width="188" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="832.0" y="132.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">完成后逐个唤醒</text>
+  <text x="832.0" y="149.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">到 last_writer 为止</text>
+  <text x="50" y="180" font-size="9.2" fill="#495057">组批上限 1 MiB；首批 ≤ 128 KiB 时上限改成「首批 + 128 KiB」，避免小写被大组拖住</text>
+  <text x="50" y="202" font-size="9.2" fill="#D9822B">遇到 sync 写而组长不是 sync：立刻截断，不把一次 fsync 摊给非 sync 写者</text>
+  <rect x="34" y="224" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="239" font-size="10.5" fill="#D9822B" font-weight="700">② 三段放锁：睡、fsync、插表都不持锁</text>
+  <rect x="50" y="248" width="260" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="180.0" y="277.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">MakeRoomForWrite 睡 1 ms</text>
+  <text x="180.0" y="294.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">持锁睡会冻住所有读</text>
+  <rect x="326" y="248" width="280" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="466.0" y="277.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">AddRecord + Sync</text>
+  <text x="466.0" y="294.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">fsync 可能几十毫秒</text>
+  <rect x="622" y="248" width="304" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="774.0" y="277.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">InsertInto(mem_)</text>
+  <text x="774.0" y="294.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">组长唯一，天然互斥</text>
+  <text x="50" y="324" font-size="9.2" fill="#B03A2E">fsync 失败 → RecordBackgroundError：库进入粘性错误，后续写立刻失败，因为日志状态已不确定</text>
+  <text x="50" y="346" font-size="9.2" fill="#495057">读者侧更简单：持锁 Ref mem/imm/current，整段查找在锁外，靠引用计数而不是锁保命</text>
+  <rect x="34" y="386" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="401" font-size="10.5" fill="#D9822B" font-weight="700">③ 后台：四条判定 + 自驱动重调度</text>
+  <rect x="50" y="410" width="250" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="175.0" y="439.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">已调度 / 正在关库 / 有错误</text>
+  <text x="175.0" y="456.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">三种情况都不再调度</text>
+  <rect x="316" y="410" width="250" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="441.0" y="439.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">imm_ 为空且无活</text>
+  <text x="441.0" y="456.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">NeedsCompaction() 为假</text>
+  <rect x="582" y="410" width="180" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="672.0" y="439.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">否则 Schedule(BGWork)</text>
+  <text x="672.0" y="456.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">单线程执行</text>
+  <rect x="778" y="410" width="148" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="852.0" y="439.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">做完再判一次</text>
+  <text x="852.0" y="456.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">自驱动链条</text>
+  <text x="50" y="486" font-size="9.2" fill="#495057">优先级：先 flush imm_（写正被它卡住）→ 手动压实 → 打分挑文件</text>
+  <text x="50" y="508" font-size="9.2" fill="#D9822B">无重叠时走 IsTrivialMove：只追加一条 VersionEdit 把文件挪到下一层，不重写数据</text>
+  <text x="50" y="530" font-size="9.2" fill="#495057">压实大部分时间不持锁（读写文件），只在 LogAndApply、Cleanup、RemoveObsoleteFiles 处拿锁</text>
+  <rect x="34" y="570" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="585" font-size="10.5" fill="#D9822B" font-weight="700">④ 并发预算：能同时发生什么</text>
+  <rect x="50" y="594" width="168" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="134.0" y="610.4" font-size="9.5" fill="#495057" text-anchor="middle">多读：并行</text>
+  <rect x="232" y="594" width="200" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="332.0" y="610.4" font-size="9.5" fill="#495057" text-anchor="middle">一写 + 多读：并行</text>
+  <rect x="446" y="594" width="190" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="541.0" y="610.4" font-size="9.5" fill="#495057" text-anchor="middle">多写：排队串行</text>
+  <rect x="650" y="594" width="230" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="765.0" y="610.4" font-size="9.5" fill="#495057" text-anchor="middle">前台写 + 后台压实：并行</text>
+  <text x="50" y="642" font-size="9.2" fill="#495057">写吞吐靠组批摊薄 fsync，不靠多线程并行写；与 RocksDB 的多线程写 + 组提交正好相反</text>
+  <text x="50" y="664" font-size="9.2" fill="#495057">关库必须等 background_compaction_scheduled_ 归零，否则后台可能访问已释放的 versions_</text>
+  <text x="34" y="706" font-size="9.6" fill="#33414F">读法——问「此刻谁持锁、谁在等」：写者等队首，读者不等，后台只抢「改元数据」那一瞬间的锁。</text>
+</svg>

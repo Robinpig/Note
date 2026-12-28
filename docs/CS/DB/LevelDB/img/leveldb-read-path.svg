@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="311" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="328" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一次点查的完整路径</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">先定序号拼查找键，内存两跳，再逐层选文件，最后一个文件内部四步</text>
+  <rect x="34" y="78" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 定序号，拼查找键</text>
+  <rect x="50" y="102" width="200" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="131.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">快照序号</text>
+  <text x="150.0" y="148.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">snapshot 或 LastSequence</text>
+  <rect x="268" y="102" width="320" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="428.0" y="131.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">user_key | seq&lt;&lt;8 | type=1</text>
+  <text x="428.0" y="148.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">类型取最大，seek 落在最高版本之前</text>
+  <rect x="606" y="102" width="320" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="766.0" y="131.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">一次 seek 就位</text>
+  <text x="766.0" y="148.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">同键版本按序号降序，逐条前进</text>
+  <rect x="34" y="188" width="912" height="142" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="203" font-size="10.5" fill="#D9822B" font-weight="700">② mem_ → imm_：各一次跳表 seek</text>
+  <rect x="50" y="212" width="268" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="184.0" y="241.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">mem_ 命中即返回</text>
+  <text x="184.0" y="258.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">成本：一次跳表查找</text>
+  <rect x="336" y="212" width="268" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="241.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">imm_ 命中即返回</text>
+  <text x="470.0" y="258.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">已冻结但仍可读</text>
+  <rect x="622" y="212" width="304" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="774.0" y="241.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">都未命中 → 进版本查找</text>
+  <text x="774.0" y="258.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">同时把 stats 带回去</text>
+  <text x="50" y="288" font-size="9.3" fill="#D9822B">查表前先 Ref 三件东西再放锁：读期间后台可以 flush、可以换版本，引用计数保证对象不被销毁</text>
+  <rect x="34" y="344" width="912" height="208" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="359" font-size="10.5" fill="#D9822B" font-weight="700">③ 逐层选文件：L0 扫重叠，L1..L6 二分</text>
+  <rect x="50" y="368" width="300" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="200.0" y="399.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">L0：筛出重叠文件</text>
+  <text x="200.0" y="416.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">user key 落在 [smallest, largest]</text>
+  <rect x="368" y="368" width="240" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="488.0" y="399.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">按文件号倒序</text>
+  <text x="488.0" y="416.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">新版本先读到</text>
+  <rect x="626" y="368" width="300" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="776.0" y="399.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">最坏：全部重叠文件</text>
+  <text x="776.0" y="416.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">每个都要过一次表查找</text>
+  <rect x="50" y="438" width="300" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="200.0" y="469.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">L1..L6：FindFile 二分</text>
+  <text x="200.0" y="486.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">第一个 largest &gt;= internal_key</text>
+  <rect x="368" y="438" width="240" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="488.0" y="469.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">命中后判 smallest</text>
+  <text x="488.0" y="486.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">smallest 更大就整文件跳过</text>
+  <rect x="626" y="438" width="300" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="776.0" y="469.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">最坏：每层 1 个文件</text>
+  <text x="776.0" y="486.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">6 层合计 6 次</text>
+  <text x="50" y="520" font-size="9.3" fill="#D9822B">L0 倒序是正确性要求而非优化：不同 memtable 的文件序号区间重叠，新文件的版本必须先生效</text>
+  <rect x="34" y="550" width="912" height="122" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="565" font-size="10.5" fill="#D9822B" font-weight="700">④ 一个文件内部四步，外加一次记账</text>
+  <rect x="50" y="574" width="210" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="155.0" y="601.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">索引块 Seek</text>
+  <text x="155.0" y="618.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">得 BlockHandle</text>
+  <rect x="276" y="574" width="210" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="381.0" y="601.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">过滤区判定</text>
+  <text x="381.0" y="618.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">按 offset/2048 找区</text>
+  <rect x="502" y="574" width="210" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="607.0" y="601.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">块缓存 (文件号, 偏移)</text>
+  <text x="607.0" y="618.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">命中省一次读盘</text>
+  <rect x="728" y="574" width="198" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="827.0" y="601.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">块内 seek</text>
+  <text x="827.0" y="618.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">restart 二分 + ≤16 线性</text>
+  <text x="50" y="646" font-size="9.3" fill="#B03A2E">记账：同一读里第二个文件被触达时，把第一个文件记成 seek_file，扣它 1 点 allowed_seeks</text>
+  <text x="34" y="690" font-size="9.6" fill="#33414F">读法——每一层只花一次索引查找，真正读盘只在块缓存未命中时发生；读放大的来源是层数，不是块数。</text>
+</svg>

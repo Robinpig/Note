@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="317" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="334" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">从 WAL 到可用库</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">正常打开靠 MANIFEST 定版本再回放日志；修复模式不信 MANIFEST，只信能打开的文件</text>
+  <rect x="34" y="78" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 正常打开的固定顺序</text>
+  <rect x="50" y="102" width="138" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="119.0" y="131.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">LOCK</text>
+  <text x="119.0" y="148.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">并发打开即失败</text>
+  <rect x="200" y="102" width="138" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="269.0" y="131.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">CURRENT</text>
+  <text x="269.0" y="148.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">指向 MANIFEST</text>
+  <rect x="350" y="102" width="168" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="434.0" y="131.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">MANIFEST 重放</text>
+  <text x="434.0" y="148.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">文件集合+日志号+序号</text>
+  <rect x="530" y="102" width="168" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="614.0" y="131.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">扫目录收集 .log</text>
+  <text x="614.0" y="148.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">number &gt;= LogNumber</text>
+  <rect x="710" y="102" width="216" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="818.0" y="131.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">校验引用文件都在</text>
+  <text x="818.0" y="148.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">缺一个就拒绝打开</text>
+  <text x="50" y="178" font-size="9.2" fill="#D9822B">最后一步：把日志里推出来的 max_sequence 写回版本集——恢复后新写必须从它之上继续编号</text>
+  <rect x="34" y="206" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="221" font-size="10.5" fill="#D9822B" font-weight="700">② 一条日志的回放：分片 → 拼装 → WriteBatch → memtable</text>
+  <rect x="50" y="230" width="168" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="134.0" y="259.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">32 KiB 块</text>
+  <text x="134.0" y="276.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">7 字节头</text>
+  <rect x="230" y="230" width="190" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="325.0" y="259.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">Full / First / Middle / Last</text>
+  <text x="325.0" y="276.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">放不下就切片</text>
+  <rect x="432" y="230" width="150" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="507.0" y="259.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">逻辑记录拼装</text>
+  <text x="507.0" y="276.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">半条永不提交</text>
+  <rect x="594" y="230" width="150" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="669.0" y="259.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">WriteBatch 解析</text>
+  <text x="669.0" y="276.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">头 12 字节</text>
+  <rect x="756" y="230" width="170" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="841.0" y="259.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">InsertInto memtable</text>
+  <text x="841.0" y="276.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">取批头序号</text>
+  <text x="50" y="306" font-size="9.2" fill="#495057">回放中途 memtable 超过 4 MB：不冻结切换，而是直接同步写成一个 L0 文件，再新建空 memtable 继续读</text>
+  <text x="50" y="328" font-size="9.2" fill="#495057">reuse_logs 且是最后一个日志且一次都没落盘：以追加模式重开该日志，省掉「新建日志 + 立刻 flush」</text>
+  <rect x="34" y="380" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="395" font-size="10.5" fill="#D9822B" font-weight="700">③ 损坏的四种表现（处理顺序决定结果）</text>
+  <rect x="50" y="404" width="216" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="158.0" y="435.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">长度越过缓冲区</text>
+  <text x="158.0" y="452.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">未到 EOF 报 bad record length</text>
+  <rect x="278" y="404" width="216" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="386.0" y="435.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">CRC 不匹配</text>
+  <text x="386.0" y="452.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">丢弃整块剩余再对齐</text>
+  <rect x="506" y="404" width="216" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="614.0" y="435.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">头部被截断</text>
+  <text x="614.0" y="452.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">视为写者死在头中间</text>
+  <rect x="734" y="404" width="192" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="830.0" y="435.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">Zero 空洞</text>
+  <text x="830.0" y="452.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">预分配区域，静默跳过</text>
+  <text x="50" y="486" font-size="9.2" fill="#B03A2E">为什么要丢整块而不是丢一条：长度字段本身可能损坏，相信它就会落到真实数据中间，把碎片误认成记录</text>
+  <text x="50" y="508" font-size="9.2" fill="#495057">paranoid_checks=false 只影响「是否升级成拒绝打开」，CRC 始终校验——坏记录会让整批提交被跳过</text>
+  <text x="50" y="530" font-size="9.2" fill="#495057">kZeroType 且长度 0 是 mmap 预分配留下的空洞，不算损坏，否则每次崩溃都要报一堆假错</text>
+  <rect x="34" y="554" width="912" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="569" font-size="10.5" fill="#D9822B" font-weight="700">④ 修复模式：跳过 MANIFEST，用目录重建账本</text>
+  <rect x="50" y="578" width="190" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="145.0" y="606.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">扫目录分类</text>
+  <text x="145.0" y="623.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">.log / .ldb / MANIFEST</text>
+  <rect x="252" y="578" width="190" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="347.0" y="606.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">.log → .ldb</text>
+  <text x="347.0" y="623.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">失败的日志只记不中止</text>
+  <rect x="454" y="578" width="200" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="554.0" y="606.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">逐键扫描重算元数据</text>
+  <text x="554.0" y="623.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">footer 缺失即整文件丢</text>
+  <rect x="666" y="578" width="260" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="796.0" y="606.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">全部放 L0 + 新 MANIFEST</text>
+  <text x="796.0" y="623.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">LogNumber=0，序号取 max</text>
+  <text x="50" y="650" font-size="9.2" fill="#D9822B">被丢弃的文件移进 lost/ 而不是删除；修复后是「一堆 L0」，形状要靠后续压实恢复</text>
+  <text x="34" y="700" font-size="9.6" fill="#33414F">读法——把恢复看成「跳过坏字节 + 重建元数据」：数据正确性由跳过保证，是否拒绝服务才是 paranoid_checks 的事。</text>
+</svg>

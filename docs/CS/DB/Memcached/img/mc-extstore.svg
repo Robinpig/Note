@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="173" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="190" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">extstore：把内存页还给 slab，而不是把内存变大</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">1.6.47 · storage.c / extstore.c：item 存盘后只留一个 item_hdr 占位</text>
+  <rect x="36" y="86" width="908" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="101" font-size="10.5" fill="#D9822B" font-weight="700">写盘：后台线程从 COLD 尾部搬 item，腾出的整页交回全局页池</text>
+  <rect x="56" y="124" width="150" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="142.4" font-size="8.8" fill="#495057" text-anchor="middle">slabclass N · COLD 尾</text>
+  <path d="M210 139 L244 139" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="248" y="112" width="190" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="343.0" y="144.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">storage_write_thread</text>
+  <text x="343.0" y="161.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">按 class 从大到小扫</text>
+  <path d="M442 139 L476 139" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="480" y="112" width="170" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="565.0" y="144.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">wbuf（4 MB）</text>
+  <text x="565.0" y="161.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">按块追加到页</text>
+  <path d="M654 139 L688 139" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="692" y="112" width="150" height="56" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="767.0" y="144.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">extstore page</text>
+  <text x="767.0" y="161.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">默认 64 MB</text>
+  <path d="M846 139 L880 139" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="884" y="124" width="56" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="912.0" y="142.4" font-size="8.8" fill="#495057" text-anchor="middle">磁盘</text>
+  <text x="56" y="200" font-size="8.6" fill="#33414F">· 存盘对象是内存里将要被淘汰的 item：value 写到 page，内存里换成 item_hdr（page_id + page_version + offset + crc32c），只占几十字节</text>
+  <text x="56" y="222" font-size="8.6" fill="#6C7A88">· 条件：尺寸 ≥ ext_item_size（默认 512 B），且（空闲 chunk 低于目标 或 空闲时间 &gt; ext_item_age）</text>
+  <text x="56" y="244" font-size="8.6" fill="#B03A2E">· 真正收益不是「盘上多了容量」，而是这一页 chunks 被整体释放、回到 global page pool 供 slab automover 分给热 class</text>
+  <rect x="36" y="288" width="908" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="303" font-size="10.5" fill="#D9822B" font-weight="700">读盘：先要一块内存，才谈得上命中</text>
+  <rect x="56" y="326" width="130" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="121.0" y="344.4" font-size="8.6" fill="#495057" text-anchor="middle">GET · ITEM_HDR</text>
+  <path d="M190 341 L224 341" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="228" y="314" width="180" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="318.0" y="346.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">分配同等大小 item</text>
+  <text x="318.0" y="363.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">do_item_alloc_pull</text>
+  <path d="M412 341 L446 341" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="450" y="314" width="170" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="535.0" y="346.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">obj_io 入队</text>
+  <text x="535.0" y="363.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">resp 挂 io_pending</text>
+  <path d="M624 341 L658 341" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="662" y="314" width="150" height="56" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="737.0" y="346.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">IO thread 读</text>
+  <text x="737.0" y="363.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">io_depth 批取</text>
+  <path d="M816 341 L850 341" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="854" y="326" width="86" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="897.0" y="344.4" font-size="8.6" fill="#495057" text-anchor="middle">回调回填</text>
+  <text x="56" y="394" font-size="8.6" fill="#33414F">· 读盘不阻塞 worker：响应挂在 resp-&gt;io_pending 上，连接状态机等回调；但失败会是 miss / badcrc / oom（对应 miss_from_extstore、badcrc_from_extstore、get_oom_extstore）</text>
+  <text x="56" y="416" font-size="8.6" fill="#6C7A88">· 关键限制：读回必须先在内存里拿到同尺寸的 chunk——内存真的满时，这次读盘会先触发一次 COLD 淘汰来腾位置</text>
+  <text x="56" y="438" font-size="8.6" fill="#6C7A88">· 回填后若命中计数满足条件（LINKED|FETCHED|ACTIVE 且 recache_counter % ext_recache_rate == 0），item 被 item_replace 提升回内存，成为常驻热数据</text>
+  <text x="56" y="462" font-size="8.6" fill="#B03A2E">· 冷数据反复被读只会「读一次盘丢一次」，因此 extstore 适合长尾大 value，不适合均匀随机访问</text>
+  <rect x="36" y="504" width="908" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="519" font-size="10.5" fill="#D9822B" font-weight="700">两个后台循环：写线程与压缩线程</text>
+  <text x="56" y="536" font-size="8.6" fill="#33414F">写线程：每轮按 class 从大到小尝试搬 item，写满 wbuf 就停；sleep 时间在 1 ms 与 ext_max_sleep（默认 1 s）之间自适应。</text>
+  <text x="56" y="560" font-size="8.6" fill="#33414F">压缩线程：当一个 page 的空闲比例低于 ext_max_frag（默认 0.8）才值得重写；空闲页少于 ext_compact_under 时开始压缩，</text>
+  <text x="56" y="582" font-size="8.6" fill="#33414F">低于 ext_drop_under 时直接丢弃未读 item（ext_drop_unread 控制是否保留）。两者默认都是总页数的 1%（至少 1 页）。</text>
+  <text x="56" y="606" font-size="8.6" fill="#6C7A88">LOWTTL 桶（TTL &lt; ext_low_ttl 的 item）不参与压缩——它们本来就要过期，重写是白费 IO。</text>
+  <text x="36" y="690" font-size="9.4" fill="#33414F">读法：先看写盘怎么腾页（收益在内存侧），再看读盘为什么要先有内存，最后理解压缩是为了回收 page 的碎片。</text>
+</svg>

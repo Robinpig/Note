@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="311" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="328" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一次写的五段与三级闸门</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">前三段决定吞吐，后两段决定能否恢复；顺序不可交换</text>
+  <rect x="34" y="78" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 五段：拼批 → 排队 → 组批 → WAL → memtable</text>
+  <rect x="50" y="104" width="160" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="130.0" y="135.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">拼批</text>
+  <text x="130.0" y="152.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">调用者构造 WriteBatch</text>
+  <rect x="226" y="104" width="160" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="306.0" y="135.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">排队</text>
+  <text x="306.0" y="152.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">writers_ 队尾，等队首</text>
+  <rect x="402" y="104" width="160" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="482.0" y="135.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">组批</text>
+  <text x="482.0" y="152.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">&lt;=1 MiB，sync 不混</text>
+  <rect x="578" y="104" width="160" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="658.0" y="135.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">WAL 追加</text>
+  <text x="658.0" y="152.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">先落日志</text>
+  <rect x="754" y="104" width="172" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="840.0" y="135.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">memtable 插入</text>
+  <text x="840.0" y="152.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">后进内存</text>
+  <text x="50" y="184" font-size="9.3" fill="#D9822B">第四、五段在同一个临界区内释放 mutex 完成——安全性靠「队首独占」：此刻只有队首有权写日志与 memtable</text>
+  <rect x="34" y="216" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="231" font-size="10.5" fill="#D9822B" font-weight="700">② memtable 条目编码：一次分配，读侧零解析</text>
+  <text x="50" y="242" font-size="9.2" fill="#495057">varint32(internal_key_size) | user_key | fixed64(seq&lt;&lt;8 | type) | varint32(value_size) | value</text>
+  <text x="50" y="260" font-size="9.2" fill="#495057">8 字节尾是固定宽度 → 读侧可直接按 64 位比较（先比 user key，再按序号降序）</text>
+  <text x="50" y="278" font-size="9.2" fill="#495057">同一 user key 的多版本共存不合并，读时取第一个「序号 ≤ 快照」的版本</text>
+  <text x="50" y="320" font-size="9.3" fill="#495057">整个条目在 arena 里一次分配；重复键不合并，是「墓碑必须留到最底层压实」的根源</text>
+  <text x="50" y="342" font-size="9.3" fill="#495057">内部键比较器：user key 升序，同 key 按序号降序 —— 压实输出天然有序也靠它</text>
+  <rect x="34" y="376" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="391" font-size="10.5" fill="#D9822B" font-weight="700">③ MakeRoomForWrite 的六条判定（顺序不可交换）</text>
+  <text x="50" y="402" font-size="9.3" fill="#495057">1 已有后台错误 → 直接返回（不让新写掩盖旧错误）</text>
+  <text x="50" y="424" font-size="9.3" fill="#D9822B">2 allow_delay 且 L0 ≥ 8 → 睡 1 ms，并置 allow_delay=false（每次写最多延迟一次）</text>
+  <text x="50" y="446" font-size="9.3" fill="#495057">3 非强制且 mem_ 用量 ≤ 4 MB → 放行（正常路径）</text>
+  <text x="50" y="468" font-size="9.3" fill="#B03A2E">4 imm_ != nullptr → 等后台完成信号（堵点在「上次冻结没落地」，不是 L0）</text>
+  <text x="50" y="490" font-size="9.3" fill="#B03A2E">5 L0 ≥ 12 → 等后台完成信号（硬停写）</text>
+  <text x="50" y="512" font-size="9.3" fill="#495057">6 其余 → 换 log 号、imm_=mem_、新建 memtable、MaybeScheduleCompaction</text>
+  <text x="50" y="540" font-size="9.3" fill="#495057">force=true（后台自己调）会跳过第 2 条，避免压实线程自罚 1 ms</text>
+  <rect x="34" y="582" width="912" height="78" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="597" font-size="10.5" fill="#D9822B" font-weight="700">④ flush 收尾的顺序即语义</text>
+  <text x="50" y="608" font-size="9.2" fill="#495057">WriteLevel0Table → SetPrevLogNumber(0) / SetLogNumber(当前) → LogAndApply（此刻文件才算数） → unref imm_ → RemoveObsoleteFiles</text>
+  <text x="50" y="632" font-size="9.2" fill="#D9822B">顺序反过来就会删掉正在被读的文件；LogAndApply 失败则整个 DB 进入后台错误</text>
+  <text x="34" y="698" font-size="9.5" fill="#33414F">读法——写延迟毛刺先看 L0 文件数与 imm_ 是否未清；吞吐上不去先看组批是否被 sync 写切断。</text>
+</svg>

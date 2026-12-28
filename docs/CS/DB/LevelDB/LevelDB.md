@@ -1,876 +1,193 @@
+> [!IMPORTANT]
+> 本篇符号与默认值取 LevelDB **1.23**（tag `1.23`，commit `99b3c03`，2021-02 发布，至今仍是最后一个 release）。
+
 ## Introduction
 
-[LevelDB](https://github.com/google/leveldb) is a fast key-value storage library written at Google that provides an ordered mapping from string keys to string values.
-LevelDB is a widely used key-value store based on [LSMtrees](/docs/CS/Algorithms/tree/LSM.md) that is inspired by [BigTable](/docs/CS/Distributed/Bigtable.md).
-LevelDB supports range queries, snapshots, and other features that are useful in modern applications.
+LevelDB 是 Google 写的一个嵌入式有序键值库：一个目录、一份文件集合、一个进程内写者，把 `string key` 映射到 `string value`，支持点查、范围扫描、快照与批量写。它不提供 SQL、不提供 server 或网络协议、不提供二级索引、schema、列族与复制——这些「没有」不是缺陷，而是它被设计成**别人系统里的一个组件**：SSDB、Pika、RocksDB 都是在这个骨架上长出外壳或改造内核。
 
-It is worth being explicit about what LevelDB is *not*, because most disappointment with it comes from expecting the other things: there is no SQL, no server process or wire protocol, no secondary index, no schema, no column families, and no replication. It is a library that owns a directory of files and one in-process writer. Anything beyond that — a network API, a Redis-compatible front end like [SSDB](/docs/CS/DB/SSDB/SSDB.md) or [Pika](/docs/CS/DB/Pika/Pika.md), a replicated KV layer — is somebody else's project built on top of it.
+理解 LevelDB 的关键是它的几何结构**是冻结的**，不是可调的：7 个 level、每层 `10 MB × 10^(n-1)` 的字节预算、L0 的 4 / 8 / 12 三级写限速、过滤器的 2 KiB 粒度、WAL 的 32 KiB 块，全是编译期常量而不是 option。所以它的问题从来不是「怎么调参」，而是「一次写、一次读、一次刷盘、一次压实、一次崩溃恢复，到底发生了什么」——这也是本篇及其子册的叙述顺序。
 
-**All symbol names, line numbers and defaults in this note are pinned to LevelDB 1.23** (tagged 2021-02, still the latest release). That pin matters for two reasons. First, 1.23 requires C++11 and moved large parts of the tree: the table reader and writer now live in `table/table.cc` and `table/table_builder.cc` rather than `db/table.cc`, and `db/internal_stats.{h,cc}` was deleted outright, so the SSTable properties block many blog posts describe no longer exists. Second, a great deal of LevelDB documentation on the web is really describing RocksDB, which forked this code and renamed or replaced most of its internals — `ColumnFamily`, `VersionStorageInfo`, `WriteController`, `SwitchMemtable`, recyclable WAL records, `DeleteObsoleteFiles` and `RibbonFilterPolicy` are all absent here. The comparison is drawn out explicitly in [Versions_and_Compaction](/docs/CS/DB/LevelDB/Versions_and_Compaction.md).
+两处必须提前声明的事实，否则会读错代码：
+
+- **1.23 动过目录**。读侧在 `table/table.cc` 与 `include/leveldb/table.h`，写侧在 `table/table_builder.cc`；`db/block.*`、`db/format.*`、`db/filter_block.*` 全部迁入 `table/`；`db/internal_stats.*` 被整个删除——**1.23 没有 properties 块**，大量博客里描述的 `TableBuilder::AddProperty`、`SSTABLE_PROPERTIES` 在这个版本不存在。
+- **网上多数「LevelDB 分析」其实在描述 RocksDB**。`ColumnFamily`、`VersionStorageInfo`、`WriteController`、可回收 WAL 记录、`RibbonFilterPolicy` 在这里统统没有；对照见 [Versions_and_Compaction](/docs/CS/DB/LevelDB/Versions_and_Compaction.md) 与 [RocksDB](/docs/CS/DB/RocksDB/RocksDB.md)。
 
-The shape of the code also explains where the depth of this note goes. LevelDB's geometry is deliberately frozen: seven levels, per-level byte budgets, the write-throttling thresholds, and the 2 KiB filter granularity are compile-time constants, not options. So the interesting questions are never "how do I tune it" but "what exactly happens on a write, a read, a flush, a compaction and a crash" — which is why the walkthrough below is organised by data structure and code path rather than by configuration.
+## Version Baseline
 
-## Architecture
-
-The overall architecture of LevelDB is shown in Figure 1.
-
-<div style="text-align: center;">
-
-![Fig.1. LevelDB architecture](./img/Architecture.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. LevelDB architecture. 
-<br>
-For LevelDB, inserting a key-value pair goes through many steps: (1) the log file; (2) the memtable; (3) the immutable memtable; (4) a SSTable in L0; (5) compacted to further levels.
-</p>
-
-The main data structures in LevelDB are an ondisk log file, two in-memory sorted skiplists (memtable and immutable memtable), and seven levels (L0 to L6) of on-disk Sorted String Table (SSTable) files.
-LevelDB initially stores inserted key-value pairs in a log file and the in-memory memtable. 
-Once the memtable is full, LevelDB switches to a new memtable and log file to handle further inserts from the user.
-In the background, the previous memtable is converted into an immutable memtable, and a compaction thread then flushes it to the disk, generating a new SSTable file (about 2 MB usually) at level 0 (L0); the previous log file is discarded.
-The size of all files in each level is limited, and increases by a factor of ten with the level number.
-For example, the size limit of all files at L1 is 10 MB, while the limit of L2 is 100 MB.
-To maintain the size limit, once the total size of a level Li exceeds its limit, the compaction thread will choose one file from Li, merge
-sort with all the overlapped files of Li+1, and generate new Li+1 SSTable files.
-The compaction thread continues until all levels are within their size limits.
-Also, during compaction, LevelDB ensures that all files in a particular level, except L0, do not overlap in their keyranges; keys in files of L0 can overlap with each other since they are directly flushed from memtable.
-
-To serve a lookup operation, LevelDB searches the memtable first, immutable memtable next, and then files L0 to L6 in order.
-The number of file searches required to locate a random key is bounded by the maximum number of levels, since keys do not overlap between files within a single level, except in L0.
-Since files in L0 can contain overlapping keys, a lookup may search multiple files at L0.
-To avoid a large lookup latency, LevelDB slows down the foreground write traffic if the number of files at L0 is bigger than eight, in order to wait for the compaction thread to compact some files from L0 to L1.
-
-## Data Types
-
-Keys and values are arbitrary byte arrays. The keys are ordered within the key value store according to a user-specified comparator function.
-
-### Slice
-
-```c
-class LEVELDB_EXPORT Slice {
- public:
-  // Create an empty slice.
-  Slice() : data_(""), size_(0) {}
-
-  // Create a slice that refers to d[0,n-1].
-  Slice(const char* d, size_t n) : data_(d), size_(n) {}
-
-  // Create a slice that refers to the contents of "s"
-  Slice(const std::string& s) : data_(s.data()), size_(s.size()) {}
-
-  // Create a slice that refers to s[0,strlen(s)-1]
-  Slice(const char* s) : data_(s), size_(strlen(s)) {}
-
-  // Intentionally copyable.
-  Slice(const Slice&) = default;
-  Slice& operator=(const Slice&) = default;
-
-  // Return a pointer to the beginning of the referenced data
-  const char* data() const { return data_; }
-
-  // Return the length (in bytes) of the referenced data
-  size_t size() const { return size_; }
-
-  // Return true iff the length of the referenced data is zero
-  bool empty() const { return size_ == 0; }
-
-  // Return the ith byte in the referenced data.
-  // REQUIRES: n < size()
-  char operator[](size_t n) const {
-    assert(n < size());
-    return data_[n];
-  }
-
-  // Change this slice to refer to an empty array
-  void clear() {
-    data_ = "";
-    size_ = 0;
-  }
-
-  // Drop the first "n" bytes from this slice.
-  void remove_prefix(size_t n) {
-    assert(n <= size());
-    data_ += n;
-    size_ -= n;
-  }
-
-  // Return a string that contains the copy of the referenced data.
-  std::string ToString() const { return std::string(data_, size_); }
-
-  // Three-way comparison.  Returns value:
-  //   <  0 iff "*this" <  "b",
-  //   == 0 iff "*this" == "b",
-  //   >  0 iff "*this" >  "b"
-  int compare(const Slice& b) const;
-
-  // Return true iff "x" is a prefix of "*this"
-  bool starts_with(const Slice& x) const {
-    return ((size_ >= x.size_) && (memcmp(data_, x.data_, x.size_) == 0));
-  }
-
- private:
-  const char* data_;
-  size_t size_;
-};
-```
-
-Code
-
-```c
-  enum Code {
-    kOk = 0,
-    kNotFound = 1,
-    kCorruption = 2,
-    kNotSupported = 3,
-    kInvalidArgument = 4,
-    kIOError = 5
-  };
-```
-
-### Comparator
-
-A Comparator object provides a total order across slices that are used as keys in an sstable or a database.
-A Comparator implementation must be thread-safe since leveldb may invoke its methods concurrently from multiple threads.
-
-```c
-class LEVELDB_EXPORT Comparator {
- public:
-  virtual ~Comparator();
-
-  // Three-way comparison.  Returns value:
-  //   < 0 iff "a" < "b",
-  //   == 0 iff "a" == "b",
-  //   > 0 iff "a" > "b"
-  virtual int Compare(const Slice& a, const Slice& b) const = 0;
-
-  // The name of the comparator.  Used to check for comparator
-  // mismatches (i.e., a DB created with one comparator is
-  // accessed using a different comparator.
-  //
-  // The client of this package should switch to a new name whenever
-  // the comparator implementation changes in a way that will cause
-  // the relative ordering of any two keys to change.
-  //
-  // Names starting with "leveldb." are reserved and should not be used
-  // by any clients of this package.
-  virtual const char* Name() const = 0;
-
-  // Advanced functions: these are used to reduce the space requirements
-  // for internal data structures like index blocks.
-
-  // If *start < limit, changes *start to a short string in [start,limit).
-  // Simple comparator implementations may return with *start unchanged,
-  // i.e., an implementation of this method that does nothing is correct.
-  virtual void FindShortestSeparator(std::string* start,
-                                     const Slice& limit) const = 0;
-
-  // Changes *key to a short string >= *key.
-  // Simple comparator implementations may return with *key unchanged,
-  // i.e., an implementation of this method that does nothing is correct.
-  virtual void FindShortSuccessor(std::string* key) const = 0;
-};
-```
-
-### Iterator
-
-```c
-
-class LEVELDB_EXPORT Iterator {
- public:
-  Iterator();
-
-  Iterator(const Iterator&) = delete;
-  Iterator& operator=(const Iterator&) = delete;
-
-  virtual ~Iterator();
-
-  // An iterator is either positioned at a key/value pair, or
-  // not valid.  This method returns true iff the iterator is valid.
-  virtual bool Valid() const = 0;
-
-  // Position at the first key in the source.  The iterator is Valid()
-  // after this call iff the source is not empty.
-  virtual void SeekToFirst() = 0;
-
-  // Position at the last key in the source.  The iterator is
-  // Valid() after this call iff the source is not empty.
-  virtual void SeekToLast() = 0;
-
-  // Position at the first key in the source that is at or past target.
-  // The iterator is Valid() after this call iff the source contains
-  // an entry that comes at or past target.
-  virtual void Seek(const Slice& target) = 0;
-
-  // Moves to the next entry in the source.  After this call, Valid() is
-  // true iff the iterator was not positioned at the last entry in the source.
-  // REQUIRES: Valid()
-  virtual void Next() = 0;
-
-  // Moves to the previous entry in the source.  After this call, Valid() is
-  // true iff the iterator was not positioned at the first entry in source.
-  // REQUIRES: Valid()
-  virtual void Prev() = 0;
-
-  // Return the key for the current entry.  The underlying storage for
-  // the returned slice is valid only until the next modification of
-  // the iterator.
-  // REQUIRES: Valid()
-  virtual Slice key() const = 0;
-
-  // Return the value for the current entry.  The underlying storage for
-  // the returned slice is valid only until the next modification of
-  // the iterator.
-  // REQUIRES: Valid()
-  virtual Slice value() const = 0;
-
-  // If an error has occurred, return it.  Else return an ok status.
-  virtual Status status() const = 0;
-
-  // Clients are allowed to register function/arg1/arg2 triples that
-  // will be invoked when this iterator is destroyed.
-  //
-  // Note that unlike all of the preceding methods, this method is
-  // not abstract and therefore clients should not override it.
-  using CleanupFunction = void (*)(void* arg1, void* arg2);
-  void RegisterCleanup(CleanupFunction function, void* arg1, void* arg2);
-
- private:
-  // Cleanup functions are stored in a single-linked list.
-  // The list's head node is inlined in the iterator.
-  struct CleanupNode {
-    // True if the node is not used. Only head nodes might be unused.
-    bool IsEmpty() const { return function == nullptr; }
-    // Invokes the cleanup function.
-    void Run() {
-      assert(function != nullptr);
-      (*function)(arg1, arg2);
-    }
-
-    // The head node is used if the function pointer is not null.
-    CleanupFunction function;
-    void* arg1;
-    void* arg2;
-    CleanupNode* next;
-  };
-  CleanupNode cleanup_head_;
-};
-```
-
-### Status
-
-You may have noticed the `leveldb::Status` type above. 
-Values of this type are returned by most functions in leveldb that may encounter an error.
-You can check if such a result is ok, and also print an associated error message:
-
-```c++
-leveldb::Status s = ...;
-if (!s.ok()) cerr << s.ToString() << endl;
-```
-
-
-## Operations
-
-### Open
-
-A leveldb database has a name which corresponds to a file system directory. 
-All of the contents of database are stored in this directory. 
-The following example shows how to open a database, creating it if necessary:
-
-```c++
-#include <cassert>
-#include "leveldb/db.h"
-
-leveldb::DB* db;
-leveldb::Options options;
-options.create_if_missing = true;
-leveldb::Status status = leveldb::DB::Open(options, "/tmp/testdb", &db);
-assert(status.ok());
-...
-```
-
-```cpp
-// db_impl.cc
-Status DB::Open(const Options& options, const std::string& dbname, DB** dbptr) {
-  *dbptr = nullptr;
-
-  DBImpl* impl = new DBImpl(options, dbname);
-  impl->mutex_.Lock();
-  VersionEdit edit;
-  // Recover handles create_if_missing, error_if_exists
-  bool save_manifest = false;
-  Status s = impl->Recover(&edit, &save_manifest);
-  if (s.ok() && impl->mem_ == nullptr) {
-    // Create new log and a corresponding memtable.
-    uint64_t new_log_number = impl->versions_->NewFileNumber();
-    WritableFile* lfile;
-    s = options.env->NewWritableFile(LogFileName(dbname, new_log_number),
-                                     &lfile);
-    if (s.ok()) {
-      edit.SetLogNumber(new_log_number);
-      impl->logfile_ = lfile;
-      impl->logfile_number_ = new_log_number;
-      impl->log_ = new log::Writer(lfile);
-      impl->mem_ = new MemTable(impl->internal_comparator_);
-      impl->mem_->Ref();
-    }
-  }
-  if (s.ok() && save_manifest) {
-    edit.SetPrevLogNumber(0);  // No older logs needed after recovery.
-    edit.SetLogNumber(impl->logfile_number_);
-    s = impl->versions_->LogAndApply(&edit, &impl->mutex_);
-  }
-  if (s.ok()) {
-    impl->RemoveObsoleteFiles();
-    impl->MaybeScheduleCompaction();
-  }
-  impl->mutex_.Unlock();
-  if (s.ok()) {
-    assert(impl->mem_ != nullptr);
-    *dbptr = impl;
-  } else {
-    delete impl;
-  }
-  return s;
-}
-```
-
-### Get
-
-```cpp
-
-Status DBImpl::Get(const ReadOptions& options, const Slice& key,
-                   std::string* value) {
-  Status s;
-  MutexLock l(&mutex_);
-  SequenceNumber snapshot;
-  if (options.snapshot != nullptr) {
-    snapshot =
-        static_cast<const SnapshotImpl*>(options.snapshot)->sequence_number();
-  } else {
-    snapshot = versions_->LastSequence();
-  }
-
-  MemTable* mem = mem_;
-  MemTable* imm = imm_;
-  Version* current = versions_->current();
-  mem->Ref();
-  if (imm != nullptr) imm->Ref();
-  current->Ref();
-
-  bool have_stat_update = false;
-  Version::GetStats stats;
-
-  // Unlock while reading from files and memtables
-  {
-    mutex_.Unlock();
-    // First look in the memtable, then in the immutable memtable (if any).
-    LookupKey lkey(key, snapshot);
-    if (mem->Get(lkey, value, &s)) {
-      // Done
-    } else if (imm != nullptr && imm->Get(lkey, value, &s)) {
-      // Done
-    } else {
-      s = current->Get(options, lkey, value, &stats);
-      have_stat_update = true;
-    }
-    mutex_.Lock();
-  }
-
-  if (have_stat_update && current->UpdateStats(stats)) {
-    MaybeScheduleCompaction();
-  }
-  mem->Unref();
-  if (imm != nullptr) imm->Unref();
-  current->Unref();
-  return s;
-}
-```
-
-> [!Note]
->
-> Ref() Unref()
-
-### Put
-
-```cpp
-Status DB::Put(const WriteOptions& opt, const Slice& key, const Slice& value) {
-  WriteBatch batch;
-  batch.Put(key, value);
-  return Write(opt, &batch);
-}
-
-void WriteBatch::Put(const Slice& key, const Slice& value) {
-  WriteBatchInternal::SetCount(this, WriteBatchInternal::Count(this) + 1);
-  rep_.push_back(static_cast<char>(kTypeValue));
-  PutLengthPrefixedSlice(&rep_, key);
-  PutLengthPrefixedSlice(&rep_, value);
-}
-
-void PutLengthPrefixedSlice(std::string* dst, const Slice& value) {
-  PutVarint32(dst, value.size());
-  dst->append(value.data(), value.size());
-}
-
-
-```
-
-#### write
-
-```cpp
-Status DBImpl::Write(const WriteOptions& options, WriteBatch* updates) {
-  Writer w(&mutex_);
-  w.batch = updates;
-  w.sync = options.sync;
-  w.done = false;
-
-  MutexLock l(&mutex_);
-  writers_.push_back(&w);
-  while (!w.done && &w != writers_.front()) {
-    w.cv.Wait();
-  }
-  if (w.done) {
-    return w.status;
-  }
-
-  // May temporarily unlock and wait.
-  Status status = MakeRoomForWrite(updates == nullptr);
-  uint64_t last_sequence = versions_->LastSequence();
-  Writer* last_writer = &w;
-  if (status.ok() && updates != nullptr) {  // nullptr batch is for compactions
-    WriteBatch* write_batch = BuildBatchGroup(&last_writer);
-    WriteBatchInternal::SetSequence(write_batch, last_sequence + 1);
-    last_sequence += WriteBatchInternal::Count(write_batch);
-
-    // Add to log and apply to memtable.  We can release the lock
-    // during this phase since &w is currently responsible for logging
-    // and protects against concurrent loggers and concurrent writes
-    // into mem_.
-    {
-      mutex_.Unlock();
-      status = log_->AddRecord(WriteBatchInternal::Contents(write_batch));
-      bool sync_error = false;
-      if (status.ok() && options.sync) {
-        status = logfile_->Sync();
-        if (!status.ok()) {
-          sync_error = true;
-        }
-      }
-      if (status.ok()) {
-        status = WriteBatchInternal::InsertInto(write_batch, mem_);
-      }
-      mutex_.Lock();
-      if (sync_error) {
-        // The state of the log file is indeterminate: the log record we
-        // just added may or may not show up when the DB is re-opened.
-        // So we force the DB into a mode where all future writes fail.
-        RecordBackgroundError(status);
-      }
-    }
-    if (write_batch == tmp_batch_) tmp_batch_->Clear();
-
-    versions_->SetLastSequence(last_sequence);
-  }
-
-  while (true) {
-    Writer* ready = writers_.front();
-    writers_.pop_front();
-    if (ready != &w) {
-      ready->status = status;
-      ready->done = true;
-      ready->cv.Signal();
-    }
-    if (ready == last_writer) break;
-  }
-
-  // Notify new head of write queue
-  if (!writers_.empty()) {
-    writers_.front()->cv.Signal();
-  }
-
-  return status;
-}
-```
-
-### Delete
-
-```c
-Status DB::Delete(const WriteOptions& opt, const Slice& key) {
-  WriteBatch batch;
-  batch.Delete(key);
-  return Write(opt, &batch);
-}
-
-void WriteBatch::Delete(const Slice& key) {
-  WriteBatchInternal::SetCount(this, WriteBatchInternal::Count(this) + 1);
-  rep_.push_back(static_cast<char>(kTypeDeletion));
-  PutLengthPrefixedSlice(&rep_, key);
-}
-
-void PutLengthPrefixedSlice(std::string* dst, const Slice& value) {
-  PutVarint32(dst, value.size());
-  dst->append(value.data(), value.size());
-}
-
-basic_string&
-append(const _CharT* __s, size_type __n) {
-  __glibcxx_requires_string_len(__s, __n);
-  _M_check_length(size_type(0), __n, "basic_string::append");
-  return _M_append(__s, __n);
-}
-```
-
-### File
-
-RandomAccessFile
-
-SequentialFile
-
-WritableFile
-
-## Cache
-
-The contents of the database are stored in a set of files in the filesystem and each file stores a sequence of compressed blocks.
-If options.block_cache is non-NULL, it is used to cache frequently used uncompressed block contents.
-
-```c++
-#include "leveldb/cache.h"
-
-leveldb::Options options;
-options.block_cache = leveldb::NewLRUCache(100 * 1048576);  // 100MB cache
-leveldb::DB* db;
-leveldb::DB::Open(options, name, &db);
-... use the db ...
-delete db
-delete options.block_cache;
-```
-
-Note that the cache holds uncompressed data, and therefore it should be sized according to application level data sizes, without any reduction from compression.
-(Caching of compressed blocks is left to the operating system buffer cache, or any custom Env implementation provided by the client.)
-
-When performing a bulk read, the application may wish to disable caching so that the data processed by the bulk read does not end up displacing most of the cached contents.
-A per-iterator option can be used to achieve this:
-
-```c++
-leveldb::ReadOptions options;
-options.fill_cache = false;
-leveldb::Iterator* it = db->NewIterator(options);
-for (it->SeekToFirst(); it->Valid(); it->Next()) {
-  ...
-}
-delete it;
-```
-
-### Table Cache
-
-LevelDB keeps **two distinct caches**, and conflating them is a common source of confusion. The one above is the *block* cache (uncompressed 4 KiB data blocks, `options.block_cache`, defaulting to a shared 8 MB LRU created in `DBImpl` when the field is left null — `db_impl.cc:115-117`, `options.h:94`). The second is the *table* cache in `db/table_cache.{h,cc}`, which holds opened `Table` objects — i.e. the parsed index, the filter block and the file handle.
-
-Its key is an 8-byte fixed64 **file number** (`table_cache.cc:44-46`) and each entry has charge 1 (`:72`), so capacity is measured in open tables rather than bytes:
-
-```
-TableCacheSize = max_open_files - kNumNonTableCacheFiles      // kNumNonTableCacheFiles = 10
-                                                              // db_impl.cc:40, :123
-```
-
-`max_open_files` defaults to 1000 (`options.h:87`) and is first clamped into `[74, 50000]` (`db_impl.cc:101`) — 74 exists precisely so that after subtracting the 10 non-table files there is still a usable cache.
-
-A few behaviours are worth knowing when tuning or reading logs:
-
-- `FindTable` misses try the current name `TableFileName` (`*.ldb`) and fall back to the legacy `SSTTableFileName` (`*.sst`) for databases created by old versions (`table_cache.cc:53-67`).
-- If `Table::Open` fails, the file is deleted and **the failure is not cached** — every subsequent access will retry and re-fail.
-- Eviction is LRU-driven (`DeleteEntry` runs when the entry is erased), plus an explicit `Evict(file_number)` used by `RemoveObsoleteFiles` before deleting a live table (`db_impl.cc:276`).
-- Lifetime during iteration is handled by `Iterator::RegisterCleanup(&UnrefEntry, cache_, handle)` (`table_cache.cc:93`): `NewIterator` deliberately does *not* release the handle, whereas `Get` releases synchronously (`:109`). This is what keeps a `Table` alive while a merging iterator still points into it.
-- `fill_cache` is not consulted in `table_cache`; it is honoured deeper down, in `Table::BlockReader`, which only inserts when `contents.cachable && options.fill_cache` (`table.cc:180`). Compaction reads set `fill_cache = false`, which is why a large compaction does not flush the block cache.
-
-## Write-Ahead Log
-
-The WAL is written by `db/log_writer.cc` and replayed by `db/log_reader.cc`; both share the record framing defined in `db/log_format.h`.
-
-Physical layout: the file is a sequence of 32 KiB blocks (`kBlockSize = 32768`, `log_format.h:27`), each block a run of records. A record header is **7 bytes** — 4-byte masked CRC + 2-byte length + 1-byte type (`kHeaderSize = 4 + 2 + 1`, `:29-30`) — followed by the payload. Record types are `kZeroType = 0` (reserved for preallocated files), `kFullType = 1`, `kFirstType = 2`, `kMiddleType = 3`, `kLastType = 4` (`:16-25`). There is **no recyclable record type in LevelDB** — `kRecyclable*` and `kHighBitType` are RocksDB inventions.
-
-`Writer::AddRecord` (`log_writer.cc:34-80`) fragments in a do/while loop. When fewer than `kHeaderSize` bytes remain in the current block it pads the tail with zeros and starts the next block (`:46-53`); the fragment length is `min(left, kBlockSize - block_offset_ - kHeaderSize)` (`:59-60`), and the type is chosen from whether the fragment is the whole record, the first, a middle, or the last (`:62-72`). An empty value still emits one `kFullType` record.
-
-Two details of `EmitPhysicalRecord` (`:82-108`) matter when writing a parser or a recovery tool:
-
-- the length field is a **plain little-endian 16-bit integer**, not a varint (`buf[4] = length & 0xff; buf[5] = length >> 8`, with `assert(length <= 0xffff)`), which caps a fragment at 64 KiB;
-- the CRC covers **the type byte plus the payload, but not the length field**: `crc32c::Extend(type_crc_[t], ptr, length)` where `type_crc_` holds pre-computed single-byte CRCs (`:94`, `:16-21`).
-
-The stored CRC is masked — `kMaskDelta = 0xa282ead8ul`, and `Mask()` **rotates right 15 bits then adds** the constant (`util/crc32c.h:22-32`, not an XOR). The header comment explains why: computing a CRC over a string that already embeds its own CRC is awkward, so the value is obfuscated before it hits disk.
-
-Note also that `log::Writer` has **no `Sync()` method**: `AddRecord` ends with `Flush()` on every record, pushing bytes into the page cache (`:99-105`). The real `fsync` happens one level up, in `DBImpl::Write`, only when `WriteOptions::sync` is set (`db_impl.cc:1233`). A second constructor `Writer(dest, dest_length)` initialises `block_offset_ = dest_length % kBlockSize` (`:27-30`) so that a reused log file can be appended to correctly.
-
-`Reader::ReadRecord` keeps its fragmentation state in **local variables**, not members: the reader holds only `file_ / reporter_ / checksum_ / backing_store_ / buffer_ / eof_ / last_record_offset_ / end_of_buffer_offset_ / initial_offset_ / resyncing_`. There is no `Kill()` and no `ReportBadRecord()`; the `checksum` constructor argument has **no default value**, and the recovery path hard-codes `true` (`db_impl.cc:422`). Handling of the awkward edges:
-
-- fewer than `kHeaderSize` bytes left in a block: if the file is not exhausted, the buffer is simply dropped and the next whole block is read; if it *is* exhausted, the truncated header is treated as `kEof` rather than corruption (`log_reader.cc:191-214`, `:206-212`);
-- a declared length that runs past the block end mid-file → `ReportCorruption("bad record length")`; at EOF → `kEof` (`:222-233`);
-- `kZeroType` with zero length → returns `kBadRecord` **without reporting a drop**, since it marks preallocated space (`:235-241`);
-- CRC mismatch (only when `checksum_`) → the buffer is discarded and `ReportCorruption("checksum mismatch")` is raised (`:244-257`).
-
-### Recovery: `RecoverLogFile`
-
-`DBImpl::RecoverLogFile` (`db_impl.cc:385-503`) replays one log file: `reader.ReadRecord(&record, &scratch)` in a loop, `record.size() < 12` is rejected as "log record too small" (12 = the 8-byte sequence + 4-byte count header of a `WriteBatch`), each surviving record becomes a `WriteBatch` lazily inserted into a memtable, and `max_sequence` is tracked as `Sequence(batch) + Count(batch) - 1`. When the memtable exceeds `write_buffer_size` it is flushed to L0 and `*save_manifest` is set.
-
-Crucially, **LevelDB does not deduplicate replays by comparing batch pointers** — there is no `prev` pointer, no `record_to_sequence` map, no `found_final_batch` flag (all of those are RocksDB). Idempotence comes from the collection step in `DBImpl::Recover`: only log files with `number >= versions_->LogNumber()` (or `== PrevLogNumber()`) are gathered, they are replayed **in ascending file-number order**, and the read path resolves duplicates by sequence number. A log whose contents already reached an SSTable has a file number below `LogNumber()`, so it is never replayed at all.
-
-`paranoid_checks` does not reach the reader: the checksum is always verified, so a torn tail of an uncommitted batch is skipped regardless; `paranoid_checks` only decides whether the resulting error is surfaced (`status` set → `DB::Open` fails) or swallowed by `MaybeIgnoreError` and logged as "(ignoring error)" (`:393-398`, `:216-224`).
-
-### Rotation and reuse
-
-`MakeRoomForWrite` rotates the log together with the memtable (`:1360-1382`): take a new file number, `NewWritableFile` (on failure, `ReuseFileNumber` so the number is not burned), `delete log_; delete logfile_;`, then install the new `log::Writer`, set `imm_ = mem_` and create a fresh memtable. The old WAL becomes deletable once every memtable it covers has reached L0 — `RemoveObsoleteFiles` keeps a log iff `number >= LogNumber() || number == PrevLogNumber()` (`:246-250`).
-
-`options.reuse_logs` (present in 1.23, default `false`, marked EXPERIMENTAL, `include/leveldb/options.h:132-137`) lets recovery append to the last WAL instead of starting a new one, but only when the file was fully replayed and nothing was flushed during recovery (`compactions == 0`, `db_impl.cc:472`).
-
-## MemTable
-
-### add MemTable
-
-```cpp
-
-void MemTable::Add(SequenceNumber s, ValueType type, const Slice& key,
-                   const Slice& value) {
-  // Format of an entry is concatenation of:
-  //  key_size     : varint32 of internal_key.size()
-  //  key bytes    : char[internal_key.size()]
-  //  tag          : uint64((sequence << 8) | type)
-  //  value_size   : varint32 of value.size()
-  //  value bytes  : char[value.size()]
-  size_t key_size = key.size();
-  size_t val_size = value.size();
-  size_t internal_key_size = key_size + 8;
-  const size_t encoded_len = VarintLength(internal_key_size) +
-                             internal_key_size + VarintLength(val_size) +
-                             val_size;
-  char* buf = arena_.Allocate(encoded_len);
-  char* p = EncodeVarint32(buf, internal_key_size);
-  std::memcpy(p, key.data(), key_size);
-  p += key_size;
-  EncodeFixed64(p, (s << 8) | type);
-  p += 8;
-  p = EncodeVarint32(p, val_size);
-  std::memcpy(p, value.data(), val_size);
-  assert(p + val_size == buf + encoded_len);
-  table_.Insert(buf);
-}
-```
-
-### get MemTable
-
-```c
-bool MemTable::Get(const LookupKey& key, std::string* value, Status* s) {
-  Slice memkey = key.memtable_key();
-  Table::Iterator iter(&table_);
-  iter.Seek(memkey.data());
-  if (iter.Valid()) {
-    // entry format is:
-    //    klength  varint32
-    //    userkey  char[klength]
-    //    tag      uint64
-    //    vlength  varint32
-    //    value    char[vlength]
-    // Check that it belongs to same user key.  We do not check the
-    // sequence number since the Seek() call above should have skipped
-    // all entries with overly large sequence numbers.
-    const char* entry = iter.key();
-    uint32_t key_length;
-    const char* key_ptr = GetVarint32Ptr(entry, entry + 5, &key_length);
-    if (comparator_.comparator.user_comparator()->Compare(
-            Slice(key_ptr, key_length - 8), key.user_key()) == 0) {
-      // Correct user key
-      const uint64_t tag = DecodeFixed64(key_ptr + key_length - 8);
-      switch (static_cast<ValueType>(tag & 0xff)) {
-        case kTypeValue: {
-          Slice v = GetLengthPrefixedSlice(key_ptr + key_length);
-          value->assign(v.data(), v.size());
-          return true;
-        }
-        case kTypeDeletion:
-          *s = Status::NotFound(Slice());
-          return true;
-      }
-    }
-  }
-  return false;
-}
-```
-
-### SkipList
-
-MaxHeight = 12
-
-Random() % 4 = 0
-
-
-| Height | Probability         |
-| -------- | --------------------- |
-| 1      | $3/4$               |
-| 2      | $3/4 * 1/4$         |
-| 3      | $3/4 * (1/4)^(4-2)$ |
-| n      | $3/4 * (1/4)^(n-2)$ |
-
-```cpp
-enum { kMaxHeight = 12 };
-
-
-template <typename Key, class Comparator>
-int SkipList<Key, Comparator>::RandomHeight() {
-  // Increase height with probability 1 in kBranching
-  static const unsigned int kBranching = 4;
-  int height = 1;
-  while (height < kMaxHeight && rnd_.OneIn(kBranching)) {
-    height++;
-  }
-  return height;
-}
-```
-
-### Seek
-
-## SSTable
-
-### File Layout
-
-The read/write implementation moved in 1.23: `table/table.cc` and `include/leveldb/table.h` hold the reader, `table/table_builder.cc` and `include/leveldb/table_builder.h` hold the writer, and `table/format.{h,cc}`, `table/block.{h,cc}`, `table/block_builder.{h,cc}`, `table/filter_block.{h,cc}` carry the layout. Anything citing `db/table.cc` describes an older tree.
-
-A finished table is laid out as (`TableBuilder::Finish`, `table/table_builder.cc:198-252`):
-
-```
-data block 0
-data block 1
-...
-filter block                       (if a filter_policy was configured)
-metaindex block                  (key "filter.<policy name>" -> BlockHandle of filter block)
-index block                    (one entry per data block: smallest key of that block -> BlockHandle)
-padding to 40 bytes
-footer                        (2 * BlockHandle::kMaxEncodedLength + 8 = 48 bytes)
-```
-
-`BlockHandle::kMaxEncodedLength = 10 + 10`（`table/format.h:26`，两个 varint64 的最坏情况各 10 字节），于是 `Footer::kEncodedLength = 2 * kMaxEncodedLength + 8 = 48`（`:53`）。注释强调 footer 的序列化**恒定占满这 48 字节**：两个 handle 的真实编码先补零到 40 字节，再接 8 字节 magic。`Footer::DecodeFrom` 校验的第一件事就是这个 magic——`kTableMagicNumber = 0xdb4775248b80fb57ull`（`:76`），不符即报 "not an sstable"（`format.cc:42-62`）；`Table::Open` 还要求文件不小于 48 字节（`table.cc:41`）。1.23 里**没有 properties block，metaindex 也不携带统计信息**，源码仍留着 `// TODO(postrelease): Add stats and other meta blocks`（`table_builder.cc:224`）。
-
-一个 `BlockHandle` 只是两个 varint64（`offset`、`size`），所以索引条目本身很便宜；filter block 靠名字定位——`"filter." + filter_policy->Name()`（`table.cc:101-105`），内置策略的名字是 `leveldb.BuiltinBloomFilter2`（`util/bloom.cc:26`）。
-
-### Block Format
-
-Inside a block, entries are delta-encoded: `shared_length`, `non_shared_length`, `value_length` (three varint32) followed by the key suffix and the value (`table/block_builder.cc:16-22`). `Block::Iter::DecodeEntry` has a three-byte fast path for the common small case (`block.cc:55-75`), and `ParseNextKey` (`:250-277`) rebuilds the current key by prefixing `shared` bytes of the previous key.
-
-The block ends with a restart section — `restarts: uint32[num_restarts]`, then `num_restarts: uint32` (`block_builder.cc:24-27`) — which lists the buffer offsets where the prefix encoding restarts from scratch. `Block::Iter::Seek` binary-searches that array and then scans linearly within the chosen interval; 1.23 also narrows the upper bound using the already-known `restart_index_` (`:164-227`). The `restart_offset_` is derived in the constructor as `size_ - (1 + NumRestarts()) * 4` (`block.cc:25-40`).
-
-Restart intervals are chosen per block kind: data blocks use `Options::block_restart_interval` (default **16**, `options.h:105`) while the **index block is built with `block_restart_interval = 1`** (`table_builder.cc:35`), because index entries are seeked individually and must each be decodable without a neighbour. `BlockBuilder` itself has just a `counter_`: in `Add`, if `counter_ < block_restart_interval` it computes the shared prefix, otherwise it pushes `buffer_.size()` as a new restart point and resets the counter (`block_builder.cc:77-88`). There is **no `ShouldRestart`/`RestartBlock`/`EmitRestartPoint` and no `block_size_` member** in LevelDB — those are RocksDB names. Block splitting is decided by `TableBuilder` comparing `CurrentSizeEstimate() >= options.block_size` (default **4 KiB**, `options.h:100`) at `table_builder.cc:119-122`.
-
-### WriteLevel0Table
-
-`DBImpl::WriteLevel0Table(MemTable* mem, VersionEdit* edit, Version* base)` (`db_impl.cc:505-547`) is where an in-memory table becomes an on-disk one. Its shape: `base->Ref()` (so the newly built file's metadata cannot be GC'd mid-flight), take a fresh file number, register it in `pending_outputs_`, build the table, erase from `pending_outputs_`, then record `{file_size, smallest, largest}` into the passed-in `VersionEdit` as a `kNewFile` and add it to `edit`'s in-memory file collection.
-
-It is called from three places, which is the whole story of "when does data reach disk": the foreground `MakeRoomForWrite` path (via `CompactMemTable`, `:557`), the recovery path (`RecoverLogFile`, whenever replayed data exceeds `write_buffer_size`), and the manual `TEST_CompactMemTable`. The actual byte-writing is `BuildTable` (`table/builder.cc`):
-
-```cpp
-
-Status BuildTable(const std::string& dbname, Env* env, const Options& options,
-                  TableCache* table_cache, Iterator* iter, FileMetaData* meta) {
-  Status s;
-  meta->file_size = 0;
-  iter->SeekToFirst();
-
-  std::string fname = TableFileName(dbname, meta->number);
-  if (iter->Valid()) {
-    WritableFile* file;
-    s = env->NewWritableFile(fname, &file);
-    if (!s.ok()) {
-      return s;
-    }
-
-    TableBuilder* builder = new TableBuilder(options, file);
-    meta->smallest.DecodeFrom(iter->key());
-    Slice key;
-    for (; iter->Valid(); iter->Next()) {
-      key = iter->key();
-      builder->Add(key, iter->value());
-    }
-    if (!key.empty()) {
-      meta->largest.DecodeFrom(key);
-    }
-
-    // Finish and check for builder errors
-    s = builder->Finish();
-    if (s.ok()) {
-      meta->file_size = builder->FileSize();
-      assert(meta->file_size > 0);
-    }
-    delete builder;
-
-    // Finish and check for file errors
-    if (s.ok()) {
-      s = file->Sync();
-    }
-    if (s.ok()) {
-      s = file->Close();
-    }
-    delete file;
-    file = nullptr;
-
-    if (s.ok()) {
-      // Verify that the table is usable
-      Iterator* it = table_cache->NewIterator(ReadOptions(), meta->number,
-                                              meta->file_size);
-      s = it->status();
-      delete it;
-    }
-  }
-
-  // Check for input iterator errors
-  if (!iter->status().ok()) {
-    s = iter->status();
-  }
-
-  if (s.ok() && meta->file_size > 0) {
-    // Keep it
-  } else {
-    env->RemoveFile(fname);
-  }
-  return s;
-}
-```
-
-### FilterPolicy
-
-The `filter." + policy->Name()` block in an SSTable is produced by `table/filter_block.{h,cc}`, which is a *local* (per-region) filter layout — and its granularity is not what most descriptions claim.
-
-**A filter covers a 2 KiB span of file offsets, not one data block.** `kFilterBaseLg = 11` (`table/filter_block.cc:15-16`), so `FilterBlockBuilder::StartBlock(block_offset)` pads in empty filters until it reaches `block_offset >> 11` (`:21-27`). Because `Options::block_size` defaults to 4 KiB, a single filter typically covers two data blocks — but the mapping is by byte offset, so a large block simply spans several buckets. `Finish` appends the accumulated bitmaps, then a `uint32` offset array, the array's own offset, and one final byte holding `base_lg` (`:35-49`).
-
-On the read side, `FilterBlockReader` keeps only `data_ / offset_ / num_ / base_lg_` (there are **no `alloced_`/`cache_allocated_` members**; `Table::Rep` frees `filter_data` manually, `table.cc:32, 128-130`). If the block is shorter than 5 bytes the reader gives up (`n < 5`). `KeyMayMatch(block_offset, key)` computes `index = block_offset >> base_lg_`, and **returns `true` — i.e. "maybe present" — for any malformed or out-of-range case** (`:90-104`), so a broken filter degrades into a full read rather than a false negative.
-
-Two things worth pinning down, since they are frequently misquoted:
-
-- **`bits_per_key` has no default in LevelDB.** `NewBloomFilterPolicy(int bits_per_key)` takes a required argument (`include/leveldb/filter_policy.h:68`); the "10" seen in tutorials comes from comments and tests, not from a default. Inside `util/bloom.cc` the number of hashes is `k_ = bits_per_key * 0.69` clamped to `[1, 30]` (`:21-23`), and the bitmap size is rounded up to a whole byte (`(bits + 7) / 8`, `:36-37`).
-- There is **no `kFilterBlockPrefix` constant** (the key is just the literal `"filter."`), and **no `FullFilterBitsBuilder`, `FastLocalFilterBitsBuilder` or `RibbonFilterPolicy`** — a whole-file filter and a ribbon filter are RocksDB features with no LevelDB equivalent. The math behind the false-positive curve lives in [BloomFilter](/docs/CS/DB/LevelDB/BloomFilter.md); this section is only about how the bits get stored and consulted.
-
-## Compression
-
-`Options::CompressionType` has exactly two values — `kNoCompression = 0x0` and `kSnappyCompression = 0x1` (`include/leveldb/options.h:28-29`) — and the default is `kSnappyCompression` (`:131`).
-
-Snappy is optional at build time, gated by `#if HAVE_SNAPPY` (`port/port_stdcxx.h:86-126`; note it is a defined-0-or-1 macro, not `#ifdef SNAPPY`). The degradation path is on the **write** side: `TableBuilder::WriteBlock` calls `Snappy_Compress`, and when that reports unavailable it stores the block raw and rewrites the type byte to `kNoCompression` (`table/table_builder.cc:160-168`). There is no `have_snappy_` member on `Table`. Reading is the opposite — a reader built without snappy that meets a compressed block reports Corruption rather than quietly falling back, so a binary that reads an existing database must be built with the same compression support that wrote it.
-
-A block is only stored compressed if it actually pays: the threshold is `compressed < raw - raw / 8`, i.e. it must save at least 12.5 % (`:161`).
-
-Which blocks get compressed is worth memorising precisely, because it is asymmetric:
-
-- **data blocks** — compressed, via `WriteBlock`;
-- **index block and metaindex block** — also compressed, they go through the same `WriteBlock` path (`:225`, `:237`);
-- **filter block** — written with `WriteRawBlock(..., kNoCompression, ...)`, deliberately never compressed (`:208`), because it is consulted on nearly every point lookup and decompressing it would defeat its purpose.
-
-Each block on disk ends with a 5-byte trailer (`kBlockTrailerSize = 5`, `table/format.h:79`): 1 byte compression type + 4 bytes masked CRC. The type byte is read in `ReadBlock` (`table/format.cc:97-136`), which switches on it and reports "bad block type" for anything else. Note that in 1.23 the older `Block::InitData` helper no longer exists — CRC verification was folded into the `Block` constructor (`table/block.cc:25-40`).
-
-Compaction of the LSM (which blocks get rewritten, and therefore re-compressed) is covered in [Versions_and_Compaction](/docs/CS/DB/LevelDB/Versions_and_Compaction.md); the entry points formerly listed here, `BackgroundCompaction` and `DoCompactionWork`, live in `db/db_impl.cc`.
+| 项 | 值 |
+| :--- | :--- |
+| 版本 | 1.23（`tag 1.23`，commit `99b3c03`），2021-02 |
+| 语言/标准 | C++11，约 2 万行核心代码 |
+| 可选依赖 | snappy（压缩）、crc32c（非 SSE4.2 机器上的校验） |
+| 构建 | CMake（另有 `Makefile` 与 Bazel 描述） |
+| 维护状态 | 只做修复，不加功能；`master` 有少量 1.23 之后的健壮性修复 |
+
+## Mental Model
+
+把 LevelDB 想成**五本账**，每本账有自己的所有权与失效方式。搞清「这笔账由谁改、什么时候作废」，比记住任何一条代码路径都值钱。
+
+| # | 账 | 载体 | 谁拥有 | 作废/清空的时机 |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | 批 | `WriteBatch`（12 字节头 + 记录序列） | 调用者，栈上 | 写进 WAL 与 memtable 后即丢 |
+| 2 | 日志 | `NNNNNN.log`，32 KiB 块 + 7 字节头 | `DBImpl::log_` | memtable 落盘后转为 obsolete |
+| 3 | 内存表 | arena + 跳表，阈值 `write_buffer_size` = 4 MB | `DBImpl::mem_` / `imm_` | `mem_` 冻结为 `imm_`，再被 flush 成 L0 文件 |
+| 4 | 表 | 7 层 SST，文件目标 2 MB，块 4 KiB | `Version::files_` | 被压实改写；无人引用后进 obsolete 队列 |
+| 5 | 元数据 | `MANIFEST-000005` 追加流 + `CURRENT` 指针 + 内存 `Version` | `VersionSet` | 每次 `LogAndApply` 追加一条 `VersionEdit` |
+
+第一本账到第二本账是同一次 `write()` 系统调用里的两半，第四本账到第五本账之间是**唯一的原子性边界**：文件先落盘，再追加 `VersionEdit`，最后才可能被读路径看见。
+
+![图 1. 五本账与各自的所有权：读法——从上到下每一层都只由上一层的完成动作推进；只有第 4→5 层之间有一次显式的原子提交，其余都是「先做后记账」的松散推进](./img/leveldb-mental-model.svg)
+
+## 进程内的角色与所有权
+
+| 角色 | 职责 | 关键约束 |
+| :--- | :--- | :--- |
+| `DBImpl` | 唯一写者，`mutex_` 保护 mem/imm/版本切换 | 所有写串行在 `Write()` 里，靠 `BuildBatchGroup` 合并成组提交 |
+| `VersionSet` | 版本链、`LogAndApply`、MANIFEST 写、压实打分 | 只有它能改「哪批文件有效」 |
+| `Version` / `FileMetaData` | 不可变文件集合快照 + 单文件元信息 | 引用计数归零才回收；`allowed_seeks` 驱动 seek 压实 |
+| `TableCache` | 打开的 table 句柄 LRU（容量 `max_open_files − 10`） | 句柄里带 block cache，淘汰即关文件 |
+| `Cache` | 默认 8 MB、16 分片的 LRU，存解压后的 block | 容量按字节计，不是条目数 |
+| `SnapshotList` | 双向链表维护活跃快照序号 | 序号即快照，没有额外结构 |
+| 后台压实线程 | `MaybeScheduleCompaction` 置位后循环跑 | 同一时刻只有一次压实 |
+
+`max_open_files` 会被钳到 `[74, 50000]`（下界即 `64 + 10`），table cache 容量是它减 10——这 10 个名额留给 MANIFEST、CURRENT、LOCK、LOG、正在写的 log 等非表文件。
+
+## 三条链路
+
+| 链路 | 路径 | 卡点 |
+| :--- | :--- | :--- |
+| 写 | `WriteBatch` → 组批 → `log_->AddRecord` → `mem_->Add` → 满则冻结 → flush 成 L0 | L0 文件数到 8 开始 1 ms 延迟，到 12 直接阻塞 |
+| 读 | `mem_` → `imm_` → L0（按文件号新到旧）→ L1..L6（层内二分定位单文件） | 每层最多一个文件，加上 L0 的全部重叠文件 |
+| 压实 | 打分（`字节 / MaxBytesForLevel`，L0 用 `文件数 / 4`）→ 挑一个文件 → 与下层重叠文件归并 → 切 2 MB 输出 → `LogAndApply` | 输出进 L0+1；`kMaxMemCompactLevel=2` 让 flush 也能直接落到 L1/L2 |
+
+层预算决定了「为什么写放大约等于 10」：L1 10 MB、L2 100 MB、L3 1 GB、L4 10 GB、L5 100 GB、L6 1 TB；每往下一层，同一份数据要被重写约 10 次。
+
+![图 2. 三条链路与七层预算：读法——写从左上进入 WAL 与 memtable，flush 后在 L0 堆积，压实沿斜线逐层搬运；读从 memtable 出发自上而下，只有 L0 需要扫多个文件](./img/leveldb-three-paths.svg)
+
+## 目录与文件名
+
+一个 LevelDB 目录里只有八类文件，名字就是语义：
+
+| 文件 | 作用 | 生命周期 |
+| :--- | :--- | :--- |
+| `CURRENT` | 单行文本，指向当前 MANIFEST 号 | 每次新建 MANIFEST 时以「临时文件 + rename」原子替换 |
+| `MANIFEST-NNNNNN` | `VersionEdit` 追加流，重建世界的唯一依据 | 新建时写全量快照，之后只追加差分 |
+| `NNNNNN.log` | WAL，32 KiB 一块 | memtable 落盘后失效 |
+| `NNNNNN.ldb` / `NNNNNN.sst` | SST 表，两种后缀都认 | 被压实替换后进 obsolete |
+| `LOCK` | `fcntl` 建议锁，保证单进程独占 | 进程存活期 |
+| `LOG` / `LOG.old` | 人读的信息日志，与 WAL 无关 | 每次 Open 轮转 |
+| `NNNNNN.dbtmp` | 正在写的 MANIFEST 临时名 | rename 后消失 |
+
+`LOG` 与 `.log` 是两件完全不同的东西，这是排查现场时最常见的误判源：前者是给人看的日志，后者是崩溃恢复用的预写日志。
+
+![图 3. 目录里的八类文件与谁写谁读：读法——CURRENT 只指向 MANIFEST，MANIFEST 只记 VersionEdit，SST 与 WAL 才是数据本体；LOCK 与 LOG 是运维面，不参与恢复](./img/leveldb-files.svg)
+
+## 子册导读
+
+| 册 | 主题 | 什么时候读 |
+| :--- | :--- | :--- |
+| [Write_Path](/docs/CS/DB/LevelDB/Write_Path.md) | `WriteBatch` 字节布局、组批、WAL 追加、memtable 插入、`MakeRoomForWrite` 三级限速 | 写延迟毛刺、`Put` 卡住、想懂组提交合并了什么 |
+| [Read_Path](/docs/CS/DB/LevelDB/Read_Path.md) | 快照序号如何进查找键、L0 为何倒序、层内二分与「整文件跳过」、文件内部四步、`allowed_seeks` 记账 | 读变慢、读放大归因、想知道一次 `Get` 到底碰了几个文件 |
+| [MemTable_And_SkipList](/docs/CS/DB/LevelDB/MemTable_And_SkipList.md) | Arena 的 4 KiB 与 >1 KiB 规则、跳表节点变长与 1/4 分支、无锁插入的发布顺序、内存账 | 算内存峰值、判断「4 MB 是否等于内存上限」、想懂单写多读为何不用锁 |
+| [Table_Format](/docs/CS/DB/LevelDB/Table_Format.md) | SST 物理布局、block 前缀压缩与 restart、filter block 的 2 KiB 区域、footer 48 字节与 CRC32C mask | 想懂一次读到底读了几块、自造 SST、排除文件损坏 |
+| [Versions_and_Compaction](/docs/CS/DB/LevelDB/Versions_and_Compaction.md) | `Version`/`VersionEdit`/MANIFEST、快照序号、压实挑选与打分、写限速、废弃文件、恢复顺序 | 磁盘涨、压实不跑、启动慢、想懂「哪些文件算数」 |
+| [WAL_And_Recovery](/docs/CS/DB/LevelDB/WAL_And_Recovery.md) | 7 字节记录头、分片状态机、四种损坏的判定顺序、`RecoverLogFile` 的回放与中途落盘、`RepairDB` 的「全放 L0」 | 崩溃后打不开、恢复慢、`lost/` 目录从哪来、`paranoid_checks` 到底影响什么 |
+| [Iterators](/docs/CS/DB/LevelDB/Iterators.md) | `DBIter`/合并/两级/块内四层栈、`FindNextUserEntry` 折叠表、方向切换的重定位、`Prev` 回溯 restart、按字节的读采样 | 顺序扫描慢、正反混用卡顿、迭代器与压实的关系 |
+| [Concurrency](/docs/CS/DB/LevelDB/Concurrency.md) | `writers_` 队列与组批上限、三段放锁（睡/fsync/插表）、后台四条件调度、`IsTrivialMove`、粘性错误与优雅关闭 | 写吞吐上不去、`sync` 行为、关库卡住、想知道后台到底几条线程 |
+| [Cache_And_TableCache](/docs/CS/DB/LevelDB/Cache_And_TableCache.md) | 表缓存按条目 / 块缓存按字节、16 分片 LRU、`in_use_` 与 `lru_` 双链表、`cache_id` 键、两层缓存的容量账 | 调内存参数、读命中率上不去、想知道 990 与 8 MB 这两个数怎么来的 |
+| [Options_And_Tuning](/docs/CS/DB/LevelDB/Options_And_Tuning.md) | 14 个字段全表、4 项静默钳制区间、改不动的编译期常量、8 个旋钮的「一换一」代价、三组保守配置 | 要给库设参数、想确认某个值是否真生效、评估内存与磁盘 |
+| [BloomFilter](/docs/CS/DB/LevelDB/BloomFilter.md) | 布隆参数推导（`k = bits × 0.69`）、2 KiB 粒度的假阳性曲线、与读放大的换算 | 配 `filter_policy` 前后对比、误判率与内存的取舍 |
+
+## Comparison
+
+| 维度 | **LevelDB 1.23** | RocksDB v11.14 | LMDB | BerkeleyDB |
+| :--- | :--- | :--- | :--- | :--- |
+| 结构 | LSM，7 层固定 | LSM，层数/风格可配 | B+tree，mmap | B+tree / hash |
+| 可调性 | 几乎为零（常量） | 上千个选项 | 少量 | 中等 |
+| 并发写 | 单写者 + 组提交 | 多线程写 + 组提交 | 单写者 | 页级锁 |
+| 事务/隔离 | 快照 + 原子批 | 事务 DB、两阶段 | 单写事务 | 支持 |
+| 压缩 | Snappy（默认）或不压 | LZ4/ZSTD/自定义 + 分层 | 无 | 无 |
+| 读放大控制 | Bloom + block cache | Bloom/Ribbon、分区索引、二级缓存 | 无 LSM 读放大 | 无 |
+| 典型定位 | 参考实现、嵌入式底座 | 生产级嵌入式引擎 | 只读快照多的场景 | 传统嵌入式库 |
+
+一句话：**LevelDB 用「什么都不给你选」换可读性与可预测性；RocksDB 在同一骨架上把每个常量变成旋钮，代价是复杂度与运维面**。
+
+## Facts
+
+1. `kNumLevels = 7`（L0..L6）；L0 触发压实 4 个文件、减速 8 个、停写 12 个；`kMaxMemCompactLevel = 2`。
+2. 层预算 `MaxBytesForLevel`：level>0 时 `10 MB × 10^(level-1)`，即 L1 10 MB → L6 1 TB；L0 没有字节预算，只有文件数上限。
+3. `write_buffer_size` 默认 4 MB，memtable 用量超过它就冻结；`max_file_size` 默认 2 MB，钳制区间 `[1 MB, 1 GB]`，flush 与压实输出都按它切。
+4. `block_size` 默认 4 KiB，`block_restart_interval` 默认 16；data 块与 index 块都用「前缀压缩 + restart 数组」。
+5. 默认 block cache 是 `NewLRUCache(8 << 20)`——8 MB、16 分片的 LRU，容量按字节计。
+6. table cache 容量 = `max_open_files − 10`，`max_open_files` 默认 1000 且被钳到 `[74, 50000]`；那 10 个名额留给 MANIFEST/CURRENT/LOCK/LOG 等非表文件。
+7. 表文件 magic 是 `0xdb4775248b80fb57`，footer 固定 48 字节：两个 `BlockHandle`（varint64 offset + varint64 size，各最多 20 字节）+ 补齐 + 8 字节 magic。
+8. 每块 trailer 是 4 字节 CRC32C，校验对象是「块体 + 1 字节压缩类型」；落盘前做 mask（`((crc >> 15) | (crc << 17)) + 0xa282ead8`），避免把 CRC 本身当成数据特征。
+9. 过滤块粒度为 2 KiB：`StartBlock` 按 `block_offset / 2048` 归区，每区独立生成一个布隆；`filter_policy` 默认 **nullptr**，即默认不建布隆。
+10. 布隆探测数 `k = bits × 0.69`（夹到 `[1, 30]`），`k` 存在过滤器最后一个字节；10 bits/key 时 `k=6`、实际假阳性约 0.84%，最小过滤器不小于 64 位。
+11. WAL 以 32 KiB 为块，每块内记录头 7 字节（CRC32C 4 + 长度 2 + 类型 1），类型为 Full/First/Middle/Last，另有 Zero 覆盖预分配区域。
+12. `WriteBatch` 头 12 字节（8 字节起始序号 + 4 字节条数），记录类型只有 `kTypeDeletion=0` 与 `kTypeValue=1`；组批上限 1 MB。
+13. `kMaxSequenceNumber = 2^56 − 1`；内部键尾 8 字节 = 7 字节序号 + 1 字节类型，类型的排序值决定「同一 user key 的版本按序号降序」。
+14. 读快照就是「读一个序号」：无快照时取 `LastSequence`，有快照时取快照值；没有额外的可见性表。
+15. 跳表 `kMaxHeight = 12`、`kBranching = 4`（升高一层的概率 1/4）；节点按自身高度一次分配，层指针紧跟在 key 之后。
+16. 压实打分：level>0 时 `该层字节 / MaxBytesForLevel`，L0 时 `文件数 / 4`；最高分 > 1 才触发。
+17. `FileMetaData::allowed_seeks` 在文件加入版本时按 `file_size / 16 KiB` 计算（下限 100）；只有「一次读触达了多个文件」才扣 1，归零后该文件被强制列为压实候选。
+18. 压实一次只挑一个文件，与下层全部重叠文件归并；输出按 2 MB 切片，并避免切断下下层已有文件边界。
+19. MANIFEST 是 `VersionEdit` 的追加日志，`CURRENT` 用「写临时文件 + rename」原子切换；恢复时只读 `CURRENT` 指向的那一份。
+20. `compression` 默认 `kSnappyCompression`，但构建时未链接 snappy 则压缩静默退化为不压缩——磁盘占用变大而不报错。
+21. 索引块为每个数据块存「该块最后一个 key」的缩短键：块间用 `FindShortestSeparator(最后一个 key, 下一块第一个 key)`，整个文件最后一块用 `FindShortSuccessor`；索引键保留完整 8 字节内部键尾，所以同一 user key 的多个版本天然按序号降序排在索引里。
+22. 删除只写一条 `kTypeDeletion`；空间回收只在压实里发生，且只有「该键在更下层不存在」时墓碑才会被丢掉。
+23. `LookupKey` = `varint32(内部键长) | user_key | fixed64(seq << 8 | type)`，尾部类型固定取 `kValueTypeForSeek`（即 `kTypeValue = 1`，最大的类型值），保证一次 seek 落在「该键最高版本之前」。
+24. memtable 的 Arena 以 4 KiB 为块；单次请求 > 1 KiB 时单独开块、不切分；`ApproximateMemoryUsage()` 只返回 arena 用量，不含跳表头节点与 `MemTable` 对象。
+25. memtable 查找是「seek + 前缀扫描」：从 `Seek` 位置逐条前进，user key 一变即停；第一条序号 ≤ 快照的记录决定返回「值」还是「墓碑即 `NotFound`」。
+26. 跳表插入把每层前驱记在栈上 `prev[12]`，断言内部键唯一后自底向上按 release 语义发布；`max_height_` 用 relaxed 原子，读侧看到旧值只会少走几层。
+27. 过滤判断发生在「解码 `BlockHandle` 之后、读数据块之前」，按块的**文件偏移**归区；block cache 的键是 `(cache_id, 块偏移)`，`cache_id` 在 `Table::Open` 时由缓存分配，不含版本号。
+28. `kNumNonTableCacheFiles = 10`，表缓存容量 = `max_open_files − 10`，而 `max_open_files` 的钳制下界是 `64 + 10 = 74`；表缓存按**条目**计费（`charge = 1`），块缓存按**解压后字节**计费。
+29. 块缓存是 16 分片的 `ShardedLRUCache`（`kNumShardBits = 4`），每片容量 `(capacity + 15) / 16`；淘汰只发生在 `lru_` 链表上，被引用的条目（`in_use_`）动不了，所以 `usage_` 可临时超过 `capacity_`。
+30. 表缓存里**不缓存打开失败**：错误可能是临时的或文件被修复，下次读会重试；文件变 obsolete 时由 `RemoveObsoleteFiles` 调 `table_cache_->Evict(number)` 摘除。
+31. WAL 记录头 7 字节 = CRC32C(4，落盘前 mask) + 长度(2) + 类型(1)，CRC 校验范围是「类型字节 + 本片数据」，**不含长度字段**；因此长度越界必须由读侧单独判定。
+32. 损坏处理顺序：长度越界（未到 EOF 报 `bad record length`，到 EOF 视为写者死在载荷中）→ Zero 空洞静默跳过 → CRC 不匹配则**丢弃整块剩余**重新对齐；逻辑记录层面半条永不返回。
+33. 恢复回放时 memtable 超过 `write_buffer_size` 不冻结切换，而是同步 `WriteLevel0Table` 落成 L0 再新建；`reuse_logs` 且最后一个日志且零次落盘时以追加模式重开。
+34. `RepairDB` 不信 MANIFEST：扫目录 → `.log` 逐个转 `.ldb` → 逐键扫描重算 `smallest`/`largest`/`max_sequence`（footer 缺失则整文件丢）→ **所有文件一律放 L0**（源码 TODO 未做分层）、`LogNumber = 0`；被丢弃文件移入 `lost/`。
+35. 迭代器是四层栈：`DBIter`（折叠版本）→ `MergingIterator`（归并内部键）→ `TwoLevelIterator`（索引块/数据块）→ `Block::Iter`（restart 二分）；归并取极值是线性扫描，不做堆。
+36. 第一次 `Prev` 要让所有非 current 子迭代器各自 `Seek(key())` 再 `Prev`（无效则 `SeekToLast`），方向每换一次就重付一次；块内 `Prev` 还要退回当前 restart 点再前扫，最多 16 条。
+37. 迭代器的读采样按**字节**触发：`kReadBytesPeriod = 1 MiB`，实际周期 `Uniform(0, 2 MiB)`；且必须横跨 **≥2 个文件**才扣 `allowed_seeks`（1 MB 读 ≈ 1 次 seek）。
+38. 迭代器固定创建时刻的序号，并 `Ref` mem/imm/`Version`；析构时通过登记的回调释放，所以后台压实可以在迭代期间删文件，但长期持有的迭代器会钉住旧文件。
+39. 写入靠 `writers_` 队列串行：队首当组长，`BuildBatchGroup` 上限 1 MiB（首批 ≤128 KiB 时改为「首批 + 128 KiB」），sync 写不会被并入非 sync 组，合并结果写进 `tmp_batch_`。
+40. 写路径三段放锁：`MakeRoomForWrite` 睡 1 ms、`log_->AddRecord` + `Sync()`、`InsertInto(mem_)`；fsync 失败即 `RecordBackgroundError`，库进入粘性错误、后续写全部失败。
+41. 后台单线程：`MaybeScheduleCompaction` 依次判「已调度 / 正在关库 / 有 bg_error / 无活可干」，否则 `Schedule(BGWork)`，任务结束再判一次；无重叠时走 `IsTrivialMove` 只追加一条 VersionEdit。
+42. 析构必须等 `background_compaction_scheduled_` 归零（`bg_cv_` 等待）；`shutting_down_` 期间的后台错误被忽略，不再记日志。
+43. `Options` 只有 14 个字段，其中 4 个被 `SanitizeOptions` **静默钳制**：`max_open_files` `[74, 50000]`、`write_buffer_size` `[64 KiB, 1 GiB]`、`max_file_size` `[1 MiB, 1 GiB]`、`block_size` `[1 KiB, 4 MiB]`；钳制后的 `max_file_size` 继续推导 grandparent 阈值（×10）与扩展上限（×25）。
+44. `block_cache` 传 `nullptr` **不是关缓存**，而是被替换成 `NewLRUCache(8 << 20)`；`filter_policy` 会被包成 `InternalFilterPolicy`（剥掉 8 字节内部键尾），`comparator` 会被 `InternalKeyComparator` 覆盖。
+45. 压实打分为两套公式并存取最大值：L0 `文件数 / 4`，L≥1 `字节 / MaxBytesForLevel`；`PickCompaction` 优先 size 压实，起点由 `compact_pointer_` 轮转决定（找不到回绕到本层第一个文件），L0 需用 `GetOverlappingInputs` 重建输入集。
+46. 扩展输入只在「不新增 L+1 文件数」且总大小 < `25 × max_file_size`（默认 50 MB）时才进行；`IsTrivialMove` 需「1 个输入 + 0 个 L+1 + grandparent ≤ `10 × max_file_size`（默认 20 MB）」同时成立。
+
+## Reading Path
+
+1. **先建立形状**：本页 Mental Model 与三条链路，记住「只有第 4→5 层之间是原子提交」。
+2. **进写入**：[Write_Path](/docs/CS/DB/LevelDB/Write_Path.md) 走一遍组批、WAL、memtable 与三级限速。
+3. **进内存**：[MemTable_And_SkipList](/docs/CS/DB/LevelDB/MemTable_And_SkipList.md) 看清 Arena 与跳表，明白「追加 + 无锁」是怎么同时成立的。
+4. **进读取**：[Read_Path](/docs/CS/DB/LevelDB/Read_Path.md) 把一次 `Get` 折成「几层 × 几个文件 × 几块」，并理解读放大如何变成压实理由。
+5. **进存储**：[Table_Format](/docs/CS/DB/LevelDB/Table_Format.md) 把 2 MB 的文件拆到 4 KiB 的块，理解读放大与块缓存命中。
+6. **进元数据**：[Versions_and_Compaction](/docs/CS/DB/LevelDB/Versions_and_Compaction.md) 解释「哪些文件算数、谁在什么时候改它」，以及压实与写限速如何互相牵制。
+7. **进缓存**：[Cache_And_TableCache](/docs/CS/DB/LevelDB/Cache_And_TableCache.md) 把 990 条目与 8 MB 两个默认值算成内存账。
+8. **进恢复**：[WAL_And_Recovery](/docs/CS/DB/LevelDB/WAL_And_Recovery.md) 走一遍崩溃后的打开顺序，理解「跳过坏字节」为什么等于「回滚那一次写」。
+9. **进迭代器**：[Iterators](/docs/CS/DB/LevelDB/Iterators.md) 把「顺序扫描」与「随机前后跳」的成本分开算。
+10. **进并发**：[Concurrency](/docs/CS/DB/LevelDB/Concurrency.md) 弄清锁边界与后台调度，明白写吞吐为什么靠组批而不是并行。
+11. **看过滤器**：[BloomFilter](/docs/CS/DB/LevelDB/BloomFilter.md) 把 2 KiB 粒度与假阳性率算到可验证的数字。
+12. **定参数**：[Options_And_Tuning](/docs/CS/DB/LevelDB/Options_And_Tuning.md) 核对 4 项钳制区间，按负载选一组保守配置。
+13. **对照读**：[RocksDB](/docs/CS/DB/RocksDB/RocksDB.md) 是同一骨架的可调版本，逐条对照能看清「哪些是 LSM 的必然、哪些只是 LevelDB 的选择」。
 
 ## Links
 
-- [DataBases](/docs/CS/DB/DB.md?id=leveldb)
-- [Versions and Compaction](/docs/CS/DB/LevelDB/Versions_and_Compaction.md)
-- [Bloom Filter](/docs/CS/DB/LevelDB/BloomFilter.md)
+- [LSM Tree](/docs/CS/Algorithms/tree/LSM.md)
+- [WAL](/docs/CS/DB/Concept/WAL.md)
+- [Bloom Filter](/docs/CS/Algorithms/struct/BloomFilter.md)
 - [RocksDB](/docs/CS/DB/RocksDB/RocksDB.md)
-- [RocksDB Compaction](/docs/CS/DB/RocksDB/Compaction.md)
-- [LSM-Tree](/docs/CS/Algorithms/tree/LSM.md)
+- [Bigtable](/docs/CS/Distributed/Bigtable.md)
+- [DataBases](/docs/CS/DB/DB.md)
 
 ## References
 
-1. []
+- 源码：`google/leveldb` 1.23（commit `99b3c03`）：`db/db_impl.cc`、`db/dbformat.h`、`db/version_set.cc`、`db/builder.cc`、`table/table_builder.cc`、`table/format.cc`、`table/filter_block.cc`、`util/bloom.cc`、`db/log_format.h`、`db/write_batch.cc`
+- 设计文档：`doc/impl.md`、`doc/table_format.md`（随源码分发）
+- Wiki: LevelDB Wiki → https://github.com/google/leveldb/wiki

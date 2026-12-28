@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="321" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="338" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">迭代器的四层栈</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">用户看到的一条有序流，是四层各自解决一个问题后叠出来的</text>
+  <rect x="34" y="78" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 四层各管一件事</text>
+  <rect x="50" y="102" width="210" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="155.0" y="134.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">DBIter</text>
+  <text x="155.0" y="151.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">折叠版本、跳墓碑、守快照</text>
+  <rect x="276" y="102" width="210" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="381.0" y="134.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">MergingIterator</text>
+  <text x="381.0" y="151.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">把内部键流归并成一条</text>
+  <rect x="502" y="102" width="210" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="607.0" y="134.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">TwoLevelIterator</text>
+  <text x="607.0" y="151.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">索引块 → 数据块，跳空块</text>
+  <rect x="728" y="102" width="198" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="827.0" y="134.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">Block::Iter</text>
+  <text x="827.0" y="151.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">restart 二分 + 区间线性</text>
+  <text x="50" y="186" font-size="9.2" fill="#495057">子迭代器 = mem + imm + 每层文件各一个，通常 10 个以内；归并走线性扫描而非堆</text>
+  <rect x="34" y="206" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="221" font-size="10.5" fill="#D9822B" font-weight="700">② 归并：取最小容易，换方向很贵</text>
+  <rect x="50" y="230" width="220" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="160.0" y="259.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">FindSmallest / FindLargest</text>
+  <text x="160.0" y="276.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">遍历所有子迭代器取极值</text>
+  <rect x="286" y="230" width="300" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="436.0" y="259.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">Next：只需推进 current_</text>
+  <text x="436.0" y="276.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">其余子迭代器原地不动</text>
+  <rect x="602" y="230" width="324" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="764.0" y="259.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">第一次 Prev：每个子迭代器都要 Seek</text>
+  <text x="764.0" y="276.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">有效则再 Prev，无效则 SeekToLast</text>
+  <text x="50" y="306" font-size="9.2" fill="#D9822B">方向每换一次，这笔「全员重定位」就要重付一遍——正反混合遍历是最差模式</text>
+  <text x="50" y="328" font-size="9.2" fill="#495057">L0 文件按文件号从新到旧入列：内部键「同 user key 序号降序」，所以最新版本天然排在前面</text>
+  <rect x="34" y="368" width="912" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="383" font-size="10.5" fill="#D9822B" font-weight="700">③ 块内：restart 数组让 Seek 快、让 Prev 慢</text>
+  <rect x="50" y="392" width="240" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="170.0" y="421.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">每 16 条一个 restart</text>
+  <text x="170.0" y="438.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">restart 处键完整存储</text>
+  <rect x="306" y="392" width="300" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="456.0" y="421.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">Seek：restart 上二分</text>
+  <text x="456.0" y="438.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">mid = (left+right+1)/2 后 ≤16 条线性</text>
+  <rect x="622" y="392" width="304" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="774.0" y="421.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">Prev：回到 restart 再前扫</text>
+  <text x="774.0" y="438.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">前缀压缩让上一条无法直接定位</text>
+  <text x="50" y="468" font-size="9.2" fill="#495057">当前位置可作二分收缩起点：当前键更小就抬 left、更大就压 right、相等直接返回</text>
+  <text x="50" y="490" font-size="9.2" fill="#D9822B">所以 Prev 的额外成本与合并层无关，纯粹是块格式的副作用——最坏多读 16 条</text>
+  <rect x="34" y="540" width="912" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="555" font-size="10.5" fill="#D9822B" font-weight="700">④ 折叠：一个状态机把多版本压成一条可见流</text>
+  <rect x="50" y="564" width="210" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="155.0" y="593.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">序号 &gt; sequence_</text>
+  <text x="155.0" y="610.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">不可见，直接跳过</text>
+  <rect x="276" y="564" width="210" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="381.0" y="593.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">kTypeDeletion</text>
+  <text x="381.0" y="610.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">记 skip 键，进入跳过态</text>
+  <rect x="502" y="564" width="210" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="607.0" y="593.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">kTypeValue 且未跳过</text>
+  <text x="607.0" y="610.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">返回，清 saved_key_</text>
+  <rect x="728" y="564" width="198" height="50" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="827.0" y="593.0" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">值且 user_key ≤ skip</text>
+  <text x="827.0" y="610.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">被覆盖，继续跳过</text>
+  <text x="50" y="640" font-size="9.2" fill="#495057">Seek(target) 拼的内部键与 Get 完全一致：带 sequence_ 与 kValueTypeForSeek，所以 Get 可看作「只取首个结果的迭代器」</text>
+  <text x="50" y="662" font-size="9.2" fill="#495057">反向扫描要把候选值缓存在 saved_value_：看到的值可能随后被更早版本覆盖</text>
+  <text x="34" y="700" font-size="9.6" fill="#33414F">读法——顺序扫描的成本是块读，随机前后跳的成本是方向切换；两者差一个数量级，别混着用。</text>
+</svg>

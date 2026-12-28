@@ -965,7 +965,7 @@ Redis 与 Couchbase 则通过异步写盘提供弱持久性。
 [LevelDB](/docs/CS/DB/LevelDB/LevelDB.md) 是 Google 写的高速键值存储库，提供字符串 key 到字符串 value 的有序映射。
 它是被 BigTable 启发、基于 [LSM Tree](/docs/CS/Algorithms/tree/LSM.md) 的实现（另见 [BigTable](/docs/CS/Distributed/Bigtable.md)），也是使用最广泛的键值存储之一。
 LevelDB 支持范围查询、快照等现代应用需要的能力。
-它的几何结构是冻结的而非可调的——七个 level、编译期定死的字节预算、硬编码的写限速阈值——所以理解它就得跟着代码路径走：[Versions_and_Compaction](/docs/CS/DB/LevelDB/Versions_and_Compaction.md) 讲决定哪些文件、何时合并的元数据机器，[BloomFilter](/docs/CS/DB/LevelDB/BloomFilter.md) 则推导它以 2 KiB 为粒度的本地过滤器的假阳性曲线。
+它的几何结构是冻结的而非可调的——七个 level、编译期定死的字节预算、硬编码的写限速阈值——所以理解它就得跟着代码路径走。本库以它为枢纽，把「五本账」与三条链路并入枢纽页，其余按写入 / 读取 / 内存表与跳表 / 表格式 / 版本与压实 / 缓冲与表句柄 / 预写日志与恢复 / 迭代器 / 并发与调度 / 参数与调优 / 布隆过滤器十一个机制维度展开（[Write_Path](/docs/CS/DB/LevelDB/Write_Path.md)、[Read_Path](/docs/CS/DB/LevelDB/Read_Path.md)、[MemTable_And_SkipList](/docs/CS/DB/LevelDB/MemTable_And_SkipList.md)、[Table_Format](/docs/CS/DB/LevelDB/Table_Format.md)、[Versions_and_Compaction](/docs/CS/DB/LevelDB/Versions_and_Compaction.md)、[Cache_And_TableCache](/docs/CS/DB/LevelDB/Cache_And_TableCache.md)、[WAL_And_Recovery](/docs/CS/DB/LevelDB/WAL_And_Recovery.md)、[Iterators](/docs/CS/DB/LevelDB/Iterators.md)、[Concurrency](/docs/CS/DB/LevelDB/Concurrency.md)、[Options_And_Tuning](/docs/CS/DB/LevelDB/Options_And_Tuning.md)、[BloomFilter](/docs/CS/DB/LevelDB/BloomFilter.md)），版本锚点 1.23（tag `1.23`，2021-02，最后一个 release；目录已迁入 `table/`、无 properties 块、L0 触发/减速/停写固定为 4/8/12）。
 
 ### RocksDB
 
@@ -994,7 +994,7 @@ Redis 之外的内存键值路线分三支，面对「单节点怎么垂直扩�
 
 - **[Dragonfly](/docs/CS/DB/Dragonfly/Dragonfly.md)**：从零重写、不沿用 Redis 内部实现的「垂直扩展」路线。它用 shared-nothing 的 thread-per-core 分片（分片独占一个 proactor 线程，底层靠 helio + io_uring），把单节点吞吐随核数近似线性拉满；存储与并发都是自研（段式开放寻址的 DashTable、扁平桶 + 版本号的无锁读、跨分片事务与压扁、版本化无 fork 快照、分片段式 AOF）。代价是许可证已从 BUSL 1.1 换成 DSAL（2.1 起生效，生产上限 100 vCPU）、与 Redis 只保证协议层兼容而非内部兼容。进程与分片模型（线程与 shard 的对应、命令五站、压扁与阻塞）并入枢纽页，其余拆出八册（DashTable / 数据结构 / 事务 / 缓存 / 持久化 / 复制 / tiering / 兼容与运维），版本锚点 v2.2.1。
 - **[Valkey](/docs/CS/DB/Valkey/Valkey.md)**：Redis 7.2 分叉出来的社区延续项目，走「fork + 演进」路线。它保留 Redis 的单线程命令执行语义以保证无锁正确性，只把网络读写与持久化 offload 到 I/O 线程，因此迁移成本近乎为零、RDB/AOF 与客户端生态直接复用。8.x 起持续做内存效率重写（64 B 缓存行哈希表取消 `dictEntry`、embstr 阈值 64→128 B、复用 `ptr` 字段），单 key 内存相对 7.2 约降 37%；9.2 又换上 B+ 树有序集与 Path Hash，并把快照改为 opt-in 的 forkless。本库以它为枢纽拆出七册（架构 / 内存 / 持久化 / 复制 / 集群 / 分叉差异 / 运维），版本锚点 9.2.2。
-- **磁盘后端兼容**：[SSDB](/docs/CS/DB/SSDB/SSDB.md)（本库拆出七个分册，锚点 1.9.9）与 [Pika](/docs/CS/DB/Pika/Pika.md) 在 LSM 引擎（LevelDB / RocksDB）之上做 Redis 协议兼容，把内存放不下的数据集落到磁盘；纯缓存、不要持久化的鼻祖仍是 [Memcached](/docs/CS/DB/Memcached.md)。
+- **磁盘后端兼容**：[SSDB](/docs/CS/DB/SSDB/SSDB.md)（本库拆出七个分册，锚点 1.9.9）与 [Pika](/docs/CS/DB/Pika/Pika.md) 在 LSM 引擎（LevelDB / RocksDB）之上做 Redis 协议兼容，把内存放不下的数据集落到磁盘；纯缓存、不要持久化的鼻祖仍是 [Memcached](/docs/CS/DB/Memcached.md)——它的机制全集以枢纽页 + 十六册展开，六候选（含 Valkey / Dragonfly / Pika / SSDB）的定位与选型路径见 [缓存候选对照](/docs/CS/DB/Memcached/Comparison.md)，与 Redis 的逐机制分岔见 [Compare Redis](/docs/CS/DB/Memcached/Compare_Redis.md)。
 
 Dragonfly 与 Valkey 代表了同一目标下的两种工程取舍：前者用「重写内核 + 每核独占」换取极限单节点吞吐，后者用「守住单线程语义 + 多线程 I/O」换取零摩擦迁移与生态延续——两者都可在 [Redis](/docs/CS/DB/Redis/Redis.md) 协议边界上替换它。
 

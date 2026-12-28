@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="197" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="214" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一个 item 的字节布局与标志位生命周期</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">1.6.47 · memcached.h：48 字节头 + 可选 CAS/flags + key + suffix + data</text>
+  <rect x="36" y="86" width="908" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="101" font-size="10.5" fill="#D9822B" font-weight="700">① 头部 48 字节：谁保护哪个字段</text>
+  <rect x="56" y="118" width="84" height="34" rx="5" fill="#FFFFFF" stroke="#33414F" stroke-width="1.1"/>
+  <text x="98.0" y="140" font-size="8.4" fill="#33414F" text-anchor="middle">next</text>
+  <text x="98.0" y="170" font-size="7.4" fill="#6C7A88" text-anchor="middle">LRU 锁</text>
+  <rect x="148" y="118" width="84" height="34" rx="5" fill="#FFFFFF" stroke="#33414F" stroke-width="1.1"/>
+  <text x="190.0" y="140" font-size="8.4" fill="#33414F" text-anchor="middle">prev</text>
+  <text x="190.0" y="170" font-size="7.4" fill="#6C7A88" text-anchor="middle">LRU 锁</text>
+  <rect x="240" y="118" width="84" height="34" rx="5" fill="#FFFFFF" stroke="#33414F" stroke-width="1.1"/>
+  <text x="282.0" y="140" font-size="8.4" fill="#33414F" text-anchor="middle">h_next</text>
+  <text x="282.0" y="170" font-size="7.4" fill="#6C7A88" text-anchor="middle">item 锁</text>
+  <rect x="332" y="118" width="74" height="34" rx="5" fill="#FFFFFF" stroke="#33414F" stroke-width="1.1"/>
+  <text x="369.0" y="140" font-size="8.4" fill="#33414F" text-anchor="middle">time</text>
+  <text x="369.0" y="170" font-size="7.4" fill="#6C7A88" text-anchor="middle">item 锁</text>
+  <rect x="414" y="118" width="84" height="34" rx="5" fill="#FFFFFF" stroke="#33414F" stroke-width="1.1"/>
+  <text x="456.0" y="140" font-size="8.4" fill="#33414F" text-anchor="middle">exptime</text>
+  <text x="456.0" y="170" font-size="7.4" fill="#6C7A88" text-anchor="middle">item 锁</text>
+  <rect x="506" y="118" width="74" height="34" rx="5" fill="#FFFFFF" stroke="#33414F" stroke-width="1.1"/>
+  <text x="543.0" y="140" font-size="8.4" fill="#33414F" text-anchor="middle">nbytes</text>
+  <text x="543.0" y="170" font-size="7.4" fill="#6C7A88" text-anchor="middle">item 锁</text>
+  <rect x="588" y="118" width="78" height="34" rx="5" fill="#FFFFFF" stroke="#33414F" stroke-width="1.1"/>
+  <text x="627.0" y="140" font-size="8.4" fill="#33414F" text-anchor="middle">refcount</text>
+  <text x="627.0" y="170" font-size="7.4" fill="#6C7A88" text-anchor="middle">item 锁</text>
+  <rect x="674" y="118" width="78" height="34" rx="5" fill="#FFFFFF" stroke="#33414F" stroke-width="1.1"/>
+  <text x="713.0" y="140" font-size="8.4" fill="#33414F" text-anchor="middle">it_flags</text>
+  <text x="713.0" y="170" font-size="7.4" fill="#6C7A88" text-anchor="middle">item 锁</text>
+  <rect x="760" y="118" width="60" height="34" rx="5" fill="#FFFFFF" stroke="#33414F" stroke-width="1.1"/>
+  <text x="790.0" y="140" font-size="8.4" fill="#33414F" text-anchor="middle">clsid</text>
+  <text x="790.0" y="170" font-size="7.4" fill="#6C7A88" text-anchor="middle">item 锁</text>
+  <rect x="828" y="118" width="60" height="34" rx="5" fill="#FFFFFF" stroke="#33414F" stroke-width="1.1"/>
+  <text x="858.0" y="140" font-size="8.4" fill="#33414F" text-anchor="middle">nkey</text>
+  <text x="858.0" y="170" font-size="7.4" fill="#6C7A88" text-anchor="middle">item 锁</text>
+  <text x="56" y="200" font-size="8.4" fill="#33414F">· 前三个指针里，next/prev 归 LRU 锁，h_next 归 item 锁——两把锁保护不同字段，是「锁粒度」设计的最小体现</text>
+  <text x="56" y="222" font-size="8.4" fill="#6C7A88">· slabs_clsid 一个字节装两份信息：低 6 位是 class（0~63），高 2 位是 LRU 段（HOT/WARM/COLD/TEMP），迁移只需改高位</text>
+  <text x="56" y="244" font-size="8.4" fill="#6C7A88">· 头后面才是 data[]：CAS 8 字节（-C 关掉时省掉）→ key + \0 → client flags 4 字节（仅 flags≠0 时）→ value（含 \r\n，计入 nbytes）</text>
+  <text x="56" y="266" font-size="8.6" fill="#B03A2E">· ITEM_ntotal 把这些逐段加起来决定 slab class；sizeof(item) = 48 也是「最小 item 96 字节」的一半来源</text>
+  <rect x="36" y="316" width="908" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="331" font-size="10.5" fill="#D9822B" font-weight="700">② 标志位：两个命中标记决定 item 在 LRU 里往哪走</text>
+  <rect x="56" y="350" width="96" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="104.0" y="367.4" font-size="8.0" fill="#495057" text-anchor="middle">ITEM_LINKED</text>
+  <rect x="164" y="350" width="76" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="202.0" y="367.4" font-size="8.0" fill="#495057" text-anchor="middle">ITEM_CAS</text>
+  <rect x="252" y="350" width="84" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="294.0" y="367.4" font-size="8.0" fill="#495057" text-anchor="middle">SLABBED</text>
+  <rect x="348" y="350" width="96" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="396.0" y="367.4" font-size="7.8" fill="#495057" text-anchor="middle">ITEM_FETCHED</text>
+  <rect x="456" y="350" width="92" height="28" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="502.0" y="367.4" font-size="7.8" fill="#495057" text-anchor="middle">ITEM_ACTIVE</text>
+  <rect x="560" y="350" width="100" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="610.0" y="367.4" font-size="7.6" fill="#495057" text-anchor="middle">ITEM_CHUNKED</text>
+  <rect x="672" y="350" width="84" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="714.0" y="367.4" font-size="8.0" fill="#495057" text-anchor="middle">ITEM_HDR</text>
+  <rect x="768" y="350" width="156" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="846.0" y="367.4" font-size="7.4" fill="#495057" text-anchor="middle">PRESERVE_FETCHED/STALE…</text>
+  <text x="56" y="404" font-size="8.4" fill="#33414F">· 第一次命中：只置 FETCHED（「这辈子被访问过一次」）；第二次命中才置 ACTIVE（「当前是热的」）</text>
+  <text x="56" y="426" font-size="8.4" fill="#6C7A88">· 命中 COLD 段且已 ACTIVE：异步交给 lru_bump 队列 → bump 线程把它挪进 WARM 并清 ACTIVE</text>
+  <text x="56" y="448" font-size="8.4" fill="#6C7A88">· 命中其它段且已 ACTIVE：只更新时间戳，不挪队列——这就是 segmented LRU 里「一次 bump 定终身」的含义</text>
+  <text x="56" y="470" font-size="8.4" fill="#B03A2E">· replace / 搬页 / 存盘时用 PRESERVE_FLAGS 把 FETCHED、STALE 等状态带到新 item 上，避免热数据被当冷数据</text>
+  <text x="56" y="492" font-size="8.4" fill="#6C7A88">· CHUNKED/CHUNK 是「大 item 链」：头 item 只存 key 与链头，每个 chunk 自带头部，总长 ≤ 1 MB 上限由 -I 控制</text>
+  <rect x="36" y="520" width="908" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="535" font-size="10.5" fill="#D9822B" font-weight="700">③ refcount：1 表示「只有 LRU 拿着」，2 表示「有人正在用」</text>
+  <text x="56" y="552" font-size="8.4" fill="#33414F">· slabs_alloc 把 refcount 置 1；item_get 命中后 +1 变成 2；返回给调用方用完 do_item_remove 再 -1</text>
+  <text x="56" y="574" font-size="8.4" fill="#6C7A88">· 搬页只救 refcount == 2 的 item；&gt; 2 说明还有别的线程持引用，只能登记 busy 下轮再来</text>
+  <text x="56" y="596" font-size="8.4" fill="#6C7A88">· 引用泄漏的表现：eviction 走不动、item 卡在 LRU 尾、`tail_repair_time` 才有机会被动回收（默认 0 = 关闭）</text>
+  <text x="56" y="618" font-size="8.6" fill="#B03A2E">· 因此任何「持有 item 期间阻塞」的代码都是 bug：它会把整个 class 的回收顶住</text>
+  <text x="36" y="690" font-size="9.2" fill="#33414F">读法：先把 48 字节头对上锁，再把两个命中标记对应到 LRU 段间迁移，最后用 refcount 解释搬页与回收为什么会被顶住。</text>
+</svg>

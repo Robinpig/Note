@@ -1,157 +1,146 @@
 ## Introduction
 
-Memcached 1.5.0（2017-02）之前用的是**单段双向链表 LRU**：每个 slabclass 一条 LRU 队列，新 item 插头部，淘汰从尾部取。item 被 GET 到时 bump 到头部，但 bump 有一个 60 秒的节流窗口（防止高频热点 item 反复触发锁争用）。
+Memcached 的淘汰策略经历过一次彻底重写。1.5.0 之前，每个 slabclass 只有一条 LRU：新 item 头插、淘汰尾取、命中就 bump 到头部。这套「单段 LRU」在专用缓存节点上很快暴露两个问题：
 
-单段 LRU 在早期 co-located（缓存和应用同机部署）场景下够用，但随着部署模式变了（专用缓存节点、大量 RAM、请求批量 fetch 上百个 key），两个问题越来越突出：
+- **过期 item 占坑**：TTL 到了不会主动释放，只要没人访问就一直躺在链表里，等到被淘汰时才顺带发现它已经过期。
+- **锁争用**：所有 bump 与淘汰都抢同一把 LRU 锁，读密集负载下多核扩展被卡住。
 
-1. **过期 item 占坑**：TTL 到期的 item 不会主动释放内存，必须等下次被 GET 到或者尾部被淘汰时才清理——如果它长期没被访问，就一直在内存里白白占位置。
-2. **锁争用**：所有 item 的 bump 和淘汰都要抢同一把 LRU 锁，读密集负载下单核能跑满但多核扩展受阻。
-
-1.5.0 起默认启用的 **modern LRU** 把每个 slabclass 的 LRU 拆成四段独立队列，由后台线程主动维护和爬行回收过期 item，同时把锁粒度降到每段一把。
+1.5.0 起默认启用的 **Segmented LRU** 把每个 slabclass 的 LRU 拆成几条队列，把「准入」「再访问」「淘汰」三个阶段分开记在不同链上，并交给后台线程维护；同时把每段的锁独立出来。这就是 `settings.lru_segmented = true`（默认）的含义。
 
 ## Segmented LRU
 
-每个 slabclass 的 LRU 被拆成四条独立的双向链表：**HOT → WARM → COLD → TEMP**。每条链表有自己的 mutex。每个 item 头部有两个活动位：
+每个 slabclass 有四条独立双向链表，共用 item 上的 `next`/`prev` 指针，但各有自己的 `lru_locks[id]`。
 
-- `FETCHED`：这个 item 被 GET 过至少一次。
-- `ACTIVE`：这个 item 被 GET 过至少两次（即第二次 fetch 后置位）。
+![图 1. Segmented LRU：四条队列、两个活动位、两条出口——读法：先看 item 从哪进、被 fetch 后往哪走，再看三条出口。](./img/mc-segmented-lru.svg)
 
-### HOT（Probation Queue）
-
-新进 item 的第一站。HOT 队列是「试用期」——item 刚写进去，可能有强时间局部性，也可能就是个很快过期的临时值。
-
-- **不做 bump**：HOT 内的 item 被 fetch 时不触发 bump，省掉大量锁争用。
-- **出队规则**：HOT 尾部 item 如果是 `ACTIVE` → 移到 WARM；如果不是 `ACTIVE` → 直接移到 COLD。
-- **大小限制**：按内存百分比（默认 20%）和尾部年龄（相对于 COLD 尾部年龄）双重限制。
-- **直接回收**：当 COLD 也没 item 可淘汰时，worker 线程进入 Direct Reclaim 模式，从 HOT/WARM 尾部强制挤出 item。
-
-### WARM（Buffer Queue）
-
-WARM 是给「扫描型访问模式」（比如爬虫翻旧帖子）的缓冲区。被 fetch 过至少两次的 item 才能进 WARM，意味着它在某种程度上被重复访问过。
-
-- **尾部 bump**：WARM 尾部 item 如果是 `ACTIVE`，被再次 fetch 时 bump 回 WARM 头部。
-- **出队规则**：尾部 inactive item → 移到 COLD。
-- **大小限制**：按内存百分比（默认 30%）和尾部年龄限制。
-
-### COLD（Victim Queue）
-
-COLD 存放最不活跃的 item，是真正的**淘汰受害者来源**。
-
-- **tail eviction**：内存不够时从 COLD 尾部取 item 淘汰（先检查是否已过期，过期则直接回收，否则从哈希表摘除后释放）。
-- **异步 bump**：COLD 内 item 被 fetch 时不立即 bump，而是放进一个异步 bump 队列，由 LRU Maintainer 批量处理。这避免了 worker 线程在 COLD 锁上长时间阻塞。
-- **bump queue overflow**：高并发下异步 bump 队列可能溢出——此时 COLD 内的 bump 变成概率性的（不是所有请求都 bump），保证 worker 线程不阻塞。
-- **无大小限制**：COLD 可以无限增长，直到内存耗尽触发淘汰。
-
-### TEMP（TTL-Short Queue）
-
-TEMP 专门接住 TTL 非常短（默认阈值由 `temp_ttl` 参数控制，默认 -1 关闭）的新 item。
-
-- **不参与 bump**：TEMP 内 item 永远不 bump，直接在 TTL 到期后由 LRU Crawler 回收。
-- **不流向其它段**：TEMP 内 item 不会流到 HOT/WARM/COLD。
-- **目的**：TTL 几秒的临时 item 本来也不会被多次 fetch，没必要让它在 HOT 里排完整个生命周期才被淘汰——直接丢进 TEMP 等过期回收更高效，也减少了 HOT 的队列长度和迁移开销。
-
-### Size and Tail Age Limits
-
-HOT 和 WARM 有双重限制：
-
-| 参数 | 默认值 | 含义 |
+| 队列 | 准入条件 | 出口 |
 | :-- | :-- | :-- |
-| `percent_hot` | 20% | HOT 最多占该 slabclass 可用内存的比例 |
-| `percent_warm` | 30% | WARM 最多占该 slabclass 可用内存的比例 |
-| `max_hot_age_factor` | 0.1 | HOT 尾部 item 的最大年龄 ≤ COLD 尾部年龄 × 0.1 |
-| `max_warm_age_factor` | 2.0 | WARM 尾部 item 的最大年龄 ≤ COLD 尾部年龄 × 2.0 |
+| **HOT** | 新 item 一律先进 HOT | 尾部 `ACTIVE` → WARM，否则 → COLD |
+| **WARM** | 被 fetch 过至少两次（`FETCHED`+`ACTIVE`） | 尾部 inactive → COLD |
+| **COLD** | HOT/WARM 下沉 | 尾部即淘汰受害者 |
+| **TEMP** | `temp_lru` 开启且 TTL ≤ `temporary_ttl` | 只等 crawler 回收，不 bump、不流动 |
 
-尾部年龄限制的核心思想是：**防止很老的 item 长期停留在 HOT/WARM 队列里**。如果 COLD 的尾部 item 已经很老了，而 HOT 尾部还有一个更老的 item（只是因为恰好被 fetch 过第二次所以一直在 WARM 里），那么这个 WARM 尾部 item 就被强制挪到 COLD。
+### Two Activity Bits
 
-## LRU Maintainer Thread
+item 头部有两位专门服务这套策略（`it_flags`）：
 
-LRU Maintainer 后台线程每秒触发一次，执行以下工作：
+- `ITEM_FETCHED`（8）：生命周期内被 GET 过一次。
+- `ITEM_ACTIVE`（16）：fetch 时置位、LRU 搬移时清除，表示「刚刚还被访问」。
 
-1. **遍历每个 slabclass 的四段子 LRU**。
-2. **检查各段的大小限制**：如果 HOT 超过 `percent_hot`，从尾部移 item 到 WARM/COLD；WARM 同理。
-3. **检查尾部年龄限制**：HOT/WARM 尾部 item 超过年龄阈值则挪到 COLD。
-4. **回收尾部已过期 item**：HOT/WARM/COLD/TEMP 尾部如果 item 已过 TTL，直接从哈希表摘除并释放 chunk。
-5. **处理 COLD 的异步 bump 队列**：把队列中的 item 移到 WARM。
-6. **处理 Direct Reclaim 触发**：如果 COLD 已经空了但还有新 item 要写入，LUR Maintainer 会从 HOT/WARM 强制挤出 item 到 COLD。
+两位的组合决定了 item 的去向：`FETCHED` 没置位的 HOT 尾部 item 是「进来后没人再看一眼」的一次性数据，直接下沉到 COLD；带 `ACTIVE` 的尾部 item 说明仍在被读，允许留在 WARM。
 
-LRU Maintainer 是 modern LRU 能正常运转的核心驱动者——没有它，四段 LRU 会失去平衡，COLD 被压得很小而 HOT 膨胀到容纳不下新 item。
+### Bump Rules
+
+| 位置 | 命中时的动作 | 原因 |
+| :-- | :-- | :-- |
+| HOT | **不 bump** | HOT 是试用区，几乎全是新数据，bump 等于白锁一次 |
+| WARM 尾部且 ACTIVE | 移到 WARM 头部 | 确认是回访热点，保住它的位置 |
+| WARM 非尾部 | 只置 ACTIVE | 省一次锁 |
+| COLD | 异步 bump 队列 | 避免 worker 在 COLD 锁上阻塞；队列满则降级为概率性 bump |
+
+COLD 的异步 bump 是关键取舍：COLD 是淘汰源，命中 COLD 说明这个 item 值得救，但同步搬移会让读请求在段锁上排队。于是 worker 只把它塞进 `bump_buf`，由 maintainer 批量搬到 WARM 头。
+
+### Size and Age Limits
+
+HOT 与 WARM 都受「占比 + 尾部年龄」双重约束：
+
+| 设置项 | 默认值 | 含义 |
+| :-- | :-- | :-- |
+| `hot_lru_pct` | **20** | HOT 可占该 class 内存的比例 |
+| `warm_lru_pct` | **40** | WARM 可占该 class 内存的比例 |
+| `hot_max_factor` | **0.2** | HOT 尾 item 的年龄上限 = COLD 尾年龄 × 0.2 |
+| `warm_max_factor` | **2.0** | WARM 尾 item 的年龄上限 = COLD 尾年龄 × 2.0 |
+
+年龄因子解决的是「老 item 赖在热队列」的问题：如果 COLD 尾部已经是两小时前访问的，而 WARM 尾部还有一个三小时前的 item，那么它即便带 `ACTIVE` 也会被强制下沉。占比与年龄是**或**关系——任一超限就下沉。
+
+注意 `lru tune` 会校验 `hot% + warm% <= 80`，剩余至少 20% 留给 COLD，否则没有淘汰空间。
+
+## LRU Maintainer
+
+`items.c` 里的 `lru_maintainer_thread` 是整套机制的心跳，大约每秒被 `lru_maintainer_juggles` 唤醒一次，逐个 slabclass 做四件事：
+
+1. **限长**：HOT 超 20%、WARM 超 40% 时，从尾部按 `ACTIVE` 位分流下沉。
+2. **限龄**：按 `hot_max_factor` / `warm_max_factor` 与 COLD 尾年龄比较，超限就下沉。
+3. **处理 COLD bump 队列**：把 `bump_buf` 里的 item 搬到 WARM 头。
+4. **清理尾部过期 item**：尾部已过 TTL 的直接摘哈希链 + 归还 chunk。
+
+它不处理链表中间的数据——那是 crawler 的活。两者分工明确：maintainer 管「头尾的秩序」，crawler 管「中间的垃圾」。
 
 ## LRU Crawler
 
-LRU Maintainer 每秒一次只处理各段的**尾部**。但如果一个 slabclass 里有几百万 item，大量过期 item 散落在链表中间，仅靠尾部回收不够快。LRU Crawler 是第二个后台线程，专门解决这个问题。
+Crawler 是 1.5.0 引入的第二个后台线程，代码在 `crawler.c`。它解决的是「过期 item 散落在链表中部，尾部回收看不到」的问题：maintainer 管头尾的秩序，crawler 管中间的垃圾。
 
-### How It Works
+一句话概括机制：在每个段尾挂一个**伪装 item**（`it_flags == 1`、`nbytes == 0`），让它沿 `prev` 指针一格一格往头部「挤」，每步对当前 item 做 `item_trylock` 与 `refcount == 2` 校验，判定过期就摘链归还 chunk。
 
-Crawler 的工作方式很巧妙：
+两处细节容易记错，这里只留结论：
 
-1. **插入 crawler item**：Crawler 在每个 slabclass 的每段子 LRU **尾部**插入一个伪装的 crawler item。
-2. **向后爬行**：它从尾部开始，沿着 LRU 链表**向后（即向头部方向）** 逐个检查 item。
-3. **回收过期 item**：每遇到一个已过期的 item，直接从哈希表摘除、释放 chunk、将其从 LRU 链表中摘除（这会让链表上的下一个 item 自动成为 crawler 的新后继）。
-4. **同时扫描所有 slabclass 的所有段**：class 1 的 HOT 扫一个 → class 1 的 WARM 扫一个 → ... → class 2 的 HOT 扫一个 → ...。这样大 slabclass（item 少、chunk 大）很快扫完，小 slabclass（item 多、chunk 小）慢慢爬。
+- **默认不需要开任何开关**：crawler 线程开机即启动，maintainer 每秒的自动爬行也不看 `settings.lru_crawler`；真正关闭是 `-o no_lru_crawler` 或运行时 `lru_crawler disable`。
+- **调度判据是 1% 水位**：可回收量（`seen - noexp`）的 1% 是门槛，再由 TTL 直方图决定下一轮等 60 的多少倍，上限 1 小时。
 
-### Histogram-Driven Scheduling
-
-Crawler 在爬行过程中为每个 slabclass 的每段子 LRU 建一个 **TTL 剩余直方图**。扫描完一轮后，它根据直方图决定下一轮什么时候开始：
-
-- 如果某段的 item 大部分还有 0 TTL（已过期但没被回收），立即重扫。
-- 如果某段的 item 大部分还有 5 分钟 TTL，安排 5 分钟后再扫。
-- 可以为同 slabclass 的不同段安排不同的重扫频率：COLD 可能每 10 分钟扫一次，TEMP 可能每 30 秒扫一次（因为 TEMP 里都是 TTL 很短的 item）。
-
-这使得 Crawler 的扫描强度自适应地跟数据分布对齐，不会浪费 CPU 在 TTL 还很充裕的 item 上。
-
-### Concurrent Crawling
-
-Crawler 和 LRU Maintainer 以及 worker 线程可以并发操作同一段 LRU——因为它们加的是**同一条 mutex**。Crawler 加锁检查 item 是否过期、摘除过期 item 后立即释放锁，不会长时间阻塞 worker 的 GET/SET。
-
-### `lru_crawler metadump`
-
-Crawler 还暴露了一个管理命令 `lru_crawler metadump <classid|all>`，用于异步打印所有 item 的 key 和元信息（过期时间、最后访问时间、CAS value、slabclass、size、FETCHED 状态）。这在定位缓存热点、排查过期 item 比例时非常有用。
+遍历算法（假 item 与 `do_item_crawl_q`）、三种消费者（expired / metadump / mgdump）、并发规则、全部子命令与故障模式见 [Crawler](/docs/CS/DB/Memcached/Crawler.md)。
 
 ## Direct Reclaim
 
-当某个 slabclass 的 COLD LRU **完全为空**时（所有 item 都活跃，或 slabclass 刚建好还没填过数据），如果此时有新 item 要 SET，worker 线程就进入 **Direct Reclaim 模式**：worker 自己阻塞在该 slabclass 的锁上，强制从 HOT 或 WARM 尾部挤出 item 到 COLD，直到 COLD 有 item 可淘汰为止。
+淘汰的常规顺序是「COLD 尾 → 不行就 HOT/WARM 尾」，但有一种极端情况：**COLD 完全是空的**（该 class 刚建好，或所有 item 都还活跃）。此时 worker 需要新 chunk 却无处可淘，于是进入 Direct Reclaim：
 
-这是 modern LRU 的**兜底机制**，确保即使在极端负载下（高 SET 频率、所有 item 都非常活跃），新写请求也不会被拒绝。但 Direct Reclaim 会阻塞 worker 线程，应该尽量避免触发——通常意味着内存配置不够或增长因子不合适。
+- worker 自己持段锁，从 HOT 或 WARM 尾部强制挤 item 到 COLD，直到 COLD 有可淘汰对象；
+- 整个过程在请求路径上同步完成，会拉高该请求的延迟；
+- 触发即意味着「内存不足 + 分布极端」，属于需要扩容或调 `-f` 的信号，不应作为常态。
 
-## Flat vs Segmented Mode
+另一处细节：若 COLD 尾 item 的 `refcount > 0`（正被别的连接读），默认 `tail_repair_time = 0` 表示**不做修复等待**，直接跳过这个 item 去看下一个；调大该值会让 worker 等待一段时间再重试，适合读极多、引用持有时间长的场景。
 
-Memcached 支持在运行时通过 `lru mode flat|segmented` 切换 LRU 模式：
+## Flat vs Segmented
 
-- **flat**：退回到传统的单段双向链表 LRU（所有 item 一条队列）。
-- **segmented**：四段式 LRU（1.5.0 起默认）。
+运行时可以切换：
 
-切换时 LRU Maintainer 会在后台把 HOT/WARM 里的 item 逐步 drain 到 COLD，然后重建单一的 LRU 链表。这个过程不会阻塞请求，但切换期间内存效率会临时下降。
+```text
+lru mode flat         # 退回单段 COLD LRU（1.4 兼容行为）
+lru mode segmented    # 恢复四段（默认）
+```
+
+切换只改 `settings.lru_segmented`，maintainer 会在后台把 HOT/WARM 的 item 逐步 drain 到 COLD；期间命中率会短暂下降。`lru mode` 与 `lru temp_ttl` 都要求 `lru_maintainer_thread` 处于开启状态。
 
 ## Tuning
 
-### Startup Parameters
+### Commands
+
+| 命令 | 作用 |
+| :-- | :-- |
+| `lru tune <hot%> <warm%> <hot_factor> <warm_factor>` | 四个参数依次对应占比与年龄因子，`hot%+warm%` 不得超过 80 |
+| `lru temp_ttl <seconds>` | 开启 TEMP LRU 并设定阈值；`-1` 关闭 |
+| `lru mode flat\|segmented` | 切换 LRU 模式 |
+
+`lru_crawler` 一族命令（`crawl` / `metadump` / `mgdump` / `tocrawl` / `sleep` / `enable` / `disable`）不在本页展开，见 [Crawler](/docs/CS/DB/Memcached/Crawler.md)。
+
+### Startup Options
 
 | 参数 | 默认 | 含义 |
 | :-- | :-- | :-- |
-| `-o modern` | 已废弃（1.5.0 起默认开启） | 启用 modern 模式（segmented LRU + crawler） |
-| `-o max-hot-percent=20` | 20 | HOT 内存占比上限 |
-| `-o max-warm-percent=30` | 30 | WARM 内存占比上限 |
-| `-o max-hot-age=0.1` | 0.1 | HOT 尾部年龄相对 COLD 尾部年龄的倍数 |
-| `-o max-warm-age=2.0` | 2.0 | WARM 尾部年龄相对 COLD 尾部年龄的倍数 |
-| `-o temp_ttl=-1` | -1（关闭） | TEMP LRU 的 TTL 阈值（秒） |
+| `-o lru_segmented` | 开 | 四段 LRU（历史的 `modern` 已是默认行为，`no_modern` 可回退 1.4 默认） |
+| `-o hot_lru_pct=<n>` | 20 | HOT 占比 |
+| `-o warm_lru_pct=<n>` | 40 | WARM 占比 |
+| `-o hot_max_factor=<f>` | 0.2 | HOT 尾部年龄因子 |
+| `-o warm_max_factor=<f>` | 2.0 | WARM 尾部年龄因子 |
+| `-o temp_lru` | 关 | 启用 TEMP LRU |
+| `-o temporary_ttl=<n>` | 61 | TEMP 的 TTL 阈值（秒），仅在 `temp_lru` 开启后生效 |
+| `-o tail_repair_time=<n>` | 0 | 尾部引用修复等待秒数，0 表示不等待 |
 
-### Runtime Tuning
+### Practical Reading
 
-```
-lru tune 10 25 0.1 2.0        # 运行时调整 HOT% / WARM% / hot_age / warm_age
-lru temp_ttl 60               # 运行时开启 TEMP LRU，TTL < 60 秒的 item 进 TEMP
-lru mode segmented            # 切换 LRU 模式
-```
+- **命中率低但内存满**：先看 `stats items` 的 `evicted` 与 `stats slabs` 的 `free_chunks`，判断是「总量不足」还是「class 不均」。
+- **HOT 溢出严重**：说明写入量远大于回访量，可下调 `hot_lru_pct`，让一次性数据更快到 COLD。
+- **COLD bump 频繁**：说明热集大于 WARM 容量，上调 `warm_lru_pct` 或扩容。
+- **过期比例高**：开启 `lru_crawler enable` 并调小 `lru_crawler_sleep`，或缩短 TTL。
 
 ## Links
 
 - [Memcached](/docs/CS/DB/Memcached.md)
 - [Memory Allocation](/docs/CS/DB/Memcached/Memory_Allocation.md)
-- [Architecture](/docs/CS/DB/Memcached/Architecture.md)
 - [Hash Table](/docs/CS/DB/Memcached/Hash_Table.md)
+- [Configuration](/docs/CS/DB/Memcached/Configuration.md)
 
 ## References
 
-1. [Replacing the Cache Replacement Algorithm in Memcached](https://memcached.org/blog/modern-lru) — 官方博客，modern LRU 的完整设计动机与实现
-2. [Memcached GitHub — items.c](https://github.com/memcached/memcached/blob/master/items.c) — LRU + Crawler 实现源码
-3. [Memcached GitHub — crawler.c](https://github.com/memcached/memcached/blob/master/crawler.c) — LRU Crawler 核心源码
+1. [Replacing the Cache Replacement Algorithm in Memcached](https://memcached.org/blog/modern-lru) — Segmented LRU 的设计动机
+2. [Memcached GitHub — items.c](https://github.com/memcached/memcached/blob/master/items.c) — `lru_pull_tail`、bump、maintainer 线程
+3. [Memcached GitHub — crawler.c](https://github.com/memcached/memcached/blob/master/crawler.c) — crawler 走链与直方图调度

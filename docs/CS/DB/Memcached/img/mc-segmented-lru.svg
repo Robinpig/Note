@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="71" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="88" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Segmented LRU：四条队列、两个活动位、两条出口</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">1.6.47 · items.c 的 lru_pull_tail 与 do_item_bump 决定 item 往上还是往下</text>
+  <rect x="36" y="86" width="560" height="420" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="101" font-size="10.5" fill="#D9822B" font-weight="700">一个 slabclass 内的四条队列</text>
+  <rect x="56" y="122" width="520" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6"/>
+  <text x="68" y="146" font-size="13" fill="#22303C" font-weight="700">HOT</text>
+  <text x="68" y="166" font-size="8.6" fill="#6C7A88">新写入的第一站 · 上限 hot_lru_pct = 20%</text>
+  <text x="430" y="146" font-size="8.6" fill="#D9822B">新 item →</text>
+  <rect x="56" y="200" width="520" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6"/>
+  <text x="68" y="224" font-size="13" fill="#22303C" font-weight="700">WARM</text>
+  <text x="68" y="244" font-size="8.6" fill="#6C7A88">被 fetch ≥ 2 次才留得住 · 上限 warm_lru_pct = 40%</text>
+  <rect x="56" y="278" width="520" height="56" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="68" y="302" font-size="13" fill="#22303C" font-weight="700">COLD</text>
+  <text x="68" y="322" font-size="8.6" fill="#6C7A88">真正的淘汰来源 · 尾部即受害者</text>
+  <rect x="56" y="356" width="520" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="68" y="380" font-size="12" fill="#22303C" font-weight="700">TEMP</text>
+  <text x="68" y="400" font-size="8.2" fill="#6C7A88">temp_lru 默认关闭；开启后 TTL ≤ temporary_ttl（61s）的 item 直接进这里</text>
+  <path d="M300 178 L300 200" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="308" y="192" font-size="8.4" fill="#D9822B">尾部队列 ACTIVE → WARM，否则 → COLD</text>
+  <path d="M300 256 L300 278" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="308" y="270" font-size="8.4" fill="#3C6E9F">WARM 尾：inactive 下沉</text>
+  <path d="M470 306 L566 306" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <text x="392" y="300" font-size="8.8" fill="#B03A2E">尾部淘汰出口</text>
+  <text x="392" y="320" font-size="8.2" fill="#6C7A88">先判过期再摘链</text>
+  <rect x="620" y="86" width="324" height="420" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="630" y="101" font-size="10.5" fill="#D9822B" font-weight="700">两个方向的动作</text>
+  <text x="636" y="120" font-size="9.4" fill="#33414F" font-weight="700">往上：bump</text>
+  <text x="636" y="140" font-size="8.6" fill="#6C7A88">COLD 命中 → 提到 WARM 头</text>
+  <text x="636" y="158" font-size="8.6" fill="#6C7A88">WARM 尾部 ACTIVE 命中 → 回 WARM 头</text>
+  <text x="636" y="176" font-size="8.6" fill="#6C7A88">HOT 内不 bump：省掉一整轮锁</text>
+  <text x="636" y="206" font-size="9.4" fill="#33414F" font-weight="700">往下：pull_tail</text>
+  <text x="636" y="226" font-size="8.6" fill="#6C7A88">按百分比 + 尾部年龄双阈值判断</text>
+  <text x="636" y="244" font-size="8.6" fill="#6C7A88">hot_max_factor 0.2 / warm_max_factor 2.0</text>
+  <text x="636" y="262" font-size="8.6" fill="#6C7A88">超限即把尾部 item 挤到下一段</text>
+  <text x="636" y="292" font-size="9.4" fill="#33414F" font-weight="700">旁路：Crawler</text>
+  <text x="636" y="312" font-size="8.6" fill="#6C7A88">沿四段从下往上爬，遇到过期就</text>
+  <text x="636" y="330" font-size="8.6" fill="#6C7A88">摘链回收，并记录 TTL 直方图</text>
+  <text x="636" y="360" font-size="9.4" fill="#33414F" font-weight="700">兜底：Direct Reclaim</text>
+  <text x="636" y="380" font-size="8.6" fill="#6C7A88">COLD 已空仍要腾空间时，worker</text>
+  <text x="636" y="398" font-size="8.6" fill="#6C7A88">直接强挤 HOT/WARM 尾部</text>
+  <rect x="36" y="530" width="908" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="545" font-size="10.5" fill="#D9822B" font-weight="700">两个活动位：item 头部的 1 bit 决定命运</text>
+  <rect x="56" y="566" width="150" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="581.4" font-size="8.6" fill="#495057" text-anchor="middle">ITEM_FETCHED (8)</text>
+  <text x="214" y="582" font-size="8.6" fill="#6C7A88">生命周期内被 GET 过一次，WARM 的准入券</text>
+  <rect x="56" y="600" width="150" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="615.4" font-size="8.6" fill="#495057" text-anchor="middle">ITEM_ACTIVE (16)</text>
+  <text x="214" y="616" font-size="8.6" fill="#6C7A88">fetch 时置位、LRU 搬移时清除；尾部带 ACTIVE 就能回到队头</text>
+  <text x="36" y="682" font-size="9.6" fill="#33414F">读法：先看 item 从哪进、被 fetch 后往哪走，再看三条出口——bump、淘汰、crawler 回收。</text>
+</svg>

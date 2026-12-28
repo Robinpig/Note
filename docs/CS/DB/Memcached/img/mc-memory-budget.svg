@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="127" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="144" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">-m 的内存账本：一页一页花出去</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">1.6.47 · slab 页是主体，连接缓冲与哈希表是固定开销</text>
+  <rect x="36" y="86" width="908" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="101" font-size="10.5" fill="#D9822B" font-weight="700">-m 64 MB 的构成（示意比例）</text>
+  <rect x="56" y="116" width="560" height="46" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2"/>
+  <text x="64" y="144" font-size="8.4" fill="#33414F">slab 页（item 实际占用）</text>
+  <rect x="622" y="116" width="130" height="46" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="630" y="144" font-size="8.4" fill="#33414F">连接缓冲</text>
+  <rect x="758" y="116" width="90" height="46" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2"/>
+  <text x="766" y="144" font-size="8.4" fill="#33414F">哈希表</text>
+  <rect x="854" y="116" width="60" height="46" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2"/>
+  <text x="862" y="144" font-size="8.4" fill="#33414F">日志/其他</text>
+  <text x="56" y="190" font-size="8.6" fill="#33414F">连接：maxconns 默认 1024，源码注释按每连接约 5 KB 估算 → 总共约 5 MB</text>
+  <text x="56" y="210" font-size="8.6" fill="#33414F">哈希表：2^hashpower × 8 B，默认 16 → 65536 桶 → 512 KB；扩容期翻倍并短暂双表并存</text>
+  <rect x="36" y="260" width="908" height="250" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="275" font-size="10.5" fill="#D9822B" font-weight="700">三个杠杆，各自负责一段</text>
+  <rect x="56" y="300" width="100" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="106.0" y="316.4" font-size="9.6" fill="#33414F" text-anchor="middle">-m</text>
+  <text x="170" y="313" font-size="9.2" fill="#22303C">总内存上限</text>
+  <text x="170" y="331" font-size="8.4" fill="#6C7A88">决定 slab 池能有多少页；超出即开始淘汰</text>
+  <rect x="56" y="388" width="100" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="106.0" y="404.4" font-size="9.6" fill="#33414F" text-anchor="middle">-f + -n</text>
+  <text x="170" y="401" font-size="9.2" fill="#22303C">chunk 阶梯形状</text>
+  <text x="170" y="419" font-size="8.4" fill="#6C7A88">f 越大 class 越少、页内浪费越多</text>
+  <rect x="56" y="476" width="100" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="106.0" y="492.4" font-size="9.6" fill="#33414F" text-anchor="middle">hashpower</text>
+  <text x="170" y="489" font-size="9.2" fill="#22303C">表规模</text>
+  <text x="170" y="507" font-size="8.4" fill="#6C7A88">只影响锁争用与表内存，不影响 item 容量</text>
+  <text x="660" y="316" font-size="8.8" fill="#33414F">-c 调连接数：</text>
+  <text x="660" y="334" font-size="8.4" fill="#6C7A88">直接吃连接缓冲预算</text>
+  <text x="660" y="364" font-size="8.8" fill="#33414F">-I 调单 value 上限：</text>
+  <text x="660" y="382" font-size="8.4" fill="#6C7A88">同时抬高最大 class 的页浪费</text>
+  <text x="660" y="412" font-size="8.8" fill="#33414F">-o slab_automove：</text>
+  <text x="660" y="430" font-size="8.4" fill="#6C7A88">在 class 之间搬页，缓解不均</text>
+  <text x="660" y="460" font-size="8.8" fill="#33414F">-o track_sizes：</text>
+  <text x="660" y="478" font-size="8.4" fill="#6C7A88">开启 stats sizes 的代价</text>
+  <rect x="36" y="530" width="908" height="116" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="545" font-size="10.5" fill="#D9822B" font-weight="700">最容易踩的两条边界</text>
+  <text x="56" y="562" font-size="8.8" fill="#33414F">1 MB 是页，也是 item 上限：超过 512 KB 的 item 走分块，超过 1 MB 直接拒绝，调 -I 要同步看页浪费。</text>
+  <text x="56" y="588" font-size="8.8" fill="#33414F">页不自动归还：某个 class 长期空闲时，它占的页只能靠 slab automove 迁走，否则就是账面占用。</text>
+  <text x="56" y="614" font-size="8.8" fill="#B03A2E">调优顺序：先按负载定 -m 与 -t，再看 stats slabs 的 used/free_chunks 决定是否动 -f。</text>
+  <text x="36" y="682" font-size="9.4" fill="#33414F">读法：把 -m 想成一个池子，页从池子里切给 class；连接与哈希表是池子外的固定账单。</text>
+</svg>

@@ -4,6 +4,10 @@ Memcached 的命令集极度收敛——文本协议只有约 12 条命令，这
 
 所有命令对 key 和 value 的大小有统一约束：key ≤ 250 字节、value ≤ 1 MB（`-I` 参数可调）、总请求（命令 + key + flags + exptime + bytes + value）≤ 最大单次请求大小。
 
+四类命令的分叉点其实只有两个：**key 在不在**、**命令要不要回一个 value**。把这两条轴画成矩阵，命令集合就一目了然。
+
+![图 1. 命令矩阵：key 状态 × 响应形态——读法：横轴是 key 是否存在，纵轴是命令是「写」还是「读」，矩阵里填该组合下的合法命令与返回值；下方三个分支说明 exptime 与 CAS 的判定路径。](./img/mc-command-matrix.svg)
+
 ## Storage Commands
 
 所有存储命令的响应都是单行：
@@ -28,7 +32,7 @@ set <key> <flags> <exptime> <bytes> [noreply]\r\n
 | :-- | :-- |
 | `key` | 缓存键，≤ 250 字节 |
 | `flags` | 客户端自定义标志位，原样回传，服务端不做任何解析 |
-| `exptime` | 过期时间：0 = 永不过期；< 30 天 = 剩余秒数（相对 TTL）；≥ 30 天 = Unix 时间戳（绝对过期） |
+| `exptime` | 0 = 永不过期；≤ 2592000 秒（30 天）= 相对 TTL；> 2592000 = Unix 时间戳（绝对时间）；负数 = 立即过期 |
 | `bytes` | value 的字节数 |
 | `noreply` | 静默模式，不回 `STORED`/`NOT_STORED` |
 
@@ -124,10 +128,9 @@ decr <key> <delta> [noreply]\r\n
 
 对已有数值型 value 做原子增减。
 
-- value 必须是可解析的整数（Memcached 存的是字符串，但要求内容全是数字）。
-- key 不存在 → `NOT_FOUND`。
-- 结果不会低于 0（`decr` 到 0 就停，不会变负数）。
-- 返回增减后的数值。
+- value 必须是**纯数字字符串**（最长 20 个字符，解析成 64 位无符号整数）；带空格、符号或超长都返回 `CLIENT_ERROR cannot increment or decrement non-numeric value`。
+- 缺 key → `NOT_FOUND`；`incr` 撞到 2^64 会**环绕**回 0，`decr` 减到负数会**夹到 0**。
+- 返回增减后的数值。它只改 value 内容、不搬 chunk（新值不长于旧值时不重新分配），因此是 Memcached 上唯一具备原子运算语义的命令。
 
 这是 Memcached 为数不多有运算语义的命令——因为它作用在不透明的字节串上，只在 value 是整数时有效。
 
@@ -136,12 +139,12 @@ decr <key> <delta> [noreply]\r\n
 ### DELETE
 
 ```
-delete <key> [<time>] [noreply]\r\n
+delete <key> [noreply]\r\n
 ```
 
-从内存中直接删除 item。`time` 参数（可选，≥ 0）是秒数：删除后 key 在 `time` 秒内不能被重新 `add`/`set`（称为 deferred delete）。
+从内存中直接删除 item，响应 `DELETED` 或 `NOT_FOUND`。
 
-响应：`DELETED` / `NOT_FOUND`。
+`proto_parser.c` 里的 `process_delete_cmd` 只接受 key（外加 `noreply`）：早期协议还有一个可选的 `time` 参数，用来让 key 在一段时间内禁止重新写入（deferred delete），这段兼容代码已被删除——注释写的是「removed a compatibility bodge from a decade ago」。因此现代版本上 `delete k 0` 会直接报格式错误，而不是「延迟 0 秒」。
 
 ### TOUCH
 
@@ -175,9 +178,10 @@ stats <arg>\r\n
 | `stats` | 通用统计（uptime、get/set/eviction 次数、内存总量等） |
 | `stats slabs` | 各 slabclass 的 chunk 大小、使用量、分配量 |
 | `stats items` | 各 slabclass 的 LRU 统计（HOT/WARM/COLD/TEMP 的数量和年龄） |
-| `stats sizes` | 按 size 范围的 item 数量分布 |
-| `stats settings` | 服务端启动参数 |
-| `lru` | LRU 运行时调优（mode / tune / temp_ttl） |
+| `stats sizes` | 按 size 桶统计 item 数量；需启动时加 `-o track_sizes`，否则只返回一行提示（该统计要遍历全表，代价高，默认关闭） |
+| `stats settings` | 服务端启动参数（含 `track_sizes`、`lru_crawler` 等当前开关） |
+| `stats conns` | 每条连接的地址、状态机、读写字节数 |
+| `stats reset` | 清零计数器（不清 uptime 与配置） |
 
 ### QUIT
 
@@ -193,7 +197,7 @@ quit\r\n
 version\r\n
 ```
 
-返回版本字符串，如 `VERSION 1.6.45\r\n`。
+返回版本字符串，如 `VERSION 1.6.47\r\n`。
 
 ## Links
 

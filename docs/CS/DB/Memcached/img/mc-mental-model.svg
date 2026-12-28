@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="58" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Memcached 的四本账</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">1.6.47 · 一个 key/value 要同时落进四套结构，才算真的「存在」</text>
+  <rect x="36" y="86" width="440" height="252" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="101" font-size="10.5" fill="#D9822B" font-weight="700">① 连接与线程：命令由谁执行</text>
+  <rect x="52" y="116" width="118" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="111.0" y="149.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">主线程</text>
+  <text x="111.0" y="166.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">main_base 只 accept</text>
+  <path d="M172 142 L196 142" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="198" y="116" width="122" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="259.0" y="149.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">CQ + notify_pipe</text>
+  <text x="259.0" y="166.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">fd 入队即唤醒</text>
+  <path d="M322 142 L346 142" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="348" y="116" width="112" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="404.0" y="149.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">worker ×4</text>
+  <text x="404.0" y="166.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">各自 epoll</text>
+  <text x="52" y="202" font-size="9.4" fill="#33414F">worker 内状态机：conn_new_cmd → conn_parse_cmd</text>
+  <text x="52" y="216" font-size="9.4" fill="#33414F">→ conn_nread（读 value）→ conn_mwrite（回包）</text>
+  <text x="52" y="254" font-size="9.4" fill="#6C7A88">-t 默认 4；worker 之间不共享连接，只共享索引与 LRU</text>
+  <text x="52" y="268" font-size="9.4" fill="#6C7A88">锁：哈希桶 item_lock(hv)、每段 lru_locks[id]</text>
+  <rect x="52" y="282" width="96" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="100.0" y="296.4" font-size="8.8" fill="#495057" text-anchor="middle">自管道</text>
+  <rect x="154" y="282" width="108" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="208.0" y="296.4" font-size="8.6" fill="#495057" text-anchor="middle">round-robin 分发</text>
+  <rect x="268" y="282" width="92" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="314.0" y="296.4" font-size="8.6" fill="#495057" text-anchor="middle">NAPI 亲和</text>
+  <rect x="504" y="86" width="440" height="252" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="101" font-size="10.5" fill="#D9822B" font-weight="700">② 索引：哈希表 + 每桶一把锁</text>
+  <rect x="520" y="122" width="60" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="550.0" y="137.4" font-size="8.4" fill="#495057" text-anchor="middle">bucket</text>
+  <rect x="520" y="152" width="60" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="550.0" y="165.4" font-size="8.2" fill="#495057" text-anchor="middle">lock</text>
+  <rect x="588" y="122" width="60" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="618.0" y="137.4" font-size="8.4" fill="#495057" text-anchor="middle">bucket</text>
+  <rect x="588" y="152" width="60" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="618.0" y="165.4" font-size="8.2" fill="#495057" text-anchor="middle">lock</text>
+  <rect x="656" y="122" width="60" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="686.0" y="137.4" font-size="8.4" fill="#495057" text-anchor="middle">bucket</text>
+  <rect x="656" y="152" width="60" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="686.0" y="165.4" font-size="8.2" fill="#495057" text-anchor="middle">lock</text>
+  <rect x="724" y="122" width="60" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="754.0" y="137.4" font-size="8.4" fill="#495057" text-anchor="middle">bucket</text>
+  <rect x="724" y="152" width="60" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="754.0" y="165.4" font-size="8.2" fill="#495057" text-anchor="middle">lock</text>
+  <rect x="792" y="122" width="60" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="822.0" y="137.4" font-size="8.4" fill="#495057" text-anchor="middle">bucket</text>
+  <rect x="792" y="152" width="60" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="822.0" y="165.4" font-size="8.2" fill="#495057" text-anchor="middle">lock</text>
+  <rect x="860" y="122" width="60" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="890.0" y="137.4" font-size="8.4" fill="#495057" text-anchor="middle">bucket</text>
+  <rect x="860" y="152" width="60" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="890.0" y="165.4" font-size="8.2" fill="#495057" text-anchor="middle">lock</text>
+  <text x="520" y="190" font-size="9.2" fill="#6C7A88">每桶 mutex：查找只锁目标桶，不锁全表</text>
+  <rect x="520" y="214" width="190" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="615.0" y="240.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">primary_hashtable</text>
+  <rect x="726" y="214" width="190" height="44" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="821.0" y="240.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">old_hashtable</text>
+  <text x="520" y="276" font-size="9.0" fill="#6C7A88">扩容期：查两表、写一表，maintenance 线程逐桶搬 1 个</text>
+  <text x="520" y="296" font-size="9.0" fill="#6C7A88">触发条件 curr_items &gt; hashsize(hashpower) × 3 / 2</text>
+  <text x="520" y="316" font-size="9.0" fill="#6C7A88">hashpower 默认 16 → 65536 桶，只增不减</text>
+  <rect x="36" y="356" width="440" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="371" font-size="10.5" fill="#D9822B" font-weight="700">③ 内存：slabclass 阶梯（-f 1.25）</text>
+  <rect x="56" y="392" width="34" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="73.0" y="405.4" font-size="8.6" fill="#33414F" text-anchor="middle">96 B</text>
+  <text x="98" y="406" font-size="8.8" fill="#6C7A88">class 1</text>
+  <rect x="56" y="420" width="42" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="77.0" y="433.4" font-size="8.6" fill="#33414F" text-anchor="middle">120 B</text>
+  <text x="106" y="434" font-size="8.8" fill="#6C7A88">class 2</text>
+  <rect x="56" y="448" width="52" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="82.0" y="461.4" font-size="8.6" fill="#33414F" text-anchor="middle">152 B</text>
+  <text x="116" y="462" font-size="8.8" fill="#6C7A88">class 3</text>
+  <rect x="56" y="476" width="66" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="89.0" y="489.4" font-size="8.6" fill="#33414F" text-anchor="middle">192 B</text>
+  <text x="130" y="490" font-size="8.8" fill="#6C7A88">class 4</text>
+  <rect x="56" y="504" width="84" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="98.0" y="517.4" font-size="8.6" fill="#33414F" text-anchor="middle">×1.25 逐级</text>
+  <text x="148" y="518" font-size="8.8" fill="#6C7A88">…</text>
+  <rect x="56" y="532" width="150" height="20" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="545.4" font-size="8.6" fill="#33414F" text-anchor="middle">512 KB</text>
+  <text x="214" y="546" font-size="8.8" fill="#6C7A88">max</text>
+  <text x="56" y="572" font-size="9.0" fill="#6C7A88">1 MB 页按 class1 尺寸等切，perslab = page / chunk</text>
+  <text x="56" y="594" font-size="9.0" fill="#6C7A88">96B 一页切 10922 份，512KB 一页只切 2 份</text>
+  <text x="56" y="616" font-size="9.0" fill="#B03A2E">&gt; 512KB 的 item 走分块：头部 + item_chunk 链</text>
+  <text x="56" y="638" font-size="9.0" fill="#6C7A88">上限 item_size_max 1 MB（著名的 1MB 限制）</text>
+  <rect x="504" y="356" width="440" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="371" font-size="10.5" fill="#D9822B" font-weight="700">④ 淘汰：每个 class 四段 LRU</text>
+  <rect x="524" y="392" width="150" height="48" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="599.0" y="420.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">HOT</text>
+  <text x="599.0" y="437.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">20% 新写入</text>
+  <rect x="524" y="462" width="150" height="48" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="599.0" y="490.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">WARM</text>
+  <text x="599.0" y="507.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">40% 被 fetch ≥2 次</text>
+  <rect x="524" y="532" width="150" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="599.0" y="560.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">COLD</text>
+  <text x="599.0" y="577.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">剩余 · 淘汰源头</text>
+  <path d="M599 440 L599 462" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M599 510 L599 532" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M674 556 L706 556" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <text x="710" y="560" font-size="9.2" fill="#B03A2E">tail evict</text>
+  <text x="710" y="578" font-size="8.6" fill="#6C7A88">先查过期再摘链</text>
+  <rect x="690" y="396" width="120" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="750.0" y="410.4" font-size="8.4" fill="#495057" text-anchor="middle">TEMP：不参与 bump</text>
+  <rect x="690" y="426" width="120" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="750.0" y="440.4" font-size="8.4" fill="#495057" text-anchor="middle">temp_ttl 默认 61s</text>
+  <text x="690" y="468" font-size="8.8" fill="#6C7A88">Crawler 沿四段扫描：</text>
+  <text x="690" y="486" font-size="8.8" fill="#6C7A88">回收过期、统计 TTL</text>
+  <text x="690" y="508" font-size="8.8" fill="#6C7A88">COLD 空 → Direct</text>
+  <text x="690" y="526" font-size="8.8" fill="#6C7A88">Reclaim 从 HOT/WARM</text>
+  <text x="690" y="544" font-size="8.8" fill="#6C7A88">尾部强挤</text>
+  <text x="690" y="590" font-size="8.8" fill="#33414F">FETCHED / ACTIVE 两个活动位</text>
+  <text x="690" y="608" font-size="8.8" fill="#6C7A88">决定 item 往上走还是往下走</text>
+  <text x="36" y="686" font-size="10" fill="#33414F">读法：左半是「命令怎么进来」，右半是「数据落到哪」；四套结构各持独立锁，互不等待。</text>
+</svg>

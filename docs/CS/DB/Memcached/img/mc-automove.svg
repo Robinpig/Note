@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="181" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="198" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">谁该让出一页：automove 的窗口判据与搬页三步</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">1.6.47 · slab_automove.c 决策 + slabs_mover.c 执行，默认 automove=1、window=10、ratio=0.8</text>
+  <rect x="36" y="86" width="908" height="186" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="101" font-size="10.5" fill="#D9822B" font-weight="700">① 决策：窗口里的年龄与淘汰证据</text>
+  <rect x="56" y="120" width="176" height="60" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="144.0" y="154.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">每 tick 记一份</text>
+  <text x="144.0" y="171.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">age / dirty / evicted</text>
+  <path d="M236 150 L270 150" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="274" y="120" width="186" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="367.0" y="154.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">窗口 = 10 个样本</text>
+  <text x="367.0" y="171.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">slab_automove_window</text>
+  <path d="M464 150 L498 150" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="502" y="120" width="196" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="600.0" y="154.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">oldest 有 ≥2 页</text>
+  <text x="600.0" y="171.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">候选源 class</text>
+  <path d="M702 150 L736 150" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="740" y="120" width="184" height="60" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="832.0" y="154.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">youngest 在淘汰</text>
+  <text x="832.0" y="171.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">候选目标 class</text>
+  <text x="56" y="214" font-size="8.4" fill="#33414F">· 判据：youngest_age &lt; oldest_age × slab_automove_ratio（默认 0.8），且 youngest 在本窗口内确实发生过 eviction；窗口必须填满一轮才决策</text>
+  <text x="56" y="236" font-size="8.4" fill="#6C7A88">· 反方向：某 class 空闲 chunk 超过 2.5 页、且窗口内无 dirty（没长页、没 OOM），把整页退回 global pool（dst = 0）</text>
+  <text x="56" y="256" font-size="8.4" fill="#B03A2E">· 判据只认「证据」：年龄更老 + 正在淘汰，两者同时成立才会搬；否则宁可不动</text>
+  <rect x="36" y="284" width="908" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="299" font-size="10.5" fill="#D9822B" font-weight="700">② 执行：一次只搬一页，三步走</text>
+  <rect x="56" y="318" width="250" height="74" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="181.0" y="359.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">prep：先备一块 spare chunk</text>
+  <text x="181.0" y="376.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">拿不到就先 loop 几轮等内存释放</text>
+  <rect x="326" y="318" width="300" height="74" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="476.0" y="359.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">move：逐 chunk 判定（每轮前进一格）</text>
+  <text x="476.0" y="376.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">refcount==2 就地搬走；busy 跳过并整页重扫</text>
+  <rect x="646" y="318" width="278" height="74" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="785.0" y="359.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">finish：交页、清计数</text>
+  <text x="785.0" y="376.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">slabs_moved++，恢复其它线程</text>
+  <text x="56" y="416" font-size="8.4" fill="#33414F">· 过期 / 已 flush 的 item 直接丢；`ITEM_SLABBED` 的视为空位；只有 refcount 正好为 2 才能原地救走</text>
+  <text x="56" y="438" font-size="8.4" fill="#6C7A88">· 任何 busy（正在被读写、正在上传、锁住）都会让整页从头上重扫一遍，退避时间翻倍，上限 backoff_max</text>
+  <text x="56" y="460" font-size="8.4" fill="#6C7A88">· 因此搬页是「尽力而为」：热页可能反复 busy 扫不动，最终这条决策被放弃，等下一个窗口</text>
+  <text x="56" y="482" font-size="8.6" fill="#B03A2E">· 搬页期间该页的 item 会短暂不可用；对延迟敏感的实例要把 window 调大、ratio 调紧，让搬页更少</text>
+  <rect x="36" y="512" width="908" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="527" font-size="10.5" fill="#D9822B" font-weight="700">③ 旋钮与代价</text>
+  <text x="56" y="544" font-size="8.4" fill="#33414F">· slabs reassign &lt;src&gt; &lt;dst&gt;：手工搬一页（允许驱逐），返回 OK / BUSY / BADCLASS / NOSPARE / SAME</text>
+  <text x="56" y="566" font-size="8.4" fill="#33414F">· slabs automove &lt;0|1|2&gt;：0 关闭、1 窗口判据（默认）、2 extstore 感知版（用 freeratio 控制全局池水位）</text>
+  <text x="56" y="588" font-size="8.4" fill="#33414F">· slabs automove_window 3~1800、slabs automove_ratio：运行时可改；改 window 会重建统计窗口</text>
+  <text x="56" y="610" font-size="8.4" fill="#6C7A88">· 观察 slabs_moved、slab_reassign_busy_items、slab_reassign_busy_loops：busy 高说明搬不动，不是判据错</text>
+  <text x="36" y="690" font-size="9.4" fill="#33414F">读法：先看判据怎么选源和目标，再看搬页为什么可能失败，最后决定 window/ratio 往哪边调。</text>
+</svg>

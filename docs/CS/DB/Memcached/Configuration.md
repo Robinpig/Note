@@ -2,6 +2,10 @@
 
 Memcached 的配置分为**启动参数**（启动时一次性）和**运行时调优**（通过 `stats` 或 `lru` 命令在线改）。绝大多数场景下，默认参数已经够用，但在极端负载或特殊部署模式下，了解参数含义有助于压测和调优。
 
+配置的第一性问题不是「参数怎么填」，而是 **`-m` 给出的那笔内存账要分给谁**：item 数据、连接缓冲、哈希表、proxy 缓冲全部从同一个上限里出。先把账算清，剩下的参数才有意义。
+
+![图 1. 内存预算怎么分——读法：总条是 `-m`，四段分别被 item、连接、哈希表与预留吃掉；下方三个杠杆对应 `-I`、`-c`、`-t` 的调法，两条边界说明为什么不能把 `-m` 全部给数据。](./img/mc-memory-budget.svg)
+
 ## Startup Parameters
 
 所有参数以 `-flag value` 的形式传给 `memcached` 进程。常用的：
@@ -36,15 +40,19 @@ Memcached 的配置分为**启动参数**（启动时一次性）和**运行时�
 
 | 参数 | 默认 | 含义 |
 | :-- | :-- | :-- |
-| `-o modern` | 已废弃（1.5.0 起默认开启） | 启用 modern LRU |
-| `-o max-hot-percent=X` | 20 | HOT 占比上限 |
-| `-o max-warm-percent=X` | 30 | WARM 占比上限 |
-| `-o max-hot-age=X` | 0.1 | HOT 尾部年龄相对 COLD 尾部年龄倍数 |
-| `-o max-warm-age=X` | 2.0 | WARM 尾部年龄相对 COLD 尾部年龄倍数 |
-| `-o temp_ttl=X` | -1（关闭） | TEMP LRU 的 TTL 阈值（秒） |
-| `-o lru_crawler` | 已废弃（默认开启） | 启用 LRU Crawler |
-| `-o slab_automover` | 已废弃（1.6.6 起默认开启） | 启用 slab 自动搬运 |
-| `-o hashtable=multi_queue` | queue | 哈希表模式：`queue`（单队列）/ `multi_queue`（16 队列，降低锁争用） |
+| `-o hot_lru_pct=N` | 20 | HOT 可占该 class 内存的百分比 |
+| `-o warm_lru_pct=N` | 40 | WARM 可占该 class 内存的百分比 |
+| `-o hot_max_factor=F` | 0.2 | HOT 尾部年龄相对 COLD 尾部年龄的倍数 |
+| `-o warm_max_factor=F` | 2.0 | WARM 尾部年龄相对 COLD 尾部年龄的倍数 |
+| `-o temp_lru` | 关闭 | 启用 TEMP LRU（配合 `temporary_ttl`） |
+| `-o temporary_ttl=N` | 61 | TTL 不超过 N 秒的 item 进 TEMP，仅在 `temp_lru` 开启后生效 |
+| `-o lru_crawler` | 关闭 | 打开周期性自动爬行（crawler 线程本身默认已起） |
+| `-o lru_crawler_sleep=U` | 100 | 每扫若干项后的休眠微秒数 |
+| `-o slab_automove=N` | 1 | slab 自动搬运开关与模式（1 为默认策略；`no_slab_automove` 关闭） |
+| `-o slab_automove_ratio=F` | 0.8 | 判定「富余 class」的空闲比例阈值 |
+| `-o hashpower=N` | 16 | 哈希表初始规模（桶数 = `1<<N`，运行期仍会自动翻倍） |
+| `-o tail_repair_time=N` | 0 | 尾部引用修复等待秒数，0 表示不等待直接跳到下一个 |
+| `-o no_modern` | — | 回退 1.4 默认行为（`modern` 在现代版本已是默认，无需显式开启） |
 
 ### Proxy
 
@@ -64,23 +72,26 @@ Memcached 的配置分为**启动参数**（启动时一次性）和**运行时�
 ### `lru` Command
 
 ```
-lru mode flat|segmented       # 切换 LRU 模式
-lru tune hot% warm% hot_age warm_age   # 在线调 HOT/WARM 配额
-lru temp_ttl 60               # 在线设置 TEMP LRU 阈值
-lru maintainer sleep 10       # 设置 LRU Maintainer 休眠毫秒数
+lru tune 20 40 0.2 2.0        # 顺序：hot% warm% hot_factor warm_factor，hot+warm ≤ 80
+lru temp_ttl 30               # 开启 TEMP LRU，TTL ≤ 30s 的 item 进 TEMP
+lru mode flat|segmented       # 切换 LRU 模式（要求 maintainer 线程在跑）
+lru_crawler enable            # 打开周期性自动爬行
+lru_crawler sleep 50          # 每扫若干项后休眠 50 微秒
+lru_crawler metadump all      # 导出 item 元信息，排查过期与冷热结构
 ```
 
 调优的典型场景：
 
-- 发现 HOT 队列长期超过 20% 但命中率没变化 → 可以调小 `max-hot-percent`，让更多 item 尽快流到 WARM。
-- WARM 尾部有很多过期 item → 调小 `max-warm-age`，加速老化到 COLD。
+- 发现 HOT 长期超过 20% 但命中率没变化 → 调小 `hot_lru_pct`，让一次性写入更快沉到 COLD。
+- WARM 尾部堆着很久没被访问的 item → 调小 `warm_max_factor`，加速老化。
 - 有大量 TTL < 30 秒的临时 item → 开启 TEMP LRU。
 
 ### Slab Management
 
 ```
-slabs reassign 3 5            # 手动把 slabclass 3 的 slab 移到 slabclass 5
-slabs automover slab_balance 1.5   # slab automover 平衡系数
+slabs reassign 3 5                    # 手动把 slabclass 3 的页迁给 slabclass 5
+slabs automove 1                      # 运行期改 slab automover 策略
+slabs automove_ratio 1.5              # 运行期改富余判定阈值（注意是 ratio，不是 balance）
 ```
 
 通常 Slab Automover（1.6.6+ 默认开启）已经够用，手动 reassignment 是给运维在极端情况下应急用的。
@@ -128,16 +139,15 @@ STAT 2:chunks_per_page 8738
 
 ### High Concurrency（多核机器）
 
-如果压测发现 worker 线程饱和（`stats` 里的 `threads` 字段显示 `busy`），调 `-t` 到 CPU 核心数。注意哈希表的锁争用在 `-t > 8` 后才会成为瓶颈，可以配合 `-o hashtable=multi_queue`。
+如果压测发现 worker 线程饱和（`stats` 里各线程的 `busy` 偏高），把 `-t` 调到 CPU 核心数。线程超过 8 个后，哈希桶锁与段锁的争用会开始显形，可先用 `-o hashpower=20` 把表扩大、降低同锁概率，再考虑用 `stats` 里的 `lru_hits` 判断分段是否失衡。
 
 ### Small TTL Items（TEMP LRU）
 
-如果业务有大量 `expire < 60s` 的临时 item，开启 `-o temp_ttl=30`，让它们进 TEMP LRU 被 Crawler 快速回收，不要占 HOT/WARM 的位置。
+如果业务有大量 `expire < 60s` 的临时 item，用 `-o temp_lru -o temporary_ttl=30` 让它们直接进 TEMP，不去挤 HOT/WARM；再配 `lru_crawler enable` 加速回收。注意 TEMP 内的 item 不参与 bump，也不流向其它段。
 
 ## Links
 
 - [Memcached](/docs/CS/DB/Memcached.md)
-- [Architecture](/docs/CS/DB/Memcached/Architecture.md)
 - [Eviction](/docs/CS/DB/Memcached/Eviction.md)
 - [Commands](/docs/CS/DB/Memcached/Commands.md)
 - [Proxy](/docs/CS/DB/Memcached/Proxy.md)

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="83" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="100" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">同一端口上的三种帧格式</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">1.6.47 · 首字节 0x80 走二进制，其余走 ASCII；Meta 是 ASCII 里的两字符命令</text>
+  <rect x="36" y="86" width="908" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="101" font-size="10.5" fill="#D9822B" font-weight="700">文本协议：命令行 + 可选数据行，全部以 \r\n 收尾</text>
+  <rect x="56" y="118" width="300" height="24" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="206.0" y="133.4" font-size="9.0" fill="#33414F" text-anchor="middle">set foo 0 30 2</text>
+  <text x="364" y="134" font-size="12" fill="#6C7A88">→</text>
+  <rect x="384" y="118" width="90" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="429.0" y="133.4" font-size="9.0" fill="#495057" text-anchor="middle">hi</text>
+  <text x="482" y="134" font-size="8.8" fill="#6C7A88">两行紧密相连，服务端按 bytes 精确读 value</text>
+  <text x="56" y="168" font-size="8.8" fill="#33414F">命令空间：存储（set/add/replace/append/prepend/cas）、检索（get/gets/gat/gats）、</text>
+  <text x="56" y="188" font-size="8.8" fill="#33414F">变更（incr/decr）、管理（touch/delete/flush_all/stats/version/verbosity/quit）</text>
+  <rect x="56" y="208" width="120" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="116.0" y="222.4" font-size="8.4" fill="#495057" text-anchor="middle">key ≤ 250 B</text>
+  <rect x="184" y="208" width="130" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="249.0" y="222.4" font-size="8.4" fill="#495057" text-anchor="middle">value ≤ 1 MB</text>
+  <rect x="322" y="208" width="160" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="402.0" y="222.4" font-size="8.4" fill="#495057" text-anchor="middle">Opaque：服务端不解析</text>
+  <rect x="36" y="280" width="908" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="295" font-size="10.5" fill="#D9822B" font-weight="700">二进制协议：固定 24 字节头 + extras/key/value</text>
+  <rect x="56" y="312" width="46" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="79.0" y="326.4" font-size="8.0" fill="#33414F" text-anchor="middle">magic</text>
+  <rect x="108" y="312" width="46" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="326.4" font-size="8.0" fill="#33414F" text-anchor="middle">opcode</text>
+  <rect x="160" y="312" width="46" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="183.0" y="326.4" font-size="8.0" fill="#33414F" text-anchor="middle">keylen</text>
+  <rect x="212" y="312" width="46" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="235.0" y="326.4" font-size="8.0" fill="#33414F" text-anchor="middle">extlen</text>
+  <rect x="264" y="312" width="46" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="287.0" y="326.4" font-size="8.0" fill="#33414F" text-anchor="middle">dtype</text>
+  <rect x="316" y="312" width="46" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="339.0" y="326.4" font-size="8.0" fill="#33414F" text-anchor="middle">status</text>
+  <rect x="368" y="312" width="46" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="391.0" y="326.4" font-size="8.0" fill="#33414F" text-anchor="middle">bodylen</text>
+  <rect x="476" y="312" width="46" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="499.0" y="326.4" font-size="8.0" fill="#33414F" text-anchor="middle">opaque</text>
+  <rect x="584" y="312" width="46" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="607.0" y="326.4" font-size="8.0" fill="#33414F" text-anchor="middle">cas</text>
+  <text x="56" y="354" font-size="8.2" fill="#6C7A88">1 B    1 B     2 B      1 B     1 B      2 B      4 B       4 B      8 B</text>
+  <rect x="56" y="374" width="120" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="116.0" y="388.4" font-size="8.4" fill="#495057" text-anchor="middle">extras</text>
+  <rect x="184" y="374" width="100" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="234.0" y="388.4" font-size="8.4" fill="#495057" text-anchor="middle">key</text>
+  <rect x="292" y="374" width="120" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="352.0" y="388.4" font-size="8.4" fill="#495057" text-anchor="middle">value</text>
+  <text x="424" y="390" font-size="8.6" fill="#6C7A88">body 三段拼接，长度由 keylen/extlen/bodylen 决定</text>
+  <text x="56" y="424" font-size="8.6" fill="#33414F">opcode：0x00 GET · 0x01 SET · 0x04 DELETE · 0x05 INCR · 0x09 GETQ（quiet）</text>
+  <text x="56" y="444" font-size="8.6" fill="#33414F">0x11 SETQ · 0x14 DELETEQ · 0x1c TOUCH · 0x1d GAT · 0x23 GATK</text>
+  <text x="56" y="468" font-size="8.4" fill="#B03A2E">quiet 变体只在出错时回包，批量取用它可以省掉绝大多数响应</text>
+  <rect x="36" y="504" width="908" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="46" y="519" font-size="10.5" fill="#D9822B" font-weight="700">Meta 协议：两字符命令 + 单字符标志，混在 ASCII 连接里</text>
+  <rect x="56" y="536" width="150" height="24" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="551.4" font-size="9.0" fill="#33414F" text-anchor="middle">mg foo v f t</text>
+  <text x="214" y="552" font-size="12" fill="#6C7A88">→</text>
+  <rect x="234" y="536" width="250" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="359.0" y="551.4" font-size="8.6" fill="#495057" text-anchor="middle">VA 2 · ttl · flags · value</text>
+  <text x="56" y="580" font-size="8.6" fill="#33414F">命令：mg（取）· ms（存）· md（删）· ma（增减）· mn（空操作）· me（元数据 dump）</text>
+  <text x="56" y="602" font-size="8.6" fill="#33414F">标志：v 返值 · k 返 key · t 返 TTL · c 返 CAS · C&lt;cas&gt; 比对 · E&lt;cas&gt; 改写 CAS · N 预建 · R 重缓存</text>
+  <text x="56" y="626" font-size="8.4" fill="#6C7A88">同一个连接里可以和经典命令混用；返回码 HD/VA/NS/EX/NF 代替 ERROR 文本</text>
+  <text x="36" y="692" font-size="9.4" fill="#33414F">读法：先看一条请求的字节怎么排，再看三种协议各自把「边界」放在哪——分隔符、定长头、还是单字符标志。</text>
+</svg>
