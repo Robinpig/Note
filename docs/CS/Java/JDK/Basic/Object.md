@@ -817,3 +817,9 @@ Local classes, anonymous classes, and lambda expressions also impart these advan
 - [JDK basics](/docs/CS/Java/JDK/Basic/Basic.md)
 - [Object Header](/docs/CS/Java/JDK/JVM/Object_Header.md)
 - [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)
+
+## References
+
+1. [Object (Java SE 25 & JDK 25)](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html)
+2. [OpenJDK 25 Object.java](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/java.base/share/classes/java/lang/Object.java)
+3. [JLS SE 25: Creation of New Class Instances](https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.5)

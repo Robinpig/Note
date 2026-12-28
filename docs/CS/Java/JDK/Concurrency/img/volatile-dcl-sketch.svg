@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="602" viewBox="0 0 1100 602" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#A8577D"/>
+    </marker>
+    <marker id="arg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4F8A5B"/>
+    </marker>
+    <marker id="aro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#D9822B"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="602" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">双检锁与安全发布：为什么 instance 必须 volatile</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">普通引用写允许发布早于构造字段可见，导致部分构造；volatile 用 release/acquire 把构造与发布连起来</text>
+
+  <rect x="34" y="94" width="500" height="330" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="284" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">错误：instance 不是 volatile</text>
+
+  <rect x="54" y="138" width="214" height="42" rx="8" fill="#ffffff" stroke="#D9822B" stroke-width="1.2"/>
+  <text x="70" y="164" font-size="10.2" fill="#22303C">① 分配对象内存</text>
+
+  <path d="M 161 180 L 161 200" stroke="#D9822B" stroke-width="1.7" fill="none" marker-end="url(#aro)"/>
+
+  <rect x="54" y="204" width="214" height="48" rx="8" fill="#ffffff" stroke="#D9822B" stroke-width="1.2"/>
+  <text x="70" y="224" font-size="10.2" fill="#22303C">② 构造函数写字段</text>
+  <text x="70" y="242" font-size="9.3" fill="#6C7A88">字段初始值 / 业务值</text>
+
+  <path d="M 161 252 L 161 274" stroke="#D9822B" stroke-width="1.7" fill="none" marker-end="url(#aro)"/>
+
+  <rect x="54" y="278" width="214" height="44" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.3"/>
+  <text x="70" y="304" font-size="10.2" fill="#22303C">③ instance = ref</text>
+
+  <path d="M 268 298 C 326 286 314 224 272 220" stroke="#A8577D" stroke-width="1.7" fill="none" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  <text x="294" y="342" font-size="9.4" fill="#A8577D">发布可见性可能先于字段写</text>
+
+  <rect x="344" y="170" width="170" height="86" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.3"/>
+  <text x="358" y="192" font-size="10" font-weight="700" fill="#22303C">T2 快速路径</text>
+  <text x="358" y="212" font-size="9.4" fill="#22303C">if (instance != null)</text>
+  <text x="358" y="232" font-size="9.4" fill="#A8577D">直接返回部分构造对象</text>
+  <text x="358" y="248" font-size="9.2" fill="#6C7A88">字段可能是 0 / null</text>
+
+  <text x="52" y="390" font-size="9.6" fill="#6C7A88">问题不是「volatile 缺失导致缓存不刷新」，而是普通引用写没有 release 约束，</text>
+  <text x="52" y="408" font-size="9.6" fill="#6C7A88">构造字段写与引用发布之间没有被 hb 定序。</text>
+
+  <rect x="552" y="94" width="514" height="330" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="809" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">正确：volatile DCL 的 release / acquire</text>
+
+  <rect x="572" y="138" width="220" height="44" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
+  <text x="588" y="164" font-size="10" fill="#22303C">T1：构造对象并写字段</text>
+
+  <path d="M 682 182 L 682 204" stroke="#4F8A5B" stroke-width="1.7" fill="none" marker-end="url(#arg)"/>
+
+  <rect x="572" y="208" width="220" height="52" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.5"/>
+  <text x="588" y="228" font-size="10.2" font-weight="700" fill="#22303C">instance = local</text>
+  <text x="588" y="246" font-size="9.3" fill="#A8577D">volatile write（release）</text>
+
+  <rect x="832" y="208" width="220" height="52" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.5"/>
+  <text x="848" y="228" font-size="10.2" font-weight="700" fill="#22303C">local = instance</text>
+  <text x="848" y="246" font-size="9.3" fill="#A8577D">volatile read（acquire）</text>
+
+  <path d="M 796 234 L 828 234" stroke="#A8577D" stroke-width="2" fill="none" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+  <text x="812" y="224" font-size="9" fill="#A8577D" text-anchor="middle">sw</text>
+
+  <path d="M 942 260 L 942 284" stroke="#4F8A5B" stroke-width="1.7" fill="none" marker-end="url(#arg)"/>
+
+  <rect x="832" y="288" width="220" height="46" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
+  <text x="848" y="308" font-size="9.8" fill="#22303C">T2：读字段</text>
+  <text x="848" y="324" font-size="9.5" fill="#4F8A5B">保证看到构造完成的字段</text>
+
+  <text x="572" y="360" font-size="9.5" fill="#6C7A88">local 缓存第一次读，避免重复 volatile 读；</text>
+  <text x="572" y="378" font-size="9.5" fill="#6C7A88">锁内第二次检查防止并发初始化。</text>
+  <text x="572" y="400" font-size="9.5" fill="#4F8A5B">非空引用 ⇒ 构造字段 hb 读后动作</text>
+
+  <rect x="34" y="444" width="1032" height="144" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="550" y="470" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">替代方案：静态 holder 与类初始化锁</text>
+  <text x="52" y="496" font-size="10.2" fill="#22303C">static class Holder { static final Singleton INSTANCE = new Singleton(); }</text>
+  <text x="52" y="518" font-size="10.2" fill="#22303C">类初始化 &lt;clinit&gt; 由 JVM 加初始化锁，只执行一次；类初始化完成 happens-before 其他线程使用该类</text>
+  <text x="52" y="540" font-size="10.2" fill="#3C6E9F">适合 static 单例；实例字段/可重置缓存仍用 volatile DCL 或其它同步机制</text>
+  <text x="52" y="562" font-size="9.5" fill="#6C7A88">若对象所有字段都是 final 且无 this 逃逸，final 字段还有 freeze 语义；但普通字段仍依赖 volatile/锁发布</text>
+</svg>

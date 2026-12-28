@@ -48,7 +48,7 @@ policy()->record_young_collection_end(_concurrent_operation_is_full_mark, evacua
 
 `collect()` 在五段之外还做了两件容易被忽略的事：开头 `wait_for_root_region_scanning()` 等并发标记的 root regions 扫完，避免对象转移后与并发标记的状态冲突；结尾在 Concurrent Start 暂停中调用 `enqueue_candidates_as_root_regions()`，把 Old 候选 Region 直接作为并发标记的 root regions，因为它们的对象不会被正常标记遍历，而是留到后续 Mixed 处理。
 
-### G1PrepareEvacuationTask 为什么不放进 BatchedTask
+### Why G1PrepareEvacuationTask Is Not a BatchedTask
 
 `G1PrepareEvacuationTask` 是在 `pre_evacuate_collection_set()` 中间单独 `run_task_timed()` 的 `WorkerTask`，不参与 `G1BatchedTask`。原因从它的工作内容能直接看出来：
 
@@ -62,7 +62,7 @@ policy()->record_young_collection_end(_concurrent_operation_is_full_mark, evacua
 
 G1 的许多收尾工作由许多小任务组成，单独起 `WorkerTask` 的开销比工作本身还大。JDK 25 用 `G1BatchedTask` 把多个 `G1AbstractSubTask` 打包成一次并行任务，并统一记录阶段耗时。
 
-### 两种子任务：serial 与 parallel
+### Two Subtasks: Serial and Parallel
 
 `g1BatchedTask.hpp` 的注释把语义写得很清楚：
 
@@ -104,7 +104,7 @@ void G1BatchedTask::work(uint worker_id) {
 
 这也解释了 post cleanup 为什么要拆成 **Cleanup 1 与 Cleanup 2 两次 batch**：同一个 batch 内不允许依赖顺序，而 Cleanup 2 的 `FreeCollectionSetTask`、`RedirtyLoggedCardsTask` 依赖 Cleanup 1 已经 flush 完 per-worker 统计、清完卡表、恢复完失败 Region；拆成两次 `run_batch_task()` 就用两道 worker 栅栏把依赖关系表达出来了。
 
-### BatchedTask 的构造与销毁不变量
+### Construction and Destruction Invariants of BatchedTask
 
 - 每个 `G1AbstractSubTask` 在所属 batch 的构造函数里 `new`，由 batch 析构时统一 `delete`；
 - 构造、`worker_cost()`、`set_max_workers()`、`do_work()`、析构之间有固定调用顺序（见 `g1BatchedTask.hpp` 注释），所以 subtask 可以在 `set_max_workers()` 中分配 per-worker 数组；
@@ -148,7 +148,7 @@ Tickspan task_time = run_task_timed(&g1_prep_task);
 - 析构函数发布 TLAB 统计、把 Java / 非 Java 线程的 `G1ConcurrentRefineStats` 相加写回 DCQS，并在 debug 下断言所有线程的 dirty card queue 为空；
 - 最后用 `pending_cards = qset.num_cards()` 与 `_old_pending_cards` 的差算出本轮新增的 `thread_buffer_cards`，调用 `policy()->record_concurrent_refinement_stats(pending_cards, thread_buffer_cards)`，供后面 CSet 预算与年轻代 sizing 使用。
 
-### calculate_collection_set 与后续准备
+### calculate_collection_set and Subsequent Preparation
 
 日志、TLAB、pin cache 都刷完后，才能安全地选出本轮 CSet：`calculate_collection_set()` 释放 mutator 的分配 Region，调用 `collection_set()->finalize_initial_collection_set()`；若是 Concurrent Start 暂停，再调用 `concurrent_mark()->pre_concurrent_start()` 重置标记状态、记录 TAMS、激活 SATB 队列。
 
@@ -161,7 +161,7 @@ Tickspan task_time = run_task_timed(&g1_prep_task);
 5. `G1PrepareEvacuationTask`：遍历所有 Region，调用 `prepare_region_for_scan()`；对每个 Region 重置 RSet 扫描器、准备 `region_attr`；采样 Humongous CardSet 内存；筛选 Eager Reclaim 候选并注册 `is_humongous_candidate()`；
 6. `DerivedPointerTable::clear()`（C2 / JVMCI）与 `allocation_failure_injector()->arm_if_needed()`。
 
-### G1PrepareEvacuationTask：region attr 与 Humongous 候选
+### G1PrepareEvacuationTask: Region Attributes and Humongous Candidates
 
 `G1PrepareRegionsClosure::do_heap_region()` 的骨架是：
 
@@ -227,7 +227,7 @@ rem_set()->complete_evac_phase(has_optional_evacuation_work);
 
 根扫描是暂停内最容易被低估的部分。`G1RootProcessor` 不是简单遍历几个根列表，而是一个带 `SubTasksDone` 与 `StrongRootsScope` 的并行协调器。
 
-### 根的遍历顺序
+### Root Traversal Order
 
 `G1RootProcessor::evacuate_roots(pss, worker_id)` 在一次 `ExtRootScan` 计时内做三件事：
 
@@ -240,7 +240,7 @@ rem_set()->complete_evac_phase(has_optional_evacuation_work);
 
 `SubTasksDone` 保证每个“只需做一次”的根集合（CLDG、CM ref、CodeCache）不会被每个 worker 重复执行；而线程根、OopStorage 强根天然可以按线程 / storage 并行。
 
-### 三种根闭包组合
+### Three Root Closure Combinations
 
 `G1RootClosures` 是根扫描的闭包集合抽象：`strong_oops()`、`strong_clds()`、`weak_clds()`、`strong_nmethods()`；`G1EvacuationRootClosures` 额外有 `weak_nmethods()`。`create_root_closures()` 按暂停类型选择具体实现：
 
@@ -286,7 +286,7 @@ public:
 
 `should_mark` 是 Concurrent Start 的关键：Concurrent Start 同时要“转移年轻代”并“为即将开始的并发标记建立初始标记”，所以根闭包除复制外还要 `mark_object(obj)`；普通 Young GC 只需复制，不需要 mark。
 
-### 强 / 弱 nmethod 的交错处理
+### Interleaved Processing of Strong/Weak nmethods
 
 Concurrent Start + 类卸载时，nmethod 分两类：
 
@@ -325,7 +325,7 @@ expand_heap_after_young_collection()
 
 引用处理必须在释放 GC 分配 Region 之前，因为引用处理可能还要复制对象；`enqueue_candidates_as_root_regions()` 放在两个 cleanup 之后，确保所有 Region 状态已经稳定。
 
-### Cleanup 1：统计、清卡表、恢复失败 Region
+### Cleanup 1: Stats, Clear Card Table, Restore Failed Regions
 
 `G1PostEvacuateCollectionSetCleanupTask1` 的 subtask 由是否发生 evacuation failure 动态决定：
 
@@ -341,7 +341,7 @@ expand_heap_after_young_collection()
 
 `RestoreEvacFailureRegionsTask` 的 `worker_cost()` 是 `(chunks_per_region / G1RestoreRetainedRegionChunksPerWorker) × num_failed_regions`，它用 `CHeapBitMap` 建一张 `total_chunks = num_chunks_per_region × num_failed_regions` 的位图，worker 从 `worker_id * total_chunks / total_workers` 开始环形扫描并 `claim_chunk()`，保证每个 chunk 恰好恢复一次；恢复完成后对象才能被 Cleanup 2 的释放逻辑安全处理。
 
-### Cleanup 2：释放 CSet 与收尾
+### Cleanup 2: Release CSet and Finish
 
 `G1PostEvacuateCollectionSetCleanupTask2` 同样按条件装配：
 
@@ -397,7 +397,7 @@ class G1ParScanThreadStateSet : public StackObj {
 
 `flush_stats()` 遍历每个 worker 的 state，把 `rdc_local_qset` 的结果写到 `_rdc_buffers[worker_id]`，把 `surviving_young_words` 累加到 `_surviving_young_words_total`，把 copied bytes 计入 `EvacInfo`；然后 `_flushed=true` 防止重复 flush。`rdc_buffers()` 与 `surviving_young_words()` 后续分别交给 `RedirtyLoggedCardsTask` 和 `FreeCollectionSetTask`，这就是“worker 状态 → 全局后处理”的数据流。
 
-### G1OopStarChunkedList：optional Region 的引用暂存
+### G1OopStarChunkedList: Reference Staging for Optional Regions
 
 `G1OopStarChunkedList` 内部维护四条 `ChunkedList`：`oop*` / `narrowOop*` 的 roots 与非 roots 各一条；两者的区别是：
 
@@ -408,7 +408,7 @@ class G1ParScanThreadStateSet : public StackObj {
 
 ## Observability and Tuning
 
-### 看哪些日志与阶段
+### Which Logs and Phases to Watch
 
 ```bash
 # 每次暂停的任务耗时与并行阶段（Pre/Post batch、MergeRS、ScanHR、ObjCopy、Termination、Cleanup1/2）
@@ -444,7 +444,7 @@ java -XX:+PrintFlagsFinal -version | grep -E 'G1RestoreRetainedRegionChunksPerWo
 | `Redirty Cards` | `RedirtyLoggedCardsTask` | 与 `_rdc_buffers` 条目数相关 | 偏高说明扫描过程中写后屏障重入队多，或 optional 尝试多 |
 | `Resize Thread LABs` | `ResizeTLABsTask` | 随 Java 线程数变化 | 线程数很多时可观察是否成为固定成本 |
 
-### 调优判断
+### Tuning Decisions
 
 1. **先看 worker 数**：`gc+task=debug` 中 `Using N workers of M for evacuation` 给出实际 worker 数；如果活跃 worker 远小于 CPU 核数，检查 `ActiveProcessorCount`、容器配额与 `ParallelGCThreads`，不要先调 G1 参数。
 2. **`G1RestoreRetainedRegionChunksPerWorker` 只影响失败恢复并行度**：它把每个失败 Region 按 chunk 切给 worker（`G1CollectedHeap::get_chunks_per_region()` 随 Region 大小变化），默认值面向常见 Region 尺寸；只有日志显示 `Restore Evacuation Failed Regions` 成为异常大头时才值得评估，且必须先处理频繁 evacuation failure 的根因。

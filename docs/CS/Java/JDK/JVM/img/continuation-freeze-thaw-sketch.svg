@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="680" viewBox="0 0 960 680" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>freeze 与 thaw 的快慢路径：doYield 桩与 cont_thaw 桩分叉，抢占是 freeze 的 preempt 变体</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="680" fill="#ffffff"/>
+  <text x="30" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">freeze 与 thaw 的快慢路径</text>
+  <text x="30" y="52" font-size="10" fill="#495057">jdk-25.0.5-ga — continuationFreezeThaw.cpp：热路径预算 ~100–150ns，快路径只做 memcpy 与补丁，慢路径逐帧解码并处理解释器帧与屏障</text>
+
+  <!-- 左列：freeze -->
+  <text x="30" y="80" font-size="10.6" fill="#1f2a3a" font-weight="600">① freeze：doYield → Continuation::freeze_entry</text>
+
+  <rect x="24" y="90" width="440" height="44" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="38" y="108" font-size="9" fill="#1f2a3a" font-weight="600">doYield 桩（gen_continuation_yield）</text>
+  <text x="38" y="124" font-size="8" fill="#1f2a3a">set_last_Java_frame → call freeze(r15_thread, rsp)；返回 0 → rsp=cont_entry 返回；非 0 → onPinned</text>
+
+  <path d="M244,134 L244,146" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="24" y="148" width="440" height="62" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="38" y="166" font-size="9" fill="#1f2a3a" font-weight="600">freeze_internal 的两道闸</text>
+  <text x="38" y="182" font-size="8" fill="#1f2a3a">① entry->is_pinned() 或 held_monitor_count &gt; 0 → freeze_pinned_cs / freeze_pinned_monitor</text>
+  <text x="38" y="198" font-size="8" fill="#1f2a3a">② fast = UseContinuationFastPath &amp;&amp; cont_fastpath &amp;&amp; size_if_fast_freeze_available() &gt; 0</text>
+
+  <path d="M140,210 L140,232" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <path d="M352,210 L352,232" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="148" y="226" font-size="7.6" fill="#495057">fast</text>
+  <text x="360" y="226" font-size="7.6" fill="#495057">否则 / fast 失败</text>
+
+  <rect x="24" y="234" width="212" height="160" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="36" y="252" font-size="9.2" fill="#1f2a3a" font-weight="600">快路径 freeze_fast_*</text>
+  <text x="36" y="270" font-size="7.8" fill="#1f2a3a">· tail 非空、非 gc_mode、无混合帧</text>
+  <text x="36" y="286" font-size="7.8" fill="#1f2a3a">· !requires_barriers()、剩余空间够</text>
+  <text x="36" y="302" font-size="7.8" fill="#1f2a3a">· 帧全是编译帧（check_valid_fast_path）</text>
+  <text x="36" y="318" font-size="7.8" fill="#1f2a3a">· unwind_frames()：锚点移到 entry，</text>
+  <text x="36" y="333" font-size="7.8" fill="#1f2a3a">  异步栈遍历看不到半成品 chunk</text>
+  <text x="36" y="349" font-size="7.8" fill="#1f2a3a">· memcpy(cont_size 词) + 两个补丁</text>
+  <text x="36" y="365" font-size="7.8" fill="#1f2a3a">· set_sp / set_pc / max_thawing_size</text>
+  <text x="36" y="381" font-size="7.8" fill="#1f2a3a">· 不解码帧、不 safepoint、无屏障</text>
+
+  <rect x="252" y="234" width="212" height="160" rx="7" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="264" y="252" font-size="9.2" fill="#1f2a3a" font-weight="600">慢路径 freeze_slow</text>
+  <text x="264" y="270" font-size="7.8" fill="#1f2a3a">· 先递归一趟算 _freeze_size</text>
+  <text x="264" y="286" font-size="7.8" fill="#1f2a3a">· finalize_freeze：复用旧 chunk 或分配</text>
+  <text x="264" y="302" font-size="7.8" fill="#1f2a3a">  新 chunk（TLAB 失败 → safepoint，</text>
+  <text x="264" y="317" font-size="7.8" fill="#1f2a3a">  超大 → StackOverflowError）</text>
+  <text x="264" y="333" font-size="7.8" fill="#1f2a3a">· set_has_mixed_frames(true)</text>
+  <text x="264" y="349" font-size="7.8" fill="#1f2a3a">· 回溯时逐帧 copy；解释器帧做</text>
+  <text x="264" y="364" font-size="7.8" fill="#1f2a3a">  relativize_interpreted_frame_metadata</text>
+  <text x="264" y="380" font-size="7.8" fill="#1f2a3a">· 老 chunk：transform / relativize + Store 屏障</text>
+
+  <path d="M140,394 L140,412" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <path d="M352,394 L352,412" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="24" y="414" width="440" height="46" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="38" y="432" font-size="8.6" fill="#1f2a3a" font-weight="600">共同出口：freeze_epilog → _cont.write()（store-release 发布）</text>
+  <text x="38" y="449" font-size="7.8" fill="#1f2a3a">抢占走 preempt_epilog：patch_return_pc_with_preempt_stub + chunk.set_preempted(true)</text>
+
+  <!-- 右列：thaw -->
+  <text x="508" y="80" font-size="10.6" fill="#1f2a3a" font-weight="600">② thaw：cont_thaw 桩 → Thaw::thaw</text>
+
+  <rect x="492" y="90" width="444" height="54" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="506" y="108" font-size="9" fill="#1f2a3a" font-weight="600">cont_thaw 桩（enterSpecial 的 L_thaw 与 cont_returnBarrier 都走它）</text>
+  <text x="506" y="124" font-size="7.8" fill="#1f2a3a">prepare_thaw：空 tail 先摘掉（sp==bottom 只能给 freeze 复用）；按 thaw_size =</text>
+  <text x="506" y="138" font-size="7.8" fill="#1f2a3a">max_thawing_size + metadata + 2×align_wiggle 预留栈空间，溢栈检查失败返回 0</text>
+
+  <path d="M714,144 L714,156" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="492" y="158" width="444" height="50" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="506" y="176" font-size="9" fill="#1f2a3a" font-weight="600">can_thaw_fast 的四个条件（_barriers 取 chunk-&gt;requires_barriers()）</text>
+  <text x="506" y="192" font-size="7.8" fill="#1f2a3a">!_barriers   &amp;&amp;   cont_fastpath_thread_state()   &amp;&amp;   flags() == 0   &amp;&amp;   !PreserveFramePointer</text>
+
+  <path d="M604,208 L604,232" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <path d="M826,208 L826,232" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="612" y="226" font-size="7.6" fill="#495057">是</text>
+  <text x="834" y="226" font-size="7.6" fill="#495057">多带一个标志位</text>
+
+  <rect x="492" y="234" width="216" height="160" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="504" y="252" font-size="9.2" fill="#1f2a3a" font-weight="600">快路径 thaw_fast</text>
+  <text x="504" y="270" font-size="7.8" fill="#1f2a3a">· chunk 剩余 &lt; 500 词 → 整块 memcpy</text>
+  <text x="504" y="286" font-size="7.8" fill="#1f2a3a">· 否则只 remove_top_compiled_frame，</text>
+  <text x="504" y="301" font-size="7.8" fill="#1f2a3a">  下一次靠 cont_returnBarrier 续上</text>
+  <text x="504" y="317" font-size="7.8" fill="#1f2a3a">· ReconstructedStack 算栈上重建区</text>
+  <text x="504" y="333" font-size="7.8" fill="#1f2a3a">· copy_from_chunk + set_argsize</text>
+  <text x="504" y="349" font-size="7.8" fill="#1f2a3a">· patch_return：最底帧返回地址 =</text>
+  <text x="504" y="364" font-size="7.8" fill="#1f2a3a">  return barrier 或 entry_pc（最后一段）</text>
+  <text x="504" y="380" font-size="7.8" fill="#1f2a3a">· patch_caller_links 连回调用者链</text>
+
+  <rect x="720" y="234" width="216" height="160" rx="7" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="732" y="252" font-size="9.2" fill="#1f2a3a" font-weight="600">慢路径 thaw_slow</text>
+  <text x="732" y="270" font-size="7.8" fill="#1f2a3a">· preempted？resume_operation 抢 monitor；</text>
+  <text x="732" y="285" font-size="7.8" fill="#1f2a3a">  没抢到 → push_cleanup_continuation</text>
+  <text x="732" y="301" font-size="7.8" fill="#1f2a3a">· lockstack_size &gt; 0 → thaw_lockstack</text>
+  <text x="732" y="317" font-size="7.8" fill="#1f2a3a">· 清掉标志位后 retry_fast_path</text>
+  <text x="732" y="333" font-size="7.8" fill="#1f2a3a">· 仍不能快 → 逐帧 recurse_thaw</text>
+  <text x="732" y="348" font-size="7.8" fill="#1f2a3a">  （StackChunkFrameStream&lt;Mixed&gt;）</text>
+  <text x="732" y="364" font-size="7.8" fill="#1f2a3a">· finish_thaw：push_return_frame +</text>
+  <text x="732" y="379" font-size="7.8" fill="#1f2a3a">  fix_thawed_frame；摘链或保留空 chunk</text>
+
+  <path d="M600,394 L600,412" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <path d="M828,394 L828,412" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="492" y="414" width="444" height="46" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="506" y="432" font-size="8.6" fill="#1f2a3a" font-weight="600">共同出口：_cont.write()；thread-&gt;set_cont_fastpath(_fastpath)</text>
+  <text x="506" y="449" font-size="7.8" fill="#1f2a3a">抢占恢复走 handle_preempted_continuation：补抛 InterruptedException / 改写保存的 JavaThread*</text>
+
+  <!-- 抢占带 -->
+  <rect x="24" y="486" width="912" height="170" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="40" y="510" font-size="11" fill="#1f2a3a" font-weight="600">③ 抢占（JEP 491）：monitorenter / Object.wait 里的 freeze 是同一套代码的 preempt 变体</text>
+
+  <rect x="40" y="524" width="204" height="74" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="52" y="540" font-size="8.4" fill="#1f2a3a" font-weight="600">ObjectMonitor：虚拟线程分支</text>
+  <text x="52" y="554" font-size="7.6" fill="#1f2a3a">enter_with_contention_mark / wait</text>
+  <text x="52" y="568" font-size="7.6" fill="#1f2a3a">ce-&gt;is_virtual_thread() 时先</text>
+  <text x="52" y="582" font-size="7.6" fill="#1f2a3a">try_preempt(current, ce-&gt;cont_oop(current))</text>
+  <text x="52" y="594" font-size="7.6" fill="#1f2a3a">成功 → 排进 monitor 等待队列</text>
+
+  <path d="M244,560 L262,560" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="264" y="524" width="212" height="74" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="276" y="542" font-size="8.6" fill="#1f2a3a" font-weight="600">try_preempt 的门槛</text>
+  <text x="276" y="558" font-size="7.8" fill="#1f2a3a">LM_LEGACY → freeze_unsupported</text>
+  <text x="276" y="573" font-size="7.8" fill="#1f2a3a">非 RUNNING / VTMS 转换 → pinned_native</text>
+  <text x="276" y="589" font-size="7.8" fill="#1f2a3a">否则 freeze_internal&lt;preempt=true&gt;</text>
+
+  <path d="M476,560 L494,560" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="496" y="524" width="212" height="74" rx="7" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="508" y="542" font-size="8.6" fill="#1f2a3a" font-weight="600">preempt_epilog 的两处不同</text>
+  <text x="508" y="558" font-size="7.8" fill="#1f2a3a">栈上没有 doYield 桩帧，多 runtime / native 帧</text>
+  <text x="508" y="573" font-size="7.8" fill="#1f2a3a">返回地址 → cont_preempt_stub</text>
+  <text x="508" y="589" font-size="7.8" fill="#1f2a3a">chunk 置 FLAG_PREEMPTED</text>
+
+  <path d="M708,560 L726,560" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="728" y="524" width="196" height="74" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="740" y="542" font-size="8.6" fill="#1f2a3a" font-weight="600">vthread_monitor_enter / vthread_wait</text>
+  <text x="740" y="558" font-size="7.8" fill="#1f2a3a">已经拿到 monitor 的话</text>
+  <text x="740" y="573" font-size="7.8" fill="#1f2a3a">set_preemption_cancelled(true)，</text>
+  <text x="740" y="589" font-size="7.8" fill="#1f2a3a">经过 preempt stub 时再 thaw 继续</text>
+
+  <text x="40" y="622" font-size="8.6" fill="#1f2a3a">恢复路径：thaw_slow 开头看到 chunk-&gt;preempted() → 从 VirtualThread.objectWaiter 拿到 ObjectWaiter → mon-&gt;resume_operation(...)</text>
+  <text x="40" y="640" font-size="8.6" fill="#1f2a3a">返回 true（拿到 monitor）→ 清 preempted、重试快路径、handle_preempted_continuation；返回 false → push_cleanup_continuation 回到 enterSpecial 再卸一次。</text>
+</svg>

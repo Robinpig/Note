@@ -38,11 +38,11 @@ post_evacuate_collection_set(jtm.evacuation_info(), &per_thread_states);
 policy()->record_young_collection_end(_concurrent_operation_is_full_mark, evacuation_alloc_failed());
 ```
 
-### 1. 等待 root region scan
+### 1. Wait for Root Region Scan
 
 `wait_for_root_region_scanning()` 等待并发标记的 root regions 扫描结束。原因：root regions 中包含将要被转移的对象，必须保证所有 root region 的引用都已被并发标记处理过，否则可能在转移后出现标记遗漏。
 
-### 2. Pre-Evacuate 批处理
+### 2. Pre-Evacuate Batching
 
 `pre_evacuate_collection_set()` 顺序做这些事：
 
@@ -56,7 +56,7 @@ policy()->record_young_collection_end(_concurrent_operation_is_full_mark, evacua
 8. `G1PrepareEvacuationTask`：遍历 Region，准备 evacuation failure 记录、Humongous 候选（eager reclaim）与 region attribute table；
 9. 清理 derived pointers 并 arm allocation failure injector（测试用）。
 
-### 3. CSet 预算与 Young/Old 组成
+### 3. CSet Budget and Young/Old Composition
 
 `G1CollectionSet::finalize_initial_collection_set()` 的两段式预算：
 
@@ -304,7 +304,7 @@ oop G1ParScanThreadState::do_copy_to_survivor_space(G1HeapRegionAttr const regio
 - **age 与 Survivor 压力**：成功复制到 young 时 `age++` 并写入 `_age_table`；如果 PLAB 分配失败，`allocate_in_next_plab()` 会尝试直接在 Old 分配（失败时甚至把 `_tenuring_threshold` 降为 0，强制后续对象晋升），这就是 Survivor 压力下的提前晋升机制。
 - **新对象引用扫描**：复制完成后 `do_iterate_object(obj, old, klass, region_attr, dest_attr, age)` 立刻扫描新对象的引用，把新发现的引用继续入队（宽度优先遍历对象图；`G1SkipCardEnqueueSetter` 对 young 目标跳过 card enqueue）。
 
-### 为什么不是“标记-清除”
+### Why Not Mark-Sweep
 
 G1 的 Evacuation 会把 CSet 中所有存活对象搬到新的 Region。好处是：
 

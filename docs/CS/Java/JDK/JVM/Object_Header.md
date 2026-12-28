@@ -479,6 +479,16 @@ Encoding Range 包含），细节见 [Metaspace](/docs/CS/Java/JDK/JVM/Metaspace
 `klass_shift = 42` 这个数字在本篇出现三次——它既是紧凑头里 klass 段的起始位，又是 `FullGCForwarding` 推
 8 TiB 堆上限的 `NumLowBitsNarrow`，是理解"为什么紧凑头会牺牲转发位"的枢纽。
 
+## LTS Differences
+
+| LTS | 对象头与压缩指针差异 |
+| :-- | :-- |
+| 8 | 64 位默认布局 `markWord(8) + narrowKlass(4)` = 12 字节；`UseCompressedOops` / `UseCompressedClassPointers` 在堆 `< 32 GiB` 时默认开启；`UseCompressedClassPointers` 关闭时退回 16 字节宽头（mark 8 + klass 8）；偏向锁默认开启，`markWord` 含 bias 位；非零 heap base 需对齐 32 GiB |
+| 11 | 布局与默认值同 8；仍默认开启偏向锁；GC 标记字与锁字共用 `markWord`（ZGC 11 实验，但对象头布局未改） |
+| 17 | 15 起 heap base 不再是强制对齐的约束（"heap base is not enforced"，见上文 Heap Base Alignment Since JDK 15）；15 `UseBiasedLocking` 弃用且默认禁用（JEP 374），17 仍保留开关但默认关闭；默认头仍是 12 字节 |
+| 21 | 18 偏向锁被移除（JDK-8256425），`markWord` 不再含 bias 位；其他布局不变：默认 12 字节头、堆 `< 32 GiB` 时压缩指针开启；21 的分代 ZGC（JEP 439）不改变对象头大小 |
+| 25 | 24 JEP 450 引入紧凑头（实验，需 opt-in）；25 JEP 519 转为产品特性但 `UseCompactObjectHeaders` 默认仍 false（见上文 Opt-in in JDK 25），默认配置下对象头仍是 12 字节补齐到 16 字节；`UseCompressedClassPointers` 在 25 已标 deprecated（deprecated=25、obsolete=26），27 才 obsolete；紧凑头需 64 位平台且与身份哈希、`UseObjectMonitorTable` 等有交互（见本页代价三节） |
+
 ## Links
 
 - [Oop-Klass](/docs/CS/Java/JDK/JVM/Oop-Klass.md)

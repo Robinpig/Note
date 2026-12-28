@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="736" viewBox="0 0 960 736" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Parker 的 _counter 许可与 _cur_index 条件变量状态机</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="736" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Parker：_counter 许可位、_cur_index 条件变量选择与 unpark 竞争</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · os/posix/os_posix.cpp：Parker::park / Parker::unpark · PlatformParker 使用 1 个 mutex + 2 个 condvar</text>
+
+  <!-- 顶部：park 主流程 -->
+  <rect x="20" y="66" width="920" height="230" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① Parker::park(bool isAbsolute, jlong time) 主流程</text>
+
+  <rect x="34" y="98" width="150" height="50" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="116" font-size="7.8" fill="#1f2a3a" font-weight="600">xchg(_counter, 0)</text>
+  <text x="44" y="131" font-size="7.1" fill="#1f2a3a">旧值 &gt; 0 ? 返回</text>
+  <text x="44" y="143" font-size="6.7" fill="#495057">无锁快路径，full barrier</text>
+  <line x1="184" y1="123" x2="198" y2="123" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+
+  <rect x="202" y="98" width="160" height="50" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="212" y="116" font-size="7.8" fill="#1f2a3a" font-weight="600">is_interrupted(false)</text>
+  <text x="212" y="131" font-size="7.1" fill="#1f2a3a">true ? 返回</text>
+  <text x="212" y="143" font-size="6.7" fill="#495057">不清除中断标志</text>
+  <line x1="362" y1="123" x2="376" y2="123" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+
+  <rect x="380" y="98" width="185" height="50" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="390" y="116" font-size="7.8" fill="#1f2a3a" font-weight="600">time &lt; 0 或 (isAbsolute &amp;&amp; time == 0)</text>
+  <text x="390" y="131" font-size="7.1" fill="#1f2a3a">true ? 返回（不等待）</text>
+  <text x="390" y="143" font-size="6.7" fill="#495057">time == 0 表示无限等待</text>
+  <line x1="565" y1="123" x2="579" y2="123" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+
+  <rect x="583" y="98" width="145" height="50" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="593" y="116" font-size="7.8" fill="#1f2a3a" font-weight="600">time &gt; 0 ? to_abstime()</text>
+  <text x="593" y="131" font-size="7.1" fill="#1f2a3a">相对 ns / 绝对 ms</text>
+  <text x="593" y="143" font-size="6.7" fill="#495057">time == 0 不转换</text>
+  <line x1="728" y1="123" x2="742" y2="123" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+
+  <rect x="746" y="98" width="180" height="50" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="756" y="116" font-size="7.8" fill="#1f2a3a" font-weight="600">ThreadBlockInVM tbivm(jt)</text>
+  <text x="756" y="131" font-size="7.1" fill="#1f2a3a">先切 _thread_blocked</text>
+  <text x="756" y="143" font-size="6.7" fill="#495057">此后再 trylock _mutex</text>
+
+  <path d="M836 148 L836 160 L124 160 L124 172" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)" stroke-dasharray="4 3"/>
+
+  <rect x="34" y="176" width="182" height="54" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="194" font-size="7.8" fill="#1f2a3a" font-weight="600">pthread_mutex_trylock(_mutex)</text>
+  <text x="44" y="209" font-size="7.1" fill="#1f2a3a">!= 0 ? 返回（unpark 干扰）</text>
+  <text x="44" y="222" font-size="6.7" fill="#495057">获取失败不等待，permit 留给下次</text>
+  <line x1="216" y1="203" x2="230" y2="203" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+
+  <rect x="234" y="176" width="190" height="54" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="244" y="194" font-size="7.8" fill="#1f2a3a" font-weight="600">锁内 _counter &gt; 0 ?</text>
+  <text x="244" y="209" font-size="7.1" fill="#1f2a3a">是：_counter=0；unlock；fence；返回</text>
+  <text x="244" y="222" font-size="6.7" fill="#495057">处理快路径之后到达的 unpark</text>
+  <line x1="424" y1="203" x2="438" y2="203" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+
+  <rect x="442" y="176" width="250" height="54" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="452" y="194" font-size="7.8" fill="#1f2a3a" font-weight="600">选择条件变量并阻塞</text>
+  <text x="452" y="209" font-size="7.1" fill="#1f2a3a">time==0：_cur_index=REL_INDEX；cond_wait</text>
+  <text x="452" y="222" font-size="7.1" fill="#1f2a3a">time&gt;0：ABS_INDEX 或 REL_INDEX；cond_timedwait</text>
+  <line x1="692" y1="203" x2="706" y2="203" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+
+  <rect x="710" y="176" width="216" height="54" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="720" y="194" font-size="7.8" fill="#1f2a3a" font-weight="600">醒来收尾</text>
+  <text x="720" y="209" font-size="7.1" fill="#1f2a3a">_cur_index=-1；_counter=0；</text>
+  <text x="720" y="222" font-size="7.1" fill="#1f2a3a">unlock；OrderAccess::fence()；返回</text>
+
+  <text x="34" y="254" font-size="7.2" fill="#495057">· 四个早退点：有许可 / 已中断 / 时间无效 / trylock 竞争；锁内二次检查 _counter 兜住快路径与加锁之间的 unpark</text>
+  <text x="34" y="270" font-size="7.2" fill="#495057">· 源码注释标记 Parker::_mutex 为 leaf-lock；ThreadBlockInVM 构造/析构在 safepoint 挂起时可能获取 Threads_lock</text>
+  <text x="34" y="286" font-size="7.2" fill="#495057">· OS 级 spurious wakeup 由调用方循环条件兜底；park 返回不代表条件成立</text>
+
+  <!-- 左下：状态变量与时间 -->
+  <rect x="20" y="308" width="450" height="360" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="328" font-size="10.2" fill="#1f2a3a" font-weight="600">② 状态变量与等待时间选择</text>
+
+  <rect x="34" y="340" width="204" height="62" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="358" font-size="8" fill="#1f2a3a" font-weight="600">volatile int _counter</text>
+  <text x="44" y="374" font-size="7.2" fill="#1f2a3a">0：中性 / 无许可</text>
+  <text x="44" y="388" font-size="7.2" fill="#1f2a3a">1：有许可（unpark 写入，park 消费）</text>
+
+  <rect x="250" y="340" width="206" height="62" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="260" y="358" font-size="8" fill="#1f2a3a" font-weight="600">int _cur_index（受 _mutex 保护）</text>
+  <text x="260" y="374" font-size="7.2" fill="#1f2a3a">-1：当前无线程在等待</text>
+  <text x="260" y="388" font-size="7.2" fill="#1f2a3a">0 = REL_INDEX；1 = ABS_INDEX</text>
+
+  <rect x="34" y="412" width="422" height="94" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="46" y="430" font-size="8" fill="#1f2a3a" font-weight="600">time / isAbsolute 分派</text>
+  <text x="46" y="446" font-size="7.2" fill="#1f2a3a">time == 0 且 isAbsolute == false（普通 park）：无限等待，选 cond[REL_INDEX]</text>
+  <text x="46" y="461" font-size="7.2" fill="#1f2a3a">time &gt; 0 且 isAbsolute == false：相对纳秒，选 cond[REL_INDEX]</text>
+  <text x="46" y="476" font-size="7.2" fill="#1f2a3a">time &gt; 0 且 isAbsolute == true：绝对毫秒，选 cond[ABS_INDEX]</text>
+  <text x="46" y="494" font-size="7" fill="#495057">cond[REL_INDEX] 由 _condAttr 初始化（可用时为 CLOCK_MONOTONIC）；cond[ABS_INDEX] 用 nullptr（默认时钟）</text>
+
+  <rect x="34" y="516" width="422" height="136" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="46" y="534" font-size="8" fill="#1f2a3a" font-weight="600">锁与内存序</text>
+  <text x="46" y="550" font-size="7.2" fill="#1f2a3a">· pthread_cond_wait/timedwait 原子释放 _mutex 并阻塞，返回时重新持有</text>
+  <text x="46" y="566" font-size="7.2" fill="#1f2a3a">· ThreadBlockInVM 必须在 trylock 前；_mutex 是 leaf-lock</text>
+  <text x="46" y="582" font-size="7.2" fill="#1f2a3a">· 持有 _mutex 时不可阻塞在 Threads_lock（如 safepoint 协议路径）</text>
+  <text x="46" y="598" font-size="7.2" fill="#1f2a3a">· xchg 提供 full barrier；解锁后的 OrderAccess::fence() 是双保险</text>
+  <text x="46" y="614" font-size="7.2" fill="#1f2a3a">· 每个 Parker 绑定一个 JavaThread，同一时刻最多一个等待者</text>
+  <text x="46" y="630" font-size="7.2" fill="#495057">· PlatformParker 析构销毁 mutex/cond；此时不能仍有等待者或访问者</text>
+
+  <!-- 右下：unpark 竞争 -->
+  <rect x="486" y="308" width="454" height="360" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="500" y="328" font-size="10.2" fill="#1f2a3a" font-weight="600">③ Parker::unpark 与并发竞争</text>
+
+  <rect x="500" y="340" width="426" height="92" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="512" y="358" font-size="8" fill="#1f2a3a" font-weight="600">pthread_mutex_lock(_mutex)</text>
+  <text x="512" y="374" font-size="7.4" fill="#1f2a3a">const int s = _counter; _counter = 1;</text>
+  <text x="512" y="389" font-size="7.4" fill="#1f2a3a">int index = _cur_index; // 解锁前捕获</text>
+  <text x="512" y="404" font-size="7.4" fill="#1f2a3a">pthread_mutex_unlock(_mutex);</text>
+  <text x="512" y="421" font-size="7.4" fill="#1f2a3a">if (s &lt; 1 &amp;&amp; index != -1) pthread_cond_signal(&amp;_cond[index]);</text>
+
+  <rect x="500" y="444" width="426" height="50" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="512" y="462" font-size="7.8" fill="#1f2a3a" font-weight="600">unpark 先于 park</text>
+  <text x="512" y="478" font-size="7.1" fill="#1f2a3a">_counter=1，index=-1 不发 signal；下一次 park 在 fast-path xchg 消费，直接返回</text>
+
+  <rect x="500" y="502" width="426" height="50" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="512" y="520" font-size="7.8" fill="#1f2a3a" font-weight="600">park 正在 cond_wait</text>
+  <text x="512" y="536" font-size="7.1" fill="#1f2a3a">park 已在锁内设置 _cur_index=0/1；unpark 看到 s=0, index!=-1，解锁后 signal 对应 cond</text>
+
+  <rect x="500" y="560" width="426" height="50" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="512" y="578" font-size="7.8" fill="#1f2a3a" font-weight="600">park 的 trylock 失败</text>
+  <text x="512" y="594" font-size="7.1" fill="#1f2a3a">unpark 持有 _mutex；park 直接返回不等待；unpark 留下 _counter=1 许可</text>
+
+  <rect x="500" y="618" width="426" height="38" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="512" y="635" font-size="7.3" fill="#1f2a3a">· signal 在解锁后发出：避免无谓唤醒；提前返回是良性伪唤醒，等待者会重查条件</text>
+  <text x="512" y="649" font-size="7.1" fill="#495057">· JavaThread::interrupt() → parker()-&gt;unpark()；park 不抛 InterruptedException</text>
+
+  <!-- 底部总结条 -->
+  <rect x="20" y="680" width="920" height="44" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="34" y="698" font-size="8" fill="#1f2a3a" font-weight="600">关键不变量：lock-free 快路径用 xchg 消费 _counter；锁内二次检查兜住竞态；_cur_index 与 _counter 都在 _mutex 下更新</text>
+  <text x="34" y="715" font-size="7.4" fill="#495057">unpark 幂等（多次 unpark 合并为一个许可）；所有 park 返回都允许伪唤醒，调用方必须循环检查条件</text>
+</svg>

@@ -2,7 +2,9 @@
 
 Java 用 `Throwable` 统一表示「可被抛出」的对象，其下分为 **`Error`**（严重、通常不可恢复、不应被捕获）与 **`Exception`**（程序可合理处理的异常条件）。`Exception` 又分**受检（checked）**与 **`RuntimeException`（非受检，unchecked）**。`NullPointerException` 是日常最高频的 unchecked 异常——Java 层面的 NPE 分为两类：代码中主动抛出并被 JVM 捕获，或隐式 NPE（JVM 内部遇空指针访问产生 SIGSEGV，再在运行时检查处理）。
 
-![Throwable](../img/Throwable.png)
+![Throwable 家族：Error、受检异常与运行时异常](./img/throwable-hierarchy-sketch.svg)
+
+<p style="text-align: center;">图 1. Throwable 家族：Error、受检异常与运行时异常：Throwable 下分 Error 与 Exception；Error 侧列出 VirtualMachineError（StackOverflowError/OOM）与 LinkageError/AssertionError；Exception 侧分 RuntimeException（unchecked）与受检异常（checked），对应“改代码”与“调用方必须处理”两类语义</p>
 
 ## Hierarchy
 

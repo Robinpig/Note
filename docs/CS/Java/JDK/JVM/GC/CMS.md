@@ -13,7 +13,7 @@ CMS（Concurrent Mark Sweep）是 HotSpot 家族中**首个把并发引入生产
 
 CMS 通过**单独的 GC 线程与应用线程并发地追踪可达对象**来降低 major 收集的暂停。CMS 只负责老年代（Old GC）；年轻代回收由 ParNew（并行）以 STW 方式完成。每个 major 周期有 **两次 STW 暂停**（Initial Mark + Remark）和 **两次并发阶段**（Concurrent Mark + Concurrent Sweep）。
 
-### Collector Evolution 演进位置
+### Collector Evolution Position
 
 在 HotSpot 收集器家族中，CMS 是 Serial → Parallel → **CMS → G1 → ZGC/Shenandoah** 这条演进链中的关键中间态：
 
@@ -27,7 +27,7 @@ CMS 通过**单独的 GC 线程与应用线程并发地追踪可达对象**来�
 
 CMS 设计是过渡性的——增量更新 + 标记-清除天生无法解决浮动垃圾 → CMF 的缺陷链。
 
-### GC Cycle 四阶段
+### Four Phases of the GC Cycle
 
 CMS 的 major 周期（老年代）：
 

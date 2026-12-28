@@ -26,15 +26,9 @@ In a FIFO queue, all new elements are inserted at the tail of the queue.
 Other kinds of queues may use different placement rules.
 Every Queue implementation must specify its ordering properties.
 
-<div style="text-align: center;">
+![Queue 家族：FIFO、优先级与双端队列](./img/queue-hierarchy-sketch.svg)
 
-![Fig.1. Queue](img/Queue.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. Queue
-</p>
+<p style="text-align: center;">图 1. Queue 家族：FIFO、优先级与双端队列：Collection/Queue 下分 Deque（双端）、PriorityQueue（堆按优先级出队）与 BlockingQueue（阻塞/超时操作）；下方列出 ArrayDeque/LinkedList、ArrayBlockingQueue/LinkedBlockingQueue、ConcurrentLinkedQueue 等实现及各自语义</p>
 
 ```java
 public interface Queue<E> extends Collection<E> {

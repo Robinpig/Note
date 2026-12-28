@@ -206,7 +206,7 @@ JEP 475 之后，C2 又在 `late_barrier_analysis()` 做两件事：
 
 **Release**: JDK 22 | **Status**: Delivered
 
-### 问题背景
+### Problem Background
 
 JNI 规范定义了 `GetPrimitiveArrayCritical` / `ReleasePrimitiveArrayCritical` 等函数对：`Get...Critical` 返回 Java 数组元素的直接指针，调用方在 `Release...Critical` 之前持有该指针。这期间如果 GC 把数组对象搬走，C 代码持有的指针就会悬空。
 
@@ -215,7 +215,7 @@ JDK 22 之前，G1 的解决方案是**在所有 JNI critical 区域期间禁止
 - 触发 GC 的时机不可预测，恰好撞上 critical 区域就要等待；
 - 高并发下多个 critical 区域重叠，可能把 GC 暂停拖延很久，极端情况触发 OOM。
 
-### 实现方案
+### Implementation Approach
 
 JEP 423 为 G1 引入 Region Pinning，使 JNI critical 持有数组时不再禁用整个 GC，而是只保留对应 Region：
 
@@ -250,7 +250,7 @@ inline void G1CollectedHeap::pin_object(JavaThread* thread, oop obj) {
 }
 ```
 
-### 权衡与风险
+### Trade-offs and Risks
 
 | 维度 | 说明 |
 | :--- | :--- |
@@ -264,7 +264,7 @@ inline void G1CollectedHeap::pin_object(JavaThread* thread, oop obj) {
 
 **Release**: JDK 24 | **Status**: Delivered | **Component**: hotspot / compiler
 
-### 问题：C2 过早展开屏障
+### Problem: C2 Expands Barriers Too Early
 
 C2 的旧流程在 IR / 指令选择阶段就把 G1 写屏障展开成具体指令：
 
@@ -275,7 +275,7 @@ bytecode → IR → 指令选择 → 寄存器分配 → 代码生成
 
 此时编译器还不知道寄存器分配结果，屏障需要预留额外寄存器，阻碍寄存器分配与指令选择；同时屏障的逻辑被硬编码在 C2 的多个平台代码中，编译时间和维护成本都偏高。
 
-### 解决方案：推迟到寄存器分配之后
+### Solution: Defer Until After Register Allocation
 
 JEP 475 把 G1 写屏障展开拆成“解析期打标记 → 输出阶段做 late barrier analysis → 代码生成期发 stub”：
 

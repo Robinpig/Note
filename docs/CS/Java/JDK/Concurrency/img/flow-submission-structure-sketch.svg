@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="810" viewBox="0 0 960 810" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>SubmissionPublisher 对象结构与发布/订阅路径</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="810" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">SubmissionPublisher：Publisher 全局状态、每订阅者状态与发布重试路径</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · SubmissionPublisher / BufferedSubscription / doOffer / retryOffer</text>
+
+  <!-- 顶部：字段与构造 -->
+  <rect x="20" y="66" width="920" height="168" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① SubmissionPublisher&lt;T&gt; implements Publisher&lt;T&gt;, AutoCloseable</text>
+
+  <rect x="34" y="98" width="438" height="122" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="8.1" fill="#1f2a3a" font-weight="600">实例字段</text>
+  <text x="44" y="132" font-size="7.3" fill="#1f2a3a">clients: BufferedSubscription&lt;T&gt; 单向链表（活跃订阅者）</text>
+  <text x="44" y="148" font-size="7.3" fill="#1f2a3a">lock: final ReentrantLock —— 多 source 串行化/发布过程互斥</text>
+  <text x="44" y="164" font-size="7.3" fill="#1f2a3a">closed: volatile boolean；closedException: volatile Throwable</text>
+  <text x="44" y="180" font-size="7.3" fill="#1f2a3a">subscribed + owner: 首个订阅线程；单源偏向优化标记</text>
+  <text x="44" y="196" font-size="7.3" fill="#1f2a3a">executor、onNextHandler、maxBufferCapacity（已取整）</text>
+  <text x="44" y="212" font-size="7.1" fill="#495057">lock 保证每订阅者同一时刻只有一个生产者写入 Buffer</text>
+
+  <rect x="488" y="98" width="438" height="122" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="498" y="115" font-size="8.1" fill="#1f2a3a" font-weight="600">容量与构造</text>
+  <text x="498" y="132" font-size="7.3" fill="#1f2a3a">INITIAL_CAPACITY = 32；BUFFER_CAPACITY_LIMIT = 1 &lt;&lt; 30</text>
+  <text x="498" y="148" font-size="7.3" fill="#1f2a3a">roundCapacity(cap)：向上取 2 的幂，封顶 1 &lt;&lt; 30，至少 1</text>
+  <text x="498" y="164" font-size="7.3" fill="#1f2a3a">例：32→32；100→128；3→4；0/负 → 构造器 IAE；null executor → NPE</text>
+  <text x="498" y="180" font-size="7.3" fill="#1f2a3a">无参构造：new SubmissionPublisher(ForkJoinPool.asyncCommonPool(), 256, null)</text>
+  <text x="498" y="196" font-size="7.2" fill="#495057">asyncCommonPool：仍返回 common pool；parallelism 为 0 时提升到 2</text>
+  <text x="498" y="212" font-size="7.2" fill="#495057">每订阅者初始数组只有 min(maxBufferCapacity, 32)</text>
+
+  <!-- 中部：subscribe / close -->
+  <rect x="20" y="246" width="920" height="300" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="266" font-size="10.2" fill="#1f2a3a" font-weight="600">② 订阅与关闭：subscribe / close / closeExceptionally</text>
+
+  <rect x="34" y="280" width="432" height="250" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="46" y="298" font-size="8.5" fill="#1f2a3a" font-weight="600">subscribe(subscriber)</text>
+
+  <rect x="46" y="310" width="408" height="44" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="326" font-size="7.3" fill="#1f2a3a">1. null 检查；创建 BufferedSubscription，array = new Object[min(max, 32)]</text>
+  <text x="56" y="342" font-size="7.3" fill="#1f2a3a">2. lock 内：首次订阅记录 owner = currentThread；遍历 clients</text>
+
+  <line x1="250" y1="354" x2="250" y2="366" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="46" y="370" width="408" height="72" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="386" font-size="7.3" fill="#1f2a3a">遇到已关闭节点 → 从链表摘除（b.next = null）</text>
+  <text x="56" y="402" font-size="7.3" fill="#1f2a3a">遇到 subscriber.equals(b.subscriber) → 对“已有订阅” b.onError(ISE)</text>
+  <text x="56" y="418" font-size="7.1" fill="#495057">（新订阅对象不挂载、不回调；重复检查只对未关闭节点）</text>
+  <text x="56" y="434" font-size="7.1" fill="#495057">到达链表尾：先 subscription.onSubscribe()，再根据关闭状态处理</text>
+
+  <line x1="250" y1="442" x2="250" y2="454" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="46" y="458" width="408" height="60" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="474" font-size="7.3" fill="#1f2a3a">若 closedException != null → subscription.onError(ex)</text>
+  <text x="56" y="490" font-size="7.3" fill="#1f2a3a">else if closed → subscription.onComplete()</text>
+  <text x="56" y="506" font-size="7.3" fill="#1f2a3a">否则挂到 clients 末尾；真正的 onSubscribe 回调发生在 ConsumerTask</text>
+
+  <rect x="480" y="280" width="446" height="250" rx="6" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="492" y="298" font-size="8.5" fill="#1f2a3a" font-weight="600">close() / closeExceptionally(error)</text>
+
+  <rect x="492" y="310" width="422" height="58" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="502" y="326" font-size="7.3" fill="#1f2a3a">close：if (!closed) → lock 内 b = clients; clients = null; owner = null; closed = true</text>
+  <text x="502" y="342" font-size="7.3" fill="#1f2a3a">解锁后遍历旧链表：b.onComplete()（逐个、锁外；异步完成）</text>
+  <text x="502" y="358" font-size="7.1" fill="#495057">不等待所有订阅者完成；新订阅先 onSubscribe 再 onComplete</text>
+
+  <rect x="492" y="376" width="422" height="58" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="502" y="392" font-size="7.3" fill="#1f2a3a">closeExceptionally：null 检查；锁内再次检查 !closed 防并发 close 覆盖</text>
+  <text x="502" y="408" font-size="7.3" fill="#1f2a3a">赢者写 closedException = error；锁外逐个 b.onError(error)</text>
+  <text x="502" y="424" font-size="7.1" fill="#495057">之后新订阅收到 onSubscribe + 同一个 error；先赢者决定 closedException</text>
+
+  <rect x="492" y="442" width="422" height="76" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="502" y="458" font-size="7.3" fill="#1f2a3a">监控方法（多需 lock；会顺手清理已关闭订阅）：</text>
+  <text x="502" y="474" font-size="7.1" fill="#1f2a3a">hasSubscribers / getNumberOfSubscribers / getSubscribers / isSubscribed</text>
+  <text x="502" y="490" font-size="7.1" fill="#1f2a3a">estimateMaximumLag / estimateMinimumDemand（仅供监控，值可能陈旧）</text>
+  <text x="502" y="506" font-size="7.1" fill="#495057">getSubscribers 是快照；isSubscribed 在 closed 时直接返回 false</text>
+
+  <!-- 底部：发布路径 -->
+  <rect x="20" y="556" width="920" height="238" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="576" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 发布路径：submit / offer → doOffer（持 lock）→ retryOffer → drop / lag</text>
+
+  <rect x="34" y="588" width="210" height="194" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="606" font-size="8.2" fill="#1f2a3a" font-weight="600">三个入口</text>
+  <text x="44" y="624" font-size="7.2" fill="#1f2a3a">submit(item)</text>
+  <text x="44" y="639" font-size="6.9" fill="#495057">nanos = Long.MAX_VALUE</text>
+  <text x="44" y="653" font-size="6.9" fill="#495057">不可中断阻塞；无 onDrop</text>
+  <text x="44" y="672" font-size="7.2" fill="#1f2a3a">offer(item, onDrop)</text>
+  <text x="44" y="687" font-size="6.9" fill="#495057">nanos = 0：不等待，可丢</text>
+  <text x="44" y="706" font-size="7.2" fill="#1f2a3a">offer(item, timeout, unit, onDrop)</text>
+  <text x="44" y="721" font-size="6.9" fill="#495057">nanos &gt; 0 才等待；若等于</text>
+  <text x="44" y="735" font-size="6.9" fill="#495057">Long.MAX_VALUE 会先 --nanos</text>
+  <text x="44" y="755" font-size="6.9" fill="#495057">返回：lag ≥ 0 或 -丢弃次数</text>
+
+  <line x1="244" y1="675" x2="266" y2="675" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+
+  <rect x="270" y="588" width="318" height="194" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="280" y="606" font-size="8.2" fill="#1f2a3a" font-weight="600">doOffer：全局 lock 内遍历</text>
+  <text x="280" y="624" font-size="7.2" fill="#1f2a3a">item == null → NPE</text>
+  <text x="280" y="640" font-size="7.2" fill="#1f2a3a">lock.lock()；owner 偏向：</text>
+  <text x="288" y="655" font-size="6.9" fill="#495057">owner != currentThread 且非 null → owner = null</text>
+  <text x="280" y="672" font-size="7.2" fill="#1f2a3a">b.offer(item, unowned)：</text>
+  <text x="288" y="687" font-size="6.9" fill="#495057">&gt;0 更新 lag；==0 进 retries；&lt;0 cleanMe</text>
+  <text x="280" y="704" font-size="7.2" fill="#1f2a3a">单源 &amp;&amp; 未满：QA.setRelease（省 CAS）</text>
+  <text x="280" y="720" font-size="7.2" fill="#1f2a3a">多源或满：QA.compareAndSet / growAndOffer</text>
+  <text x="280" y="737" font-size="7.2" fill="#1f2a3a">无订阅者：complete = closed</text>
+  <text x="280" y="754" font-size="6.9" fill="#495057">解锁后 complete → IllegalStateException("Closed")</text>
+  <text x="280" y="770" font-size="6.9" fill="#495057">否则返回 lag</text>
+
+  <line x1="588" y1="675" x2="610" y2="675" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+
+  <rect x="614" y="588" width="312" height="194" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="624" y="606" font-size="8.2" fill="#1f2a3a" font-weight="600">retryOffer：重试 / 等待 / 丢弃</text>
+  <text x="624" y="624" font-size="7.2" fill="#1f2a3a">对 retries 链表逐个处理：</text>
+  <text x="632" y="640" font-size="6.9" fill="#495057">nanos &gt; 0 → awaitSpace(nanos)</text>
+  <text x="624" y="657" font-size="7.2" fill="#1f2a3a">r.retryOffer(item)：CAS tail 槽位</text>
+  <text x="624" y="674" font-size="7.2" fill="#1f2a3a">仍为 0 且 onDrop != null：</text>
+  <text x="632" y="690" font-size="6.9" fill="#495057">onDrop.test(subscriber, item)</text>
+  <text x="632" y="705" font-size="6.9" fill="#495057">true → 再 retryOffer 一次</text>
+  <text x="624" y="722" font-size="7.2" fill="#1f2a3a">仍失败：lag = -1 / lag - 1（负数累加丢弃）</text>
+  <text x="624" y="739" font-size="7.2" fill="#1f2a3a">成功：lag 取 max；关闭：cleanAndCount</text>
+  <text x="624" y="756" font-size="6.9" fill="#495057">handler 在 lock 内执行；异常向外抛并释放锁</text>
+  <text x="624" y="770" font-size="6.9" fill="#495057">executor.execute 抛异常 → tryStart 置 ERROR|CLOSED 再抛</text>
+</svg>

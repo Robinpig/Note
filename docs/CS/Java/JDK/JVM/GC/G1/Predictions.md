@@ -20,7 +20,7 @@ G1 的“自适应”不是玄学，而是**三套独立的反馈环路**：
 
 G1 的所有预测几乎共用一套统计原语：`G1Analytics` 保存 `TruncatedSeq` 序列，`G1Predictions` 给出带置信度放大的预测值。
 
-### TruncatedSeq 与 sample 数量
+### TruncatedSeq and Sample Count
 
 序列只保留最近一段样本（`TruncatedSeq` 的容量由各序列定义，预测相关核心序列默认长度 `TruncatedSeqLength = 10`），提供：
 
@@ -33,7 +33,7 @@ G1 的所有预测几乎共用一套统计原语：`G1Analytics` 保存 `Truncat
 
 部分序列是 **`G1PhaseDependentSeq`**（例如 pending cards、card RSet length、扫描成本等）：它分别为 **young-only** 和 **mixed** 两个阶段维护样本，因为 Mixed GC 多了 Old Region 扫描，直接混用会低估/高估成本。
 
-### 预测公式与置信度
+### Prediction Formula and Confidence
 
 ```cpp
 // src/hotspot/share/gc/g1/g1Predictions.hpp（JDK 25 摘录）
@@ -58,7 +58,7 @@ double predict(TruncatedSeq const* seq) const {
 - 样本少于 5 时增加一项 `davg × (5 - samples) / 2` 的下界，避免小样本下 `dsd` 很小导致过度乐观；
 - 对于耗时类预测使用 `predict_zero_bounded()`（`MAX2(predict, 0)`），避免负值；对于比例使用 `predict_in_unit_interval()`（裁剪到 [0,1]）。
 
-### 预测值的初始化
+### Initializing Predicted Values
 
 `G1Analytics` 构造时不是从 0 开始学习，而是用一组**按并行 GC 线程数索引的默认值**填充序列（`cost_per_card_ms_defaults`、`cost_per_byte_ms_defaults`、`young_other_cost_per_region_ms_defaults` 等），并加入初始分配率 0；这样启动初期不会因为样本空而随意选个极大/极小的年轻代。这也是为什么日志里的预测值从一开始就比较合理，而不是“冷启动抖动”。
 
@@ -66,7 +66,7 @@ double predict(TruncatedSeq const* seq) const {
 
 每次 GC 结束后，`G1Policy::update_young_length_bounds()` 决定下一次 Young GC 的年轻代长度（返回 **Region 数量**）。
 
-### 绝对上下界
+### Absolute Lower and Upper Bounds
 
 `sizer`（`G1YoungGenSizer`）根据 `-Xms/-Xmx`、`G1NewSizePercent=5`、`G1MaxNewSizePercent=60`（均 EXPERIMENTAL，均为堆容量百分比）计算 `min_young_length_by_sizer` / `max_young_length_by_sizer`；再结合当前情况：
 
@@ -75,7 +75,7 @@ double predict(TruncatedSeq const* seq) const {
 
 如果使用 `-Xmn` / `NewSize`+`MaxNewSize` / `NewRatio`，自适应被关闭：`use_adaptive_young_list_length()` 为 false，`desired_young_length = min_young_length_by_sizer`（固定值），不会被 pause/MMU 预测影响。因此“设置 `-Xmn` 等于把年轻代策略交给手动，G1 不再自适应”是准确描述。
 
-### 两个候选目标：Pause 与 MMU
+### Two Candidate Targets: Pause and MMU
 
 自适应开启时，同时计算：
 
@@ -94,7 +94,7 @@ return (uint) ceil(alloc_rate_ms * when_ms);
 
 最终 `desired_eden_length = MAX2(by_pause, by_mmu)`，再加 `survivor_length` 得到 `desired_young_length`，再 clamp 到 `[absolute_min, absolute_max]`。注意 `MAX2`：源码注释明确说“MMU concerns will override the pause time goal”，因为默认 MMU 间隔被刻意设为比 pause target 略大；如果用户把 `GCPauseIntervalMillis` 调小（或调大 `MaxGCPauseMillis` 与间隔的差距），MMU 会进一步限制 Eden，而不是被 pause target 覆盖。
 
-### Pause 预算如何估算
+### How the Pause Budget Is Estimated
 
 `calculate_desired_eden_length_by_pause(base_time_ms, min_eden, max_eden)` 对 `[min_eden, max_eden]` 做二分搜索，用 `G1YoungLengthPredictor::will_fit(eden_length)` 判断某 Eden 大小是否能放下。三个条件缺一不可：
 
@@ -122,7 +122,7 @@ return card_merge_time + card_scan_time + code_root_scan_time + constant_other_t
 - `predict_survivor_regions_evac_time()`：Survivor Region 的复制与 scan 成本；
 - 如果接下来可能有 Mixed GC，`calculate_desired_eden_length_before_mixed()` 还会把“至少会选的旧候选组的预测转移时间”加进 `base_time_ms`，避免因 Eden 太大挤掉必须回收的 Old 候选。
 
-### 从 desired 到 target
+### From Desired to Target
 
 `desired_young_length` 是“理想值”，实际下一次能分配多少 Eden 还受当前空闲 Region 限制。`calculate_young_target_length(desired)`：
 
@@ -133,7 +133,7 @@ return card_merge_time + card_scan_time + code_root_scan_time + constant_other_t
 
 这条路径保证 G1 **优先保护老年代晋升所需的 reserve Region**，在真正的空间压力下才小幅突破 reserve，而不是把年轻代无限拉大。
 
-### 停止条件与反馈失败
+### Stop Conditions and Feedback Failure
 
 如果 `min_eden` 都放不下（连最小年轻代也超过 `MaxGCPauseMillis`），二分搜索不会失败退出，而是直接返回 `min_eden`，并让下一次 GC 触发暂停超标；`G1HeapSizingPolicy` 会根据连续超阈值决定扩容（下节）。如果实际 `Evacuation Failure` 发生，预测统计不会更新（`update_stats = !allocation_failure`），避免失败停顿污染正常序列。
 
@@ -141,7 +141,7 @@ return card_merge_time + card_scan_time + code_root_scan_time + constant_other_t
 
 `G1HeapSizingPolicy` 在 Young GC 后决定是否扩容，在 Full GC 后决定扩容/缩容。
 
-### Young GC 后的扩容判断
+### Expansion Decision After Young GC
 
 ```cpp
 // src/hotspot/share/gc/g1/g1HeapSizingPolicy.cpp（JDK 25 摘录，节选）
@@ -169,7 +169,7 @@ if ((_ratio_over_threshold_count == MinOverThresholdForGrowth) ||
 
 这里 `pause_time_ratio` 来自 `G1Analytics` 的 short-term / long-term pause time ratio：`short_term_pause_time_ratio = 当前暂停时间 / 距上一次 GC 结束的时间`；`long_term_pause_time_ratio = 近 10 次 GC 暂停时间之和 / 从最早记录 GC 结束到现在的总时长`（两者都 clamp 到 [0,1]）；前者反映最近一次 GC 是否过密，后者反映较长窗口内 GC 是否占用过多应用时间。
 
-### Full GC 后的扩缩容
+### Resizing After Full GC
 
 `full_collection_resize_amount()` 不使用 `GCTimeRatio`，而是按 Full GC 后的存活占用计算目标容量：
 
@@ -183,7 +183,7 @@ if ((_ratio_over_threshold_count == MinOverThresholdForGrowth) ||
 
 G1 何时启动并发标记由 `G1Policy::need_to_start_conc_mark()` 判断，其背后的阈值来自 `G1IHOPControl`。
 
-### 自适应 IHOP 的阈值
+### Adaptive IHOP Threshold
 
 默认 `G1UseAdaptiveIHOP=true`，使用 `G1AdaptiveIHOPControl`（`InitiatingHeapOccupancyPercent` 默认 **45**，仅在**样本不足**时作为初始阈值）：
 
@@ -220,7 +220,7 @@ size_t G1AdaptiveIHOPControl::get_conc_mark_start_threshold() {
   其中 `_heap_reserve_percent = G1ReservePercent`（默认 10）、`_heap_waste_percent = G1HeapWastePercent`（默认 5）、`_target_occupancy` 是当前堆总 Region 容量（`record_new_heap_size()` 时更新）；
 - 起始阈值 = `internal_threshold - pred_needed`：**标记期间涨得越快、标记耗时越长，就越早启动并发标记**（阈值越低）。如果 `pred_needed >= internal_threshold`，返回 0（立即需要启动）。
 
-### 触发判定
+### Trigger Decision
 
 `G1Policy::need_to_start_conc_mark(source, alloc_word_size)` 比较：
 
@@ -228,7 +228,7 @@ size_t G1AdaptiveIHOPControl::get_conc_mark_start_threshold() {
 - 如果 `marking_request_bytes > threshold` 且当前处于 `in_young_only_phase()`（且 `!about_to_start_mixed_phase()`），返回 true。
 - `non_young_capacity_bytes()` 包括 Old 与 Humongous 占用的容量，因此 **Humongous 分配**会直接推动并发标记启动。
 
-### 样本如何收集
+### How Samples Are Collected
 
 每次 GC 结束后 `G1Policy::update_ihop_prediction()` 更新 IHOP：
 

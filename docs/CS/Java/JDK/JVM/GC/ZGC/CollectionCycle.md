@@ -1,3 +1,7 @@
+## Introduction
+
+本篇按 JDK 25 的 ZGC 源码追踪一次回收周期的起点：谁触发 GC、`ZDirector` 如何轮询与采样、GC Cause 如何路由到具体策略，以及 `ZDriver` 线程如何驱动并发阶段。
+
 ## Collection Cycle
 
 ### GC Triggering

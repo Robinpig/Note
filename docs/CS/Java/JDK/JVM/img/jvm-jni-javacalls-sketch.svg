@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="480" fill="#ffffff"/>
+  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">Java 与 VM 的双向桥：JNI 下行，JavaCalls 上行</text>
+  <text x="34" y="68" font-size="13" fill="#6C7A88">Java 层调用本地代码走 JNI；VM 内部调用 Java 方法走 JavaCalls，main 方法启动也走这条路径</text>
+  <rect x="120" y="140" width="240" height="100" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="240" y="178" font-size="15" fill="#22303C" text-anchor="middle" font-weight="700">Java Method</text>
+  <text x="240" y="204" font-size="10" fill="#22303C" text-anchor="middle">字节码 / JIT 编译代码</text>
+  <rect x="600" y="140" width="240" height="100" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="720" y="178" font-size="15" fill="#22303C" text-anchor="middle" font-weight="700">HotSpot VM</text>
+  <text x="720" y="204" font-size="10" fill="#22303C" text-anchor="middle">C++ / 运行时 / Native</text>
+  <path d="M 360 170 L 596 170" stroke="#3C6E9F" stroke-width="2.2" fill="none" marker-end="url(#ar)"/>
+  <text x="480" y="156" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">JNI：Java → Native</text>
+  <text x="480" y="190" font-size="9.3" fill="#22303C" text-anchor="middle">JNIEnv / jobject / native 方法注册</text>
+  <path d="M 600 220 L 364 220" stroke="#D9822B" stroke-width="2.2" fill="none" marker-end="url(#ar)"/>
+  <text x="480" y="244" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">JavaCalls：VM → Java</text>
+  <text x="480" y="264" font-size="9.3" fill="#22303C" text-anchor="middle">call_static / call_virtual / main 入口</text>
+  <rect x="36" y="318" width="884" height="92" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="54" y="344" font-size="10.4" fill="#22303C" text-anchor="start">读法：JNI 是 Java 调 C/C++ 的边界，涉及局部引用、句柄与临界区；JavaCalls 是 HotSpot 内部主动进入 Java 方法的入口，</text>
+  <text x="54" y="366" font-size="10.4" fill="#22303C" text-anchor="start">例如类初始化、异常处理、main 启动与反射调用。两者在栈帧上对应不同的入口适配器（i2c/c2i、native wrapper）。</text>
+  <text x="54" y="390" font-size="10.2" fill="#6C7A88" text-anchor="start">注意：Safepoint 期间 JNI 临界区线程属于特殊情况，需要主动进入安全点，否则会拉长 TTSP。</text>
+<text x="34" y="464" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+</svg>

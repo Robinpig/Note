@@ -1501,6 +1501,16 @@ public abstract Selector wakeup();
 ```
 
 
+## LTS Differences
+
+| LTS | Buffer / Channel / Selector 变化 |
+| :-- | :-- |
+| 8 | `Selector` / `SelectableChannel` / `FileChannel` / `MappedByteBuffer` 形态与 7 一致；`Files.lines` / `Files.walk` / `Files.find`、`BufferedReader.lines()` 在 8 补齐；通道层没有新增抽象 |
+| 11 | 9–11 新增 `Selector.select(Consumer<SelectionKey>, long)` / `select(Consumer)` / `selectNow(Consumer)`（`@since 11`）；`Path.of(String, String...)` / `Path.of(URI)`、`Files.readString` / `Files.writeString`、`Socket.setOption` / `getOption` / `supportedOptions`（9）；`Selector` 的 epoll 实现仍是旧封装体系 |
+| 17 | 12 `Files.mismatch(Path, Path)`、`InputStream.skipNBytes(long)`；15 `SocketChannel.open(ProtocolFamily)`；16 `UnixDomainSocketAddress` 与 Unix-Domain Socket Channel（JEP 380，`@since 16`）；`Socket` / `DatagramSocket` 的 NIO 重写发生在 13 / 15（JEP 353 / 373） |
+| 21 | 18–21 在 `Selector` / `FileChannel` / `SocketChannel` / `ByteBuffer` 核心类上没有新增 `@since 18–21` 方法；21 虚拟线程让阻塞式 `SocketChannel` / `FileChannel` 等待可在虚拟线程上卸载，API 不变 |
+| 25 | 22 `FileChannel.map(MapMode, long, long, Arena)` 返回 `MemorySegment`（`@since 22`，与 FFM 接通）；`Path.resolve(Path first, Path... more)` / `resolve(String first, String... more)`（`@since 22`）；24 `Reader.of(CharSequence)`；25 `Reader.readAllAsString()` / `readAllLines()`。25 的 `Selector` epoll 封装有内部重构（见 [Selector (epoll)](/docs/CS/Java/JDK/IO/Selector_Epoll.md)） |
+
 ## Links
 
 - [PageCache](/docs/CS/OS/Linux/mm/PageCache.md) — FileChannel 读写最终落到的 page cache 与预读
@@ -1510,7 +1520,9 @@ public abstract Selector wakeup();
 - [io_uring](/docs/CS/Java/JDK/IO/Uring.md) — Java 侧经 JUring / Netty incubator 接入
 - [IO](/docs/CS/OS/Linux/IO/IO.md) — 五种 IO 模型与两阶段辨析
 
-## Reference
+## References
 
 1. [Java NIO Tutorial](http://tutorials.jenkov.com/java-nio/index.html)
 2. [从 Linux 内核角度探秘 JDK MappedByteBuffer](https://mp.weixin.qq.com/s?__biz=Mzg2MzU3Mjc3Ng==&mid=2247489304&idx=1&sn=18e905f573906ecff411ebdcf9c1a9c5&chksm=ce77d15ff9005849b022e4288e793e5036bda42916591a4a3d28f76554188c25cfbd35d951f9&cur_album_id=2486138956225757185&scene=190#rd)
+3. [java.nio.channels (JDK 25 API)](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/channels/package-summary.html)
+4. [OpenJDK jdk-25.0.5-ga: sun.nio.ch](https://github.com/openjdk/jdk/tree/jdk-25.0.5-ga/src/java.base/share/classes/sun/nio/ch)

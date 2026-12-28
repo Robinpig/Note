@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="800" viewBox="0 0 960 800" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Phaser 的双等待栈、QNode 与 internalAwaitAdvance 流程</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="800" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Phaser 等待机制：双 Treiber 栈、QNode 与 internalAwaitAdvance</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · Phaser / QNode / ForkJoinPool.ManagedBlocker / evenQ / oddQ</text>
+
+  <!-- 左上：双栈 -->
+  <rect x="20" y="66" width="440" height="250" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 两个交替 Treiber 栈：evenQ / oddQ（根共享）</text>
+
+  <text x="34" y="108" font-size="7.8" fill="#1f2a3a">evenQ：等待偶数阶段 P（0, 2, 4 …）的节点</text>
+  <rect x="34" y="114" width="74" height="28" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="42" y="132" font-size="7.7" fill="#1f2a3a">evenQ head</text>
+  <line x1="108" y1="128" x2="124" y2="128" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <rect x="126" y="114" width="116" height="28" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="134" y="132" font-size="7.5" fill="#1f2a3a">QNode phase=0 · t2</text>
+  <line x1="242" y1="128" x2="256" y2="128" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <rect x="258" y="114" width="116" height="28" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="266" y="132" font-size="7.5" fill="#1f2a3a">QNode phase=0 · t1</text>
+  <text x="380" y="132" font-size="8" fill="#495057">next = null</text>
+
+  <text x="34" y="166" font-size="7.8" fill="#1f2a3a">oddQ：等待奇数阶段 P（1, 3, 5 …）的节点</text>
+  <rect x="34" y="172" width="74" height="28" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="43" y="190" font-size="7.7" fill="#1f2a3a">oddQ head</text>
+  <line x1="108" y1="186" x2="124" y2="186" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <rect x="126" y="172" width="116" height="28" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="134" y="190" font-size="7.5" fill="#1f2a3a">QNode phase=1 · t3</text>
+  <text x="248" y="190" font-size="8" fill="#495057">next = null</text>
+
+  <text x="34" y="220" font-size="7.8" fill="#1f2a3a">· 等待阶段 P 的节点压入 parity(P) 对应的栈；推进到 P+1 时释放旧栈、新等待者进入另一栈。</text>
+  <text x="34" y="237" font-size="7.8" fill="#1f2a3a">· 双栈避免“释放旧等待者”与“加入新等待者”争同一个栈头的 CAS，也隔开迟到/过期节点。</text>
+  <text x="34" y="254" font-size="7.8" fill="#1f2a3a">· 所有子 phaser 共享 root.evenQ / root.oddQ；根阶段推进是唯一唤醒源。</text>
+  <text x="34" y="271" font-size="7.8" fill="#1f2a3a">· 超时/中断只把 QNode.thread 置 null；节点等到到达栈顶或旧阶段释放时才被真正弹出。</text>
+  <text x="34" y="288" font-size="7.8" fill="#1f2a3a">· 入栈条件带 q.phase == phase 与 state.phase == phase 双重复查，避免挂到过期栈或旧阶段。</text>
+  <text x="34" y="305" font-size="7.5" fill="#495057">LIFO 栈 + CAS：node.next = head.get(); queued = head.compareAndSet(q, node)</text>
+
+  <!-- 右上：QNode -->
+  <rect x="480" y="66" width="460" height="250" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="494" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② QNode implements ForkJoinPool.ManagedBlocker</text>
+
+  <rect x="494" y="96" width="192" height="132" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="504" y="112" font-size="8.2" fill="#1f2a3a" font-weight="600">QNode 字段</text>
+  <text x="504" y="127" font-size="7.2" fill="#1f2a3a">final Phaser phaser;  final int phase;</text>
+  <text x="504" y="141" font-size="7.2" fill="#1f2a3a">final boolean interruptible;</text>
+  <text x="504" y="155" font-size="7.2" fill="#1f2a3a">final boolean timed;  boolean wasInterrupted;</text>
+  <text x="504" y="169" font-size="7.2" fill="#1f2a3a">long nanos;  final long deadline;</text>
+  <text x="504" y="183" font-size="7.2" fill="#1f2a3a">volatile Thread thread;  // null = 取消/可释放</text>
+  <text x="504" y="197" font-size="7.2" fill="#1f2a3a">QNode next;</text>
+  <text x="504" y="215" font-size="7" fill="#495057">构造：thread = currentThread()；deadline = timed ?</text>
+  <text x="504" y="225" font-size="7" fill="#495057">nanoTime() + nanos : 0L</text>
+
+  <text x="494" y="247" font-size="7.2" fill="#1f2a3a">· phaser.getPhase() 始终读 root.state 的阶段位</text>
+  <text x="494" y="262" font-size="7.2" fill="#1f2a3a">· thread=null 是“可释放/已取消”的统一信号</text>
+  <text x="494" y="277" font-size="7.2" fill="#1f2a3a">· 先看根阶段，再看中断，最后看超时</text>
+  <text x="494" y="292" font-size="7.2" fill="#1f2a3a">· block()：while !isReleasable() park / parkNanos</text>
+  <text x="494" y="307" font-size="7.2" fill="#495057">· interruptible 决定中断是退出还是仅记录后恢复</text>
+
+  <rect x="698" y="96" width="228" height="26" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="708" y="113" font-size="7.3" fill="#1f2a3a">thread == null → return true</text>
+  <rect x="698" y="126" width="228" height="32" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="708" y="141" font-size="7.1" fill="#1f2a3a">phaser.getPhase() != phase</text>
+  <text x="708" y="153" font-size="7.1" fill="#1f2a3a">→ thread = null; return true</text>
+  <rect x="698" y="162" width="228" height="30" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="708" y="176" font-size="7.1" fill="#1f2a3a">Thread.interrupted()</text>
+  <text x="708" y="188" font-size="7.1" fill="#1f2a3a">→ wasInterrupted = true（清除中断位）</text>
+  <rect x="698" y="196" width="228" height="30" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="708" y="210" font-size="7.1" fill="#1f2a3a">wasInterrupted &amp;&amp; interruptible</text>
+  <text x="708" y="222" font-size="7.1" fill="#1f2a3a">→ thread = null; return true</text>
+  <rect x="698" y="230" width="228" height="32" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="708" y="244" font-size="7.1" fill="#1f2a3a">timed &amp;&amp;（nanos&lt;=0 或 deadline-now&lt;=0）</text>
+  <text x="708" y="256" font-size="7.1" fill="#1f2a3a">→ thread = null; return true</text>
+  <rect x="698" y="266" width="228" height="28" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="708" y="284" font-size="7.2" fill="#1f2a3a">以上皆否 → return false，继续 park</text>
+
+  <!-- 中部：internalAwaitAdvance 流程 -->
+  <rect x="20" y="330" width="920" height="240" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="34" y="350" font-size="10.2" fill="#1f2a3a" font-weight="600">③ internalAwaitAdvance(phase, node)：自旋 → 压栈 → managedBlock → 清理（只在 root 调用）</text>
+
+  <rect x="34" y="360" width="168" height="188" rx="6" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="378" font-size="8.7" fill="#1f2a3a" font-weight="600">1. 清理与初始化</text>
+  <text x="44" y="396" font-size="7.2" fill="#1f2a3a">releaseWaiters(phase - 1)</text>
+  <text x="44" y="411" font-size="7.2" fill="#1f2a3a">phase-1 与上一阶段同奇偶</text>
+  <text x="44" y="426" font-size="7.2" fill="#1f2a3a">先清掉旧栈残留节点</text>
+  <text x="44" y="444" font-size="7.2" fill="#1f2a3a">queued = false</text>
+  <text x="44" y="459" font-size="7.2" fill="#1f2a3a">lastUnarrived = 0</text>
+  <text x="44" y="474" font-size="7.2" fill="#1f2a3a">spins = SPINS_PER_ARRIVAL</text>
+  <text x="44" y="489" font-size="7.2" fill="#1f2a3a">（NCPU&lt;2 ? 1 : 1&lt;&lt;8 = 256）</text>
+  <text x="44" y="507" font-size="7.2" fill="#1f2a3a">while (state.phase == phase)</text>
+  <text x="44" y="526" font-size="7" fill="#495057">每轮重读 state，阶段一变立即退出</text>
+
+  <rect x="214" y="360" width="168" height="188" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="224" y="378" font-size="8.7" fill="#1f2a3a" font-weight="600">2. 自旋（node == null）</text>
+  <text x="224" y="396" font-size="7.1" fill="#1f2a3a">unarrived = s &amp; 0xffff</text>
+  <text x="224" y="411" font-size="7.1" fill="#1f2a3a">若变化且新值 &lt; NCPU：</text>
+  <text x="224" y="426" font-size="7.1" fill="#1f2a3a">  spins += SPINS_PER_ARRIVAL</text>
+  <text x="224" y="441" font-size="7.1" fill="#1f2a3a">interrupted = Thread.interrupted()</text>
+  <text x="224" y="456" font-size="7.1" fill="#1f2a3a">若 interrupted 或 --spins &lt; 0：</text>
+  <text x="224" y="471" font-size="7.1" fill="#1f2a3a">  node = new QNode(this, phase,</text>
+  <text x="224" y="486" font-size="7.1" fill="#1f2a3a">          false, false, 0L)</text>
+  <text x="224" y="501" font-size="7.1" fill="#1f2a3a">  node.wasInterrupted = interrupted</text>
+  <text x="224" y="519" font-size="7.1" fill="#1f2a3a">否则 Thread.onSpinWait()</text>
+  <text x="224" y="536" font-size="6.9" fill="#495057">多核充电，避免一睡就全员 park/unpark</text>
+
+  <rect x="394" y="360" width="168" height="188" rx="6" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="404" y="378" font-size="8.7" fill="#1f2a3a" font-weight="600">3. 可释放检查</text>
+  <text x="404" y="396" font-size="7.2" fill="#1f2a3a">node != null 后每轮：</text>
+  <text x="404" y="411" font-size="7.2" fill="#1f2a3a">if (node.isReleasable()) break</text>
+  <text x="404" y="429" font-size="7.2" fill="#1f2a3a">① thread == null</text>
+  <text x="404" y="444" font-size="7.2" fill="#1f2a3a">② phaser.getPhase() != phase</text>
+  <text x="404" y="459" font-size="7.2" fill="#1f2a3a">③ 中断 → wasInterrupted = true</text>
+  <text x="404" y="474" font-size="7.2" fill="#1f2a3a">④ wasInterrupted &amp;&amp; interruptible</text>
+  <text x="404" y="489" font-size="7.2" fill="#1f2a3a">⑤ timed 到期（nanos 递减）</text>
+  <text x="404" y="507" font-size="7.2" fill="#1f2a3a">全不满足 → false，继续</text>
+  <text x="404" y="526" font-size="7" fill="#495057">先阶段 → 再中断 → 后超时</text>
+
+  <rect x="574" y="360" width="168" height="188" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="584" y="378" font-size="8.7" fill="#1f2a3a" font-weight="600">4. 压栈（只压一次）</text>
+  <text x="584" y="396" font-size="7.1" fill="#1f2a3a">queued == false：</text>
+  <text x="584" y="411" font-size="7.1" fill="#1f2a3a">head = (phase &amp; 1)==0 ?</text>
+  <text x="584" y="426" font-size="7.1" fill="#1f2a3a">       evenQ : oddQ</text>
+  <text x="584" y="441" font-size="7.1" fill="#1f2a3a">node.next = head.get()</text>
+  <text x="584" y="458" font-size="7.1" fill="#1f2a3a">仅当同时成立才 CAS：</text>
+  <text x="584" y="473" font-size="7.1" fill="#1f2a3a">· q == null || q.phase == phase</text>
+  <text x="584" y="488" font-size="7.1" fill="#1f2a3a">· (int)(state &gt;&gt;&gt; 32) == phase</text>
+  <text x="584" y="503" font-size="7.1" fill="#1f2a3a">queued = CAS(head, q, node)</text>
+  <text x="584" y="521" font-size="7.1" fill="#1f2a3a">失败下轮重读栈头</text>
+  <text x="584" y="536" font-size="6.9" fill="#495057">成功后不再重复入栈</text>
+
+  <rect x="754" y="360" width="176" height="188" rx="6" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="764" y="378" font-size="8.7" fill="#1f2a3a" font-weight="600">5. 阻塞与退出清理</text>
+  <text x="764" y="396" font-size="7.1" fill="#1f2a3a">queued：managedBlock(node)</text>
+  <text x="764" y="411" font-size="7.1" fill="#1f2a3a"> FJ worker → compensatedBlock</text>
+  <text x="764" y="426" font-size="7.1" fill="#1f2a3a"> 其他线程 → unmanagedBlock</text>
+  <text x="764" y="441" font-size="7.1" fill="#1f2a3a"> block() → park / parkNanos</text>
+  <text x="764" y="459" font-size="7.1" fill="#1f2a3a">退出：node.thread = null</text>
+  <text x="764" y="474" font-size="7.1" fill="#1f2a3a">if wasInterrupted &amp;&amp; !interruptible</text>
+  <text x="764" y="489" font-size="7.1" fill="#1f2a3a">  → 恢复线程中断位</text>
+  <text x="764" y="504" font-size="7.1" fill="#1f2a3a">p==phase 且仍相等 → abortWait(phase)</text>
+  <text x="764" y="519" font-size="7.1" fill="#1f2a3a">releaseWaiters(phase); return p</text>
+  <text x="764" y="536" font-size="6.9" fill="#495057">catch IE 只记 wasInterrupted = true</text>
+
+  <text x="34" y="562" font-size="7.4" fill="#495057">· SPINS_PER_ARRIVAL = NCPU&lt;2 ? 1 : 256；自旋充值只在观察到 unarrived 变化且新值 &lt; NCPU 时发生，减少多核上全员 park/unpark 的抖动。</text>
+
+  <!-- 底部：释放与变体 -->
+  <rect x="20" y="584" width="920" height="196" rx="8" fill="#f6f1f4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="34" y="604" font-size="10.2" fill="#1f2a3a" font-weight="600">④ releaseWaiters / abortWait 与 awaitAdvance 变体</text>
+  <line x1="488" y1="616" x2="488" y2="766" stroke="#c7c7c7" stroke-width="1.1"/>
+
+  <text x="34" y="624" font-size="8" fill="#1f2a3a" font-weight="600">releaseWaiters(phase)：弹旧栈并唤醒</text>
+  <text x="34" y="640" font-size="7.3" fill="#1f2a3a">head = (phase &amp; 1)==0 ? evenQ : oddQ</text>
+  <text x="34" y="655" font-size="7.3" fill="#1f2a3a">while ((q = head.get()) != null &amp;&amp;</text>
+  <text x="34" y="670" font-size="7.3" fill="#1f2a3a">       q.phase != (int)(root.state &gt;&gt;&gt; 32)) {</text>
+  <text x="34" y="685" font-size="7.3" fill="#1f2a3a">  if (head.CAS(q, q.next) &amp;&amp; (t=q.thread) != null) {</text>
+  <text x="34" y="700" font-size="7.3" fill="#1f2a3a">    q.thread = null; LockSupport.unpark(t);</text>
+  <text x="34" y="715" font-size="7.3" fill="#1f2a3a">  } }</text>
+  <text x="34" y="733" font-size="7.3" fill="#1f2a3a">abortWait(phase)：只在中断/超时放弃时从栈顶清掉</text>
+  <text x="34" y="748" font-size="7.3" fill="#1f2a3a">已取消（thread==null）或 q.phase != rootPhase 的节点，</text>
+  <text x="34" y="763" font-size="7.3" fill="#1f2a3a">直到 q == null 或 (q.thread != null &amp;&amp; q.phase == rootPhase)</text>
+
+  <text x="502" y="624" font-size="8" fill="#1f2a3a" font-weight="600">awaitAdvance 变体与异常/竞态优先级</text>
+  <text x="502" y="640" font-size="7.3" fill="#1f2a3a">awaitAdvance(phase) → internalAwaitAdvance(phase, null)</text>
+  <text x="502" y="655" font-size="7.3" fill="#1f2a3a">  不可中断：中断只记录 wasInterrupted，返回前恢复中断位</text>
+  <text x="502" y="670" font-size="7.3" fill="#1f2a3a">awaitAdvanceInterruptibly(phase) → QNode(..., true, false, 0)</text>
+  <text x="502" y="685" font-size="7.3" fill="#1f2a3a">  等待中被中断 → thread=null，返回后抛 InterruptedException</text>
+  <text x="502" y="700" font-size="7.3" fill="#1f2a3a">awaitAdvanceInterruptibly(phase, timeout, unit) → QNode(..., true, true, nanos)</text>
+  <text x="502" y="715" font-size="7.3" fill="#1f2a3a">  中断优先于超时（IE 先抛）；若 p 仍 == phase → TimeoutException</text>
+  <text x="502" y="730" font-size="7.3" fill="#1f2a3a">  已先观察到根阶段变化 → 直接返回新阶段，不抛超时/中断</text>
+  <text x="502" y="745" font-size="7.3" fill="#1f2a3a">  中断/超时只改 QNode.thread，不改变 phaser 状态</text>
+  <text x="502" y="763" font-size="7.3" fill="#495057">FJ worker → compensatedBlock；外部/虚拟线程 → unmanagedBlock → park</text>
+</svg>

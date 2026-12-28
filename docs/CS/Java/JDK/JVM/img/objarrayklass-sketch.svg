@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="500" fill="#ffffff"/>
+  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">ObjArrayKlass：多维数组的 _element_klass 与 _bottom_klass</text>
+  <text x="34" y="68" font-size="13" fill="#6C7A88">1 维数组直接指向元素 InstanceKlass；多维数组把 _element_klass 指向低一维 ObjArrayKlass，_bottom_klass 指向最底层元素类</text>
+  <rect x="360" y="112" width="240" height="64" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="480" y="138" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">InstanceKlass</text>
+  <text x="480" y="158" font-size="9.6" fill="#22303C" text-anchor="middle">最底层元素类型（如 String）</text>
+  <rect x="640" y="112" width="100" height="64" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="690" y="138" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">ObjArrayKlass</text>
+  <text x="690" y="156" font-size="9.2" fill="#22303C" text-anchor="middle">1 维</text>
+  <rect x="790" y="112" width="130" height="64" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="855" y="138" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">ObjArrayKlass</text>
+  <text x="855" y="156" font-size="9.2" fill="#22303C" text-anchor="middle">2 维</text>
+  <path d="M 690 144 L 360 144" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <text x="520" y="136" font-size="9.3" fill="#22303C" text-anchor="middle">_element_klass / _bottom_klass</text>
+  <path d="M 790 144 L 690 144" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <text x="740" y="136" font-size="8.8" fill="#22303C" text-anchor="middle">_bottom_klass</text>
+  <path d="M 790 176 L 790 210 L 690 210 L 690 180" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="740" y="228" font-size="9.2" fill="#22303C" text-anchor="middle">_element_klass 指向低一维数组</text>
+  <rect x="360" y="270" width="560" height="96" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="380" y="296" font-size="10.5" fill="#22303C" text-anchor="start" font-weight="700">读法：ObjArrayKlass 继承 ArrayKlass，用两个指针复用数组维度结构：</text>
+  <text x="380" y="318" font-size="10.2" fill="#22303C" text-anchor="start">_bottom_klass 负责 OopMap / GC 遍历时找到最底层元素类型；</text>
+  <text x="380" y="340" font-size="10.2" fill="#22303C" text-anchor="start">_element_klass 指向直接元素类型（1 维时就是 InstanceKlass，n 维时是 n-1 维数组 Klass）。</text>
+  <rect x="360" y="394" width="560" height="54" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="380" y="418" font-size="10.2" fill="#22303C" text-anchor="start">源码口径：ObjArrayKlass 的 _element_klass / _bottom_klass 声明位于 oops/arrayKlass.hpp，</text>
+  <text x="380" y="438" font-size="10.2" fill="#22303C" text-anchor="start">classFileParser 与类型系统在创建多维数组类时按上述规则建立链路。</text>
+<text x="34" y="484" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+</svg>

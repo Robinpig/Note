@@ -1,130 +1,185 @@
 ## Introduction
 
-一种基于能力（capability）的锁，提供三种模式来控制读/写访问。
-**StampedLock 的状态由一个版本号和模式（mode）组成**。
-加锁方法会返回一个邮戳（stamp），用来表示并控制对某个锁状态的访问；
-这些方法的 "try" 版本可能返回特殊值 0，表示获取访问失败。
-解锁与转换方法需要以邮戳作为参数，并且如果邮戳与锁状态不匹配就会失败。
+`StampedLock` 是 `java.util.concurrent.locks` 中一种**基于能力（capability-based）**的读写锁：它把锁的状态压缩进一个 64 位 `state` 字，每次加锁返回一个 **stamp（邮戳）** 作为持有锁和释放锁的凭证。它提供三种访问模式：
 
-三种模式如下：
+- **写模式（Writing）**：`writeLock()` / `tryWriteLock()`，独占访问；
+- **读模式（Reading）**：`readLock()` / `tryReadLock()`，共享访问；
+- **乐观读（Optimistic Reading）**：`tryOptimisticRead()` 只读取版本号，不真正加锁；随后用 `validate(stamp)` 检查期间是否发生过写。
 
-写模式（Writing）。writeLock 方法可能会阻塞以等待独占访问，返回一个可用于 unlockWrite 方法释放锁的邮戳。
-同时提供了 tryWriteLock 的无时限与有时限版本。
-当锁处于写模式时，无法获取任何读锁，并且所有乐观读校验都会失败。
+与传统 `ReentrantReadWriteLock` 相比，`StampedLock` 的设计目标不是「可重入、带 `Condition` 的通用读写锁」，而是**给并发组件内部使用的低开销锁**。它的几个关键特征：
 
-读模式（Reading）。readLock 方法可能会阻塞以等待非独占访问，返回一个可用于 unlockRead 方法释放锁的邮戳。
-同时提供了 tryReadLock 的无时限与有时限版本。
+1. **不可重入**：同一线程重复获取写锁会死锁；读锁也不是可重入计数；
+2. **乐观读不是锁**：`tryOptimisticRead()` 不修改 `state`、不阻塞写者，只是一个版本快照；
+3. **stamp 驱动**：解锁、模式转换都需要传入 stamp，stamp 不匹配会抛 `IllegalMonitorStateException`（或转换返回 `0`）；
+4. **状态编码紧凑**：读计数、写标志、版本号共用 64 位，读计数溢出进入 `readerOverflow`；
+5. **等待队列是 CLH 变体**：读者可以挂在同一个 `ReaderNode` 的 `cowaiters` 链表上，形成「读者组」；
+6. **非公平、best-effort**：`try*` 方法不保证任何公平策略；读写锁获取在队列和插队之间折中；
+7. **不直接实现 `Lock` / `ReadWriteLock`**：提供 `asReadLock()`、`asWriteLock()`、`asReadWriteLock()` 视图，但视图不支持 `Condition`，且会丢弃 stamp；
+8. **序列化后重置**：`readObject` 把 `state` 重置为 `ORIGIN`，因此不适合远程锁场景。
 
-乐观读（Optimistic Reading）。tryOptimisticRead 方法仅当锁当前未被写模式持有时，才返回一个非零邮戳。
-validate 方法在获取给定邮戳之后锁未被写模式获取过的情况下返回 true。
-该模式可以看作是一种极弱的读锁，随时可能被写者打破。
-在短小的只读代码片段中使用乐观模式，通常能减少竞争并提升吞吐量。
-但它的使用本质上很脆弱。乐观读代码段应当只读取字段并将其保存在局部变量中，留待校验之后使用。
-在乐观模式下读取到的字段可能极其不一致，因此只有在你足够熟悉数据表示、能够检查一致性并/或反复调用 `validate()` 方法时才能使用。 
+本文以 **JDK 25（`jdk-25.0.5-ga`）`java.util.concurrent.locks.StampedLock` 源码**为唯一实现基线，并对照 JLS 17.4 内存模型说明乐观读与写锁释放之间的可见性。
 
-例如，当先读取某个对象或数组引用、再访问其字段、元素或方法时，通常就需要这类步骤。
-本类还支持在三种模式之间进行有条件转换的方法。
-例如，tryConvertToWriteLock 方法会尝试"升级"模式，在以下情况下返回有效的写邮戳： 
+## Mental Model
 
-1. 已经处于写模式 
-2. 处于读模式，且没有其他读者 
-3. 处于乐观模式，且锁可用 
+### Three Modes and a Stamp
 
-这些方法的形式旨在减少基于重试的设计中本会出现的一些代码膨胀。
+`StampedLock` 的三种模式并不是三个独立对象，而是同一个 `state` 字上的不同解释：
 
-StampedLock 被设计为开发线程安全组件时的内部工具。
-它的使用依赖于对所保护数据、对象及方法内部特性的了解。
-它不可重入，因此被锁保护的代码体不应调用其他可能尝试重新获取锁的未知方法（不过，你可以把一个邮戳传给其他能够使用或转换它的方法）。
-读锁模式的使用依赖于相关代码段无副作用。
-未经校验的乐观读代码段不能调用那些无法确定能否容忍潜在不一致性的方法。
-邮戳采用有限位表示，且并非加密安全的（即一个有效邮戳有可能被猜测出来）。
-邮戳值会在连续运行（不早于）一年后发生回收。
-若邮戳在超过该时长后仍未被使用或校验，就可能无法通过校验。
-StampedLock 可序列化，但反序列化后总是处于初始未加锁状态，因此不适合用于远程加锁。
+| 模式 | 获取方法 | 对 `state` 的作用 | 释放 / 校验 |
+| --- | --- | --- | --- |
+| 写模式 | `writeLock()` / `tryWriteLock()` | CAS 设置 `WBIT`，版本位保持不变 | `unlockWrite(stamp)` 把 `WBIT` 清除并推进版本 |
+| 读模式 | `readLock()` / `tryReadLock()` | CAS 增加低 7 位读计数 `RUNIT` | `unlockRead(stamp)` 减一；最后一个读者唤醒后继 |
+| 乐观读 | `tryOptimisticRead()` | 只读 `state`，返回版本快照 `state & SBITS` | `validate(stamp)` 用 `loadFence()` + 比较 `SBITS` |
 
-StampedLock 的调度策略并不会一味偏向读者或写者。
-所有 "try" 方法都是尽最大努力（best-effort）的，不一定遵循任何调度或公平性策略。
-任何用于获取或转换锁的 "try" 方法返回 0，并不携带关于锁状态的任何信息；随后的再次调用可能会成功。
-由于它支持跨多种锁模式的协调使用，本类并未直接实现 Lock 或 ReadWriteLock 接口。
-不过，在只需要相应功能集的应用中，可以将 StampedLock 视为 asReadLock()、asWriteLock() 或 asReadWriteLock()。
-使用示例。下面展示了在一个维护简单二维点的类中用法的惯用写法。
-示例代码展示了一些 try/catch 约定，尽管这里并非严格需要，因为其方法体内不会发生任何异常。
+stamp 的模式可以通过 `stamp & ABITS` 判断：
 
+- `m == WBIT`：写模式 stamp；
+- `m == 0L`：乐观读 stamp（即使当前实际持有读锁，乐观 stamp 的低位也是 0）；
+- `0L < m <= RFULL`：读模式 stamp；
+- `m == RBITS`：`state` 的特殊瞬态，表示正在用自旋锁修改 `readerOverflow`，不是合法用户 stamp；
+- `stamp == 0L`：获取失败的特殊值，`validate(0)` 永远返回 `false`。
 
-
-## Sample
-
-使用示例。下面展示了在一个维护简单二维点的类中用法的惯用写法。
-示例代码展示了一些 try/catch 约定，尽管这里并非严格需要，因为其方法体内不会发生任何异常。 
+此外，JDK 10 起提供静态判断方法：
 
 ```java
-class Point {
-   private double x, y;
-   private final StampedLock sl = new StampedLock();
+public static boolean isWriteLockStamp(long stamp) {
+    return (stamp & ABITS) == WBIT;
+}
 
-   void move(double deltaX, double deltaY) { // an exclusively locked method
-     long stamp = sl.writeLock();
-     try {
-       x += deltaX;
-       y += deltaY;
-     } finally {
-       sl.unlockWrite(stamp);
-     }
-   }
+public static boolean isReadLockStamp(long stamp) {
+    return (stamp & RBITS) != 0L;
+}
 
-   double distanceFromOrigin() { // A read-only method
-     long stamp = sl.tryOptimisticRead();
-     double currentX = x, currentY = y;
-     if (!sl.validate(stamp)) {
-        stamp = sl.readLock();
-        try {
-          currentX = x;
-          currentY = y;
-        } finally {
-           sl.unlockRead(stamp);
-        }
-     }
-     return Math.sqrt(currentX * currentX + currentY * currentY);
-   }
+public static boolean isLockStamp(long stamp) {
+    return (stamp & ABITS) != 0L;
+}
 
-   void moveIfAtOrigin(double newX, double newY) { // upgrade
-     // Could instead start with optimistic, not read mode
-     long stamp = sl.readLock();
-     try {
-       while (x == 0.0 && y == 0.0) {
-         long ws = sl.tryConvertToWriteLock(stamp);
-         if (ws != 0L) {
-           stamp = ws;
-           x = newX;
-           y = newY;
-           break;
-         }
-         else {
-           sl.unlockRead(stamp);
-           stamp = sl.writeLock();
-         }
-       }
-     } finally {
-       sl.unlock(stamp);
-     }
-   }
- }
+public static boolean isOptimisticReadStamp(long stamp) {
+    return (stamp & ABITS) == 0L && stamp != 0L;
+}
 ```
 
+这些方法让「不知道 stamp 当前是读、写还是乐观读」的恢复逻辑可以统一释放：
 
+```java
+long stamp = lock.tryOptimisticRead();
+try {
+    // ...
+    stamp = lock.tryConvertToWriteLock(stamp);
+    // ...
+} finally {
+    if (StampedLock.isWriteLockStamp(stamp)) {
+        lock.unlockWrite(stamp);
+    }
+}
+```
 
+### State Word Layout
 
+`StampedLock` 的 `state` 是一个 `transient volatile long`，所有锁状态和版本信息都在里面：
 
-#### validate()
+```java
+private static final int LG_READERS = 7; // 127 readers
+private static final long RUNIT = 1L;
+private static final long WBIT  = 1L << LG_READERS;       // 0x80
+private static final long RBITS = WBIT - 1L;              // 0x7F
+private static final long RFULL = RBITS - 1L;             // 0x7E
+private static final long ABITS = RBITS | WBIT;           // 0xFF
+private static final long SBITS = ~RBITS;                 // 清除低 7 位
+private static final long RSAFE = ~(3L << (LG_READERS - 1));
+private static final long ORIGIN = WBIT << 1;             // 0x100
+```
 
-使用 [Unsafe#loadFence()](/docs/CS/Java/JDK/Basic/unsafe.md?id=memory-barrier)
+初始 `state = ORIGIN = 0x100`。把它展开成二进制：
 
-1. 若自给定邮戳（stamp）签发以来该锁未被独占获取，则返回 true。
-2. 若邮戳为零，则始终返回 false。
-3. 若邮戳表示一个当前持有的锁，则始终返回 true。
+```text
+高位：写锁版本 / 序列号（每次写锁释放推进 WBIT）
+ bit 7：WBIT（写锁标志）
+ bit 0-6：读计数（0..127；126 为 RFULL，127 为溢出自旋锁瞬态）
+```
 
-若传入的不是通过本锁的 `tryOptimisticRead` 或加锁方法获取到的邮戳，调用本方法没有定义的效果或结果。
+几个常量的含义：
 
+- `RUNIT = 1`：一个读锁计数单位；
+- `WBIT = 1 << 7 = 0x80`：写锁位；
+- `RBITS = 0x7F`：低 7 位掩码，读计数 + 溢出自旋锁标志；
+- `RFULL = 0x7E = 126`：读计数安全上限；达到 `RFULL` 后新读者进入 `readerOverflow`；
+- `ABITS = 0xFF`：低 8 位访问位（读计数 + 写位）；
+- `SBITS = ~RBITS`：保留高 57 位，用于版本比较；
+- `RSAFE = ~(3L << 6)`：快速读路径的掩码，清除 bit 6 和 bit 7，避免接近读计数溢出或写锁状态时走快路径；
+- `ORIGIN = 0x100`：初始未加锁状态，避免使用 `0` 作为合法版本（`0` 是失败 stamp）。
+
+为什么选择非零初始值？因为 `0` 被用作「获取失败」的返回值；如果初始 `state` 也是 `0`，就会和失败 stamp 混淆。
+
+为什么写锁释放要推进版本号？写锁释放时 `state` 高位的版本加一（`s += WBIT`），这样乐观读的版本比较就能发现「乐观读期间发生过写」。如果版本不递增，`tryOptimisticRead()` 拿到的 stamp 在写锁获取又释放之后仍然可能相等，乐观读就无法识别数据已经被改写。这也是 `state` 同时承担「序列号」角色的原因。
+
+![StampedLock 的 state 位布局](./img/stampedlock-state-word-sketch.svg)
+<p style="text-align: center;">图 1. StampedLock 的 state 位布局：低 7 位是读计数，bit 7 是写锁标志 WBIT，高位记录写锁释放次数；ORIGIN=WBIT&lt;&lt;1 避免与失败值 0 冲突；RFULL=126 后读者转入 readerOverflow，RBITS=127 作为溢出更新的自旋锁瞬态值。</p>
+
+### Reader Overflow
+
+低 7 位最多表示 126 个安全读者（`RFULL`），继续增加读者会进入溢出路径。`readerOverflow` 是普通 `int`，不直接 CAS；它受一个「状态字自旋锁」保护：
+
+```java
+private transient int readerOverflow;
+
+private long tryIncReaderOverflow(long s) {
+    if ((s & ABITS) != RFULL)
+        Thread.onSpinWait();
+    else if (casState(s, s | RBITS)) {
+        ++readerOverflow;
+        return state = s;
+    }
+    return 0L;
+}
+
+private long tryDecReaderOverflow(long s) {
+    if ((s & ABITS) != RFULL)
+        Thread.onSpinWait();
+    else if (casState(s, s | RBITS)) {
+        int r; long nextState;
+        if ((r = readerOverflow) > 0) {
+            readerOverflow = r - 1;
+            nextState = s;
+        } else
+            nextState = s - RUNIT;
+        return state = nextState;
+    }
+    return 0L;
+}
+```
+
+流程是：
+
+1. 当 `s & ABITS == RFULL` 时，CAS 把 `state` 的访问位从 `RFULL` 改成 `RBITS`（低 8 位全 1）；
+2. `RBITS` 是一个瞬态标记：其他读者看到 `m == RBITS` 会自旋等待，直到溢出更新完成；
+3. 持有溢出锁的线程修改 `readerOverflow`（加一或减一），然后把 `state` 写回 `s`；
+4. 释放溢出锁后，`state` 的访问位恢复为 `RFULL`，读者计数由 `RFULL + readerOverflow` 表示。
+
+`getReadLockCount(long s)` 也据此计算：
+
+```java
+private int getReadLockCount(long s) {
+    long readers;
+    if ((readers = s & RBITS) >= RFULL)
+        readers = RFULL + readerOverflow;
+    return (int) readers;
+}
+```
+
+因此，状态字中的 `m == RBITS` 不是一个合法的锁状态，而是「溢出自旋锁持有中」的瞬态；这也解释了注释中 `LG_READERS = 7 // 127 readers` 与实际安全上限 `RFULL = 126` 的差异。
+
+### Stamp Semantics
+
+stamp 不是锁句柄，而是一个**版本化凭证**：
+
+- 写锁 stamp = `state` 的快照，其中低 8 位为 `WBIT`，高位是当前版本；
+- 读锁 stamp = 加读锁后的 `state` 快照，其中低 7 位包含读计数；
+- 乐观读 stamp = `tryOptimisticRead()` 返回的 `state & SBITS`（`SBITS` 清低 7 位；成功前提是 `WBIT == 0`，因此实际低 8 位全为 0，只保留版本高位）；
+- `validate(stamp)` 不检查低 7 位读计数，只检查版本位（`stamp & SBITS` 与 `state & SBITS`），因此乐观读期间即使有别的读者增加/减少计数，只要没有写锁发生，验证仍可通过；
+- 解锁时用 `state == stamp` 或 `(state & SBITS) == (stamp & SBITS)` 检查 stamp 是否仍对应当前状态，防止使用过期 stamp 释放锁。
+
+`validate` 的实现很关键：
 
 ```java
 public boolean validate(long stamp) {
@@ -133,374 +188,185 @@ public boolean validate(long stamp) {
 }
 ```
 
+`U.loadFence()` 在读取 `state` 之前插入 LoadLoad 屏障，确保乐观读区里对字段的读取不会被编译器/处理器重排到 `validate` 之后，也确保 `state` 的读取不会被提前到用户字段读取之前。这个顺序约束比普通的 volatile 读更强，因为乐观读的整个模式依赖于「先读数据，再校验版本」的因果顺序。
 
+### Not a Replacement for Lock
 
-### Internal Data Structure
+`StampedLock` 与常见锁的定位区别：
 
-为了帮助大家更好的理解StampedLock，这里再简单给大家介绍一下它的内部实现和数据结构。
+| 维度 | StampedLock | ReentrantLock | ReentrantReadWriteLock |
+| --- | --- | --- | --- |
+| 互斥 / 共享 | 写独占、读共享、乐观读无锁 | 独占 | 读共享、写独占 |
+| 可重入 | 否 | 是 | 是 |
+| 条件队列 | 否（`as*Lock()` 的 `newCondition()` 抛 UOE） | 是 | 是 |
+| 读写转换 | `tryConvertTo*` 原子转换 | 不适用 | 不支持读锁升级；可通过写锁降级 |
+| 公平性 | best-effort、近似 phase-fair | 可选公平 | 可选公平 |
+| 乐观读 | 支持 | 不支持 | 不支持 |
+| 等待队列 | CLH 变体 + 读者 `cowaiters` 组 | AQS CLH | AQS CLH |
+| 适用场景 | 组件内部、读多写少、短读路径 | 通用互斥 | 通用读写分离 |
 
-在StampedLock中，有一个队列，里面存放着等待在锁上的线程。该队列是一个链表，链表中的元素是一个叫做WNode的对象：
+`StampedLock` 的 Javadoc 明确说它是「开发线程安全组件时的内部工具」：使用它需要了解被保护数据的表示和一致性要求，尤其是乐观读的「先读后校验」协议。它不是 `synchronized` 或 `ReentrantLock` 的无条件替代品。
 
-![img](https://p3-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/f814a1b33bca4fa8aacfce65eaab3e6c~tplv-k3u1fbpfcp-zoom-1.image)
+## Optimistic Read
 
-当队列中有若干个线程等待时，整个队列可能看起来像这样的：
+### Protocol
 
-![img](https://p3-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/d6a9245aa33e4170a95f97c272d83e01~tplv-k3u1fbpfcp-zoom-1.image)
-
-除了这个等待队列，StampedLock中另外一个特别重要的字段就是long state， 这是一个64位的整数，StampedLock对它的使用是非常巧妙的。
-
-state 的初始值是:
+乐观读的基本协议：
 
 ```java
-/** Lock sequence/state */
-private transient volatile long state;
-/** extra reader count when state read count saturated */
-private transient int readerOverflow;
-
-/**
- * Creates a new lock, initially in unlocked state.
- */
-public StampedLock() {
-    state = ORIGIN;
+double distanceFromOrigin() {
+    long stamp = sl.tryOptimisticRead();
+    double currentX = x, currentY = y;
+    if (!sl.validate(stamp)) {
+        stamp = sl.readLock();
+        try {
+            currentX = x;
+            currentY = y;
+        } finally {
+            sl.unlockRead(stamp);
+        }
+    }
+    return Math.sqrt(currentX * currentX + currentY * currentY);
 }
-
-/** The number of bits to use for reader count before overflowing */
-private static final int LG_READERS = 7; // 127 readers
-
-// Values for lock state and stamp operations
-private static final long RUNIT = 1L;
-private static final long WBIT  = 1L << LG_READERS;
-private static final long RBITS = WBIT - 1L;
-private static final long RFULL = RBITS - 1L;
-private static final long ABITS = RBITS | WBIT;
-private static final long SBITS = ~RBITS; // note overlap with ABITS
-// not writing and conservatively non-overflowing
-private static final long RSAFE = ~(3L << (LG_READERS - 1));
-
-/*
- * 3 stamp modes can be distinguished by examining (m = stamp & ABITS):
- * write mode: m == WBIT
- * optimistic read mode: m == 0L (even when read lock is held)
- * read mode: m > 0L && m <= RFULL (the stamp is a copy of state, but the
- * read hold count in the stamp is unused other than to determine mode)
- *
- * This differs slightly from the encoding of state:
- * (state & ABITS) == 0L indicates the lock is currently unlocked.
- * (state & ABITS) == RBITS is a special transient value
- * indicating spin-locked to manipulate reader bits overflow.
- */
-
-/** Initial value for lock state; avoids failure value zero. */
-private static final long ORIGIN = WBIT << 1;
-
-// Special value from cancelled acquire methods so caller can throw IE
-private static final long INTERRUPTED = 1L;
 ```
 
+步骤拆开看：
 
+1. **取版本快照**：`tryOptimisticRead()` 读取 `state`，若无写锁（`WBIT` 未置位）返回 `state & SBITS`，否则返回 `0`；
+2. **读取字段到局部变量**：乐观读期间字段可能被写者修改，不能假设读到的 `x`、`y` 一致；
+3. **校验**：`validate(stamp)` 用 `loadFence()` 后比较版本位；如果版本未变，认为读取期间没有写锁完成过，读到的值是某个一致状态的快照；
+4. **失败回退**：如果校验失败，升级为悲观 `readLock()`，在持锁状态下重新读取字段，然后 `unlockRead(stamp)`。
 
-也就是 ...0001 0000 0000 (前面的0太多了，不写了，凑足64个吧~)，为什么这里不用0做初始值呢？因为0有特殊的含义，为了避免冲突，所以选择了一个非零的数字。
+为什么必须在 `validate` 之前把字段复制到局部变量？如果校验通过后又重新读取 `x`/`y`，那次读取不在校验保护范围内，可能看到新写入。乐观读 section 只能读取字段并保存到局部变量，留待验证后使用；如果读取的是对象/数组引用，还要检查后续访问的元素/字段是否可能被写者改变，必要时要重新校验或复制所需数据。
 
-如果有写锁占用，那么就让第7位设置为1  ...0001 1000 0000，也就是加上WBIT。
+### Validation and Memory Ordering
 
-每次释放写锁，就加1，但不是state直接加，而是去掉最后一个字节，只使用前面的7个字节做统计。因此，释放写锁后，state就变成了：...0010 0000 0000， 再加一次锁，又变成：...0010 1000 0000，以此类推。
+`validate` 的两行实现包含两个要点：
 
-**这里为什么要记录写锁释放的次数呢？**
+- `U.loadFence()`：阻止后续 load 被重排到校验之前/之前的 load 被重排到校验之后；
+- 比较 `stamp & SBITS` 与 `state & SBITS`：只比较版本位，忽略低 8 位的读计数/写位。
 
-这是因为整个state 的状态判断都是基于CAS操作的。而普通的CAS操作可能会遇到ABA的问题，如果不记录次数，那么当写锁释放掉，申请到，再释放掉时，我们将无法判断数据是否被写过
-而这里记录了释放的次数，因此出现"释放->申请->释放"的时候，CAS操作就可以检查到数据的变化，从而判断写操作已经有发生，作为一个乐观锁来说，就可以准确判断冲突已经产生，剩下的就是交给应用来解决冲突即可
-因此，这里记录释放锁的次数，是为了精确地监控线程冲突。
+为什么 `validate` 需要 fence 而不是普通 `volatile` 读？`state` 字段本身是 `volatile`，一次 volatile 读有 acquire 语义，但乐观读的保护对象是「读者在拿到 stamp 之后读取的普通字段」；需要保证的是：
 
-而state剩下的那一个字节的其中7位，用来记录读锁的线程数量，由于只有7位，因此只能记录可怜的126个,看下面代码中的RFULL，就是读线程满载的数量。超过了怎么办呢，多余的部分就记录在readerOverflow字段中。
+- 用户字段的读取完成于 `validate` 读 `state` 之前；
+- `validate` 读到的 `state` 是最新版本，且这个版本比较要覆盖用户字段读取期间发生的写锁。
+
+`loadFence()` 在 `state` 读取之前建立 LoadLoad 顺序，配合 `state` 的 volatile 语义，使「写锁释放推进版本」与「乐观读校验失败」之间的同步关系成立。Javadoc 还承诺：
+
+> 如果 `validate(stamp)` 返回 true，则最近一次写锁释放之前的所有动作，happen-before 调用 `tryOptimisticRead()` 之后的所有动作。
+
+这里的「最近一次写锁释放之前」是指与 stamp 对应版本之前已经完成的写锁写入；如果验证通过，说明从取 stamp 到验证期间没有发生过完整的写锁获取/释放周期，读者看到的数据没有与写锁临界区并发。
+
+### Failure and Fallback
+
+乐观读失败时有两种处理：
+
+- **重试乐观读**：适合写很少、失败代价低的场景；
+- **转悲观读锁**：`readLock()` 会阻塞直到没有写者，然后重新读取并校验一致性。
+
+不能只在失败时继续使用已经读到的局部变量，因为失败意味着读的过程中可能有写者修改了字段；局部变量可能是混合状态。`validate` 返回 false 后必须丢弃不一致快照，转悲观读锁重新读取。
+
+![乐观读的读取、校验与回退](./img/stampedlock-optimistic-read-sketch.svg)
+<p style="text-align: center;">图 2. 乐观读的协议：tryOptimisticRead 只取版本快照；字段先读入局部变量；validate 用 loadFence 与版本比较确认期间没有写锁完成；验证失败则回退到 readLock 重新读取，验证成功才使用局部变量。</p>
+
+## Internal Data Structure
+
+### Node Family
+
+等待队列的节点不是单一类型，而是 `Node` 抽象基类加两个子类：
 
 ```java
-    private static final long WBIT  = 1L << LG_READERS;
-    private static final long RBITS = WBIT - 1L;
-    private static final long RFULL = RBITS - 1L;
-    private transient int readerOverflow;
-复制代码
-```
-
-总结一下，state变量的结构如下：
-
-![img](https://p3-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/f9eda5b6969f413f8d8589e46bec30ca~tplv-k3u1fbpfcp-zoom-1.image)
-
-
-
-### Node
-
-```java
-// Bits for Node.status
 static final int WAITING   = 1;
 static final int CANCELLED = 0x80000000; // must be negative
 
-/** CLH nodes */
 abstract static class Node {
-    volatile Node prev;       // initially attached via casTail
-    volatile Node next;       // visibly nonnull when signallable
-    Thread waiter;            // visibly nonnull when enqueued
-    volatile int status;      // written by owner, atomic bit ops by others
+    volatile Node prev;
+    volatile Node next;
+    Thread waiter;
+    volatile int status;
 
-    // methods for atomic operations
-    final boolean casPrev(Node c, Node v) {  // for cleanQueue
+    final boolean casPrev(Node c, Node v) {
         return U.weakCompareAndSetReference(this, PREV, c, v);
     }
-    final boolean casNext(Node c, Node v) {  // for cleanQueue
+    final boolean casNext(Node c, Node v) {
         return U.weakCompareAndSetReference(this, NEXT, c, v);
     }
-    final int getAndUnsetStatus(int v) {     // for signalling
+    final int getAndUnsetStatus(int v) {
         return U.getAndBitwiseAndInt(this, STATUS, ~v);
     }
-    final void setPrevRelaxed(Node p) {      // for off-queue assignment
+    final void setPrevRelaxed(Node p) {
         U.putReference(this, PREV, p);
     }
-    final void setStatusRelaxed(int s) {     // for off-queue assignment
+    final void setStatusRelaxed(int s) {
         U.putInt(this, STATUS, s);
     }
-    final void clearStatus() {               // for reducing unneeded signals
+    final void clearStatus() {
         U.putIntOpaque(this, STATUS, 0);
     }
-
-    private static final long STATUS
-        = U.objectFieldOffset(Node.class, "status");
-    private static final long NEXT
-        = U.objectFieldOffset(Node.class, "next");
-    private static final long PREV
-        = U.objectFieldOffset(Node.class, "prev");
+    // ...
 }
 
-static final class WriterNode extends Node { // node for writers
-}
+static final class WriterNode extends Node { }
 
-static final class ReaderNode extends Node { // node for readers
-    volatile ReaderNode cowaiters;           // list of linked readers
+static final class ReaderNode extends Node {
+    volatile ReaderNode cowaiters;
     final boolean casCowaiters(ReaderNode c, ReaderNode v) {
         return U.weakCompareAndSetReference(this, COWAITERS, c, v);
     }
-    final void setCowaitersRelaxed(ReaderNode p) {
-        U.putReference(this, COWAITERS, p);
-    }
-    private static final long COWAITERS
-        = U.objectFieldOffset(ReaderNode.class, "cowaiters");
 }
+```
 
-/** Head of CLH queue */
+几个字段/状态的设计含义：
+
+- `prev`、`next`、`status` 都是 volatile：队列链的修改需要在 CAS/weak CAS 中可见；
+- `waiter` 不是 volatile：它在节点入队/等待前写入，且通过 `status` 的写与 `LockSupport.unpark` 建立发布关系；
+- `status` 使用 `WAITING = 1` 和 `CANCELLED = 0x80000000`（负数），负数表示取消节点；
+- `clearStatus()` 用 `putIntOpaque`，只需要原子性、不需要 acquire/release 语义；
+- `setPrevRelaxed` / `setStatusRelaxed` 用于尚未发布到队列/尚未启用信号前的赋值；
+- `WriterNode` 没有额外字段，一个节点代表一个写者；
+- `ReaderNode` 额外有 `cowaiters` 指针，把同一批等待的读者挂在 leader 节点下，形成读者组。
+
+为什么读者要分组？如果每个读者都作为独立节点挂入 CLH 队列，读者很多时队列会很长，写者释放锁后需要逐个唤醒；`cowaiters` 让一批读者共享一个 `ReaderNode` 的队列位置，leader 获得锁时一次性 `signalCowaiters` 唤醒组内读者，降低队列管理和唤醒成本。这也让调度策略接近「phase-fair」：读者组和写者按阶段交替，而不是无限制让读者插队。
+
+![StampedLock 的等待队列节点家族](./img/stampedlock-node-family-sketch.svg)
+<p style="text-align: center;">图 3. 等待队列节点家族：Node 基类保存 prev/next/waiter/status 与弱 CAS 改链方法；WriterNode 一个节点代表一个写者；ReaderNode 通过 cowaiters 链把同批等待读者组织成组，唤醒时由 leader 批量释放。</p>
+
+### Wait Queue and Cowaiters
+
+锁对象上只有两个指针：
+
+```java
 private transient volatile Node head;
-/** Tail (last) of CLH queue */
 private transient volatile Node tail;
 ```
 
+队列是一个带 dummy head 的 CLH 变体：
 
+- `head` 和 `tail` 都是 volatile `Node`；
+- 初始化队列时通过 `tryInitializeHead(Node h)` 用 CAS 把 `head` 从 null 改为 dummy node，并把 `tail = h`；
+- 新节点入队时先 `setPrevRelaxed(t)`，再 CAS `tail`，成功后把旧 tail 的 `next` 指向新节点；
+- `prev` 在节点入队前稳定，用于判断前驱是否取消或是否轮到自己；
+- `next` 只在前驱确认后继存在、可唤醒时可见，所以 `signalNext` 只在前驱 `h.next != null` 且后继 `status > 0` 时唤醒；
+- 取消节点通过 `cancelAcquire` 设置 `CANCELLED`、`waiter = null`，调用 `cleanQueue()` 从 tail 向 head 清理，必要时唤醒被重新链接的后继。
 
-### Acquisition and Release of Write Lock
+读者组的挂载方式：
 
-在了解了StampedLock的内部数据结构之后，让我们再来看一下有关写锁的申请和释放吧！首先是写锁的申请：
+- 若当前 `tail` 是存活的 `ReaderNode`，新来的读者不必创建新队列节点，而是把自己的 `ReaderNode` 挂到 leader 的 `cowaiters` 链上；
+- leader 在获得读锁时调用 `signalCowaiters(node)`，把 cowaiters 链上的节点逐个 CAS 摘除并 `LockSupport.unpark`；
+- 如果 leader 失效（取消、前驱为空等），组内读者退出 cowait 循环，重新尝试 `tryAcquireRead()` 或重新入队；
+- 非 leader 读者如果中断/超时，`cancelCowaiter(node, leader)` 把自身从 cowaiters 链摘除。
 
-```java
-    public long writeLock() {
-        long s, next;  
-        return ((((s = state) & ABITS) == 0L &&  //有没有读写锁被占用，如果没有，就设置上写锁标记
-                 U.compareAndSwapLong(this, STATE, s, next = s + WBIT)) ?
-                //如果写锁占用成功范围next，如果失败就进入acquireWrite()进行锁的占用。
-                next : acquireWrite(false, 0L));
-    }
-复制代码
-```
+![StampedLock 的等待队列](./img/stampedlock-wait-queue-sketch.svg)
+<p style="text-align: center;">图 4. 等待队列：head/tail 维护一条混合节点 CLH 链；WriterNode 与 ReaderNode 按到达顺序入队；同一批读者通过 cowaiters 挂在 tail ReaderNode 下，释放时 signalNext 唤醒后继，leader 唤醒时 signalCowaiters 批量释放组内读者，取消节点由 cleanQueue/cancelAcquire 摘除。</p>
 
-如果CAS设置state失败，表示写锁申请失败，这时，会调用acquireWrite()进行申请或者等待。acquireWrite()大体做了下面几件事情：
+## Acquisition and Release
 
-1. 入队
-   1. 如果头结点等于尾结点`wtail == whead`， 表示快轮到我了，所以进行自旋等待，抢到就结束了
-   2. 如果`wtail==null` ，说明队列都没初始化，就初始化一下队列
-   3. 如果队列中有其他等待结点，那么只能老老实实入队等待了
-2. 阻塞并等待
-   1. 如果头结点等于前置结点`(h = whead) == p)`, 那说明也快轮到我了，不断进行自旋等待争抢
-   2. 否则唤醒头结点中的读线程
-   3. 如果抢占不到锁，那么就park()当前线程
+### Fast Paths
 
-
-简单地说，acquireWrite()函数就是用来争抢锁的，它的返回值就是代表当前锁状态的邮戳，同时，为了提高锁的性能，acquireWrite()使用大量的自旋重试，因此，它的代码看起来有点晦涩难懂。
-
-写锁的释放如下所示，unlockWrite()的传入参数是申请锁时得到的邮戳：
+`writeLock()` 先尝试一次无锁 CAS：
 
 ```java
-    public void unlockWrite(long stamp) {
-        WNode h;
-        //检查锁的状态是否正常
-        if (state != stamp || (stamp & WBIT) == 0L)
-            throw new IllegalMonitorStateException();
-        // 设置state中标志位为0，同时也起到了增加释放锁次数的作用
-        state = (stamp += WBIT) == 0L ? ORIGIN : stamp;
-        // 头结点不为空，尝试唤醒后续的线程
-        if ((h = whead) != null && h.status != 0)
-            //唤醒(unpark)后续的一个线程
-            release(h);
-    }
-复制代码
-```
-
-### readLock
-
-```java
-/**
- * Non-exclusively acquires the lock, blocking if necessary
- * until available.
- *
- * @return a read stamp that can be used to unlock or convert mode
- */
-@ReservedStackAccess
-public long readLock() {
-    // unconditionally optimistically try non-overflow case once
-    long s = U.getLongOpaque(this, STATE) & RSAFE, nextState;
-    if (casState(s, nextState = s + RUNIT))
-        return nextState;
-    else
-        return acquireRead(false, false, 0L);
-}
-```
-
-#### acquireRead
-
-```java
-private long acquireRead(boolean interruptible, boolean timed, long time) {
-    boolean interrupted = false;
-    ReaderNode node = null;
-    /*
-     * Loop:
-     *   if empty, try to acquire
-     *   if tail is Reader, try to cowait; restart if leader stale or cancels
-     *   else try to create and enqueue node, and wait in 2nd loop below
-     */
-    for (;;) {
-        ReaderNode leader; long nextState;
-        Node tailPred = null, t = tail;
-        if ((t == null || (tailPred = t.prev) == null) &&
-            (nextState = tryAcquireRead()) != 0L) // try now if empty
-            return nextState;
-        else if (t == null)
-            tryInitializeHead();
-        else if (tailPred == null || !(t instanceof ReaderNode)) {
-            if (node == null)
-                node = new ReaderNode();
-            if (tail == t) {
-                node.setPrevRelaxed(t);
-                if (casTail(t, node)) {
-                    t.next = node;
-                    break; // node is leader; wait in loop below
-                }
-                node.setPrevRelaxed(null);
-            }
-        } else if ((leader = (ReaderNode)t) == tail) { // try to cowait
-            for (boolean attached = false;;) {
-                if (leader.status < 0 || leader.prev == null)
-                    break;
-                else if (node == null)
-                    node = new ReaderNode();
-                else if (node.waiter == null)
-                    node.waiter = Thread.currentThread();
-                else if (!attached) {
-                    ReaderNode c = leader.cowaiters;
-                    node.setCowaitersRelaxed(c);
-                    attached = leader.casCowaiters(c, node);
-                    if (!attached)
-                        node.setCowaitersRelaxed(null);
-                } else {
-                    long nanos = 0L;
-                    if (!timed)
-                        LockSupport.park(this);
-                    else if ((nanos = time - System.nanoTime()) > 0L)
-                        LockSupport.parkNanos(this, nanos);
-                    interrupted |= Thread.interrupted();
-                    if ((interrupted && interruptible) ||
-                        (timed && nanos <= 0L))
-                        return cancelCowaiter(node, leader, interrupted);
-                }
-            }
-            if (node != null)
-                node.waiter = null;
-            long ns = tryAcquireRead();
-            signalCowaiters(leader);
-            if (interrupted)
-                Thread.currentThread().interrupt();
-            if (ns != 0L)
-                return ns;
-            else
-                node = null; // restart if stale, missed, or leader cancelled
-        }
-    }
-
-    // node is leader of a cowait group; almost same as acquireWrite
-    byte spins = 0, postSpins = 0;   // retries upon unpark of first thread
-    boolean first = false;
-    Node pred = null;
-    for (long nextState;;) {
-        if (!first && (pred = node.prev) != null &&
-            !(first = (head == pred))) {
-            if (pred.status < 0) {
-                cleanQueue();           // predecessor cancelled
-                continue;
-            } else if (pred.prev == null) {
-                Thread.onSpinWait();    // ensure serialization
-                continue;
-            }
-        }
-        if ((first || pred == null) &&
-            (nextState = tryAcquireRead()) != 0L) {
-            if (first) {
-                node.prev = null;
-                head = node;
-                pred.next = null;
-                node.waiter = null;
-            }
-            signalCowaiters(node);
-            if (interrupted)
-                Thread.currentThread().interrupt();
-            return nextState;
-        } else if (first && spins != 0) {
-            --spins;
-            Thread.onSpinWait();
-        } else if (node.status == 0) {
-            if (node.waiter == null)
-                node.waiter = Thread.currentThread();
-            node.status = WAITING;
-        } else {
-            long nanos;
-            spins = postSpins = (byte)((postSpins << 1) | 1);
-            if (!timed)
-                LockSupport.park(this);
-            else if ((nanos = time - System.nanoTime()) > 0L)
-                LockSupport.parkNanos(this, nanos);
-            else
-                break;
-            node.clearStatus();
-            if ((interrupted |= Thread.interrupted()) && interruptible)
-                break;
-        }
-    }
-    return cancelAcquire(node, interrupted);
-}
-```
-
-acquireRead()的实现相当复杂，大体上分为这么几步：
-
-
-总之，就是自旋，自旋再自旋，通过不断的自旋来尽可能避免线程被真的挂起，只有当自旋充分失败后，才会真正让线程去等待。
-
-下面是释放读锁的过程：
-
-
-### writeLock
-
-```java
-/**
- * Exclusively acquires the lock, blocking if necessary
- * until available.
- *
- * @return a write stamp that can be used to unlock or convert mode
- */
-@ReservedStackAccess
 public long writeLock() {
-    // try unconditional CAS confirming weak read
     long s = U.getLongOpaque(this, STATE) & ~ABITS, nextState;
     if (casState(s, nextState = s | WBIT)) {
         U.storeStoreFence();
@@ -510,135 +376,449 @@ public long writeLock() {
 }
 ```
 
-#### acquireWrite
+`U.getLongOpaque` 是 opaque 读：只需要原子性，不需要 acquire；`& ~ABITS` 清空低 8 位，只保留版本高位作为 CAS 期望值。如果当前 `state` 低 8 位为 0（未加锁），CAS 把 `WBIT` 置位成功；随后 `U.storeStoreFence()` 确保写锁获取之前的访问不会越过获取点（Javadoc/源码注释说明序列校验需要比普通 volatile 读更严格的顺序）。失败则进入 `acquireWrite(false, false, 0L)`。
+
+读锁快路径类似：
 
 ```java
-private long acquireWrite(boolean interruptible, boolean timed, long time) {
-    byte spins = 0, postSpins = 0;   // retries upon unpark of first thread
-    boolean interrupted = false, first = false;
-    WriterNode node = null;
-    Node pred = null;
-    for (long s, nextState;;) {
-        if (!first && (pred = (node == null) ? null : node.prev) != null &&
-            !(first = (head == pred))) {
-            if (pred.status < 0) {
-                cleanQueue();           // predecessor cancelled
-                continue;
-            } else if (pred.prev == null) {
-                Thread.onSpinWait();    // ensure serialization
-                continue;
-            }
+public long readLock() {
+    long s = U.getLongOpaque(this, STATE) & RSAFE, nextState;
+    if (casState(s, nextState = s + RUNIT))
+        return nextState;
+    else
+        return acquireRead(false, false, 0L);
+}
+```
+
+`& RSAFE` 清除 bit 6 和 bit 7，保证只有当读计数远离溢出且没有写锁时才走快速 CAS；否则进入 `acquireRead`。`tryWriteLock()` 直接调用 `tryAcquireWrite()`，`tryReadLock()` 直接调用 `tryAcquireRead()`；带超时/可中断的变体在进入队列前还会检查 `Thread.interrupted()`。
+
+### acquireWrite
+
+`acquireWrite(boolean interruptible, boolean timed, long time)` 的主循环可以拆成四段：
+
+1. **前驱检查**：如果节点已入队，取 `pred = node.prev`；若 `pred.status < 0` 说明前驱取消，调用 `cleanQueue()` 清理并重试；若 `pred.prev == null` 说明前驱是 dummy head，调用 `Thread.onSpinWait()` 等待前驱完成入队；
+2. **尝试获取**：如果当前是队首（`first`）或还没有前驱，且 `(state & ABITS) == 0`，CAS 设置 `WBIT`；成功后插入队列头部（把 `head` 指向自己，摘除旧前驱），必要时恢复中断标记；
+3. **入队**：如果没有节点则 new `WriterNode`；如果没有前驱则把节点挂到 tail；若 tail 为空则创建 dummy head；若 CAS tail 失败就清空 `prev` 重试；
+4. **自旋与挂起**：若自己是队首，先做少量 `spins` 自旋（`Thread.onSpinWait()`）；`status == 0` 时设置 `waiter` 与 `WAITING`；否则调用 `LockSupport.park` / `parkNanos`；park 返回后 `clearStatus()`，检查中断与超时。
+
+简化流程：
+
+```java
+for (;;) {
+    // 1. 处理前驱取消 / 前驱未完成
+    // 2. 若可获取：CAS state | WBIT，storeStoreFence，入队头，返回
+    // 3. 若未入队：new WriterNode，casTail 入队
+    // 4. 若队首：spins 自旋；否则 status=WAITING + park
+}
+cancelAcquire(node);
+return (interrupted || Thread.interrupted()) ? INTERRUPTED : 0L;
+```
+
+其中 `spins` / `postSpins` 是自适应的短自旋计数：刚被唤醒的线程先做少量自旋，避免马上 park 又马上被 unpark；自旋次数按位增长，减少长期自旋的 CPU 消耗。`@ReservedStackAccess` 标注在 `writeLock`/`readLock`/`tryUnlock*` 等入口上，让这些方法在栈空间紧张时可以使用 JVM 保留栈，避免在 `finally` 解锁路径上因 `StackOverflowError` 掩盖原始异常。
+
+### acquireRead and Cowaiting
+
+`acquireRead(boolean interruptible, boolean timed, long time)` 比 `acquireWrite` 多了一层「读者组」逻辑：
+
+1. **空队列快速获取**：如果 `tail == null` 或 `tail.prev == null`，尝试 `tryAcquireRead()`；成功直接返回；
+2. **初始化队头**：如果 `tail == null`，创建 dummy `WriterNode` 作为 head；
+3. **作为 leader 入队**：如果当前 tail 不是存活 `ReaderNode`，新建 `ReaderNode` 挂到 tail 后面，进入第二段等待循环（与 `acquireWrite` 基本一致，但成功时调用 `signalCowaiters(node)` 而不是只唤醒一个后继）；
+4. **作为 cowaiters 加入**：如果 tail 是存活的 `ReaderNode`，进入 cowait 循环：
+   - 把自己的 `ReaderNode` 挂到 `leader.cowaiters`；
+   - 有时限则 `parkNanos`，无时限则 `park`；
+   - 被唤醒后调用 `Thread.interrupted()` 记录并清除中断；若是 interruptible 或超时，调用 `cancelCowaiter(node, leader)` 并返回；
+   - leader 释放/取消或前驱变化时，跳出 cowait 重新尝试 `tryAcquireRead()`；
+5. **leader 成功后**：把 `head` 指向 leader，清空旧前驱的 `next`，调用 `signalCowaiters(node)` 唤醒组内所有读者，必要时恢复中断标记；
+6. **取消**：`cancelAcquire(node)` 设置 `CANCELLED`、`waiter=null`、调用 `cleanQueue()`；如果节点是 `ReaderNode`，还会 `signalCowaiters` 唤醒其组员。
+
+读者组的加入使用弱 CAS：
+
+```java
+ReaderNode c = leader.cowaiters;
+node.setCowaitersRelaxed(c);
+attached = leader.casCowaiters(c, node);
+if (!attached) {
+    node.setCowaitersRelaxed(null);
+}
+```
+
+`signalCowaiters` 逐个摘除并唤醒：
+
+```java
+private static void signalCowaiters(ReaderNode node) {
+    if (node != null) {
+        for (ReaderNode c; (c = node.cowaiters) != null; ) {
+            if (node.casCowaiters(c, c.cowaiters))
+                LockSupport.unpark(c.waiter);
         }
-        if ((first || pred == null) && ((s = state) & ABITS) == 0L &&
-            casState(s, nextState = s | WBIT)) {
-            U.storeStoreFence();
-            if (first) {
-                node.prev = null;
-                head = node;
-                pred.next = null;
-                node.waiter = null;
-                if (interrupted)
-                    Thread.currentThread().interrupt();
+    }
+}
+```
+
+注意 `releaseWrite` 只调用 `signalNext(head)`，不会直接遍历所有 cowaiters；cowaiters 的唤醒由获得读锁的 leader 完成，其他 cowaiters 也会在醒来后帮助推进。
+
+### Release Paths
+
+写锁释放：
+
+```java
+public void unlockWrite(long stamp) {
+    if (state != stamp || (stamp & WBIT) == 0L)
+        throw new IllegalMonitorStateException();
+    releaseWrite(stamp);
+}
+
+private long releaseWrite(long s) {
+    long nextState = state = unlockWriteState(s);
+    signalNext(head);
+    return nextState;
+}
+
+private static long unlockWriteState(long s) {
+    return ((s += WBIT) == 0L) ? ORIGIN : s;
+}
+```
+
+`unlockWriteState` 把 `WBIT` 清除并推进版本：`s + WBIT` 会把 bit 7 的 1 变成 0 并进位到更高版本位；如果 64 位长度溢出回 0，则回绕到 `ORIGIN`（避免 0 失败值）。释放后调用 `signalNext(head)` 唤醒 head 的后继（如果后继 `status > 0`）。
+
+读锁释放：
+
+```java
+public void unlockRead(long stamp) {
+    long s, m;
+    if ((stamp & RBITS) != 0L) {
+        while (((s = state) & SBITS) == (stamp & SBITS) &&
+               ((m = s & RBITS) != 0L)) {
+            if (m < RFULL) {
+                if (casState(s, s - RUNIT)) {
+                    if (m == RUNIT)
+                        signalNext(head);
+                    return;
+                }
             }
+            else if (tryDecReaderOverflow(s) != 0L)
+                return;
+        }
+    }
+    throw new IllegalMonitorStateException();
+}
+```
+
+要点：
+
+- 先验证 `stamp & RBITS != 0`，确保是读锁 stamp；
+- 用 `(state & SBITS) == (stamp & SBITS)` 检查版本未变；
+- `m < RFULL` 时直接 CAS 减 `RUNIT`；
+- 如果 `m == RUNIT`，说明它是最后一个读锁，减完后读计数归零，调用 `signalNext(head)` 唤醒等待的写者；
+- 如果 `m >= RFULL`，走 `tryDecReaderOverflow` 减少 `readerOverflow`，必要时把 `state` 的读计数减一；
+- 失败则抛 `IllegalMonitorStateException`。
+
+`unlock(long stamp)` 根据 `stamp & WBIT` 分流到 `unlockWrite` 或 `unlockRead`。
+
+### Conversion Methods
+
+`StampedLock` 提供三个原子转换方法，避免「解锁再重新加锁」的窗口：
+
+#### tryConvertToWriteLock
+
+```java
+public long tryConvertToWriteLock(long stamp) {
+    long a = stamp & ABITS, m, s, nextState;
+    while (((s = state) & SBITS) == (stamp & SBITS)) {
+        if ((m = s & ABITS) == 0L) {
+            if (a != 0L)
+                break;
+            if (casState(s, nextState = s | WBIT)) {
+                U.storeStoreFence();
+                return nextState;
+            }
+        } else if (m == WBIT) {
+            if (a != m)
+                break;
+            return stamp;
+        } else if (m == RUNIT && a != 0L) {
+            if (casState(s, nextState = s - RUNIT + WBIT))
+                return nextState;
+        } else
+            break;
+    }
+    return 0L;
+}
+```
+
+三种成功路径：
+
+1. 当前未加锁且传入的是乐观读 stamp（`a == 0`）：CAS 设置 `WBIT`，返回写 stamp；
+2. 当前已经持有写锁且传入写 stamp：直接返回原 stamp；
+3. 当前只有自己一个读者（`m == RUNIT`）且传入读 stamp：CAS 把 `s - RUNIT + WBIT`，即从「1 个读者」原子变成「写锁持有」；
+4. 其它情况（有多个读者、版本已变、stamp 模式不匹配）返回 `0`。
+
+注意：从读锁升级写锁只有在「没有其他读者」时才成功；如果有其他读者，返回 `0`，调用方必须释放读锁再阻塞获取写锁（否则两个读者互相等待对方释放，形成死锁）。
+
+#### tryConvertToReadLock
+
+```java
+public long tryConvertToReadLock(long stamp) {
+    long a, s, nextState;
+    while (((s = state) & SBITS) == (stamp & SBITS)) {
+        if ((a = stamp & ABITS) >= WBIT) {
+            if (s != stamp) // write stamp
+                break;
+            nextState = state = unlockWriteState(s) + RUNIT;
+            signalNext(head);
             return nextState;
-        } else if (node == null) {          // retry before enqueuing
-            node = new WriterNode();
-        } else if (pred == null) {          // try to enqueue
-            Node t = tail;
-            node.setPrevRelaxed(t);
-            if (t == null)
-                tryInitializeHead();
-            else if (!casTail(t, node))
-                node.setPrevRelaxed(null);  // back out
-            else
-                t.next = node;
-        } else if (first && spins != 0) {   // reduce unfairness
-            --spins;
-            Thread.onSpinWait();
-        } else if (node.status == 0) {      // enable signal
-            if (node.waiter == null)
-                node.waiter = Thread.currentThread();
-            node.status = WAITING;
-        } else {
-            long nanos;
-            spins = postSpins = (byte)((postSpins << 1) | 1);
-            if (!timed)
-                LockSupport.park(this);
-            else if ((nanos = time - System.nanoTime()) > 0L)
-                LockSupport.parkNanos(this, nanos);
-            else
+        } else if (a == 0L) { // optimistic read stamp
+            if ((s & ABITS) < RFULL) {
+                if (casState(s, nextState = s + RUNIT))
+                    return nextState;
+            } else if ((nextState = tryIncReaderOverflow(s)) != 0L)
+                return nextState;
+        } else { // already a read stamp
+            if ((s & ABITS) == 0L)
                 break;
-            node.clearStatus();
-            if ((interrupted |= Thread.interrupted()) && interruptible)
-                break;
+            return stamp;
         }
     }
-    return cancelAcquire(node, interrupted);
+    return 0L;
 }
 ```
-## Tuning
 
-### CPU Issues
+三种成功路径：
 
-StampedLock固然是个好东西，但是由于它特别复杂，难免也会出现一些小问题。下面这个例子，就演示了StampedLock悲观锁疯狂占用CPU的问题：
+1. 写锁降级为读锁：`state = unlockWriteState(s) + RUNIT`，同时推进版本并加一个读计数，然后 `signalNext(head)`；
+2. 乐观读转读锁：如果无写锁且读计数未满，CAS 加 `RUNIT`；否则走 `readerOverflow`；
+3. 已经是读锁 stamp 且当前仍有读者：返回原 stamp。
+
+#### tryConvertToOptimisticRead
 
 ```java
-public class StampedLockTest {
-    public static void main(String[] args) throws InterruptedException {
-        final StampedLock lock = new StampedLock();
-        Thread t1 = new Thread(() -> {
-            // 获取写锁
-            lock.writeLock();
-            // 模拟程序阻塞等待其他资源
-            LockSupport.park();
-        });
-        t1.start();
-        // 保证t1获取写锁
-        Thread.sleep(100);
-        Thread t2 = new Thread(() -> {
-            // 阻塞在悲观读锁
-            lock.readLock();
-        });
-        t2.start();
-        // 保证t2阻塞在读锁
-        Thread.sleep(100);
-        // 中断线程t2,会导致线程t2所在CPU飙升
-        t2.interrupt();
-        t2.join();
+public long tryConvertToOptimisticRead(long stamp) {
+    long a, m, s, nextState;
+    U.loadFence();
+    while (((s = state) & SBITS) == (stamp & SBITS)) {
+        if ((a = stamp & ABITS) >= WBIT) {
+            if (s != stamp)   // write stamp
+                break;
+            return releaseWrite(s);
+        } else if (a == 0L) { // already an optimistic read stamp
+            return stamp;
+        } else if ((m = s & ABITS) == 0L) { // invalid read stamp
+            break;
+        } else if (m < RFULL) {
+            if (casState(s, nextState = s - RUNIT)) {
+                if (m == RUNIT)
+                    signalNext(head);
+                return nextState & SBITS;
+            }
+        } else if ((nextState = tryDecReaderOverflow(s)) != 0L)
+            return nextState & SBITS;
+    }
+    return 0L;
+}
+```
+
+它相当于「tryUnlock」：如果当前持有写锁，释放并返回版本快照；如果持有读锁，减少读计数并返回去掉低位的版本；如果已经是乐观读 stamp，直接返回；否则返回 `0`。
+
+### Cancellation, Interrupts, and OOME
+
+`acquireWrite` / `acquireRead` 用同一套中断/超时处理框架：
+
+- `Thread.interrupted()` 不仅返回当前中断状态，还会**清除中断标记**；代码用 `interrupted |= Thread.interrupted()` 记录是否曾经中断，避免反复 park 时被中断标记立刻打断；
+- `interruptible == true` 的方法（`lockInterruptibly`、带超时的 `tryLock`）在检测到中断或超时后退出循环，调用 `cancelAcquire` / `cancelCowaiter`，返回 `INTERRUPTED` 或 `0`，上层抛出 `InterruptedException` 或返回失败；
+- `interruptible == false` 的 `writeLock()` / `readLock()` 不因为中断提前返回，而是记录 `interrupted`，在最终成功获取锁后调用 `Thread.currentThread().interrupt()` 恢复中断标记，保持 `Lock.lock()` 对中断的处理语义；
+- `cancelAcquire(node)` 把节点标为 `CANCELLED`、清空 `waiter`、调用 `cleanQueue()` 摘除取消节点并可能唤醒被重新链接的后继；如果是 `ReaderNode`，还会唤醒其 cowaiters；
+- `cancelCowaiter(node, leader)` 只从 leader 的 cowaiters 链表摘除当前节点，不直接清理队列其它节点。
+
+OOME 处理：`acquireWrite` / `acquireRead` 在创建节点或 dummy head 时可能遇到 `OutOfMemoryError`。JDK 25 捕获 OOME 后回退到 `spinLockOnOOME`：
+
+```java
+private long spinLockOnOOME(boolean write, boolean interruptible,
+                            boolean timed, long time) {
+    long startTime = (timed) ? System.nanoTime() : 0L;
+    for (int spins = 0;;) {
+        long s = (write) ? tryAcquireWrite() : tryAcquireRead();
+        if (s != 0L)
+            return s;
+        Thread.onSpinWait();
+        if ((++spins & (1 << 8)) == 0) {  // occasionally check
+            if (interruptible && Thread.interrupted())
+                return INTERRUPTED;
+            if (timed && System.nanoTime() - startTime > time)
+                return 0L;
+        }
     }
 }
 ```
-interrupt() 可能会导致 CPU 使用率飙升。
-这是因为线程接收到了中断请求，但 StampedLock 并没有正确处理中断信号，那么线程可能会陷入无限循环中，试图从中断状态中恢复，这可能会导致 CPU 使用率飙升。
 
-如果没有中断，那么阻塞在readLock()上的线程在经过几次自旋后，会进入park()等待，一旦进入park()等待，就不会占用CPU了
-但是park()这个函数有一个特点，就是一旦线程被中断，park()就会立即返回，返回还不算，它也不给你抛点异常啥的，那这就尴尬了
-本来呢，你是想在锁准备好的时候，unpark()的线程的，但是现在锁没好，你直接中断了，park()也返回了，但是，毕竟锁没好，所以就又去自旋了。
+它退化成「自旋尝试获取」，每 256 次检查中断和超时；这是在失去队列节点分配能力时保证活性的一种兜底。
 
-转着转着，又转到了park()函数，但悲催的是，线程的中断标记一直打开着，park()就阻塞不住了，于是乎，下一个自旋又开始了，没完没了的自旋停不下来了，所以CPU就爆满了。
+**纠正旧页关于中断导致 CPU 飙升的说法**：现代 JDK 的 `acquireWrite` / `acquireRead` 在 `park` 返回后都会调用 `Thread.interrupted()`，该调用会读取并清除中断标记；因此被中断的线程不会因为中断标记一直置位而让后续 `park` 持续立即返回。对不可中断的 `readLock()`，线程会记录中断并继续等待，成功获取后再恢复中断标记；对可中断的 `readLockInterruptibly()`，线程会取消并抛 `InterruptedException`。真正会持续自旋的路径是 OOME 兜底 `spinLockOnOOME`（以及激活信号前的短自旋/`onSpinWait`），而不是正常的 park 中断处理。
 
-要解决这个问题，本质上需要在StampedLock内部，在park()返回时，需要判断中断标记为，并作出正确的处理，比如，退出，抛异常，或者把中断位给清理一下，都可以解决问题。
+![StampedLock 的获取、唤醒与取消流程](./img/stampedlock-acquire-flow-sketch.svg)
+<p style="text-align: center;">图 5. StampedLock 的获取、唤醒与取消流程：快速路径 CAS state 成功即返回；失败后写者入 CLH 队列等待，读者可挂在 tail ReaderNode 的 cowaiters 下；释放时 signalNext 唤醒后继，leader 用 signalCowaiters 批量唤醒读者，中断/超时走 cancelAcquire 或 cancelCowaiter。</p>
 
+## Sample
 
-## Comparison
+`Point` 示例覆盖三种模式：
 
+```java
+class Point {
+    private double x, y;
+    private final StampedLock sl = new StampedLock();
 
-|           | StampedLock                             | ReentrantReadWriteLock    |
-| --------- | --------------------------------------- | ------------------------- |
-| 模式      | 支持 读/写/乐观读                        | 支持 读/写                |
-| 可重入    | 不支持（写两次会死锁）                   | 支持                      |
-| 锁        | 支持 读 <-> 写                          | 不支持 读 -> 写           |
-| 条件      | 不支持                                  | 支持                      |
-|           |                                         |                           |
+    void move(double deltaX, double deltaY) { // write lock
+        long stamp = sl.writeLock();
+        try {
+            x += deltaX;
+            y += deltaY;
+        } finally {
+            sl.unlockWrite(stamp);
+        }
+    }
 
+    double distanceFromOrigin() { // optimistic read
+        long stamp = sl.tryOptimisticRead();
+        double currentX = x, currentY = y;
+        if (!sl.validate(stamp)) {
+            stamp = sl.readLock();
+            try {
+                currentX = x;
+                currentY = y;
+            } finally {
+                sl.unlockRead(stamp);
+            }
+        }
+        return Math.sqrt(currentX * currentX + currentY * currentY);
+    }
+
+    void moveIfAtOrigin(double newX, double newY) { // read -> write conversion
+        long stamp = sl.readLock();
+        try {
+            while (x == 0.0 && y == 0.0) {
+                long ws = sl.tryConvertToWriteLock(stamp);
+                if (ws != 0L) {
+                    stamp = ws;
+                    x = newX;
+                    y = newY;
+                    break;
+                } else {
+                    sl.unlockRead(stamp);
+                    stamp = sl.writeLock();
+                }
+            }
+        } finally {
+            sl.unlock(stamp);
+        }
+    }
+}
+```
+
+三个方法的要点：
+
+- `move`：写锁独占，`finally` 用 stamp 释放；
+- `distanceFromOrigin`：乐观读先读字段到局部变量，校验失败则回退悲观读；
+- `moveIfAtOrigin`：读锁尝试升级写锁；如果当前有其他读者导致 `tryConvertToWriteLock` 返回 0，必须先释放读锁再获取写锁，不能两个读者互相等待升级。
+
+## Views, Serialization, and Limits
+
+### Lock Views
+
+`StampedLock` 不直接实现 `Lock` 或 `ReadWriteLock`，但提供适配视图：
+
+- `asReadLock()`：`lock()` → `readLock()`，`unlock()` → `unstampedUnlockRead()`；
+- `asWriteLock()`：`lock()` → `writeLock()`，`unlock()` → `unstampedUnlockWrite()`；
+- `asReadWriteLock()`：`readLock()` 返回 `asReadLock()`，`writeLock()` 返回 `asWriteLock()`。
+
+视图会让用户丢掉了 stamp，因此内部使用 `unstampedUnlockWrite()` / `unstampedUnlockRead()`：不需要用户传 stamp，直接检查当前状态并释放。代价是：
+
+- 无法使用 `tryConvertTo*` 转换；
+- 视图不支持 `Condition`，`newCondition()` 抛 `UnsupportedOperationException`；
+- 仍然不可重入；
+- 视图对象缓存于 `readLockView` / `writeLockView` / `readWriteLockView` 字段，不是每次新建。
+
+### Serialization and Stamp Limits
+
+- `StampedLock` 可序列化，但 `readObject` 只是调用 `defaultReadObject()` 后把 `state = ORIGIN`，**反序列化后总是未加锁状态**，不保留任何锁持有者/队列，因此不能用于远程锁或跨 JVM 协调；
+- stamp 是有限位的（实际只有 57 位版本空间左右），且不是密码学安全随机数；有效 stamp 可能被猜测，不能作为安全令牌；
+- 版本位会在不断写锁释放后循环；Javadoc 提到 stamp 值在连续运行至少一年后才会回收（取决于写锁频率），若 stamp 长期搁置超过回收周期，`validate` 可能误判；实际代码依赖高位版本递增与回绕，长期存活的乐观 stamp 不应无限期复用；
+- `readLock()` / `writeLock()` 不可重入；同线程重复加写锁会阻塞自己；读锁嵌套多次获取会消耗多个读计数，必须对应释放；
+- 乐观读 section 不能调用无法容忍不一致性的未知方法；读对象引用后访问其内部字段/数组元素时尤其要小心。
+
+## Tuning and Performance
+
+### CPU and Spin Behavior
+
+`StampedLock` 的等待策略是「短自旋 + park + 自适应 postSpins」：
+
+- `spins` 初始为 0，在队首且尚未 park 时按 `spins = postSpins = (byte)((postSpins << 1) | 1)` 增长；
+- 被 unpark 后先自旋，避免「刚醒来又立刻 park」的抖动；
+- 自旋循环使用 `Thread.onSpinWait()` 向处理器提示当前在忙等；
+- 真正阻塞使用 `LockSupport.park` / `parkNanos`，不会占用 CPU；
+- `tryAcquireRead()`/`tryAcquireWrite()` 失败返回 0，不做任何锁状态推断，调用方可以重试或走队列。
+
+常见性能优化点：
+
+1. **读多写少**：乐观读避免读锁的 CAS 竞争；字段读完后一次 `validate` 成本远低于 `readLock`；
+2. **短读临界区**：乐观读 section 只读字段到局部变量，不要做 I/O、阻塞调用或复杂计算；
+3. **高竞争写**：写锁竞争时队列化，`spins` 自适应避免过度自旋；
+4. **读者很多**：`cowaiters` 把读者组成一组，降低队列长度和唤醒次数；
+5. **不要嵌套不可重入调用**：锁保护的方法不要调用可能再次获取同一 `StampedLock` 的外部回调；
+6. **CPU 飙升排查**：优先检查是否在 OOME 兜底 `spinLockOnOOME`、或业务自己在乐观读失败后忙循环重试；正常 `park` 路径不应因一次中断永久占满 CPU。
+
+### Comparison with ReentrantReadWriteLock
+
+| 维度 | StampedLock | ReentrantReadWriteLock |
+| --- | --- | --- |
+| 读/写模式 | 读、写、乐观读 | 读、写 |
+| 可重入 | 不支持 | 支持 |
+| 条件等待 | 不支持（视图 UOE） | 支持 `Condition` |
+| 读锁升级写锁 | `tryConvertToWriteLock` 仅在无其他读者时成功 | 不支持直接升级 |
+| 写锁降级读锁 | `tryConvertToReadLock` / `tryConvertToOptimisticRead` | 写锁持有者可再获取读锁后释放写锁 |
+| 公平性 | best-effort，近似 phase-fair | 可构造公平锁 |
+| 乐观读 | 支持，需 validate 协议 | 不支持 |
+| 适用场景 | 组件内部、读多写少、短读路径 | 通用读写锁、需要条件和重入 |
+
+## Pitfalls
+
+1. **把 `tryOptimisticRead()` 当读锁**。它不阻塞写者、不修改锁状态；读字段后必须 `validate`，失败要重读，不能直接用可能不一致的局部变量。
+2. **`validate` 前没有把字段保存到局部变量，或验证后重新读字段**。乐观读只保护「取 stamp 后到 validate 前」读入局部变量的数据；validate 后重新读取不在保护范围内。
+3. **在乐观读 section 访问未复制的对象/数组内部状态**。拿到引用后对象字段可能被写者修改；要么复制所需字段，要么校验后重新验证/复制。
+4. **忘记 `finally` 释放 stamp**。`StampedLock` 不会自动释放；异常路径遗漏 `unlockWrite`/`unlockRead` 会导致后续线程永久阻塞。
+5. **重复加锁/重入**。`StampedLock` 不可重入，同线程重复 `writeLock()` 会阻塞；读锁嵌套必须配对释放。
+6. **读锁升级写锁时不释放读锁**。`tryConvertToWriteLock` 只有在 `m == RUNIT`（唯一读者）时成功；多个读者都持有读锁并等待升级会死锁，失败时必须先 `unlockRead` 再 `writeLock`。
+7. **使用错误 stamp 解锁**。`unlockWrite`/`unlockRead` 校验 `state` 与 stamp；stamp 过期或模式不匹配会抛 `IllegalMonitorStateException`；`validate(0)` 永远 false。
+8. **把视图当作条件锁**。`asReadLock()`/`asWriteLock()` 的 `newCondition()` 抛 `UnsupportedOperationException`；视图丢弃 stamp，不能再用 `tryConvertTo*`。
+9. **序列化后以为锁状态保留**。反序列化总是重置为 `ORIGIN`，不能用于跨 JVM 远程互斥。
+10. **依赖乐观读 stamp 长期有效**。stamp 版本位有限且可能回绕；长期保存 stamp 再验证可能失效或误判。
+11. **把 `readLock()` 的中断当成异常退出**。不带 `Interruptibly` 的方法不抛 `InterruptedException`；它记录中断并在成功获取后恢复中断标记；需要中断语义用 `readLockInterruptibly()`/`tryReadLock(timeout)`。
+12. **用旧博客的「中断导致无限自旋」结论诊断现代 JDK**。JDK 25 在 park 后调用 `Thread.interrupted()` 会清除标记；正常中断不会无限 park 自旋；CPU 飙升更可能是 OOME 自旋兜底或业务重试逻辑。
+
+## Summary
+
+- `StampedLock` 是基于能力的三模式锁：写锁、读锁、乐观读；所有状态集中在 64 位 `state` 中，stamp 是版本化凭证。
+- `state` 低 7 位读计数、bit 7 写标志 `WBIT`、高位版本号；`ORIGIN = WBIT << 1` 避开失败值 0；`RFULL = 126` 以上读者进入由 `RBITS` 瞬态自旋锁保护的 `readerOverflow`。
+- 乐观读通过 `tryOptimisticRead()` 取版本快照，读字段到局部变量，再用 `validate(stamp)`（`U.loadFence()` + `SBITS` 比较）判断期间是否发生过写锁；失败回退悲观读锁。
+- 等待队列是 CLH 变体：`Node`/`WriterNode`/`ReaderNode`，读者通过 `cowaiters` 挂在 tail ReaderNode 下形成读者组，由 leader `signalCowaiters` 批量唤醒。
+- 获取路径：`writeLock`/`readLock` 先无锁 CAS 快路径，失败进入 `acquireWrite`/`acquireRead`；`acquireWrite` 处理前驱取消、入队、自适应自旋和 park；`acquireRead` 额外处理 cowaiting 和读者组取消。
+- 释放路径：`unlockWrite` 推进版本、清除 `WBIT`、`signalNext`；`unlockRead` CAS 减读计数，最后一个读者减少时唤醒后继；`unlock(stamp)` 按 `WBIT` 分流。
+- 转换方法 `tryConvertToWriteLock`/`tryConvertToReadLock`/`tryConvertToOptimisticRead` 提供原子模式转换；读锁升级只有在唯一读者时成功。
+- 中断/超时通过取消节点 `cancelAcquire`/`cancelCowaiter` 处理；OOME 下回退 `spinLockOnOOME` 自旋兜底；JDK 25 的 park 路径不会因为中断标记导致无限自旋。
+- `StampedLock` 不可重入、不支持 `Condition`、反序列化重置状态；`as*Lock()` 只是失去 stamp 的适配视图；它适合组件内部读多写少场景，不是通用锁的替代品。
 
 ## Links
+
 - [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)
 - [AQS](/docs/CS/Java/JDK/Concurrency/AQS.md)
 - [Lock](/docs/CS/Java/JDK/Concurrency/Lock.md)
 - [ReentrantLock](/docs/CS/Java/JDK/Concurrency/ReentrantLock.md)
 - [ReadWriteLock](/docs/CS/Java/JDK/Concurrency/ReadWriteLock.md)
+- [JMM](/docs/CS/Java/JDK/Concurrency/JMM.md)
+- [Unsafe](/docs/CS/Java/JDK/Basic/unsafe.md)
 
 ## References
 
-1. [多线程小冷门 StampedLock - 敖丙](https://juejin.cn/post/6944872312843960356)
+1. [StampedLock JDK 25 Javadoc](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/StampedLock.html)
+2. [OpenJDK jdk25u: StampedLock.java (jdk-25.0.5-ga)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/java.base/share/classes/java/util/concurrent/locks/StampedLock.java)
+3. [JLS SE 25 §17.4: Memory Model](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.4)
+4. [JEP 155: Concurrency Updates (StampedLock)](https://openjdk.org/jeps/155)
+5. [Doug Lea: The java.util.concurrent Synchronizer Framework](https://gee.cs.oswego.edu/dl/papers/aqs.pdf)

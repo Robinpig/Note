@@ -1,50 +1,585 @@
 ## Introduction
 
+Java Flight Recorder（JFR）是内建在 HotSpot 里的低开销诊断与性能采样框架：应用线程把事件写进每线程缓冲区，守护线程把缓冲数据编码成只追加的 chunk 文件，离线工具与在线事件流再读取这些 chunk。官方文档给出的口径是：在默认配置下性能影响通常低于 1%，短生命周期应用的启动与预热占比会更明显。本文以 `jdk-25.0.5-ga` 源码为基线，沿着「事件声明 → 字节码插桩 → 线程缓冲写入 → Recorder 线程与仓库轮转 → chunk 格式与解析 → 消费端」走完整条链路。JFR 在 JDK 11 通过 JEP 328 开源进入 OpenJDK，JDK 14 通过 JEP 349 增加事件流式消费，JDK 25 又加入 CPU-Time Profiling（JEP 509，实验性）、Cooperative Sampling（JEP 518）与 Method Timing & Tracing（JEP 520）。
 
-Java Flight Recorder (JFR) is a tool for collecting diagnostic and profiling data about a running Java application. It is integrated into the Java Virtual Machine (JVM) and causes almost no performance overhead, so it can be used even in heavily loaded production environments. When default settings are used, both internal testing and customer feedback indicate that performance impact is less than one percent. For some applications, it can be significantly lower. However, for short-running applications (which are not the kind of applications running in production environments), relative startup and warmup times can be larger, which might impact the performance by more than one percent. JFR collects data about the JVM as well as the Java application running on it.
+## Mental Model
 
-Compared to other similar tools, JFR has the following benefits:
-- Provides better data: A coherent data model used by JFR makes it easier to cross reference and filter events.
-- Allows for third-party event providers: A set of APIs allow JFR to monitor third-party applications, including WebLogic Server and other Oracle products.
-- Reduces total cost of ownership: JFR enables you to spend less time diagnosing and troubleshooting problems, reduces operating costs and business interrupts, provides faster resolution time when problems occur, and improves system efficiency.
+先把 JFR 拆成四个平面，后面的所有类都能落回这四个平面之一：
 
-JFR is primarily used for:
-- Profiling
-  JFR continuously saves large amounts of data about the running system. This profiling information includes thread samples (which show where the program spends its time), lock profiles, and garbage collection details.
-- Black Box Analysis
-  JFR continuously saves information to a circular buffer. This information can be accessed when an anomaly is detected to find the cause.
-- Support and Debugging
-  Data collected by JFR can be essential when contacting Oracle support to help diagnose issues with your Java application.
+| 平面 | 关键类型 / 文件 | 解决的问题 |
+| :--- | :--- | :--- |
+| 事件声明面 | `jdk.jfr.Event`、事件子类、`@Name/@Threshold/@Period`、`EventFactory` | 声明有哪些事件、字段是什么、何时启用 |
+| 采集写路径 | `EventConfiguration`、`EventWriter`、`JfrThreadLocal` | 业务线程如何在不加锁的前提下写入事件 |
+| 录制与存储面 | `PlatformRecorder`、`JfrRecorderService`、`Repository`、`RepositoryChunk`、`JfrChunkWriter` | 谁负责轮转、封口、裁剪与临时目录 |
+| 消费面 | `RecordingFile`、`RecordingStream`、`EventStream`、`ChunkParser` | 如何把 chunk 字节还原为类型化事件 |
 
-JFR有两种主要的概念：事件和数据流
+读这套源码时抓住三条主线：
 
-JFR collects events that occur in the JVM when the Java application runs. These events are related to the state of the JVM itself or the state of the program. An event has a name, a timestamp, and additional information (like thread information, execution stack, and state of the heap).
+1. **写路径无锁、无逐事件分配。** 业务线程拿线程本地 `EventWriter`，用 `Unsafe` 把字段直接写到缓冲区当前位置；写不下或 epoch 切换时只做一次 flush 重试。
+2. **存储只追加、块级轮转。** chunk 一旦写入就不改事件内容，只回填 68 字节头；容量策略靠切换新 chunk 与删除旧 chunk 实现。
+3. **采样不是精确统计。** 周期采样、阈值、节流与栈深都会影响数据；JDK 25 的 Method Timing & Tracing 是另一条字节码插桩路线，用来补足精确调用统计。
 
-There are three types of events that JFR collects:
-- an instant event is logged immediately once it occurs
-- a duration event is logged if its duration succeeds a specified threshold
-- a sample event is used to sample the system activity
+<div style="text-align: center;">
 
-The events that JFR collects contain a huge amount of data. For this reason, by design, JFR is fast enough to not impede the program.
-JFR saves data about the events in a single output file, flight.jfr.
+![JFR 全链路](./img/jfr-pipeline-sketch.svg)
 
-As we know, disk I/O operations are quite expensive. Therefore, JFR uses various buffers to store the collected data before flushing the blocks of data to disk. Things might become a little bit more complex because, at the same moment, a program might have multiple registering processes with different options.
+<p style="text-align: center;">图 1. JFR 全链路：读法 · 应用线程只碰 ① 与 ②，③ 管理缓冲与轮转，④ 产出 chunk，⑤ 通过共享的 ⑥ 还原事件语义</p>
 
-Because of this, we may find more data in the output file than requested, or it may not be in chronological order. We might not even notice this fact if we use JMC, because it visualizes the events in chronological order.
+</div>
 
-In some rare cases, JFR might fail to flush the data (for example, when there are too many events or in a case of a power outage). If this occurs, JFR tries to inform us that the output file might be missing a piece of data.
+## Event Model
 
-在 JVM 启动文件的路径中添加 -XX:StartFlightRecording=duration,filename=jfr_recording.jfr 参数，其中 duration 表示录制时长，单位为毫秒，filename 表示录制文件的名称
+### Event Hierarchy and Annotations
 
-JFR本身是基于周期性对JVM虚拟机的运行状况进行采样记录的，其采样的频率可以通过其参数传入;只是需要留意的是，采样间隔越小对系统的性能干扰就越大。 和传统的JProfiler/VisualVM这些基于JMX的工具所不同的是，JFR记录的信息是近似而非精确的；当然大部分情况下这些模糊性信息就足够说明问题了
+所有 Java 层事件都继承抽象类 `jdk.jfr.Event`，而它又继承内部基类 `jdk.internal.event.Event`，并在类上标记 `@Registered(true)` 交给 JFR 注册元数据。`jdk.jfr.Event` 的 `begin/end/commit/isEnabled/shouldCommit` 都是 `final` 且方法体为空；去掉 Javadoc 后骨架如下：
 
-需要注意的是，JFR 录制过程中会对应用程序的性能产生一定的影响，因此需要在测试环境中进行测试，以确保不会影响生产环境中的应用程序性能。
-1. JFR 的线程堆栈 dump 采集默认周期是everyChunk，也就是每次新建一个Chunk就会采集一次。默认每个Chunk大小为 12M，在线程比较多的时候，堆栈 dump 可能大于 12M，导致 JFR 一直切换新的 Chunk，然后又触发evenryChunk导致无限循环而雪崩。 
-2. 对于 JFR 默认事件采集配置（位于JDK目录/lib/jfr/default.jfc），每个采集周期和Chunk相关的，都要谨慎处理，最好周期通过固定时间写死，例如每一分钟等等，不要使用Chunk作为指标，防止上面这个问题。
+```java
+@Registered(true)
+public abstract class Event extends jdk.internal.event.Event {
+    protected Event() {
+    }
 
+    @Override
+    public final void begin() {
+    }
+
+    @Override
+    public final void end() {
+    }
+
+    @Override
+    public final void commit() {
+    }
+
+    @Override
+    public final boolean isEnabled() {
+        return false;
+    }
+
+    @Override
+    public final boolean shouldCommit() {
+        return false;
+    }
+}
+```
+
+这不是“忘了实现”，而是 JFR 的出发点：**事件类在加载或重转换时会被 `EventInstrumentation` 重写字节码**。JFR 尚未初始化或未插桩时，这些空方法天然短路，业务代码里的 `new MyEvent().commit()` 几乎没有成本；一旦 JFR 开始录制并完成插桩，方法体被替换成时间戳读取、阈值判定与 `EventWriter` 写入。`shouldCommit` 的语义由源码注释给出：至少有一个录制在运行、事件启用，并且持续时间达到所有运行录制的最小阈值。
+
+事件通过注解声明元数据，常用的几组是：
+
+| 注解 | 作用 |
+| :--- | :--- |
+| `@Name` / `@Label` / `@Description` / `@Category` | 事件名、展示名、说明与分类 |
+| `@Enabled` / `@Threshold` / `@Period` / `@StackTrace` / `@Throttle` | 默认开关、时长阈值、周期、是否采栈、节流采样 |
+| `@Timespan` / `@Frequency` / `@DataAmount` / `@Percentage` / `@MemoryAddress` / `@ContentType` | 字段单位与呈现方式 |
+| `@Relational` / `@SettingDefinition` / `SettingControl` | 关联字段与自定义设置控件 |
+
+除了静态子类，`EventFactory.create(List<AnnotationElement>, List<ValueDescriptor>)` 可以在运行时拼出事件定义，适合框架或代理把动态指标接入 JFR。
+
+### Three Shapes of Events
+
+按时间形态，事件可以分成三类：
+
+- **Instant event**：没有 `begin/end`，创建后直接 `commit()`，例如线程启动、类加载。
+- **Duration event**：成对调用 `begin()` 与 `end()`，再 `commit()`；`duration` 不达阈值就被阈值过滤掉。
+- **Sample / periodic event**：由配置里的 `@Period` 驱动，JVM 或 Java 侧定时产生，例如 `jdk.ExecutionSample`、`jdk.ThreadDump`、JDK 25 的 `jdk.MethodTiming`。
+
+JFR 内建事件一半位于 `jdk.jfr.events.*`（Java 层周期事件、文件/网络/异常/虚拟线程等），另一半由 HotSpot 直接发出（GC、编译、TLAB 分配、线程采样等）。例如 `jdk.ObjectAllocationInNewTLAB` 与 `jdk.ObjectAllocationOutsideTLAB` 来自 HotSpot 分配路径，`jdk.ClassLoad`、`jdk.ExecutionSample`、`jdk.GCPhasePause` 也由 VM 侧触发；自定义 `Event` 子类则走 Java API 路线。两条路线最终汇入同一套元数据模型与 chunk 文件。
+
+## Event Class Instrumentation
+
+### EventConfiguration and Generated Bytecode
+
+每个事件类型对应一个 `PlatformEventType` 与一个 `EventConfiguration` record。后者是生成代码直接调用的配置入口：
+
+```java
+public record EventConfiguration(
+    PlatformEventType platformEventType,
+    EventType eventType,
+    EventControl eventControl,
+    SettingControl[] settings,
+    Throttler throttler,
+    long id) {
+
+    // Accessed by generated code in event class
+    public boolean shouldCommit(long duration) {
+        return isEnabled() && duration >= platformEventType.getThresholdTicks();
+    }
+
+    // Accessed by generated code in event class
+    public boolean isEnabled() {
+        return platformEventType.isCommittable();
+    }
+
+    public static long timestamp() {
+        return JVM.counterTime();
+    }
+
+    public static long duration(long startTime) {
+        if (startTime == 0) {
+            return 0;
+        }
+        return timestamp() - startTime;
+    }
+}
+```
+
+这里几个细节决定了事件的热路径成本：
+
+- `isEnabled()` 并不直接读一个易变布尔量，而是问 `PlatformEventType.isCommittable()`，需要同时满足“有录制在跑”和“事件被启用”。
+- `timestamp()` 走 `JVM.counterTime()`，在 native 侧换算成 TSC / 纳秒计数，避免每次调 `System.nanoTime()` 的额外封装。
+- `duration(startTime)` 在 `startTime == 0` 时返回 0：要么用户没调 `begin()`，要么插桩发生在 `begin()` 之后，此时按 instant event 处理。
+
+`EventInstrumentation` 负责改写事件子类的字节码：
+
+1. 为 `begin()` 注入 `startTime = EventConfiguration.timestamp()`；为 `end()` 注入 duration 计算。
+2. 为 `commit()` 注入“先检查 `shouldCommit()`，通过后取本线程 `EventWriter`，写 typeId、字段、线程、栈，再 `endEvent()`”。
+3. 对带 `@Throttle` 的事件，把节流判定折叠进 duration 的高位：`MASK_THROTTLE`（`1L << 62`）与 `MASK_THROTTLE_CHECK`（`1L << 63`）由 `EventInstrumentation` 定义，避免额外调用与额外分支。
+4. 字段按 `ValueDescriptor` 约定的偏移直接调 `EventWriter.putLong/putInt/putBoolean/putStackTrace` 等写入。
+
+`EventInstrumentation` 只处理事件子类，普通业务类不会因为引入 JFR API 就被重写；抽象事件子类在 HotSpot 侧也会被跳过。
+
+### Load-Time and Retransform Hooks
+
+HotSpot 在类加载路径 `Jfr::on_klass_creation` 里判断 `IS_EVENT_OR_HOST_KLASS`，命中后调 `JfrEventClassTransformer::on_klass_creation`。核心逻辑在 `schema_extend_event_subklass_bytes` 与 `retransform_bytes`：
+
+- 初始加载事件子类时，只要 `Jfr::is_recording()` 为真或处于强制插桩模式，就通过 upcall `JfrUpcalls::new_bytes_eager_instrumentation` 请 Java 侧生成新字节码；否则先保留未插桩的类，等后续 retransform。
+- 强制插桩的条件是 `!JfrOptionSet::allow_event_retransforms() || JfrEventClassTransformer::is_force_instrumentation()`；禁用 retransform 或显式设置强制插桩时，加载期就必须改写。
+- 类重定义 / retransform 时走 `retransform_bytes`，调用 `JfrUpcalls::on_retransform`；HotSpot 还会检查 `commit()` 是否已经带有 JFR 插桩，避免重复改写。
+- JDK 自身类的插桩被收窄：`JVMSupport.shouldInstrument(isJDK, name)` 对 JDK 类默认只在名字包含 `.Container` 且 `JVM.isContainerized()` 为真时返回 true，其余 JDK 类不插桩；应用类则正常参与。
+
+这条链路解释了为什么 JFR 可以在启动后动态开启：已有事件类通过 JVMTI retransform 补上插桩，新加载的事件类则在类加载期直接生成带插桩的字节码。
+
+## EventWriter and Thread Buffers
+
+### Writing One Event
+
+`EventWriter` 是每线程的写入游标，内部只有 `startPosition`、`currentPosition`、`maxPosition`、`valid`、`excluded` 等字段，不持有事件对象。`beginEvent` 先校验事件类型匹配与线程排除状态，再预留长度槽位并写入 typeId：
+
+```java
+public boolean beginEvent(EventConfiguration configuration, long typeId) {
+    // This check makes sure the event type matches what was added by instrumentation.
+    if (configuration.id() != typeId) {
+        throw new InternalError("Unexpected type id " + typeId);
+    }
+    if (excluded) {
+        // thread is excluded from writing events
+        return false;
+    }
+    this.eventType = configuration.platformEventType();
+    reserveEventSizeField();
+    putLong(eventType.getId());
+    return true;
+}
+```
+
+`reserveEventSizeField()` 的细节值得注意：普通事件只预留 1 字节长度前缀；如果该事件类型已经被标记为 `largeSize`，则预留 4 字节。事件写完时若体积超过 127 字节而仍是 1 字节模式，`endEvent()` 会把类型标成 `largeSize`、`reset()` 并返回 `false`，由生成代码重写整个事件，之后该类型都按 4 字节长度写。`MAX_EVENT_SIZE = (1 << 28) - 1` 是 padded integer 能表示的上限，超过就直接丢弃当前事件。
+
+`endEvent()` 的收尾分三种结果：
+
+```java
+if (eventSize > MAX_EVENT_SIZE) {
+    reset();
+    return true;
+}
+if (largeSize) {
+    Bits.putInt(startPosition, makePaddedInt(eventSize));
+} else {
+    if (eventSize < 128) {
+        unsafe.putByte(startPosition, (byte) eventSize);
+    } else {
+        eventType.setLargeSize();
+        reset();
+        return false;
+    }
+}
+long nextPosition = JVM.commit(currentPosition);
+if (nextPosition == currentPosition) {
+    startPosition = nextPosition;
+    return true;
+}
+if (nextPosition == 0) {
+    return true;
+}
+currentPosition = nextPosition;
+return false;
+```
+
+把返回值放回写路径看更清楚：
+
+- `nextPosition == currentPosition`：正常提交，游标前移。
+- `nextPosition == 0`：事件已提交，但底层缓冲租约被归还（例如触发 flush），下次写事件重新取 writer。
+- `nextPosition` 既不是原位置也不是 0：发生 **epoch shift**，当前缓冲已失效，返回的新位置作为下一次重试的起点；生成代码看到 `false` 会重写整条事件，而不是写半条。
+- 任意一次 `put*` 或 `reserveEventSizeField()` 发现 `currentPosition + requestedSize > maxPosition`，会先调 `flush(usedSize(), requestedSize)`，失败则放弃本条事件。
+
+### Buffer Hierarchy and Epochs
+
+`JfrThreadLocal` 为每个 Java 线程维护多类缓冲与游标：
+
+- `_java_buffer` / `_native_buffer` / `_shelved_buffer`：Java 事件写入、native 事件写入与暂存缓冲。
+- `_load_barrier_buffer_epoch_0/1` 与 `_checkpoint_buffer_epoch_0/1`：安全点写、类加载屏障与 checkpoint 相关的双 epoch 缓冲。
+- `_java_event_writer`：Java 线程当前 `EventWriter`。
+- `_vthread` / `_vthread_excluded` / `_jvm_thread_excluded`：虚拟线程与线程排除状态；`is_excluded()` 对虚拟线程看 `_vthread_excluded`，平台线程看 `_jvm_thread_excluded`。
+
+epoch 机制是“不加锁回收缓冲”的关键：运行时在安全点切换 epoch，新事件进入新 epoch 的缓冲，旧 epoch 缓冲在确认没有线程持有租约后归还。正在旧缓冲上写事件的线程收到非零 `nextPosition` 后重写到新位置，因此不会因为轮转或 checkpoint 而阻塞，也不会写出损坏的事件。
+
+全局缓冲池默认由 `Options` 定义：`DEFAULT_GLOBAL_BUFFER_COUNT = 20`、`DEFAULT_GLOBAL_BUFFER_SIZE = 524288`（512 KiB），内存上限 `DEFAULT_MEMORY_SIZE = 20 * 512 KiB = 10 MiB`；每线程缓冲下限取页大小与 8 KiB 的较大值。缓冲不足时 `JfrStorageControl` 与 `JfrStorage` 会触发 flush 或丢弃事件；一旦丢数据，`JVM.emitDataLoss(bytes)` 发出 `jdk.DataLoss` 事件，消费端据此知道数据不完整。
+
+## Recorder Thread and Settings
+
+### Message Loop
+
+JFR 启动后会有一个名为 `JFR Recorder Thread` 的 Java 线程，但它实际运行在 HotSpot 侧的 native 消息循环里（`recorderthread_entry` 进入 `_thread_in_native`，降低对安全点同步的影响）。线程等待 `JfrMsg_lock`，从 `JfrPostBox` 取出消息位图，再在解锁状态下调用 `JfrRecorderService`：
+
+```java
+if (PROCESS_FULL_BUFFERS) {
+    service.process_full_buffers();
+}
+if (LEAKPROFILER_REFCHAINS) {
+    service.emit_leakprofiler_events();
+}
+service.evaluate_chunk_size_for_rotation();
+if (START) {
+    service.start();
+} else if (ROTATE) {
+    service.rotate(msgs);
+} else if (FLUSHPOINT) {
+    service.flushpoint();
+}
+```
+
+`JfrPostBox` 的消息包括 `START`、`ROTATE`、`FLUSHPOINT`、`STOP`、`FULLBUFFER`、`SHUTDOWN` 等：
+
+- 异步消息只做原子 OR 并唤醒等待者，不阻塞投递线程。
+- 同步消息（如某些需要确认完成的 dump/stop 操作）会递增 `_msg_read_serial`，投递线程等待 `_msg_handled_serial` 追上。
+- 如果投递线程本身处于“不能拿锁”的状态（Java 线程不在 VM 态或 VMThread），`post()` 只调用 `deposit()`，把处理委托给 Recorder Thread。
+
+Recorder Thread 的 `JfrRecorderService` 处理三类工作：**rotate**（`in_memory_rotation` / `chunk_rotation`）、**flush**（`flushpoint`）与**写盘**（`pre_safepoint_write → invoke_safepoint_write → post_safepoint_write`）。安全点内会完成 checkpoint 切换、存储写盘和 epoch shift。
+
+### Settings Propagation
+
+用户层的 `Recording` 通过 `enable/disable/setSetting` 修改事件设置，最终落到 `PlatformEventType` 与各事件类型的 `SettingControl`：
+
+- 启用状态与阈值：`EventControl` 收集所有活跃录制的要求，`shouldCommit` 取最小阈值，保证“最宽松”的录制也能拿到事件。
+- `@Period`：由 `PeriodSetting` 解析，允许 `"everyChunk"`、`"beginChunk"`、`"endChunk"` 或具体时间；周期事件由 `PeriodicEvents` 驱动。Java 侧周期任务在 `PlatformRecorder.periodicTask()` 里调用 `PeriodicEvents.doPeriodic()`，该线程名为 `JFR Periodic Tasks`，同时负责检查磁盘轮转、更新 `EventLog` 与按 `Options.getWaitInterval()` 休眠。
+- `@Threshold`：低于阈值的事件在 `commit()` 前被 `shouldCommit` 挡掉，避免把短事件写入缓冲区。
+- `@Throttle`：按采样率抽样，生成代码里用 duration 的高两位携带节流检查状态，减少额外方法调用。
+- 栈：事件启用 stackTrace 时，`JVM.getStackTraceId` 从 `JfrStackTraceRepository` 取 trace id。该仓库按哈希分桶，`JfrStackTraceRepository::add_trace` 对相同栈去重，默认 `stackDepth = 64`；栈过滤由 `JfrStackTrace::record` 与 `JfrStackFilterRegistry` 处理。
+
+### Native Entry Points
+
+Java 的 `jdk.jfr.internal.JVM` 提供一批 native 方法，由 `jfrJniMethod.cpp` 注册到 JVM。理解几个边界方法即可把 Java API 与 HotSpot 对应起来：
+
+- 录制生命周期：`createJFR` / `destroyJFR` / `beginRecording` / `endRecording` / `isRecording`。
+- 事件开关：`setEnabled(eventTypeId, enabled)`、`setThreshold`、`setStackTraceEnabled`、`setThrottle`、`setCutoff`。
+- 写路径：`getEventWriter`、`newEventWriter`、`commit`、`flush`、`flush(writer, usedSize, requestedSize)`。
+- 存储与轮转：`setRepositoryLocation`、`setOutput`、`shouldRotateDisk`、`markChunkFinal`、`emitDataLoss`。
+- 元数据与插桩：`getConfiguration` / `setConfiguration`、`retransformClasses`、`getAllEventClasses`、`storeMetadataDescriptor`。
+- 线程采样与栈：`getStackTraceId`、`registerStackFilter` / `unregisterStackFilter`。
+
+`Jfr::on_thread_start` / `on_thread_exit` 与 `on_java_thread_start` 负责初始化、清理 `JfrThreadLocal`；虚拟线程的启动、结束、提交失败事件由 Java 层 `VirtualThreadStartEvent`、`VirtualThreadEndEvent`、`VirtualThreadSubmitFailedEvent` 发出。
+
+## Chunks and Repository
+
+### Repository Layout and Defaults
+
+`Repository` 默认在 `java.io.tmpdir` 下创建目录，目录名是 `yyyyMMddHHmmss_pid`，创建冲突时最多重试 `MAX_REPO_CREATION_RETRIES = 1000` 次并加后缀。可以通过系统属性 `jdk.jfr.repository` 或 `JVM.setRepositoryLocation` 指定位置；`JfrChunkRotation` 与 `Repository` 组合完成路径切换。
+
+`Options` 中与容量、缓冲相关的默认值：
+
+| 选项 | 默认值 | 含义 |
+| :--- | :--- | :--- |
+| `maxChunkSize` | 12 MiB | 单个 chunk 的目标上限，写出量超过即触发轮转 |
+| `globalBufferCount` | 20 | 全局缓冲池块数 |
+| `globalBufferSize` | 512 KiB | 每块全局缓冲大小 |
+| `memorySize` | 10 MiB | 整体内存缓冲上限 |
+| `threadBufferSize` | max(pageSize, 8 KiB) | 每线程缓冲下限 |
+| `stackDepth` | 64 | 默认采样栈深度 |
+| `preserveRepository` | false | 退出后是否保留临时仓库 |
+
+这些值可以通过 `-XX:FlightRecorderOptions` 或 `jcmd <pid> JFR.configure` 调整，实际可用的参数名以运行版本 `jcmd <pid> help JFR.configure` 为准。临时目录里保留的 chunk 受 `Recording.setMaxAge(Duration)` 与 `Recording.setMaxSize(long)` 约束：`PlatformRecording` 在追加新 chunk 时按时间与总大小从最旧块开始裁剪，且至少保留一个 chunk。`RepositoryChunk.release()` 只归还引用，真正删文件由 `FilePurger.purge()` 异步完成。
+
+### Rotation Coordination
+
+chunk 的“换文件”由 HotSpot 与 Java 两侧协作完成，而不是单靠一个阈值：
+
+1. Recorder Thread 每次醒来都会调用 `JfrChunkRotation::evaluate(writer)`。条件很简单：
+
+```cpp
+if (writer.size_written() > threshold) {
+    rotate = true;
+    notify();
+}
+```
+
+2. `notify()` 唤醒 `JVM.CHUNK_ROTATION_MONITOR`。`JFR Periodic Tasks` 线程在 `PlatformRecorder.periodicTask()` 中检查 `JVM.shouldRotateDisk()`，为 true 时执行 `rotateDisk()`：
+
+```java
+synchronized void rotateDisk() {
+    RepositoryChunk newChunk = repository.newChunk();
+    PeriodicEvents.doChunkEnd();
+    String path = newChunk.getFile().toString();
+    Instant timestamp = MetadataRepository.getInstance().setOutput(path);
+    newChunk.setStartTime(timestamp);
+    writeMetaEvents();
+    if (currentChunk != null) {
+        finishChunk(currentChunk, timestamp, null);
+    }
+    currentChunk = newChunk;
+    PeriodicEvents.doChunkBegin(false);
+}
+```
+
+3. `MetadataRepository.setOutput(path)` 让 native 侧切换当前输出文件；旧 chunk 被 `finishChunk` 封口，分发给其他正在运行的录制，再 release 给清理器。`maxAge` 与 `maxSize` 的裁剪在 Java 侧完成，`Recording.rotate()` / `dump()` 则通过克隆当前 chunk 列表获得快照。
+
+`JfrRecorderService.rotate(msgs)` 是 native 消息循环里的另一条路径：`toDisk` 为真时执行 `chunk_rotation()`（先 `finalize_current_chunk()` 再 `open_new_chunk()`）；`toDisk` 为假时执行 `in_memory_rotation()`，开新块并把内存缓冲全部 dump 进去。`JfrChunkWriter` 负责 68 字节头的写入、回填与 `generation` 从非零到 `COMPLETE` 的变化；`JfrRepository::on_vm_error` 在 VM 致命错误时尝试紧急 dump。
+
+### Chunk Header and File Layout
+
+chunk 文件以大端格式存放，开头 68 字节是头，后面紧跟事件流。Java 解析端 `ChunkHeader` 的常量与 native 写端 `JfrChunkWriter` 对齐：
+
+```java
+public static final long HEADER_SIZE = 68;
+static final byte UPDATING_CHUNK_HEADER = (byte) 255;
+public static final long CHUNK_SIZE_POSITION = 8;
+static final long DURATION_NANOS_POSITION = 40;
+static final long FILE_STATE_POSITION = 64;
+static final long FLAG_BYTE_POSITION = 67;
+static final long METADATA_TYPE_ID = 0;
+static final byte[] FILE_MAGIC = { 'F', 'L', 'R', '\0' };
+static final int MASK_FINAL_CHUNK = 1 << 1;
+```
+
+| 偏移 | 宽度 | 字段 | 读端的行为 |
+| :--- | :--- | :--- | :--- |
+| 0 | 4B | magic `FLR\0` | 校验文件魔数 |
+| 4 | 4B | version（major/minor） | 只接受 1.x 与 2.x |
+| 8 | 8B | chunk size | 写端边写边回填，未封口时不是最终值 |
+| 16 | 8B | checkpoint 位置 | 指向常量池/元数据 checkpoint |
+| 24 | 8B | metadata 位置 | 元数据事件偏移 |
+| 32 | 8B | startNanos | 起始墙钟时间 |
+| 40 | 8B | durationNanos | 封口后回填 |
+| 48 | 8B | startTicks | 起始 TSC ticks |
+| 56 | 8B | cpuFrequency | ticks 换算频率 |
+| 64 | 2B | generation（fileState） | 0 表示 finished；255 表示 header 正在更新 |
+| 66 | 2B | flag | 高位含 `MASK_FINAL_CHUNK` |
+
+读端的核心难点是“文件还在写”。`ChunkHeader.refresh()` 循环读取 `FILE_STATE_POSITION`：如果读到 `UPDATING_CHUNK_HEADER`（255），就 `pollWait()` 后重读，直到稳定；随后读取 size、constant pool、metadata、duration 与 flag，只有当两次 fileState 一致时才采用这些值。`finished = (fileState1 == 0)`，`finalChunk = (flagByte & MASK_FINAL_CHUNK) != 0`。一个完成的多 chunk 文件里，如果第一个 chunk 已经 finished，解析器把整个文件当作 valid，从而允许跨 chunk 连续读事件，减少随机访问。
+
+```java
+if (fileState1 == fileState2) { // valid header
+    finished = fileState1 == 0;
+    if (metadataPosition != 0) {
+        if (finished) {
+            input.setValidSize(input.getFileSize());
+        } else {
+            input.setValidSize(absoluteChunkStart + chunkSize);
+        }
+        this.chunkSize = chunkSize;
+        this.constantPoolPosition = constantPoolPosition;
+        this.metadataPosition = metadataPosition;
+        this.durationNanos = durationNanos;
+        this.finalChunk = (flagByte & MASK_FINAL_CHUNK) != 0;
+        absoluteChunkEnd = absoluteChunkStart + chunkSize;
+        return;
+    }
+}
+```
+
+<div style="text-align: center;">
+
+![JFR Chunk 生命周期与轮转](./img/jfr-chunk-sketch.svg)
+
+<p style="text-align: center;">图 2. JFR Chunk：读法 · 头 68 字节是读写双方的契约；轮转由 native 阈值触发、Java 仓库层换文件；everyChunk 周期会把轮转放大成正反馈</p>
+
+</div>
+
+### Metadata, Strings and Stack Traces
+
+chunk 不是自解释的：事件记录里只带 typeId、字段值与若干 id，类型定义、字段名、常量字符串与栈帧放在 checkpoint 区域。`JfrCheckpointManager` 负责在 chunk 开始、轮转与 flush 时写出静态类型集、线程信息与类型元数据；`JfrStringPool` 把字符串常量批量写入并在 flush 时排水；`JfrStackTraceRepository` 用哈希表去重后按 id 写出。`EventWriter.putStackTrace()` 只有在事件启用栈时才写入 `JVM.getStackTraceId(...)`，否则写 0。这解释了为什么“一个栈被很多事件引用”不会复制很多份栈文本，也解释了为什么读端必须先解析 metadata 才能还原字段名。
+
+## Streaming and Offline Consumption
+
+### RecordingFile
+
+`RecordingFile` 是离线入口：构造时传入 `.jfr` 路径，内部用 `ChunkParser` 与 `ChunkHeader` 顺序解析。核心方法包括 `readEvent()`、`hasMoreEvents()`、`readEventTypes()` 与 `write(Path destination, Predicate<RecordedEvent> filter)`。`RecordedEvent` 提供类型化取值（`getLong`、`getBoolean`、`getString`、`getDuration`、`getInstant` 等）与 `getThread()`、`getStackTrace()`、`getClass()` 等关联对象；`RecordedThread`、`RecordedClass`、`RecordedStackTrace` 都是从 metadata 构造出来的引用视图。
+
+`RecordingFile` 适合事后分析、单文件转储与测试断言；它不负责追一个仍在写入的临时仓库目录。
+
+### RecordingStream and EventStream
+
+在线消费入口是 `RecordingStream`，它实现 `jdk.jfr.consumer.EventStream`，底层使用内部 `EventDirectoryStream` 跟踪运行中仓库目录里的 chunk：
+
+- 构造时可附着到一个运行中的 `Recording`，也可以自己创建流式录制；`startAsync()` 启动后台消费线程，`onEvent` / `onMetadata` / `onFlush` / `onClose` / `onError` 注册回调。
+- `enable` / `disable` / `setSettings` 调整流式录制设置；`withPeriod` 可把某些周期事件设为指定周期，`dump(Path)` 把当前流式录制落成文件。
+- `EventDirectoryStream` 不断检测新 chunk，用 `ChunkParser` 推进；消费位置通过 `ChunkConsumer` 与 `removeBefore` 记录，避免重复读旧数据。
+- `EventStream.openFile(Path)` 等静态工厂则把文件源包装成同一套消费接口，方便在流式与离线之间切换处理逻辑。
+
+`EventStream` 是 `RecordingStream` 与文件流实现共享的接口，事件回调的线程语义取决于是否 `startAsync()`：异步模式下回调在后台线程执行，回调里做耗时操作会拖慢消费、导致待处理事件积压。
+
+### A Minimal Consumer Example
+
+```java
+try (RecordingFile file = new RecordingFile(Path.of("app.jfr"))) {
+    while (file.hasMoreEvents()) {
+        RecordedEvent e = file.readEvent();
+        if ("jdk.ExecutionSample".equals(e.getEventType().getName())) {
+            RecordedStackTrace stack = e.getStackTrace();
+            if (stack != null && !stack.getFrames().isEmpty()) {
+                System.out.println(stack.getFrames().get(0).getMethod().getName());
+            }
+        }
+    }
+}
+```
+
+流式版本把 `while` 换成回调：`stream.onEvent("jdk.ExecutionSample", event -> ...)`，调用 `stream.start()` 或 `stream.startAsync()` 后由后台线程推送。流式消费并不改变采集侧的开销，但会引入解析与回调线程的 CPU 成本，生产上要限制事件集合与采样频率。
+
+## JDK 25 Profiling Advances
+
+JDK 25 在 JFR 上有三项值得单列的变化：
+
+1. **JEP 518 Cooperative Sampling**：异步采样线程安全走栈一直是难点，JFR 传统的异步采样在栈遍历期间可能遭遇并发修改。JEP 518 改为只在安全点走栈，并通过协作式机制减少安全点偏差，目标是在保持采样可用的同时提高稳定性与数据一致性。它改变的是采样事件的栈获取路径，不改变 chunk 格式。
+2. **JEP 509 JFR CPU-Time Profiling（实验性，Linux）**：传统采样按墙钟时间抽样，线程阻塞时也会消耗采样预算，不能准确反映纯 CPU 时间。JEP 509 在 Linux 上借助 OS 的 CPU 计时能力提高 CPU 时间画像的准确度；它是实验特性，不应直接当成稳定生产功能。
+3. **JEP 520 Method Timing & Tracing**：传统方法级采样只能得到不完整的估算，JEP 520 通过字节码插桩对选定方法记录精确调用统计。`jdk.jfr.tracing.MethodTracer` 是前端，内部 `PlatformTracer` 在 `JVMUpcalls.onMethodTrace` 回调中改写类字节码；`JVM.setMethodTraceFilters` 把类名、方法名、注解与修改掩码下发给 HotSpot 的 `JfrMethodTracer`。典型代码如下：
+
+```java
+public static void trace(long startTime, long methodId) {
+    long endTime = JVM.counterTime();
+    long duration = endTime - startTime;
+    if (MethodTraceEvent.shouldCommit(duration)) {
+        MethodTraceEvent.commit(startTime, duration, methodId);
+    }
+}
+
+public static void timing(long startTime, long methodId) {
+    long endTime = JVM.counterTime();
+    long duration = endTime - startTime;
+    if (MethodTimingEvent.enabled()) {
+        PlatformTracer.addTiming(methodId, duration);
+    }
+}
+```
+
+`jdk.MethodTrace` 每次满足阈值事件写一条记录；`jdk.MethodTiming` 则在 `PeriodicEvents` 触发 `JDKEvents.emitMethodTiming()` 时，把 `PlatformTracer` 中按方法聚合的调用次数、最小/平均/最大耗时写成周期事件。`MethodTimingEvent` 的源码注释特别说明它测的是“近似执行时间，包含各种等待，不只是 CPU 时间”，且时钟分辨率不足时 min/average/max 可能是 `Long.MIN_VALUE`。字节码插桩还可能影响 JIT 内联与逃逸分析，所以它适合按过滤器小范围开启，不适合全应用无差别插桩。
+
+## Configuration and Operations
+
+### Starting and Managing Recordings
+
+启动方式分命令行、`jcmd` 与 Java API 三类：
+
+```bash
+# 启动即录，60 秒后自动停并落盘
+java -XX:StartFlightRecording=filename=app.jfr,settings=profile,duration=60s -jar app.jar
+
+# 对运行中进程动态开启、检查、快照、停止
+jcmd <pid> JFR.start name=diag settings=profile filename=diag.jfr
+jcmd <pid> JFR.check name=diag
+jcmd <pid> JFR.dump name=diag filename=snapshot.jfr
+jcmd <pid> JFR.stop name=diag
+```
+
+Java API 的最小闭环是：
+
+```java
+Recording r = new Recording();
+r.enable("jdk.ExecutionSample").withPeriod(Duration.ofMillis(10));
+r.enable("jdk.GarbageCollection").withThreshold(Duration.ofMillis(1));
+r.setToDisk(true);
+r.setMaxAge(Duration.ofMinutes(5));
+r.setMaxSize(100L * 1024 * 1024);
+r.start();
+// ... 运行业务 ...
+r.stop();
+r.dump(Path.of("snapshot.jfr"));
+r.close();
+```
+
+`settings` 对应 `$JAVA_HOME/lib/jfr/default.jfc` 或 `profile.jfc`；自定义 `.jfc` 可以复制一份再改事件开关、阈值、周期、栈与节流。`default.jfc` 追求低开销，`profile.jfc` 打开更多事件与更短周期。所有 JFR 事件类与配置都属于 `jdk.jfr` 模块，第三方事件通过 `@Name` 注册后也会进入同一个 metadata 仓库。
+
+### Recording State Machine
+
+单个 `Recording` 的状态按源码定义为 `NEW → DELAYED → RUNNING → STOPPED → CLOSED`：
+
+- `NEW`：已创建但未安排启动，可以改设置。
+- `DELAYED`：设置了 `setStartDelay`，等待延迟到达。
+- `RUNNING`：正在采集，可 `flush()`、`dump()`、`rotate()`、`stop()`。
+- `STOPPED`：不再采集，可以从 `RecordingFile` 读取或再次 `start()`。
+- `CLOSED`：释放资源，不可重启。
+
+多个 `Recording` 可以同时运行，但底层物理录制在 `PlatformRecorder` 中共享：第一个 RUNNING 录制触发 `RepositoryChunk` 创建与 `JVM.beginRecording()`；后续录制若已在运行，只共享当前 chunk 快照与设置合并结果。停止其中一个录制不会停止 native 录制，最后一个录制停止后才 `JVM.endRecording()`。配置 `dumpOnExit=true` 的录制会在 JVM shutdown hook 中 dump；`setDestination(Path)` 则直接接管输出文件路径。
+
+### Production Checklist
+
+- **磁盘位置与容量**：JFR 默认写 `java.io.tmpdir`，容器里要确认 tmp 有足够空间并且不被压成内存盘；需要排障保留时用 `-XX:FlightRecorderOptions=preserve-repository=true` 或显式指定仓库路径。
+- **事件集合与周期**：先用 `default.jfc` 跑出基线，再按问题打开少量事件；周期从秒级开始，不要一上来 10 ms 全开。
+- **阈值与节流**：短事件用 `@Threshold` 过滤，高频事件用 `@Throttle`，避免把缓冲和磁盘打满后靠 `jdk.DataLoss` 告诉你丢了数据。
+- **栈深与字符串**：栈采样深度、字符串常量、异常事件都可能显著放大单事件体积；`stackdepth` 从 64 往下调前要先确认分析问题是否依赖深栈。
+- **chunk 周期与轮转**：`maxAge` 控制保留时间，`maxSize` 控制磁盘上限，`maxChunkSize` 控制单文件大小；所有与 chunk 绑定的周期事件都要单独审一遍。
+- **权限与访问**：JFR 能拿到类名、方法名、栈、线程名与部分参数，JDK 旧运行时由 `FlightRecorderPermission` 管控，现代部署更要靠文件权限、JMX 认证与进程隔离，不要把可远程控制的 JFR 端口暴露到不可信网络。
+
+## Overhead and Failure Modes
+
+### Where the Overhead Comes From
+
+JFR 的成本不在“事件对象”本身，而在几条可观测路径上：
+
+- **写路径**：每个启用事件一次 `EventConfiguration.timestamp()`、一次 `shouldCommit`、若干次 `Unsafe.put*` 与一次 `JVM.commit`。JFR 关闭或事件被禁用时，插桩代码在 `shouldCommit` 前短路，成本接近一次布尔判断。
+- **采样路径**：方法采样、线程采样、锁采样需要暂停/读取线程栈，`stackDepth` 与采样周期直接决定成本；JEP 518 之后采样栈在安全点协作获取，延迟分布与旧版本不同。
+- **序列化与元数据**：chunk 写盘、字符串池、栈去重表、metadata 生成都在 Recorder Thread 或 safepoint 写阶段；大对象/大量线程会放大这一部分。
+- **消费端**：解析 chunk 与回调 `RecordedEvent` 的成本不属于被测 JVM，但如果和被测服务共享 CPU，会反过来影响观测结果。
+
+官方“默认配置通常低于 1%”的说法要结合应用特征验证，尤其是短生命周期服务、超高线程数、高频异常与 `profile.jfc`。上线前应在压测环境对比开启前后的 P99 延迟、CPU 与磁盘写入量。
+
+### Data Loss and Corruption Boundaries
+
+- **缓冲溢出**：线程或全局缓冲用完时，事件被丢弃并触发 `jdk.DataLoss`；读端看到该事件应把它当成“数据缺失”，不要把空档当成系统没发生事情。
+- **commit 中途的 epoch 切换**：`EventWriter.endEvent()` 返回 `false` 会让生成代码重试整条事件，不会把半条事件写进 chunk；这是写路径正确性的核心保证。
+- **轮转/封口时的并发读**：读端 `ChunkHeader.refresh()` 通过 `fileState == 255` 重读与前后一致性检查避免读到半更新的头；仍在写入的 chunk 不会把 size 声称为最终值。
+- **VM 崩溃或断电**：`JfrRepository::on_vm_error` 会尝试紧急 dump，但崩溃或断电仍可能留下截断的尾部；已封口 chunk 的历史事件通常仍可读，尾部不完整事件可能被解析器跳过或报错。
+- **临时仓库清理**：默认 `preserveRepository=false`，JVM 正常退出后仓库会被清理；需要事后分析的录制必须 `dump` 到目标路径或设 `dumpOnExit`/`destination`，不能指望临时目录一直存在。
+
+### The everyChunk Avalanche
+
+JDK 25 的 `default.jfc` 中，`jdk.ThreadDump` 的 `period` 由 `thread-dump` 选项控制，默认选项 `once` 映射到 `everyChunk`。`everyChunk` 意味着“每开始一个新 chunk 就触发一次”，因此存在一个正反馈链：
+
+> 新 chunk 开始 → `jdk.ThreadDump` 立刻产生 → 线程很多时一次转储事件可能超过 12 MiB 的 `maxChunkSize` → 写满触发轮转 → 新 chunk 开始 → 再次触发 `jdk.ThreadDump` ……
+
+结果可能是 CPU 与磁盘持续打满、chunk 数量飞涨、旧数据被 `maxSize` 裁掉，看起来像“JFR 自己把系统拖垮”。处理原则：
+
+1. 审查 `.jfc` 里所有 `everyChunk` / `beginChunk` / `endChunk` 周期事件，尤其是 `jdk.ThreadDump`。
+2. 把 `thread-dump` 改成固定时间周期（例如 `60 s`）或直接关闭；需要线程栈时用按需 `jcmd <pid> Thread.dump_to_file` 或单个事件采样，而不是每个 chunk 都全量 dump。
+3. 确实需要高频全量栈时，提高 `maxChunkSize` 只能缓解阈值，不能打破正反馈；根本办法是降低触发频率或限制单事件体积。
+4. 复现与验证时，先看 `jfr summary` / `jfr print` 与仓库 chunk 的时间戳分布，再对照 `$JAVA_HOME/lib/jfr/default.jfc`；不要仅凭“默认开销低”的结论跳过容量评估。
+
+## LTS Differences
+
+| 版本 | JFR 的关键变化 |
+| :--- | :--- |
+| JDK 8 | Oracle JDK 商业特性，需要 `-XX:+UnlockCommercialFeatures -XX:+FlightRecorder`；OpenJDK 8 不含 JFR |
+| JDK 11 | JEP 328 将 JFR 开源进 OpenJDK，`jdk.jfr` 模块与 `FlightRecorder` API 可用 |
+| JDK 14 | JEP 349 JFR Event Streaming：`RecordingStream`、`EventStream`，无需等待 dump 即可在线消费 |
+| JDK 17 | JFR 与 Event Streaming 已成为标准能力；`javac`/`java` 启动参数与 `jcmd JFR.*` 命令稳定 |
+| JDK 21 | 虚拟线程诊断事件完善：`jdk.VirtualThreadStart`、`jdk.VirtualThreadEnd`、`jdk.VirtualThreadSubmitFailed` 等可在 `RecordingStream` 中消费 |
+| JDK 25 | JEP 509 实验性 CPU-Time Profiling（Linux）、JEP 518 Cooperative Sampling、JEP 520 Method Timing & Tracing；本文源码与行为以 `jdk-25.0.5-ga` 为准 |
+
+跨 LTS 阅读时要区分“文件格式兼容”和“运行时能力”：chunk 头解析器仍接受 1.x 与 2.x 文件，所以 JDK 25 的 `RecordingFile` 能读旧版本 dump；但 JDK 21 及更早的 JDK 不能理解 JDK 25 新事件类型与新插桩语义。使用 JFR 诊断老版本服务时，应以目标 JVM 的 `lib/jfr/*.jfc` 与 `jdk.jfr` 源码为准，而不是只看本文的 JDK 25 结论。
 
 ## Links
 
 - [JDK](/docs/CS/Java/JDK/JDK.md)
-- [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)
 - [Serviceability](/docs/CS/Java/JDK/JVM/Serviceability.md)
+- [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)
+- [JMH](/docs/CS/Java/JDK/JVM/JMH.md)
+- [JVM](/docs/CS/Java/JDK/JVM/JVM.md)
+- [Tools](/docs/CS/Java/Tools/Tools.md)
+
+## References
+
+- [JEP 328: Flight Recorder](https://openjdk.org/jeps/328)
+- [JEP 349: JFR Event Streaming](https://openjdk.org/jeps/349)
+- [JEP 509: JFR CPU-Time Profiling (Experimental)](https://openjdk.org/jeps/509)
+- [JEP 518: JFR Cooperative Sampling](https://openjdk.org/jeps/518)
+- [JEP 520: JFR Method Timing & Tracing](https://openjdk.org/jeps/520)
+- [JDK 25 Flight Recorder API Programmer's Guide](https://docs.oracle.com/en/java/javase/25/jfapi/)

@@ -13,9 +13,11 @@ FFM 的设计目标不是「让 Java 直接变成 C」，而是把 native 交互
 
 ![FFM API：Arena 管生命周期，MemorySegment 管边界，Linker 管调用约定](./img/ffm-architecture-sketch.svg)
 
+<p style="text-align: center;">图 1. FFM API：Arena 管生命周期，MemorySegment 管边界，Linker 管调用约定：左半是堆外内存模型，右半是 downcall / upcall 与 native access 校验</p>
+
 </div>
 
-<p style="text-align: center;">图 1. FFM API：Arena 管生命周期，MemorySegment 管边界，Linker 管调用约定：左半是堆外内存模型，右半是 downcall / upcall 与 native access 校验。</p>
+本页只讲 API 契约与可观察行为；`Linker.downcallHandle` / `upcallStub` 背后的 `CallArranger`、`CallingSequence` 绑定配方、`DowncallLinker` / `UpcallLinker` 与 HotSpot 生成的桩代码，另见 [FFM 实现层](/docs/CS/Java/JDK/JVM/FFM.md)。
 
 ## Core Abstractions
 
@@ -33,7 +35,7 @@ FFM 的设计目标不是「让 Java 直接变成 C」，而是把 native 交互
 
 ## Memory Safety Model
 
-### Arena 的四种生命周期
+### Four Arena Lifetimes
 
 - **`Arena.ofConfined()`**：单线程 arena，只能在创建线程里分配与访问 segment，`close()` 归还内存；性能最好，适合方法内短生命周期调用。
 - **`Arena.ofShared()`**：多线程可访问，适合跨线程共享的本机缓冲；调用方要自己协调并发访问，若 `close()` 时仍有线程在访问关联 segment，`close()` 抛 `IllegalStateException`，不会替你等待。
@@ -42,7 +44,7 @@ FFM 的设计目标不是「让 Java 直接变成 C」，而是把 native 交互
 
 关闭后的访问不是未定义行为，而是抛 `IllegalStateException`；close 不是幂等的，重复 close 也抛 `IllegalStateException`。把 segment 传给 native 函数时，**必须保证函数使用期间 Arena 仍存活**。这是 FFM 最常见的生命周期错误：在 `try (Arena arena = Arena.ofConfined()) { ... }` 里拿到 segment，出块后再使用或交给异步线程。
 
-### 布局与 VarHandle
+### Layout and VarHandle
 
 `MemoryLayout` 不仅能算大小与偏移，还能生成类型安全的 `VarHandle`：
 
@@ -62,7 +64,7 @@ try (Arena arena = Arena.ofConfined()) {
 
 ## Calling Native Functions
 
-### Downcall：Java 调 C
+### Downcall: Java Calling C
 
 `Linker.nativeLinker()` 返回当前平台的 linker，`defaultLookup()` 暴露标准 C 库（以及平台默认库）中的符号。下面的调用与 C 的 `strlen("hello")` 等价：
 
@@ -88,7 +90,7 @@ try (Arena arena = Arena.ofConfined()) {
 - native 函数返回指针时，用 `ValueLayout.ADDRESS` 接收为 `MemorySegment`；对并非由当前 Arena 管理的裸地址调用 `MemorySegment.ofAddress(addr)` 后，**没有边界保护**，`reinterpret(newSize)` 是受限方法，用之前先确认来源与长度。
 - `downcallHandle` 既可传 `MemorySegment` 函数地址，也可传 `FunctionDescriptor` 再加 `Option...`；需要变参函数时必须显式声明，见下节。
 
-### Upcall：C 调回 Java
+### Upcall: C Calling Back into Java
 
 C 回调（如 `qsort` 的比较器）通过 `upcallStub` 生成一个 native 可调用的函数指针：
 
@@ -202,8 +204,8 @@ java --enable-native-access=com.example.nativeapp -p mods -m com.example.nativea
 
 - [JNI](/docs/CS/Java/JDK/Basic/JNI.md) — 传统 native 边界与迁移对照
 - [unsafe](/docs/CS/Java/JDK/Basic/unsafe.md) — 堆外内存旧路径，JEP 471 起弃用内存访问方法
+- [FFM 实现层](/docs/CS/Java/JDK/JVM/FFM.md) — Linker 内部：CallingSequence / Binding 配方与 HotSpot 桩生成
 - [Direct Buffer](/docs/CS/Java/JDK/IO/Direct_Buffer.md) — NIO 堆外内存与 `MaxDirectMemorySize`
-- [Process](/docs/CS/Java/JDK/Basic/Process.md) — native 进程调用与 `ProcessBuilder`
 - [Security](/docs/CS/Java/JDK/Basic/Security.md) — native access 与 SecurityManager 退场后的边界
 - [JDK](/docs/CS/Java/JDK/JDK.md) — 版本基线与模块总览
 

@@ -34,7 +34,7 @@ java -XX:+UseZGC -XX:-ZGenerational
 3. **取消 multi-mapped memory**，用显式 barrier 代码替代
 4. **把标记职责从 load barrier 移到 store barrier**
 
-### 两类 Driver 线程
+### Two Driver Thread Types
 
 分代 ZGC 维护两个 GC 驱动线程：
 

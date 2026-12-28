@@ -11,7 +11,9 @@
 
 ## Architecture
 
-![](img/AQS.png)
+![AQS 的架构：一个 state，两条队列](./img/aqs-architecture-sketch.svg)
+
+<p style="text-align: center;">图 1. AQS 的架构：一个 state，两条队列：左侧是子类通过 getState/setState 与 CAS 操作的同步状态；中间是围绕该状态的独占/共享获取与释放逻辑；右侧是未获锁线程进入的 CLH 同步队列，以及 Condition 条件队列在 signal 后转回同步队列的路径</p>
 
 
 
@@ -329,7 +331,9 @@ private Node enq(final Node node) {
 
 #### acquireQueued
 
-![Image](https://mmbiz.qpic.cn/mmbiz_png/23OQmC1ia8nxCUWZdarelXPLIZiasyibibYUoUnU0cvicocArgxFqARAPFBOicSzAOQcyeY1KBKD4IvcdKrhQ97TEib1w/640?wx_fmt=png&tp=webp&wxfrom=5&wx_lazy=1&wx_co=1)
+![acquireQueued：已经入队的节点如何再次争抢锁](./img/aqs-acquire-queued-sketch.svg)
+
+<p style="text-align: center;">图 2. acquireQueued：已经入队的节点如何再次争抢锁：节点入队后检查前驱是否为 head，并尝试 tryAcquire；成功就把自己设为 head 并断开旧前驱，失败则经 shouldParkAfterFailedAcquire 判断后在 park 中阻塞，被唤醒后继续循环争锁</p>
 
 ```java
 /**

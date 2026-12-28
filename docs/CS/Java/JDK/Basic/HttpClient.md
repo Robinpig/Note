@@ -4,13 +4,15 @@
 
 它刻意只做「现代 HTTP 客户端的最小充分集」：没有浏览器式缓存、cookie 持久化管理、拦截器链或自动重试编排；这些由上层框架（Spring `RestClient`/`WebClient`、OkHttp、Apache HttpClient、判断业务是否适合）补。标准库自带的价值是**零依赖、协议栈完整、与 JDK TLS/HTTP/2 实现一致**，适合基础设施代码、SDK、CLI 与轻量服务调用。
 
+本页只讲 API 契约与使用边界；`jdk.internal.net.http` 的内部机制（`MultiExchange` 的重试/重定向循环、单 selector 线程模型、HTTP/1.1 连接池、HTTP/2 流准入与收发窗口）见 [HttpClient 实现层](/docs/CS/Java/JDK/IO/HttpClient.md)。
+
 <div style="text-align: center;">
 
 ![HttpClient 结构：不可变请求/响应 + 可复用客户端 + 连接池与 HTTP/2 多路复用](./img/httpclient-flow-sketch.svg)
 
-</div>
-
 <p style="text-align: center;">图 1. HttpClient 结构：不可变请求/响应 + 可复用客户端 + 连接池与 HTTP/2 多路复用：一次 send/sendAsync 经过连接选择、请求发送、body handler 组装，最终回到响应。</p>
+
+</div>
 
 ## Core Types
 
@@ -31,7 +33,7 @@
 - **重定向**：默认 `Redirect.NEVER`，需要跟随就显式设置（`NORMAL` 跟随除「HTTPS → HTTP」降级外的重定向；`ALWAYS` 全部跟随）。
 - **代理与 TLS**：`ProxySelector.getDefault()` 与 `SSLContext.getDefault()`；`ProxySelector.of(...)` 可指定 HTTP 代理，内置 `HttpClient.Builder.NO_PROXY` 表示直连。
 - **超时**：客户端只设置 `connectTimeout(Duration)`（默认 `Optional.empty()`，即无限等待连接）；请求级超时用 `HttpRequest.Builder.timeout(Duration)`（默认无限）。**两个默认都是无超时**，生产代码必须显式设置。
-- **执行器**：不设置时使用 JDK 内部默认执行器（选择器 + 工作线程）；`executor()` 返回 `Optional<Executor>`；传入自己的线程池时，客户端不会在 `close()` 里替你 shutdown 该线程池（调用方负责）。
+- **执行器**：不设置时 `executor()` 返回 `Optional.empty()`，内部用 `Executors.newCachedThreadPool` 起 daemon 工作线程（名字 `HttpClient-<id>-Worker-<n>`），外加每个客户端一条 `HttpClient-<id>-SelectorManager` 线程做非阻塞 IO 多路复用；`send()` 在调用线程上内联推进交换，`sendAsync()` 才异步投递。传入自己的线程池时，客户端不会在 `close()` 里替你 shutdown 该线程池（调用方负责）。
 - **Cookie / 认证**：默认无 CookieHandler、无 Authenticator；需要时通过 `cookieHandler(CookieHandler)`、`authenticator(Authenticator)` 配置。
 
 `HttpClient` 创建成本不低：每个客户端自带连接池与选择器线程（JDK 21 之前没有公开 `close()`，泄漏客户端会泄漏线程）。**一个进程或一个下游服务复用一个客户端**，不要每次请求 `newHttpClient()`。JDK 21 起 `HttpClient` 实现 `AutoCloseable`：
@@ -91,10 +93,10 @@ CompletableFuture<HttpResponse<byte[]>> future =
 
 ## HTTP/2, Pooling and Timeouts
 
-- JDK 客户端对所有 HTTP/2 请求复用到同一目标（scheme + host + port）的连接，通过流多路复用；默认单连接并发流上限 `jdk.httpclient.maxstreams=100`，超过后客户端会另开连接或排队。
+- 同一客户端对同一目标（scheme + host + port）只维护一条 HTTP/2 连接，请求以流多路复用在其上；单连接并发流上限由**服务端** SETTINGS 的 `MAX_CONCURRENT_STREAMS` 决定，超过时 JDK 25 源码直接以 `IOException: too many concurrent streams` 让该请求失败，不会另开连接或排队（机制见 [HttpClient 实现层](/docs/CS/Java/JDK/IO/HttpClient.md)）；`jdk.httpclient.maxstreams`（默认 100）约定的是服务端 push 流的上限。
 - HTTP/1.1 keep-alive 连接默认空闲超时 `jdk.httpclient.keepalive.timeout=30` 秒；HTTP/2 空闲超时默认跟随它，可用 `jdk.httpclient.keepalive.timeout.h2` 单独设。
 - 连接池默认无上限（`jdk.httpclient.connectionPoolSize=0`）；高并发多目标调用要配 `connectionPoolSize`、`jdk.httpclient.windowsize`、`jdk.httpclient.connectionWindowSize` 等参数，避免单连接流控窗口成为瓶颈。
-- 重定向由客户端内部处理，上限 `jdk.httpclient.redirects.retrylimit=5`；连接失败也有内置重试（`jdk.httpclient.enableAllMethodRetry` 默认为 false，POST 等非幂等方法默认不重试）。**这不能代替业务层幂等设计**。
+- 重定向由客户端内部处理，上限 `jdk.httpclient.redirects.retrylimit=5`；连接失败也有内置重试：只针对失效连接（`ConnectionExpiredException`）与 `ConnectException`（`jdk.httpclient.disableRetryConnect` 默认 false，即开启），且每个失败最多重试一次；幂等只认 **GET / HEAD**——POST / PUT / DELETE 默认不自动重试，需 `-Djdk.httpclient.enableAllMethodRetry=true` 放开。**这不能代替业务层幂等设计**。
 - 请求超时触发 `HttpTimeoutException`；连接阶段专门超时是 `HttpConnectTimeoutException`（`HttpTimeoutException` 子类）；`IOException` 包装连接重置、DNS、TLS 等失败。
 
 ## Proxies, Authentication and TLS
@@ -155,7 +157,7 @@ CompletableFuture<WebSocket> wsFuture = client.newWebSocketBuilder()
 
 - [Security](/docs/CS/Java/JDK/Basic/Security.md) — TLS 默认值、信任库与主机名验证
 - [Process](/docs/CS/Java/JDK/Basic/Process.md) — 子进程调用与超时/管道对照
-- [JAXP](/docs/CS/Java/JDK/Basic/JAXP.md) — XML/JSON 之外的文本协议解析
+- [HttpClient 实现层](/docs/CS/Java/JDK/IO/HttpClient.md) — MultiExchange 循环、SelectorManager 线程模型、连接池、HTTP/2 流控与调优属性
 - [IO](/docs/CS/Java/JDK/IO/IO.md) — NIO Channel / Selector 与网络底层
 - [New](/docs/CS/Java/JDK/New.md) — JDK 11 的 JEP 321 条目
 - [JDK](/docs/CS/Java/JDK/JDK.md) — 模块总览与版本基线

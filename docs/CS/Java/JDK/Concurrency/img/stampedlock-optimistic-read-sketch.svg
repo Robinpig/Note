@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#A8577D"/>
+    </marker>
+    <marker id="arg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4F8A5B"/>
+    </marker>
+    <marker id="aro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#D9822B"/>
+    </marker>
+    <marker id="arx" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B64D4D"/>
+    </marker>
+  </defs>
+  <rect width="960" height="600" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">乐观读：取版本 → 读字段 → validate → 成功用快照 / 失败回退</text>
+  <text x="34" y="68" font-size="14" fill="#6C7A88">tryOptimisticRead 只读 state 版本；字段先读入局部变量；validate 用 loadFence 与 SBITS 比较确认期间无写锁</text>
+
+  <rect x="34" y="92" width="580" height="236" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="54" y="118" font-size="13.5" font-weight="700" fill="#22303C">场景 A：读取期间没有写锁 → validate 通过</text>
+
+  <rect x="52" y="136" width="140" height="58" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
+  <text x="64" y="156" font-size="10.2" font-weight="700" fill="#22303C">tryOptimisticRead()</text>
+  <text x="64" y="174" font-size="9.2" fill="#4F8A5B">state = 0x100</text>
+  <text x="64" y="187" font-size="8.8" fill="#6C7A88">return stamp = 0x100</text>
+
+  <path d="M 194 165 L 220 165" stroke="#4F8A5B" stroke-width="1.6" fill="none" marker-end="url(#arg)"/>
+
+  <rect x="224" y="136" width="128" height="58" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
+  <text x="236" y="156" font-size="10.2" font-weight="700" fill="#22303C">读字段到局部变量</text>
+  <text x="236" y="174" font-size="9.2" fill="#22303C">x, y = ...</text>
+  <text x="236" y="187" font-size="8.8" fill="#6C7A88">不要直接返回字段</text>
+
+  <path d="M 354 165 L 380 165" stroke="#4F8A5B" stroke-width="1.6" fill="none" marker-end="url(#arg)"/>
+
+  <rect x="384" y="136" width="142" height="58" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
+  <text x="396" y="156" font-size="10.2" font-weight="700" fill="#22303C">validate(0x100)</text>
+  <text x="396" y="174" font-size="9.0" fill="#22303C">loadFence()</text>
+  <text x="396" y="187" font-size="9.0" fill="#4F8A5B">(stamp &amp; SBITS) == (state &amp; SBITS)</text>
+
+  <path d="M 484 198 L 484 222" stroke="#4F8A5B" stroke-width="1.6" fill="none" marker-end="url(#arg)"/>
+  <text x="494" y="214" font-size="9.0" fill="#4F8A5B">0x100 == 0x100</text>
+
+  <rect x="358" y="226" width="194" height="52" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
+  <text x="370" y="246" font-size="10.2" font-weight="700" fill="#4F8A5B">✓ 返回局部变量计算的快照</text>
+  <text x="370" y="264" font-size="8.8" fill="#6C7A88">乐观读没有加锁，也没有写 state</text>
+
+  <rect x="52" y="206" width="248" height="72" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="64" y="226" font-size="10.4" font-weight="700" fill="#3C6E9F">读锁并发也不影响版本比较</text>
+  <text x="64" y="244" font-size="9.0" fill="#22303C">其他读者只改低 7 位读计数；SBITS 比较忽略低位</text>
+  <text x="64" y="260" font-size="9.0" fill="#22303C">只要没有写锁，0x100 == 0x100 仍成立</text>
+
+  <rect x="34" y="344" width="580" height="236" rx="10" fill="#fdf0e3" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="54" y="370" font-size="13.5" font-weight="700" fill="#22303C">场景 B：期间有写锁完成 → 版本推进 → validate 失败并回退</text>
+
+  <rect x="52" y="390" width="150" height="62" rx="8" fill="#ffffff" stroke="#D9822B" stroke-width="1.2"/>
+  <text x="64" y="410" font-size="10.2" font-weight="700" fill="#22303C">tryOptimisticRead()</text>
+  <text x="64" y="427" font-size="9.2" fill="#D9822B">stamp = state &amp; SBITS = 0x100</text>
+  <text x="64" y="442" font-size="8.8" fill="#6C7A88">此时无写锁</text>
+
+  <path d="M 204 421 L 230 421" stroke="#D9822B" stroke-width="1.6" fill="none" marker-end="url(#aro)"/>
+
+  <rect x="234" y="388" width="164" height="66" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.5"/>
+  <text x="246" y="407" font-size="10.2" font-weight="700" fill="#22303C">写者插入</text>
+  <text x="246" y="424" font-size="9.0" fill="#A8577D">writeLock: 0x100 → 0x180（WBIT）</text>
+  <text x="246" y="441" font-size="9.0" fill="#A8577D">unlockWrite: 0x180 + WBIT → 0x200</text>
+
+  <path d="M 400 421 L 426 421" stroke="#D9822B" stroke-width="1.6" fill="none" marker-end="url(#aro)"/>
+
+  <rect x="430" y="390" width="164" height="62" rx="8" fill="#ffffff" stroke="#D9822B" stroke-width="1.2"/>
+  <text x="442" y="410" font-size="10.2" font-weight="700" fill="#22303C">读字段到局部变量</text>
+  <text x="442" y="427" font-size="9.0" fill="#22303C">x, y 可能与 stamp 不对应</text>
+  <text x="442" y="442" font-size="8.8" fill="#6C7A88">不能直接使用</text>
+
+  <path d="M 512 454 L 512 480" stroke="#D9822B" stroke-width="1.6" fill="none" marker-end="url(#aro)"/>
+
+  <rect x="382" y="484" width="220" height="60" rx="8" fill="#ffffff" stroke="#B64D4D" stroke-width="1.4"/>
+  <text x="394" y="504" font-size="10.2" font-weight="700" fill="#B64D4D">validate(0x100) = false</text>
+  <text x="394" y="521" font-size="9.0" fill="#22303C">0x100 != 0x200（SBITS 版本位不等）</text>
+  <text x="394" y="536" font-size="9.0" fill="#B64D4D">丢弃局部变量快照</text>
+
+  <path d="M 380 514 L 310 514" stroke="#B64D4D" stroke-width="1.6" fill="none" marker-end="url(#arx)"/>
+  <text x="344" y="504" font-size="8.8" fill="#B64D4D" text-anchor="middle">失败回退</text>
+
+  <rect x="52" y="484" width="254" height="76" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.3"/>
+  <text x="64" y="504" font-size="10.2" font-weight="700" fill="#22303C">readLock() 重新读取</text>
+  <text x="64" y="521" font-size="9.0" fill="#22303C">stamp = 0x201（读计数 +1）</text>
+  <text x="64" y="537" font-size="9.0" fill="#4F8A5B">finally: unlockRead(stamp)</text>
+
+  <rect x="630" y="92" width="296" height="488" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="778" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">协议检查清单</text>
+
+  <rect x="646" y="138" width="264" height="72" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="658" y="158" font-size="10.6" font-weight="700" fill="#3C6E9F">1. tryOptimisticRead()</text>
+  <text x="658" y="176" font-size="9.0" fill="#22303C">若 state &amp; WBIT != 0 返回 0</text>
+  <text x="658" y="192" font-size="9.0" fill="#22303C">否则返回 state &amp; SBITS（WBIT=0 时低位为 0）</text>
+
+  <rect x="646" y="222" width="264" height="62" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="658" y="242" font-size="10.6" font-weight="700" fill="#3C6E9F">2. 只读字段并保存局部变量</text>
+  <text x="658" y="260" font-size="9.0" fill="#22303C">不要在验证后重新读取 x / y</text>
+  <text x="658" y="276" font-size="9.0" fill="#6C7A88">不要把 stamp 当作读锁持有凭证</text>
+
+  <rect x="646" y="296" width="264" height="76" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="658" y="316" font-size="10.6" font-weight="700" fill="#3C6E9F">3. validate(stamp)</text>
+  <text x="658" y="334" font-size="9.0" fill="#22303C">U.loadFence() 阻止字段读越过验证</text>
+  <text x="658" y="350" font-size="9.0" fill="#22303C">只比较 SBITS 版本位，不比读计数</text>
+  <text x="658" y="364" font-size="8.8" fill="#6C7A88">stamp == 0 永远返回 false</text>
+
+  <rect x="646" y="384" width="264" height="84" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.2"/>
+  <text x="658" y="404" font-size="10.6" font-weight="700" fill="#4F8A5B">✓ 成功：使用局部变量快照</text>
+  <text x="658" y="422" font-size="9.0" fill="#22303C">期间没有写锁获取又释放</text>
+  <text x="658" y="438" font-size="9.0" fill="#22303C">读锁的增增减减不影响结果</text>
+  <text x="658" y="454" font-size="8.8" fill="#6C7A88">引用对象字段仍需谨慎</text>
+
+  <rect x="646" y="480" width="264" height="84" rx="8" fill="#fdf0e3" stroke="#D9822B" stroke-width="1.2"/>
+  <text x="658" y="500" font-size="10.6" font-weight="700" fill="#D9822B">✗ 失败：回退 readLock()</text>
+  <text x="658" y="518" font-size="9.0" fill="#22303C">丢弃可能混合的局部变量</text>
+  <text x="658" y="534" font-size="9.0" fill="#22303C">readLock 重新读取，如无写者立即进入</text>
+  <text x="658" y="550" font-size="9.0" fill="#22303C">finally 中 unlockRead(stamp)</text>
+</svg>

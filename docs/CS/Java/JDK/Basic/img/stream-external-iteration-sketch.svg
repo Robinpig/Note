@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="560" fill="#ffffff"/>
+  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">外部迭代（External Iteration）：调用方负责拉取元素</text>
+  <text x="34" y="68" font-size="13" fill="#6C7A88">Iterator 只暴露 hasNext()/next()，循环、过滤和计数都由应用代码控制</text>
+  <rect x="36" y="112" width="310" height="310" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="191" y="142" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">应用代码（Application Code）</text>
+  <text x="56" y="174" font-size="11" fill="#22303C" text-anchor="start">Iterator&lt;Artist&gt; it = all.iterator();</text>
+  <text x="56" y="198" font-size="11" fill="#22303C" text-anchor="start">int count = 0;</text>
+  <text x="56" y="222" font-size="11.5" fill="#22303C" text-anchor="start">while (it.hasNext()) {</text>
+  <text x="78" y="246" font-size="11" fill="#22303C" text-anchor="start">Artist a = it.next();</text>
+  <text x="78" y="270" font-size="11.5" fill="#22303C" text-anchor="start">if (a.isFrom(&quot;London&quot;)) count++;</text>
+  <text x="56" y="294" font-size="11.5" fill="#22303C" text-anchor="start">}</text>
+  <rect x="64" y="320" width="254" height="76" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="191" y="344" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">控制权在调用方</text>
+  <text x="191" y="366" font-size="10.5" fill="#22303C" text-anchor="middle">每一步何时推进、是否提前退出</text>
+  <text x="191" y="386" font-size="10.5" fill="#22303C" text-anchor="middle">都由这段循环决定</text>
+  <rect x="640" y="112" width="280" height="310" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="780" y="142" font-size="13.5" fill="#22303C" text-anchor="middle" font-weight="700">集合 / Iterator（Collections Code）</text>
+  <rect x="670" y="154" width="220" height="40" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="780" y="168" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">iterator()</text>
+  <text x="780" y="184" font-size="10" fill="#22303C" text-anchor="middle">创建迭代器对象</text>
+  <rect x="670" y="212" width="220" height="40" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="780" y="226" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">hasNext()</text>
+  <text x="780" y="242" font-size="10" fill="#22303C" text-anchor="middle">回答“还有下一个吗”</text>
+  <rect x="670" y="270" width="220" height="40" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="780" y="284" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">next()</text>
+  <text x="780" y="300" font-size="10" fill="#22303C" text-anchor="middle">返回下一个元素并推进游标</text>
+  <rect x="670" y="328" width="220" height="40" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="780" y="342" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">remove()</text>
+  <text x="780" y="358" font-size="10" fill="#22303C" text-anchor="middle">可选操作，未必支持</text>
+  <path d="M 346 214 L 638 196" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <text x="492" y="188" font-size="10.5" fill="#22303C" text-anchor="middle">hasNext()</text>
+  <path d="M 638 246 L 346 270" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <text x="492" y="250" font-size="10.5" fill="#22303C" text-anchor="middle">next()</text>
+  <path d="M 346 330 L 638 330" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <text x="492" y="318" font-size="10.5" fill="#22303C" text-anchor="middle">应用决定继续 / 停止</text>
+  <rect x="36" y="452" width="884" height="58" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="476" font-size="11" fill="#22303C" text-anchor="start">读法：外部迭代把“遍历控制权”交在调用方手里——Iterator 负责保存游标与给出元素，</text>
+  <text x="56" y="496" font-size="11" fill="#22303C" text-anchor="start">但循环条件、过滤判断和短路退出都写在应用层，调用方每取一个元素就跨越一次代码边界。</text>
+<text x="34" y="544" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+</svg>

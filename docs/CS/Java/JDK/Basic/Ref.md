@@ -15,15 +15,9 @@ Java 提供的引用类型（强引用无需显式定义）：
 
 ## Reference Class Hierarchy
 
-<div style="text-align: center;">
+![java.lang.ref 引用类型：强弱软虚与 FinalReference](./img/reference-hierarchy-sketch.svg)
 
-![java.lang.ref](../img/Ref.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. Reference hierarchy.
-</p>
+<p style="text-align: center;">图 1. java.lang.ref 引用类型：强弱软虚与 FinalReference：Reference&lt;T&gt; 是所有引用类型的抽象基类，下接 SoftReference、WeakReference、PhantomReference 与包内私有的 FinalReference；普通强引用不继承 Reference；PhantomReference 常配合 ReferenceQueue 与 Cleaner 做回收后清理</p>
 
 调试开关（按 GC 阶段打印引用处理信息）：
 

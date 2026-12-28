@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="810" viewBox="0 0 960 810" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Semaphore：acquire 的原子扣减与 release 的唤醒链</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="810" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Semaphore：acquire 的原子扣减、排队等待与 release 的唤醒链</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · Semaphore.java / AbstractQueuedSynchronizer.java · 公平与非公平只在 tryAcquireShared 分叉，之后的排队/挂起/取消完全复用 AQS 共享模式</text>
+
+  <!-- 顶部：tryAcquireShared 与多许可原子性 -->
+  <rect x="20" y="66" width="920" height="212" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 许可扣减发生在 tryAcquireShared：CAS 循环，失败返回负值，成功后返回剩余许可</text>
+
+  <rect x="34" y="98" width="440" height="164" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">Sync.nonfairTryAcquireShared(int acquires)（NonfairSync 直接调用）</text>
+  <text x="44" y="133" font-size="7.2" fill="#1f2a3a">for (;;) {</text>
+  <text x="44" y="149" font-size="7.2" fill="#1f2a3a">    int available = getState();</text>
+  <text x="44" y="165" font-size="7.2" fill="#1f2a3a">    int remaining = available - acquires;</text>
+  <text x="44" y="181" font-size="7.2" fill="#1f2a3a">    if (remaining &lt; 0 || compareAndSetState(available, remaining))</text>
+  <text x="44" y="197" font-size="7.2" fill="#1f2a3a">        return remaining;   // &gt;=0 成功；&lt;0 不足</text>
+  <text x="44" y="213" font-size="7.2" fill="#1f2a3a">}</text>
+  <text x="44" y="231" font-size="7.1" fill="#1f2a3a">• 不够就直接返回负值，不做任何 state 修改，也不部分扣减</text>
+  <text x="44" y="246" font-size="7.1" fill="#495057">• acquire(n) 原子性：等 available ≥ n 才一次性 CAS 减 n，不会“拿着 1 个等另外 2 个”</text>
+
+  <rect x="484" y="98" width="442" height="164" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="494" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">FairSync.tryAcquireShared(int acquires)</text>
+  <text x="494" y="133" font-size="7.2" fill="#1f2a3a">for (;;) {</text>
+  <text x="494" y="149" font-size="7.1" fill="#1f2a3a">    if (hasQueuedPredecessors()) return -1;  // 队里有人等，绝不插队</text>
+  <text x="494" y="165" font-size="7.1" fill="#1f2a3a">    int available = getState();</text>
+  <text x="494" y="181" font-size="7.1" fill="#1f2a3a">    int remaining = available - acquires;</text>
+  <text x="494" y="197" font-size="7.1" fill="#1f2a3a">    if (remaining &lt; 0 || compareAndSetState(available, remaining))</text>
+  <text x="494" y="213" font-size="7.1" fill="#1f2a3a">        return remaining;</text>
+  <text x="494" y="229" font-size="7.1" fill="#1f2a3a">}</text>
+  <text x="494" y="246" font-size="7.1" fill="#495057">• 无超时 tryAcquire()/tryAcquire(n) 直接调 nonfairTryAcquireShared，绕过公平性</text>
+
+  <!-- 左中：AQS acquire -->
+  <rect x="20" y="292" width="450" height="340" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="312" font-size="10.2" fill="#1f2a3a" font-weight="600">② 许可不足：进入 AQS 共享 acquire（JDK 25 统一 acquire）</text>
+
+  <rect x="34" y="324" width="422" height="86" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="341" font-size="7.5" fill="#1f2a3a" font-weight="600">三个入口都落到 acquireShared*：</text>
+  <text x="44" y="357" font-size="7.1" fill="#1f2a3a">acquireSharedInterruptibly(arg): Thread.interrupted() ||</text>
+  <text x="44" y="373" font-size="7.1" fill="#1f2a3a">  (tryAcquireShared(arg) &lt; 0 &amp;&amp; acquire(null,arg,true,true,false,0L) &lt; 0) → IE</text>
+  <text x="44" y="389" font-size="7.1" fill="#1f2a3a">acquireShared(arg): tryAcquireShared &lt; 0 → acquire(...,interruptible=false)</text>
+  <text x="44" y="404" font-size="7.1" fill="#1f2a3a">tryAcquireSharedNanos(arg,n): 先查中断/许可/超时，再 acquire(...,timed=true)</text>
+
+  <rect x="34" y="418" width="422" height="142" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="435" font-size="7.6" fill="#1f2a3a" font-weight="600">acquire 循环中与 Semaphore 相关的分支</text>
+  <text x="44" y="452" font-size="7.1" fill="#1f2a3a">if (first || pred == null) {</text>
+  <text x="44" y="468" font-size="7.1" fill="#1f2a3a">    if (tryAcquireShared(arg) &gt;= 0) {</text>
+  <text x="44" y="484" font-size="7.1" fill="#1f2a3a">        if (first) { head = node; signalNextIfShared(node); }</text>
+  <text x="44" y="500" font-size="7.1" fill="#1f2a3a">        return 1;  // 成功；不可中断模式下恢复中断标志后返回</text>
+  <text x="44" y="516" font-size="7.1" fill="#1f2a3a">    } }</text>
+  <text x="44" y="532" font-size="7.1" fill="#1f2a3a">否则 new SharedNode() → CAS 入队 → status=WAITING → park</text>
+  <text x="44" y="548" font-size="7.1" fill="#1f2a3a">唤醒后重试；interruptible &amp;&amp; 中断 → cancelAcquire(CANCELLED) → 返回负值</text>
+
+  <rect x="34" y="568" width="422" height="52" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="586" font-size="7.1" fill="#1f2a3a">tryAcquire() 不走队列：直接 nonfairTryAcquireShared(1) &gt;= 0。</text>
+  <text x="44" y="604" font-size="7.1" fill="#495057">失败立即 false，不入队、不阻塞；成功 CAS 扣减许可返回 true。</text>
+
+  <!-- 右中：release -->
+  <rect x="482" y="292" width="458" height="340" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="496" y="312" font-size="10.2" fill="#1f2a3a" font-weight="600">③ release：许可加回去，成功即 signalNext(head)</text>
+
+  <rect x="496" y="324" width="430" height="122" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="341" font-size="7.6" fill="#1f2a3a" font-weight="600">Sync.tryReleaseShared(int releases)</text>
+  <text x="506" y="358" font-size="7.1" fill="#1f2a3a">for (;;) {</text>
+  <text x="506" y="374" font-size="7.1" fill="#1f2a3a">    int current = getState();</text>
+  <text x="506" y="390" font-size="7.1" fill="#1f2a3a">    int next = current + releases;</text>
+  <text x="506" y="406" font-size="7.1" fill="#1f2a3a">    if (next &lt; current) throw new Error("Maximum permit count exceeded");</text>
+  <text x="506" y="422" font-size="7.1" fill="#1f2a3a">    if (compareAndSetState(current, next)) return true;</text>
+  <text x="506" y="438" font-size="7.1" fill="#1f2a3a">}</text>
+
+  <rect x="496" y="456" width="430" height="164" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="473" font-size="7.6" fill="#1f2a3a" font-weight="600">releaseShared 与唤醒后的重试</text>
+  <text x="506" y="490" font-size="7.1" fill="#1f2a3a">release() → releaseShared(1)；release(n) → releaseShared(n)</text>
+  <text x="506" y="506" font-size="7.1" fill="#1f2a3a">if (tryReleaseShared(arg)) { signalNext(head); return true; }</text>
+  <text x="506" y="523" font-size="7.1" fill="#1f2a3a">→ 唤醒队首；被唤醒者重新 tryAcquireShared：够则 CAS 扣减成功，</text>
+  <text x="506" y="539" font-size="7.1" fill="#1f2a3a">  若成为新 head，则 signalNextIfShared(node) 继续唤醒下一个等待者；</text>
+  <text x="506" y="555" font-size="7.1" fill="#1f2a3a">  不够（非公平新来者先抢走，或请求 5 个只放出 1 个）则重新 park。</text>
+  <text x="506" y="572" font-size="7.1" fill="#b23a3a">与 CountDownLatch 不同：每次 release 成功都返回 true，都会 signalNext。</text>
+  <text x="506" y="589" font-size="7.1" fill="#495057">被唤醒只是获得“重新检查”的机会，不保证本次一定拿到许可。</text>
+  <text x="506" y="606" font-size="7.1" fill="#495057">死锁/取消的等待者以 CANCELLED 跳过，不再参与共享传播。</text>
+
+  <!-- 底部：边界语义 -->
+  <rect x="20" y="644" width="920" height="152" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="664" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 许可边界语义：负数、0、drain、reduce 与不可中断获取</text>
+  <text x="34" y="683" font-size="7.1" fill="#1f2a3a">• 允许负初始许可：new Semaphore(-2)，acquire 返回负值/排队；release 逐步加到 -1、0、1，availablePermits() 可为负。</text>
+  <text x="34" y="700" font-size="7.1" fill="#1f2a3a">• drainPermits()：CAS(current, 0) 并返回 current；返回后可用许可为 0；current 为负时返回负值并把 state 置 0，不阻塞。</text>
+  <text x="34" y="717" font-size="7.1" fill="#1f2a3a">• reducePermits(int r)（protected）：current - r，仅 next &gt; current 的 int 下溢抛 Error；不要求 current ≥ r，结果可为负。</text>
+  <text x="34" y="734" font-size="7.1" fill="#1f2a3a">• acquireUninterruptibly()：等待中被中断不取消，记录后继续等待；成功返回前 current.interrupt() 恢复中断标志。</text>
+  <text x="34" y="751" font-size="7.1" fill="#1f2a3a">• acquire(n)/tryAcquire(n)/release(n) 传负值抛 IAE；tryAcquire(timeout) 超时 ≤0：够则立即成功，否则 false，入口中断抛 IE。</text>
+  <text x="34" y="768" font-size="7.1" fill="#b23a3a">• release(0) 不改 state 但 CAS 成功仍 signalNext；acquire(0) 无前驱且 state≥0 成功不扣许可（公平有前驱会排队）。</text>
+  <text x="34" y="785" font-size="7.1" fill="#495057">• 所有 release 成功路径都会 signalNext(head)：即使许可仍不足（如 head 请求 5 只释放 1），只是多一次唤醒重试，不破坏语义。</text>
+
+  <text x="24" y="806" font-size="7.1" fill="#495057">读法：同步器的公平/非公平只影响“谁有资格 CAS”；扣减成功才是获取许可，扣减不足返回负值交给 AQS 去排队与唤醒。</text>
+</svg>

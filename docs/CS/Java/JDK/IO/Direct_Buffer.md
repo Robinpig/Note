@@ -476,7 +476,22 @@ MappedByteBuffer mbb = fileChannel.map(
 
 > 直接缓冲区的上限由 `Bits.reserveMemory` 按 `-XX:MaxDirectMemorySize` 预留；**未显式设置时，默认值等于 `Runtime.getRuntime().maxMemory()`**（即堆最大值，见上文 `directMemory` 字段注释），而非物理内存大小。这也解释了为什么未调优的应用往往在堆还没满时就先撞上 direct buffer OOM。
 
+## LTS Differences
+
+| LTS | 直接内存（Direct Buffer）相关变化 |
+| :-- | :-- |
+| 8 | `ByteBuffer.allocateDirect` / `DirectByteBuffer` 路径定型：`Bits.reserveMemory` 计数、`Unsafe.allocateMemory`（内部 `os::malloc`）分配、`Cleaner` + `Deallocator` 回收；`-XX:MaxDirectMemorySize=0`（默认）取 `Runtime.getRuntime().maxMemory()`；`sun.nio.PageAlignDirectMemory` 控制页对齐 |
+| 11 | 9–11 未改变 direct buffer 分配路径；9 模块化后 `DirectByteBuffer` 依赖的是内部 `jdk.internal.misc.Unsafe` 与 `jdk.internal.misc.VM`（`VM.maxDirectMemory()`），`-XX:MaxDirectMemorySize` 语义不变 |
+| 17 | 12–17 分配与回收机制不变（`Cleaner` + `Deallocator`）；17 起强封装 JDK 内部 API（JEP 403），外部代码不应再依赖 `DirectByteBuffer` 构造器或 `sun.misc.Cleaner` 之类内部入口 |
+| 21 | 18–21 direct buffer 的预留与释放路径无变化；21 虚拟线程只改变等待时的调度，不影响 `Bits.MAX_MEMORY` 计数 |
+| 25 | 22 `FileChannel.map(MapMode, long, long, Arena)` 返回 `MemorySegment`（`@since 22`），FFM 的 `Arena` / `MemorySegment` 成为可受作用域管理的堆外内存路径；23 JEP 471 终止式弃用 `Unsafe` 内存访问方法、24 JEP 498 对使用处发警告，但 `ByteBuffer.allocateDirect` 仍未变，默认上限仍是 `Runtime.maxMemory()`（`jdk.internal.misc.VM` 源码） |
+
 ## Links
 - [JDK basics](/docs/CS/Java/JDK/Basic/Basic.md)
 - [Unsafe](/docs/CS/Java/JDK/Basic/unsafe.md)
 - [Reference](/docs/CS/Java/JDK/Basic/Ref.md?id=phantom-reference)
+
+## References
+
+1. [ByteBuffer (Java SE 25 & JDK 25)](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/ByteBuffer.html)
+2. [OpenJDK jdk25u: jdk-25.0.5-ga](https://github.com/openjdk/jdk25u/tree/jdk-25.0.5-ga)

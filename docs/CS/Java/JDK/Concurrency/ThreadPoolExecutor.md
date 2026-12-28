@@ -26,7 +26,9 @@ ForkJoinPool 类提供了一个主要用于处理 ForkJoinTask 及其子类实�
 - 稳定性
   可创建的线程数量存在上限。
 
-![ThreadPoolExecutor](../img/ThreadPoolExecutor.png)
+![ThreadPoolExecutor 的整体结构：一个 ctl 管状态，一个队列缓冲任务](./img/threadpoolexecutor-architecture-sketch.svg)
+
+<p style="text-align: center;">图 1. ThreadPoolExecutor 的整体结构：一个 ctl 管状态，一个队列缓冲任务：execute 先尝试把任务交给核心线程；核心已满则 workQueue.offer 入队；队满后再扩到 maximumPoolSize；仍放不下就走拒绝策略；右侧列出 Worker、mainLock、workers 集合与 getTask 的取任务/退出路径</p>
 
 ## Executor
 
@@ -344,7 +346,7 @@ allowCoreThreadTimeOut
 默认情况下，**即便是核心线程，也仅在有新任务到达时才初次创建并启动**，但可通过 prestartCoreThread 或 prestartAllCoreThreads 方法动态覆盖这一行为。
 若以非空队列构造线程池，则可能需要预先启动线程。
 
-- [Tomcat](/docs/CS/Framework/Tomcat/threads.md?id=standardthreadexecutor)
+- [Tomcat](/docs/CS/Framework/Tomcat/threads.md)
 - [Dubbo]()
 
 #### allowsCoreThreadTimeOut
@@ -469,7 +471,9 @@ private static final int TERMINATED =  3 << COUNT_BITS;
 
 状态转换：
 
-![ThreadPoolExecutor](../img/ThreadPoolExecutor-state.png)
+![ctl 与 runState：一个 32 位整数同时保存“池状态”和“线程数”](./img/threadpoolexecutor-ctl-sketch.svg)
+
+<p style="text-align: center;">图 2. ctl 与 runState：一个 32 位整数同时保存“池状态”和“线程数”：高 3 位是 RUNNING/SHUTDOWN/STOP/TIDYING/TERMINATED，低 29 位是 workerCount；右侧给出 shutdown、shutdownNow、队列空且 wc=0、terminated 完成四类转换；因数值顺序与状态顺序一致，代码可直接用 rs &gt;= SHUTDOWN 判断已关闭</p>
 
 ### create ThreadPoolExecutor
 
@@ -697,7 +701,9 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
 }
 ```
 
-![add Worker](../img/ThreadPoolExecutor-addWorker.png)
+![addWorker：先 CAS 预订线程名额，再真正启动 Worker](./img/threadpoolexecutor-addworker-sketch.svg)
+
+<p style="text-align: center;">图 3. addWorker：先 CAS 预订线程名额，再真正启动 Worker：外层检查 rs 与线程数边界，内层 CAS 增加 workerCount；通过后创建 Worker，在 mainLock 下二次检查池状态并把其加入 workers，最后释放锁并 start；任一步失败都要回滚 workerCount 与未启动的 worker</p>
 
 #### Worker
 
@@ -872,7 +878,9 @@ private Runnable getTask() {
 }
 ```
 
-![ThreadPoolExecutor](../img/ThreadPoolExecutor-getTask.png)
+![getTask：worker 什么时候取任务、什么时候退出](./img/threadpoolexecutor-gettask-sketch.svg)
+
+<p style="text-align: center;">图 4. getTask：worker 什么时候取任务、什么时候退出：每轮先读 ctl 判断 rs≥SHUTDOWN 且队列空或已 STOP 的退出条件；再按 allowCoreThreadTimeOut 或 wc&gt;corePoolSize 决定 timed 模式，用 poll(keepAliveTime) 或 take() 取任务；poll 超时置 timedOut 后回到循环顶部，满足缩容条件就 CAS 减少 workerCount 并返回 null</p>
 
 #### processWorkerExit
 
@@ -1338,6 +1346,18 @@ public static ScheduledExecutorService newScheduledThreadPool(
 线程池只是执行载体，**长期稳定的核心是“流量治理”**：限流+熔断+隔离+降级+可观测，缺一不可
 
 
+
+## LTS Differences
+
+| LTS | ThreadPoolExecutor / Executors 差异 |
+| :-- | :-- |
+| 8 | `ctl` 字段把运行状态与 worker 数打包在一个 `AtomicInteger`；默认拒绝策略 `AbortPolicy`，`allowCoreThreadTimeOut` 默认 false。`Executors.newFixedThreadPool(n)` = `core = max = n` + 无界 `LinkedBlockingQueue`；`newSingleThreadExecutor()` 是 `(1, 1)` 的包装；`newCachedThreadPool()` = `0..Integer.MAX_VALUE` + `60s` 空闲 + `SynchronousQueue` |
+| 11 | 9–11 的 `ThreadPoolExecutor` 公开 API 与默认值无变化；`Executors` 在 8 已提供 `newWorkStealingPool`，11 未新增工厂方法 |
+| 17 | 12–17 无结构性变更；`Executors` 工厂默认仍与 8 一致（`newFixedThreadPool` 无界队列、`newCachedThreadPool` 60s + `SynchronousQueue`） |
+| 21 | 19 `ExecutorService` 实现 `AutoCloseable` 并新增默认 `close()`（优雅关闭：`shutdown()` 后等待终止）；21 `Executors` 新增 `newThreadPerTaskExecutor(ThreadFactory)` / `newVirtualThreadPerTaskExecutor()`（`@since 21`）作为虚拟线程时代的替代；`ThreadPoolExecutor` 自身未改 API，仍是平台线程池 |
+| 25 | 22–25 `ThreadPoolExecutor` 无新增或移除的公开 API；JDK 25 源码里 `Executors.newFixedThreadPool` / `newCachedThreadPool` 的默认参数与 8 完全一致。虚拟线程调度器不是 `ThreadPoolExecutor` 而是 `ForkJoinPool`（见 [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md) 与 [ForkJoinPool](/docs/CS/Java/JDK/Concurrency/ForkJoinPool.md)） |
+
+升级提示：跨 8→25 写线程池代码时，真正变的是**工具层**（19 的 `close()` 自动关闭、21 的虚拟线程执行器）而不是 `ThreadPoolExecutor` 本体；`Executors.*` 的无界队列 / 无界线程池风险在所有 LTS 上一致，继续按 Tuning 一节显式构造有界池。
 
 ## Links
 

@@ -17,7 +17,7 @@ G1 的回收对象不止在 Java 堆里。JIT 编译产出的 **nmethod** 位于
 
 ## Code Root Set
 
-### 数据结构
+### Data Structures
 
 `G1HeapRegionRemSet` 中的 code root 集合由 `G1CodeRootSet` 表示，底层是一张 `ConcurrentHashTable<nmethod*>`，在 safepoint 之外由 `CodeCache_lock` 保护，在 safepoint 内由每个 `G1HeapRegionRemSet` 自己的锁保护：
 
@@ -44,7 +44,7 @@ class G1CodeRootSetHashTable : public CHeapObj<mtGC> {
 - **遍历只能在 safepoint**：`nmethods_do()` 调用 `ConcurrentHashTable::iterate_at_safepoint()`，所以 `G1HeapRegion::code_roots_do()` 只在 STW 的根扫描/收集集扫描阶段调用。
 - **`G1CodeRootSet` 本身不存 Region 指针**：归属关系由容器决定——它挂在某个 `G1HeapRegionRemSet` 上，`clean(G1HeapRegion* owner)` 用 `PointsIntoHRDetectionClosure` 检查 nmethod 是否还指向该 owner Region，不再指向则移除。
 
-### 登记与清理
+### Registration and Cleanup
 
 **登记（mutator/编译线程分配 nmethod 时）**：
 
@@ -80,7 +80,7 @@ void G1CollectedHeap::register_nmethod(nmethod* nm) {
 
 ## Scanning Code Roots
 
-### G1NMethodClosure 的三种模式
+### Three Modes of G1NMethodClosure
 
 GC 需要遍历 nmethod 内嵌 oop 时，通过 `G1NMethodClosure` 驱动。它是一个 `NMethodClosure`，携带三个操作：
 
@@ -116,7 +116,7 @@ void G1NMethodClosure::do_marking(nmethod* nm) {
 
 `G1RootProcessor::process_java_roots()` 的注释明确说明了这一点：并发启动暂停在启用类卸载时把 nmethod 分为 strong 与 weak 两类，且 **不先做完 strong 再做 weak**，而是通过 per-nmethod 的 claim 交错处理（一个 nmethod 可以先被 weak claim，之后若发现栈上可达再被 strong claim 执行 mark），避免慢线程拖累并行扫描。
 
-### 两种扫描路径
+### Two Scanning Paths
 
 **1. Young GC / Mixed GC：只扫描 CSet 中 Region 的 code root 列表**
 
@@ -146,7 +146,7 @@ public:
 
 ## Class Unloading
 
-### 触发条件与开关
+### Trigger Conditions and Flags
 
 ```bash
 -XX:+ClassUnloading                          # 默认 true；关闭后类永远不卸载
@@ -159,7 +159,7 @@ public:
 - `ClassUnloading=false`：不做类卸载；此时 G1 Root 扫描需要把整个 CodeCache 当作强根遍历，`register_nmethod`/`G1CodeRootSet` 仍存在但不再承担可卸载类的弱索引语义。
 - G1 **Young GC 不卸载类**。只有带并发标记的暂停（Concurrent Start / Remark）或 Full GC 才可能触发类卸载。
 
-### 并发周期 Remark 的类卸载流水线
+### Class Unloading Pipeline in Concurrent Remark
 
 `G1ConcurrentMark::remark()` 在完成标记、弱引用处理之后调用 `unload_classes_and_code()`，具体步骤如下：
 
@@ -176,7 +176,7 @@ public:
    - `ClassLoaderDataGraph::purge(true)`：清理空的类加载器数据；调试构建下执行 `MetaspaceUtils::verify()`。
 5. **之后才是 RSet tracking / liveness**：`G1UpdateRegionLivenessAndSelectForRebuildTask` 等步骤在类卸载之后执行，确保卸载释放的内存与引用不会干扰 Region liveness 判定。
 
-### Full GC 的类卸载
+### Class Unloading in Full GC
 
 Full GC 在 `G1FullCollector::run()` 的阶段划分中，把类卸载放在 **Phase 1 标记之后、Phase 2 压缩之前**：
 

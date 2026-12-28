@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="724" viewBox="0 0 1100 724" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#A8577D"/>
+    </marker>
+    <marker id="arg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4F8A5B"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="724" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">31 个访问模式：原子性、排序与 fences 的阶梯</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">访问模式覆盖字段声明；默认（无后缀）的原子更新使用 volatile 语义，Acquire/Release 变体只移动读侧或写侧</text>
+
+  <rect x="34" y="98" width="430" height="300" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="249" y="124" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">读写模式的排序阶梯</text>
+
+  <rect x="56" y="142" width="386" height="48" rx="8" fill="#ffffff" stroke="#8BA3B5" stroke-width="1.2"/>
+  <text x="70" y="162" font-size="11.5" font-weight="700" fill="#22303C">plain：get / set</text>
+  <text x="70" y="180" font-size="9.8" fill="#6C7A88">仅引用与 ≤32 位按位原子；无跨线程排序；32 位 long/double 不保证原子</text>
+
+  <path d="M 249 190 L 249 200" stroke="#4F8A5B" stroke-width="1.6" fill="none" marker-end="url(#arg)"/>
+
+  <rect x="56" y="204" width="386" height="44" rx="8" fill="#ffffff" stroke="#B59B4C" stroke-width="1.2"/>
+  <text x="70" y="224" font-size="11.5" font-weight="700" fill="#22303C">opaque：getOpaque / setOpaque</text>
+  <text x="70" y="241" font-size="9.8" fill="#6C7A88">按位原子 + 同一变量的相干有序；不建立与其他变量的 happens-before</text>
+
+  <path d="M 249 248 L 249 258" stroke="#4F8A5B" stroke-width="1.6" fill="none" marker-end="url(#arg)"/>
+
+  <rect x="56" y="262" width="386" height="46" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="70" y="282" font-size="11.5" font-weight="700" fill="#22303C">acquire / release：getAcquire / setRelease</text>
+  <text x="70" y="299" font-size="9.8" fill="#6C7A88">读侧 acquire + 写侧 release 配对建立 happens-before</text>
+
+  <path d="M 249 308 L 249 318" stroke="#4F8A5B" stroke-width="1.6" fill="none" marker-end="url(#arg)"/>
+
+  <rect x="56" y="322" width="386" height="56" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.4"/>
+  <text x="70" y="342" font-size="11.5" font-weight="700" fill="#22303C">volatile：getVolatile / setVolatile</text>
+  <text x="70" y="359" font-size="9.8" fill="#6C7A88">两侧都带同步语义，且 volatile 读写进入同步顺序</text>
+  <text x="70" y="373" font-size="9.5" fill="#A8577D">字段声明为 volatile 但用 plain 模式访问时，按访问模式执行</text>
+
+  <rect x="488" y="98" width="578" height="300" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="777" y="124" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">31 个 AccessMode 的类别计数</text>
+
+  <rect x="506" y="142" width="256" height="112" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="634" y="164" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">读写（8）</text>
+  <text x="520" y="186" font-size="10" fill="#22303C">get / set（plain）</text>
+  <text x="520" y="204" font-size="10" fill="#22303C">getOpaque / setOpaque</text>
+  <text x="520" y="222" font-size="10" fill="#22303C">getAcquire / setRelease</text>
+  <text x="520" y="240" font-size="10" fill="#22303C">getVolatile / setVolatile</text>
+
+  <rect x="780" y="142" width="268" height="164" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.2"/>
+  <text x="914" y="164" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">CAS 家族（8）</text>
+  <text x="794" y="186" font-size="10" fill="#22303C">compareAndSet（1，默认 volatile）</text>
+  <text x="794" y="206" font-size="10" fill="#22303C">compareAndExchange + Acq/Rel（3）</text>
+  <text x="794" y="226" font-size="10" fill="#22303C">weakCompareAndSetPlain（1）</text>
+  <text x="794" y="246" font-size="10" fill="#22303C">weakCompareAndSet（1）</text>
+  <text x="794" y="266" font-size="10" fill="#22303C">weakCompareAndSetAcquire / Release（2）</text>
+  <text x="794" y="290" font-size="9.5" fill="#A8577D">弱 CAS 可伪失败；Plain 不建立 happens-before</text>
+
+  <rect x="506" y="266" width="256" height="116" rx="8" fill="#ffffff" stroke="#D9822B" stroke-width="1.2"/>
+  <text x="634" y="288" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">更新与位运算（15）</text>
+  <text x="520" y="310" font-size="10" fill="#22303C">getAndSet + Acq/Rel（3）</text>
+  <text x="520" y="330" font-size="10" fill="#22303C">getAndAdd + Acq/Rel（3）</text>
+  <text x="520" y="350" font-size="10" fill="#22303C">getAndBitwiseOr/And/Xor</text>
+  <text x="520" y="368" font-size="10" fill="#22303C">  + 各自 Acq/Rel（9）</text>
+
+  <rect x="780" y="320" width="268" height="62" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.2"/>
+  <text x="914" y="342" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">默认排序</text>
+  <text x="794" y="360" font-size="9.8" fill="#22303C">无后缀：读侧 getVolatile / 写侧 setVolatile</text>
+  <text x="794" y="375" font-size="9.5" fill="#A8577D">Acquire：读侧 acquire；Release：写侧 release</text>
+
+  <rect x="34" y="420" width="1032" height="142" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="550" y="446" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">静态 fences 与类型限制</text>
+  <text x="54" y="472" font-size="10.5" fill="#22303C">fullFence → UNSAFE.fullFence()　·　acquireFence → UNSAFE.loadFence()　·　releaseFence → UNSAFE.storeFence()</text>
+  <text x="54" y="494" font-size="10.5" fill="#22303C">loadLoadFence → UNSAFE.loadLoadFence()　·　storeStoreFence → UNSAFE.storeStoreFence()</text>
+  <text x="54" y="520" font-size="10" fill="#6C7A88">模板能力：字段/数组 + CAS 全类型；getAndAdd 支持 byte/short/char/int/long/float/double；位运算支持 boolean/byte/short/char/int/long</text>
+  <text x="54" y="540" font-size="10" fill="#6C7A88">ByteBuffer 视图：堆内仅 plain；直接缓冲区按类型对齐后才能原子访问；byte[] 视图仅 plain；CAS/更新在非本地字节序走 CAS 自旋</text>
+
+  <rect x="34" y="586" width="1032" height="112" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="550" y="612" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">类型支持与失败语义</text>
+  <text x="52" y="636" font-size="10.3" fill="#22303C">浮点 CAS/交换按原始位比较：+0.0 与 -0.0、不同 NaN 位模式不同；boolean 位运算为逻辑 OR/AND/XOR</text>
+  <text x="52" y="658" font-size="10.3" fill="#22303C">WrongMethodTypeException（精确模式类型不符）· UnsupportedOperationException（模式不支持）· ClassCastException（接收者/引用值类型不符）</text>
+  <text x="52" y="680" font-size="10.3" fill="#22303C">NullPointerException（接收者为 null）· ArrayIndexOutOfBoundsException（数组/byte[] 视图）· IndexOutOfBoundsException（ByteBuffer 视图）</text>
+</svg>

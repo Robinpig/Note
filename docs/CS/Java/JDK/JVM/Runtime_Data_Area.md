@@ -73,15 +73,9 @@ Allocate the instance:
   - Exit.
 - Go to slow path.
 
-<div style="text-align: center;">
+![对象分配快路径：TLAB 优先，其次 inline contiguous，失败进 slow path](./img/runtime-allocation-fastpath-sketch.svg)
 
-![Fig.1. Allocate](./img/Allocate.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. Allocate Flow.
-</p>
+<p style="text-align: center;">图 1. 对象分配快路径：TLAB 优先，其次 inline contiguous，失败进 slow path：分配请求先判断 UseTLAB，开启则在线程本地 TLAB 指针碰撞，成功即初始化返回；TLAB 不足或关闭时尝试 Eden 连续分配，撞堆边界或两条快路径都不可用则进入慢路径；大对象按 PretenureSizeThreshold 等策略处理</p>
 
 Big object
 

@@ -12,11 +12,11 @@ Shenandoah 的并发疏散（evacuation / concurrent compaction）是它与 G1 y
 
 CSet = 本轮要疏散的 from-region 集合。Shenandoah 的 CSet 选择遵循两个目标：
 
-### 目标 1：跟上分配速度
+### Goal 1: Keep Up with Allocation Rate
 
 必须回收的空间至少要跟上**上一个 GC 周期内 mutator 新分配的空间**。如果 CSet 太小，堆会持续增长直到耗尽。
 
-### 目标 2：效率优先
+### Goal 2: Efficiency First
 
 挑选**存活数据最少**（垃圾占比最高）的 Region。理由：
 
@@ -25,7 +25,7 @@ CSet = 本轮要疏散的 from-region 集合。Shenandoah 的 CSet 选择遵循�
 
 这与 G1 young GC 的 CSet 选择完全不同：G1 young GC 只回收 Young Region，Mixed GC 才会加 Old Region，且 young GC 的暂停时间**随 Young Gen 大小线性增长**。
 
-### 默认启发式（Heuristics）
+### Default Heuristics
 
 Shenandoah 提供多种启发式，默认的规则大致是：
 
@@ -35,11 +35,11 @@ Shenandoah 提供多种启发式，默认的规则大致是：
 
 Shenandoah 有完整的启发式接口（`ShenandoahHeuristics`），不同启发式可插拔替换——基于堆占用率、Region 密度、pace 等指标灵活选择。
 
-## Speculative Copy 协议
+## Speculative Copy Protocol
 
 CSet 确定后，GC 线程开始并发疏散。核心是 **speculative copy（推测性拷贝）**：
 
-### 步骤
+### Steps
 
 ```
 并发 GC 线程：
@@ -57,7 +57,7 @@ mutator 线程（写入 from-region 对象时）：
   4. CAS 失败：另一个线程抢先 → 回滚，改用对方副本
 ```
 
-### CAS 循环伪代码
+### CAS Loop Pseudocode
 
 > 以下为**简化伪代码**，非 OpenJDK 实际源码。核心意图是传达 speculation copy + CAS retry 协议。
 
@@ -94,19 +94,19 @@ oop ShenandoahEvacuator::speculation_copy(oop from) {
 }
 ```
 
-### 为什么叫 "speculative"
+### Why It Is Called "Speculative"
 
 "推测" 的含义是：拷贝对象时还不知道"这个副本会不会被用到"——可能其他线程抢先拷贝了同一个对象，你的推测副本就白做了，需要回滚。这个推测成本极低（TLAB 上归只是 bump pointer 回退），而在 CSet 里对象通常没有竞争（每个 from-region 里的对象几乎不会被多个线程同时写）。
 
-## 并发疏散的不变式
+## Concurrent Evacuation Invariants
 
 Shenandoah 在疏散期间维持两个关键不变式：
 
-### 不变式 1：from-region 无写入
+### Invariant 1: No Writes to from-region
 
 **所有对 from-region 对象的写入，要么在拷贝前触发 speculation copy，要么写入 to-region 副本**。这保证了 GC 线程并发拷贝时，from-region 里的对象内容不会被中途修改——拷贝出来的数据总是一致的。
 
-### 不变式 2：to-region 不被移动
+### Invariant 2: to-region Is Not Moved
 
 **to-region 对象在疏散期间不会被再次移动**。mutator 读 to-region 对象时，LRB 直接返回自身（Brooks pointer 指向自己），不需要做任何转发。这避免了 read storms（大量并发读同时触发屏障）。
 

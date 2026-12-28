@@ -201,6 +201,8 @@ vtable表示由一组变长（前面会有一个字段描述该表的长度）�
 
 ## Method Handle
 
+Java 侧的 `java.lang.invoke.MethodHandle` 家族、`MethodHandles.Lookup`、`LambdaMetafactory` 与动态常量（condy）的源码级讲解见 **[MethodHandle](/docs/CS/Java/JDK/Basic/MethodHandle.md)**；本节关注 HotSpot 内部对方法句柄的执行与适配（`MethodHandles::invoke`、LambdaForm、`AdapterHandlerLibrary`）。
+
 ## VarHandles
 
 [JEP 193: Variable Handles](https://openjdk.java.net/jeps/193)
@@ -1557,3 +1559,9 @@ JEP350 DynamicCDS
 - [ClassFile](/docs/CS/Java/JDK/JVM/ClassFile.md)
 - [SymbolTable](/docs/CS/Java/JDK/JVM/SymbolTable.md)
 - [Execution Engine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md)
+
+## References
+
+1. [OpenJDK 25 method.hpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/oops/method.hpp)
+2. [OpenJDK 25 method.cpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/oops/method.cpp)
+3. [JVMTI Method Interface (Java SE 25)](https://docs.oracle.com/en/java/javase/25/docs/specs/jvmti.html#Method)

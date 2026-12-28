@@ -179,7 +179,7 @@ struct TaskQueueEntryChunk {
 
 这段设计正好呼应 [G1 引用处理](/docs/CS/Java/JDK/JVM/GC/G1/ReferenceProcessing.md)：同一个 `G1CMMarkStack`，在普通标记阶段把溢出当“可以重来的信号”，在引用处理阶段把溢出当“必须兜住的工作量”。
 
-### SATB 队列在并发阶段如何排空
+### How SATB Queues Drain During Concurrent Phases
 
 - 每个 Java 线程维护一个 `SATBMarkQueue`；写前屏障把旧引用追加到队列中。
 - 当线程本地队列满，或 `G1SATBBufferEnqueueingThresholdPercent`（默认 60）判断过滤后保留比例过高时，线程把 buffer 提交到 `G1SATBMarkQueueSet` 的 completed buffers。
@@ -207,7 +207,7 @@ struct TaskQueueEntryChunk {
 
 并发标记除了回答“对象是否存活”，还要回答两个决定 Mixed GC 的问题：**每个 Old Region 有多少活数据**，以及**哪些 Region 的 RSet 需要重建**。这两件事在 Remark 结束阶段由同一套 liveness 数据驱动。
 
-### 标记期间的 Region 统计
+### Region Statistics During Marking
 
 每个 Region 有一份 `G1RegionMarkStats`，由所有标记任务共同累加：
 
@@ -227,7 +227,7 @@ struct G1RegionMarkStats {
 - 乐观统计由每个标记任务私有的 `G1RegionMarkStatsCache`（**1024** 项、2 的幂、直接映射）缓存，哈希冲突时将缓存项原子累加到全局数组 `_region_mark_stats[region_idx]`；`flush_all_task_caches()` 在 Remark 结束前把所有 worker 缓存刷回全局数组，避免每个对象都做原子加。
 - **溢出时只清 incoming refs**：`clear_during_overflow()` 清空 `_incoming_refs`，保留 `_live_words`——因为重启标记会重新扫描所有引用，而 `live_words` 的累加与标记位图同步，不会重复计数。
 
-### Remark 末尾：更新 liveness、回收空 Region、选出 rebuild 候选
+### End of Remark: Update Liveness, Reclaim Empty Regions, Pick Rebuild Candidates
 
 `G1ConcurrentMark::remark()` 完成标记和类卸载后，调用 `G1UpdateRegionLivenessAndSelectForRebuildTask` 并行遍历 Region：
 
@@ -254,7 +254,7 @@ inline void G1HeapRegion::note_end_of_marking(HeapWord* top_at_mark_start,
    - 存活 → 调用 `G1Policy::remset_tracker()->update_old_before_rebuild(hr)`：当 `live_bytes < G1MixedGCLiveThresholdPercent% × GrainBytes`（默认 85%，`G1CollectionSetChooser::region_occupancy_low_enough_for_evac()` 严格小于）且 RSet 尚未 tracked 时，set 状态 `Updating` 并标记为 selected for rebuild。
 3. **统计与门控**：任务返回 `_total_selected_for_rebuild`；只有 `> 0` 时才设置 `_needs_remembered_set_rebuild = true`，并调用 `G1CollectionSetChooser::build()` 构建 Old 候选并行做 `G1HeapWastePercent` 早期剪枝（见下一节）。如果没有选中任何 rebuild Region，Cleanup 会跳过 RSet 更新。
 
-### RSet 的三种 Tracking 状态
+### Three RSet Tracking States
 
 `G1RemSetTrackingPolicy` 决定一个 Region 的 remembered set 是否被维护，以及是否需要重建：
 

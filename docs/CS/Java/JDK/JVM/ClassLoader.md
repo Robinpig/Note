@@ -86,15 +86,9 @@ The Java run-time has the following built-in class loaders:
 
 Here are ClassLoaders in **JDK17**:
 
-<div style="text-align: center;">
+![JDK 17+ 内置类加载器：Boot → Platform → App 三级委派](./img/classloader-hierarchy-sketch.svg)
 
-![ClassLoader hierarchy](./img/ClassLoader-Hierarchy.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.2. ClassLoader hierarchy.
-</p>
+<p style="text-align: center;">图 2. JDK 17+ 内置类加载器：Boot → Platform → App 三级委派：Bootstrap（null，加载核心模块）← PlatformClassLoader（平台类，JDK 8 的 ExtClassLoader 并入）← AppClassLoader（classpath/module path）← 自定义加载器；箭头方向是 loadClass 的父优先委派，父加载不到才由子加载器 findClass</p>
 
 ### Parallel
 

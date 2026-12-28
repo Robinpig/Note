@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="660" viewBox="0 0 960 660" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>JFR 全链路：事件源 → 每线程 EventWriter → Recorder Thread → Chunk 仓库 → 消费端</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+    <marker id="ahd" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#2f6fb3" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="28" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">JFR 全链路：事件线程只写线程缓冲，Recorder Thread 管轮转，Chunk 文件供离线或在线消费</text>
+  <text x="28" y="52" font-size="10.2" fill="#495057">jdk-25.0.5-ga — 采集（Java API / HotSpot 内置事件）与消费（RecordingFile / RecordingStream）共享同一套 Chunk 文件格式</text>
+
+  <!-- Row 1: producer -->
+  <rect x="24" y="78" width="276" height="122" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="40" y="99" font-size="10.6" fill="#1f2a3a" font-weight="600">① 事件源：Java API 与 JVM 内建</text>
+  <text x="40" y="118" font-size="8.8" fill="#1f2a3a">Event 子类：begin() / end() / commit()</text>
+  <text x="40" y="135" font-size="8.8" fill="#1f2a3a">EventFactory 动态事件 · @Name / @Threshold</text>
+  <text x="40" y="152" font-size="8.8" fill="#1f2a3a">HotSpot 平台事件：TLAB 分配、ClassLoad、</text>
+  <text x="40" y="168" font-size="8.8" fill="#1f2a3a">ExecutionSample、GCPhasePause、ThreadSleep</text>
+  <text x="40" y="186" font-size="8.4" fill="#7a4b12">JDK 25 新增：jdk.MethodTiming / MethodTrace</text>
+
+  <line x1="300" y1="139" x2="324" y2="139" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <!-- Row 1: EventWriter -->
+  <rect x="326" y="78" width="286" height="122" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="342" y="99" font-size="10.6" fill="#1f2a3a" font-weight="600">② 每线程 EventWriter（无锁写）</text>
+  <text x="342" y="118" font-size="8.8" fill="#1f2a3a">beginEvent：校验 typeId、预留 size 槽位</text>
+  <text x="342" y="135" font-size="8.8" fill="#1f2a3a">字段用 Unsafe 直接写入 currentPosition</text>
+  <text x="342" y="152" font-size="8.8" fill="#1f2a3a">endEvent → JVM.commit(position)</text>
+  <text x="342" y="169" font-size="8.8" fill="#1f2a3a">满则 JVM.flush(writer, used, requested)</text>
+  <text x="342" y="187" font-size="8.4" fill="#2f6fb3">epoch 切换返回新位置 → 整个事件重写</text>
+
+  <line x1="612" y1="139" x2="636" y2="139" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <!-- Row 1: recorder -->
+  <rect x="638" y="78" width="298" height="122" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="654" y="99" font-size="10.6" fill="#1f2a3a" font-weight="600">③ Recorder Thread 与缓冲池</text>
+  <text x="654" y="118" font-size="8.8" fill="#1f2a3a">JFR Recorder Thread 在 native 态等消息</text>
+  <text x="654" y="135" font-size="8.8" fill="#1f2a3a">JfrPostBox：START / ROTATE / FLUSH / STOP</text>
+  <text x="654" y="152" font-size="8.8" fill="#1f2a3a">全局缓冲默认 20 × 512 KiB（上限 10 MiB）</text>
+  <text x="654" y="169" font-size="8.8" fill="#1f2a3a">线程缓冲：Java / native / shelved + 双 epoch</text>
+  <text x="654" y="187" font-size="8.4" fill="#1f5c34">采样线程：JFR Periodic Tasks（Java 侧）</text>
+
+  <line x1="787" y1="200" x2="787" y2="282" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="798" y="246" font-size="8.4" fill="#1f2a3a">写 chunk / 轮转</text>
+
+  <!-- Row 2: repository -->
+  <rect x="638" y="286" width="298" height="150" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="654" y="307" font-size="10.6" fill="#1f2a3a" font-weight="600">④ Repository 与 Chunk 文件</text>
+  <text x="654" y="326" font-size="8.8" fill="#1f2a3a">目录：tmpdir / yyyyMMddHHmmss_pid</text>
+  <text x="654" y="343" font-size="8.8" fill="#1f2a3a">chunk：FLR\0 + 68B header + 事件流</text>
+  <text x="654" y="360" font-size="8.8" fill="#1f2a3a">默认 maxChunkSize = 12 MiB</text>
+  <text x="654" y="377" font-size="8.8" fill="#1f2a3a">轮转：写满 / maxAge / maxSize / 手动</text>
+  <text x="654" y="394" font-size="8.8" fill="#1f2a3a">保留：按 maxAge、maxSize 删最旧 chunk</text>
+  <text x="654" y="411" font-size="8.4" fill="#b4532a">线程缓冲溢出丢事件 → jdk.DataLoss(bytes)</text>
+  <text x="654" y="428" font-size="8.4" fill="#b4532a">header 更新中(tag=255)读者重读；完成=0</text>
+
+  <line x1="636" y1="361" x2="614" y2="361" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="622" y="351" font-size="8.2" fill="#1f2a3a">读</text>
+
+  <!-- Row 2: consumer -->
+  <rect x="326" y="286" width="286" height="150" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="342" y="307" font-size="10.6" fill="#1f2a3a" font-weight="600">⑤ 消费端：离线与在线</text>
+  <text x="342" y="326" font-size="8.8" fill="#1f2a3a">RecordingFile：.jfr 单文件顺序读</text>
+  <text x="342" y="343" font-size="8.8" fill="#1f2a3a">RecordingStream / EventStream：追新 chunk</text>
+  <text x="342" y="360" font-size="8.8" fill="#1f2a3a">RecordedEvent：类型化字段、线程、栈</text>
+  <text x="342" y="377" font-size="8.8" fill="#1f2a3a">JMC / jfr CLI 最终也走同一解析器</text>
+  <text x="342" y="395" font-size="8.4" fill="#2f6fb3">ChunkHeader.refresh() 处理并发写头</text>
+  <text x="342" y="412" font-size="8.4" fill="#2f6fb3">首 chunk 已完结时可按整文件跨 chunk 读</text>
+
+  <!-- Row 2: metadata / shared repos -->
+  <rect x="24" y="286" width="276" height="150" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.6" stroke-dasharray="6 4" filter="url(#rough)"/>
+  <text x="40" y="307" font-size="10.6" fill="#1f2a3a" font-weight="600">⑥ 共享符号与元数据</text>
+  <text x="40" y="326" font-size="8.8" fill="#1f2a3a">MetadataRepository：事件类型/字段 schema</text>
+  <text x="40" y="343" font-size="8.8" fill="#1f2a3a">常量池、StringPool、类型集 checkpoint</text>
+  <text x="40" y="360" font-size="8.8" fill="#1f2a3a">StackTraceRepository：hash 去重，存栈帧</text>
+  <text x="40" y="377" font-size="8.8" fill="#1f2a3a">默认 stackdepth = 64 帧</text>
+  <text x="40" y="394" font-size="8.4" fill="#2f6fb3">事件里只带 traceid / 常量 id</text>
+  <text x="40" y="411" font-size="8.4" fill="#2f6fb3">chunk 轮转时 checkpoint 把符号集落盘</text>
+
+  <!-- dashed link metadata -> repository along below row 2 -->
+  <path d="M162,438 L162,460 L787,460 L787,439" fill="none" stroke="#2f6fb3" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ahd)"/>
+  <text x="390" y="475" font-size="8.2" fill="#2f6fb3">checkpoint / 元数据随 chunk 持久化</text>
+  <!-- dashed metadata -> consumer schema -->
+  <path d="M300,340 L324,340" fill="none" stroke="#2f6fb3" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ahd)"/>
+
+  <!-- bottom three takeaway cards -->
+  <rect x="24" y="492" width="276" height="130" rx="8" fill="#f5f5f5" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="40" y="514" font-size="10" fill="#1f2a3a" font-weight="600">写路径：线程本地 + 重试</text>
+  <text x="40" y="534" font-size="8.6" fill="#333">没有每条事件的锁与堆分配；</text>
+  <text x="40" y="551" font-size="8.6" fill="#333">热点路径只做 Unsafe 写和一次 commit；</text>
+  <text x="40" y="568" font-size="8.6" fill="#333">epoch 切换/缓冲满时 flush 后重写，</text>
+  <text x="40" y="585" font-size="8.6" fill="#333">不破坏事件完整性。</text>
+
+  <rect x="326" y="492" width="286" height="130" rx="8" fill="#f5f5f5" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="342" y="514" font-size="10" fill="#1f2a3a" font-weight="600">存储路径：只追加 + 有界保留</text>
+  <text x="342" y="534" font-size="8.6" fill="#333">chunk 只追加事件，轮转后封口；</text>
+  <text x="342" y="551" font-size="8.6" fill="#333">内存录制、磁盘录制共用一套仓库；</text>
+  <text x="342" y="568" font-size="8.6" fill="#333">maxAge/maxSize 限制磁盘占用，</text>
+  <text x="342" y="585" font-size="8.6" fill="#333">多个 Recording 共享物理 chunk。</text>
+
+  <rect x="638" y="492" width="298" height="130" rx="8" fill="#f5f5f5" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="654" y="514" font-size="10" fill="#1f2a3a" font-weight="600">观测路径：采样不是精确统计</text>
+  <text x="654" y="534" font-size="8.6" fill="#333">周期采样有偏差，阈值/节流会丢事件；</text>
+  <text x="654" y="551" font-size="8.6" fill="#333">需要精确调用耗时时用 JDK 25</text>
+  <text x="654" y="568" font-size="8.6" fill="#333">MethodTiming 的字节码插桩，但要评估</text>
+  <text x="654" y="585" font-size="8.6" fill="#333">对 JIT 与线性的开销。</text>
+</svg>

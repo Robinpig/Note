@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>ThreadLocal 架构：Thread 持有的 map 与弱引用 Entry</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="720" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">ThreadLocal 架构：Thread 持有的三张 ThreadLocalMap 与弱引用 Entry</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · ThreadLocal.java / Thread.java / InheritableThreadLocal.java · key 弱引用、value 强引用、线程持有 map</text>
+
+  <!-- 左上 Thread 槽位 -->
+  <rect x="20" y="66" width="330" height="300" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 每个 Thread 对象上的三张 map 槽位</text>
+
+  <rect x="34" y="98" width="302" height="64" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">ThreadLocal.ThreadLocalMap threadLocals</text>
+  <text x="44" y="131" font-size="7.1" fill="#1f2a3a">普通 ThreadLocal 的值；首次 get/set 时懒创建</text>
+  <text x="44" y="146" font-size="7" fill="#495057">访问器：t.threadLocals() / t.setThreadLocals(map)</text>
+  <text x="44" y="158" font-size="6.8" fill="#495057">表初始容量 16，阈值 = len × 2/3</text>
+
+  <rect x="34" y="170" width="302" height="58" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="187" font-size="7.8" fill="#1f2a3a" font-weight="600">ThreadLocal.ThreadLocalMap inheritableThreadLocals</text>
+  <text x="44" y="203" font-size="7.1" fill="#1f2a3a">InheritableThreadLocal 专用；建线程时从父线程复制</text>
+  <text x="44" y="218" font-size="7" fill="#495057">访问器：t.inheritableThreadLocals() / set...</text>
+
+  <rect x="34" y="236" width="302" height="58" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="253" font-size="7.8" fill="#1f2a3a" font-weight="600">ThreadLocal.ThreadLocalMap terminatingThreadLocals</text>
+  <text x="44" y="269" font-size="7.1" fill="#1f2a3a">JDK 25 内部 lane：TerminatingThreadLocal 绑定 carrier</text>
+  <text x="44" y="284" font-size="7" fill="#495057">线程终止时回调 threadTerminated(value) 释放资源</text>
+
+  <text x="34" y="313" font-size="7.1" fill="#1f2a3a">普通字段私有，ThreadLocal 通过访问器读取；</text>
+  <text x="34" y="328" font-size="7.1" fill="#1f2a3a">TerminatingThreadLocal 放在 Thread.FieldHolder。</text>
+  <text x="34" y="345" font-size="7" fill="#b23a3a">线程终止 exit 时普通两张 map 置 null，帮助 GC；</text>
+  <text x="34" y="359" font-size="7" fill="#495057">但复用线程池中的线程不会终止，map 持续存活。</text>
+
+  <!-- 右上 Entry 与表 -->
+  <rect x="366" y="66" width="574" height="300" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="380" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② ThreadLocalMap：弱引用 key、强引用 value 与线性探测</text>
+
+  <rect x="380" y="98" width="246" height="122" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="390" y="115" font-size="7.9" fill="#1f2a3a" font-weight="600">Entry extends WeakReference&lt;ThreadLocal&lt;?&gt;&gt;</text>
+  <text x="390" y="132" font-size="7.2" fill="#1f2a3a">Object value;   // 强引用，不会自动清除</text>
+  <text x="390" y="149" font-size="7.2" fill="#1f2a3a">key = 主引用字段（ThreadLocal 对象本身）</text>
+  <text x="390" y="166" font-size="7.2" fill="#1f2a3a">JDK 25 匹配用 e.refersTo(key) / refersTo(null)</text>
+  <text x="390" y="183" font-size="7.2" fill="#b23a3a">key 被 GC 后 Entry.get()==null → stale entry</text>
+  <text x="390" y="199" font-size="7.1" fill="#495057">value 仍被 Entry 强引用，必须显式清理槽位</text>
+  <text x="390" y="214" font-size="6.9" fill="#495057">无 ReferenceQueue，清理靠 map 操作时主动 expunge</text>
+
+  <rect x="640" y="98" width="286" height="122" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="650" y="115" font-size="7.9" fill="#1f2a3a" font-weight="600">table 结构与探测</text>
+  <text x="650" y="132" font-size="7.1" fill="#1f2a3a">Entry[] table（长度始终是 2 的幂）</text>
+  <text x="650" y="147" font-size="7.1" fill="#1f2a3a">int size；int threshold = len * 2 / 3</text>
+  <text x="650" y="163" font-size="7.1" fill="#1f2a3a">index = key.threadLocalHashCode &amp; (len - 1)</text>
+  <text x="650" y="178" font-size="7.1" fill="#1f2a3a">冲突：i = (i + 1 == len) ? 0 : i + 1</text>
+  <text x="650" y="194" font-size="7.1" fill="#1f2a3a">查找：直接命中快路径 → 否则 getEntryAfterMiss</text>
+  <text x="650" y="209" font-size="7" fill="#495057">遇到 stale 顺带 expungeStaleEntry；遇到 null 终止</text>
+
+  <line x1="503" y1="220" x2="503" y2="244" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <text x="380" y="240" font-size="6.9" fill="#1f2a3a">每个线程独占自己的 map（无并发写）</text>
+  <text x="380" y="258" font-size="7.1" fill="#1f2a3a">同一 ThreadLocal 实例作为所有线程共享的 key；</text>
+  <text x="380" y="273" font-size="7.1" fill="#1f2a3a">不同线程各自的表项 value 相互独立。</text>
+  <text x="380" y="289" font-size="7.1" fill="#1f2a3a">map 被线程持有；ThreadLocal 被静态字段持有的时间</text>
+  <text x="380" y="304" font-size="7.1" fill="#1f2a3a">决定 key 是否可被 GC。</text>
+  <text x="380" y="322" font-size="7.1" fill="#b23a3a">ThreadLocal 本身不是线程安全的共享容器；</text>
+  <text x="380" y="338" font-size="7.1" fill="#495057">它只是“按线程查表”的 key，绝不能跨线程共享同一 map。</text>
+  <text x="380" y="355" font-size="7" fill="#495057">虚拟线程同样有 ThreadLocalMap，但 map 分配在堆上。</text>
+
+  <!-- 底部 API 调用链 -->
+  <rect x="20" y="382" width="920" height="318" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="402" font-size="10.2" fill="#1f2a3a" font-weight="600">③ ThreadLocal API 与 JDK 25 内部路径</text>
+
+  <rect x="34" y="414" width="292" height="148" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="431" font-size="7.8" fill="#1f2a3a" font-weight="600">get()：读快路径 + 懒初始化</text>
+  <text x="44" y="447" font-size="7.1" fill="#1f2a3a">Thread.currentThread() → get(t)</text>
+  <text x="54" y="461" font-size="7.1" fill="#1f2a3a">map = getMap(t)</text>
+  <text x="54" y="475" font-size="7.1" fill="#1f2a3a">若 map != null：map.getEntry(this)</text>
+  <text x="54" y="489" font-size="7.1" fill="#1f2a3a">命中 → 返回 Entry.value</text>
+  <text x="54" y="503" font-size="7.1" fill="#1f2a3a">未命中 → setInitialValue(t)</text>
+  <text x="64" y="517" font-size="7.1" fill="#1f2a3a">value = initialValue() / supplier.get()</text>
+  <text x="64" y="531" font-size="7.1" fill="#1f2a3a">map.set(this, value) 或 createMap(t, value)</text>
+  <text x="44" y="549" font-size="6.9" fill="#495057">每次 remove 后再 get 可能再次调用 initialValue</text>
+
+  <rect x="340" y="414" width="286" height="148" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="350" y="431" font-size="7.8" fill="#1f2a3a" font-weight="600">set / remove / withInitial</text>
+  <text x="350" y="447" font-size="7.1" fill="#1f2a3a">set(v) → set(currentThread, v)</text>
+  <text x="350" y="463" font-size="7.1" fill="#1f2a3a">  map 存在 → map.set(this, v)</text>
+  <text x="350" y="478" font-size="7.1" fill="#1f2a3a">  map 为空 → createMap(t, v)</text>
+  <text x="350" y="496" font-size="7.1" fill="#1f2a3a">remove() → map.remove(this) → e.clear()</text>
+  <text x="350" y="511" font-size="7.1" fill="#1f2a3a">  + expungeStaleEntry(i)</text>
+  <text x="350" y="529" font-size="7.1" fill="#1f2a3a">withInitial(s) → SuppliedThreadLocal</text>
+  <text x="350" y="544" font-size="7.1" fill="#1f2a3a">  Objects.requireNonNull(s)；每线程首次 get 调 s.get()</text>
+
+  <rect x="640" y="414" width="286" height="148" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="650" y="431" font-size="7.8" fill="#1f2a3a" font-weight="600">JDK 25 内部分支</text>
+  <text x="650" y="447" font-size="7.1" fill="#1f2a3a">getMap(t) / createMap(t,v)：</text>
+  <text x="660" y="461" font-size="7.1" fill="#1f2a3a">this instanceof TerminatingThreadLocal</text>
+  <text x="660" y="475" font-size="7.1" fill="#1f2a3a">? t.terminatingThreadLocals() / set...</text>
+  <text x="660" y="489" font-size="7.1" fill="#1f2a3a">: t.threadLocals() / setThreadLocals(...)</text>
+  <text x="650" y="507" font-size="7.1" fill="#1f2a3a">TRACE_VTHREAD_LOCALS：读取系统属性</text>
+  <text x="650" y="522" font-size="7.1" fill="#1f2a3a">  jdk.traceVirtualThreadLocals；虚拟线程 set 或</text>
+  <text x="650" y="536" font-size="7.1" fill="#1f2a3a">  初始化 ThreadLocal 时打印栈轨迹</text>
+  <text x="650" y="554" font-size="6.9" fill="#495057">用于排查虚拟线程滥用 ThreadLocal（DUMPING_STACK 防重入）</text>
+
+  <rect x="34" y="574" width="892" height="108" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="46" y="592" font-size="7.8" fill="#1f2a3a" font-weight="600">读源码时的三条主线</text>
+  <text x="46" y="610" font-size="7.1" fill="#1f2a3a">1. Thread 持有 map：线程存活期间，ThreadLocal 实例可达时，线程隐式持有其副本的强引用；线程结束或 remove 才切断。</text>
+  <text x="46" y="627" font-size="7.1" fill="#1f2a3a">2. 弱 key 不是自动回收：Entry 只弱引用 key；value 是强引用，需要 set/rehash/get miss/remove 等操作触发 expunge。</text>
+  <text x="46" y="644" font-size="7.1" fill="#1f2a3a">3. 继承是另一张 map：InheritableThreadLocal 走 inheritableThreadLocals，在建线程时由 createInheritedMap 复制并调用 childValue。</text>
+  <text x="46" y="661" font-size="7.1" fill="#1f2a3a">4. 复用线程风险：线程池不新建线程 → 不触发继承；线程不终止 → map 不释放；业务必须在请求/任务边界 remove。</text>
+  <text x="46" y="676" font-size="6.9" fill="#495057">JDK 25 把路径拆成访问器与 TerminatingThreadLocal 内部 lane，并新增虚拟线程追踪开关，便于发现滥用。</text>
+</svg>

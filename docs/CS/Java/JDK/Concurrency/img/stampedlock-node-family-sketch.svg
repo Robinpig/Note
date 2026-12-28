@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="540" fill="#ffffff"/>
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">StampedLock 的等待节点：Node 家族</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">CLH 变体：每个等待线程一个节点；读者节点还挂着一串同批读者</text>
+
+  <rect x="52" y="104" width="390" height="272" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="247" y="132" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">abstract static class Node</text>
+  <text x="72" y="162" font-size="12" fill="#22303C">volatile Node prev        // 通过 casTail 挂链</text>
+  <text x="72" y="188" font-size="12" fill="#22303C">volatile Node next        // 可唤醒时可见非 null</text>
+  <text x="72" y="214" font-size="12" fill="#22303C">Thread waiter            // 入队后可见非 null</text>
+  <text x="72" y="240" font-size="12" fill="#22303C">volatile int status       // 等待/取消标记</text>
+  <rect x="72" y="260" width="350" height="92" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.4"/>
+  <text x="86" y="282" font-size="11.5" fill="#22303C">WAITING = 1</text>
+  <text x="86" y="304" font-size="11.5" fill="#22303C">CANCELLED = 0x80000000（负数）</text>
+  <text x="86" y="328" font-size="10.5" fill="#6C7A88">casPrev / casNext：清理队列时弱 CAS 改链</text>
+  <text x="86" y="346" font-size="10.5" fill="#6C7A88">getAndUnsetStatus：唤醒时原子清标志</text>
+
+  <path d="M 442 170 L 510 170" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M 442 318 L 510 318" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="518" y="118" width="190" height="104" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="613" y="146" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">WriterNode</text>
+  <text x="613" y="172" font-size="11" fill="#22303C" text-anchor="middle">无额外字段</text>
+  <text x="613" y="194" font-size="10.5" fill="#6C7A88" text-anchor="middle">一个节点代表一个写者</text>
+
+  <rect x="518" y="246" width="190" height="140" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="613" y="274" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">ReaderNode</text>
+  <text x="534" y="300" font-size="11.5" fill="#22303C">volatile ReaderNode</text>
+  <text x="544" y="320" font-size="11.5" fill="#22303C">cowaiters</text>
+  <text x="534" y="346" font-size="10.5" fill="#6C7A88">共享同一批等待的读者链</text>
+  <text x="534" y="366" font-size="10.5" fill="#6C7A88">CAS 改 cowaiters 指针</text>
+
+  <path d="M 708 316 L 760 316" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="768" y="252" width="150" height="132" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="843" y="280" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">cowaiters 链</text>
+  <rect x="786" y="296" width="114" height="30" rx="5" fill="#ffffff" stroke="#33414F" stroke-width="1.4"/>
+  <text x="843" y="316" font-size="10.5" fill="#22303C" text-anchor="middle">ReaderNode → …</text>
+  <rect x="786" y="336" width="114" height="30" rx="5" fill="#ffffff" stroke="#33414F" stroke-width="1.4"/>
+  <text x="843" y="356" font-size="10.5" fill="#22303C" text-anchor="middle">ReaderNode</text>
+  <text x="843" y="384" font-size="9.5" fill="#6C7A88" text-anchor="middle">唤醒时批量释放</text>
+
+  <rect x="52" y="410" width="870" height="94" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="487" y="438" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">队列本身只暴露两个字段</text>
+  <text x="487" y="462" font-size="11.5" fill="#22303C" text-anchor="middle">private transient volatile Node head;   // CLH 队列头</text>
+  <text x="487" y="484" font-size="11.5" fill="#22303C" text-anchor="middle">private transient volatile Node tail;   // 通过 casTail 挂入新节点</text>
+</svg>

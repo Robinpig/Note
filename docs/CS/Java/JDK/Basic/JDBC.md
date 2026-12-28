@@ -2,32 +2,9 @@
 
 Java Database Connectivity（JDBC）是 Java SE 标准的数据库访问 API，定义于 `java.sql` 与 `javax.sql` 两包（模块 `java.sql` / `java.sql.rowset`）。它是一组**接口与规范**而非实现：应用面向 `Connection`/`Statement`/`ResultSet` 等接口编程，具体行为由各数据库厂商的驱动（Driver）在运行时提供。
 
-```dot
-strict digraph {
+![JDBC 核心接口：从 DataSource 到 ResultSet](./img/jdbc-api-flow-sketch.svg)
 
-    source [shape="polygon" label="DataSource"]
-    conn [shape="polygon" label="Connection"]
-    source -> conn [label="getConnection"]
-    st [shape="polygon" label="Statement"]
-    pr [shape="polygon" label="PrepareStatement"]
-    ca [shape="polygon" label="CallableStatement"]
-    {rank="same"; st;pr;ca;}
-    data [shape="polygon" label="Data types"]
-    re [shape="polygon" label="ResultSet"]
-    re -> data [label="getXXX"]
-    st -> pr [label="subClass"]
-    pr -> ca [label="subClass"]
-    conn -> st [label="createStatement"]
-    conn -> pr [label="prepareStatement"]
-    conn -> ca [label="prepareCall"]
-    data -> pr [label="Input to PrepareStatement"]
-    data -> ca [label="Input/Output of CallableStatement" dir = both]
-    st -> re [label="executeQuery"]
-    pr -> re [label="executeQuery"]
-    
-    ca -> re [label="executeQuery \n getMoreResults/getResultSet"]
-}
-```
+<p style="text-align: center;">图 1. JDBC 核心接口：从 DataSource 到 ResultSet：DataSource/DriverManager 产出 Connection；Connection 分别创建 Statement（静态 SQL）、PreparedStatement（预编译 + 参数绑定，继承 Statement）与 CallableStatement（存储过程，继承 PreparedStatement）；执行查询得到 ResultSet，再用 getXXX/getObject 映射为 Java 类型</p>
 
 ## Specification Version
 

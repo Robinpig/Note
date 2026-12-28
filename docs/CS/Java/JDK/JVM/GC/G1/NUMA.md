@@ -24,7 +24,7 @@
 
 ## Node Mapping and Region Placement
 
-### 节点编号与首选节点
+### Node Indexing and Preferred Nodes
 
 `G1NUMA` 把操作系统返回的不连续 NUMA node id 映射成连续的 `0 .. num_active_nodes-1` 索引，并保存反向数组 `_node_ids`：
 
@@ -72,7 +72,7 @@ uint G1NUMA::preferred_node_index_for_index(uint region_index) const {
 - **`index_for_region(hr)`**：如果开启了 `AlwaysPreTouch`，可以用 `index_of_address(hr->bottom())` 查物理地址真实所在节点（`os::numa_get_group_id_for_address`）；地址未知或未 pretouch 时退回 `preferred_node_index_for_index(hr->hrm_index())`。激活 Region 时 `G1HeapRegionManager` 会把结果写进 `hr->set_node_index(...)`；去激活时重置为 `UnknownNodeIndex`。
 - **`max_search_depth()`**：`3 × max(page_size / region_size, 1) × num_active_nodes`，用于限制 `G1FreeRegionList::remove_region_with_node_index()` 在链表中寻找目标节点空闲 Region 的扫描步数——避免本节点暂时没有空闲 Region 时扫描过久，超过步数后直接回退为从链表头/尾取任意节点 Region。
 
-### 提交时请求本地节点
+### Requesting Local Nodes on Commit
 
 `G1RegionToSpaceMapper` 提交 Region 时，如果映射的内存类型是 `mtJavaHeap`，会对每个被提交的 Region 调用一次 `G1NUMA::request_memory_on_node(address, size_in_bytes, region_index)`：
 
@@ -128,7 +128,7 @@ G1Allocator::G1Allocator(G1CollectedHeap* heap) :
 - **Old GC 分配**：`OldGCAllocRegion` 只有一个（不按节点拆分），用于晋升对象直接分配；其对象来源可能是任意节点，旧 Region 对延迟不敏感，简化为全局分配区。
 - **Humongous 分配**：需要连续 Region，不按当前线程节点申请：单 Region Humongous 用 `allocate_free_region(Humongous, AnyNodeIndex)`；多 Region 用 `allocate_humongous` / `expand_and_allocate_humongous` 搜索连续空闲 Region（`find_contiguous_in_free_list` / `find_contiguous_allow_expand`）。Humongous 可能跨节点，这是连续分配约束决定的。
 
-### Free list 按节点删 Region
+### Free List Removes Regions by Node
 
 `G1FreeRegionList` 在 `_node_info != nullptr`（NUMA 启用）时维护每个节点的 Region 计数，并提供：
 
@@ -190,7 +190,7 @@ HeapWord* obj_ptr = _plab_allocator->plab_allocate(dest_attr, word_sz, node_inde
 - 收集与打印都受日志 tag 控制：`print_info()` 使用 `LogTarget(Info, gc, heap, numa)`；`print_mutator_alloc_stat_debug()` 使用 `LogTarget(Debug, gc, heap, numa)` 输出矩阵；而 `G1ParScanThreadState::initialize_numa_stats()` 只在 `gc+heap+numa=info` 打开时才为复制局部性分配 `_obj_alloc_stat` 计数数组（`update_numa_stats()` 里 `_obj_alloc_stat == nullptr` 直接返回）。因此不开启 `gc+heap+numa=info` 时，复制局部性统计根本不会采集，Region 分配命中率仍会在内部记录但不打印。
 - `G1NUMAStats` 的读写不是线程安全的：Region 分配统计在 safepoint/分配路径中更新；复制局部性由每个 worker 的 `G1ParScanThreadState` 本地记录，GC 结束 `flush_numa_stats()` 汇总后更新，避免热点原子操作。
 
-### 日志与排查
+### Logs and Troubleshooting
 
 ```bash
 # 启用 NUMA 并观察命中率与分配矩阵

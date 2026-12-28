@@ -19,7 +19,7 @@ G1 的支持方式是“**GC 负责发现候选，后台线程负责去重**”�
 
 ## Candidate Selection in G1
 
-### Young / Mixed GC：Evacuation 时筛选
+### Young / Mixed GC: Filter During Evacuation
 
 G1 在对象复制时判断它是否值得去重，核心函数是 `G1StringDedup::is_candidate_from_evacuation()`：
 
@@ -61,7 +61,7 @@ if (G1StringDedup::is_candidate_from_evacuation(klass, region_attr, dest_attr, a
 
 注意登记的是 **`old`（from-space 对象）** 而不是复制后的 `obj`：去重请求通过弱引用跟踪 String 存活，而 HotSpot 的引用处理约定该弱引用应指向 from-space 对象，GC 会在转移后按转发指针修正/清理。
 
-### Full GC：Mark 时筛选
+### Full GC: Filter During Mark
 
 Full GC 不经过 Evacuation 复制路径，改在标记对象时筛选：
 
@@ -76,7 +76,7 @@ if (StringDedup::is_enabled() &&
 
 其中 `G1StringDedup::is_candidate_from_mark()` 只检查“对象位于 young Region 且 `age < threshold`”。Full GC 的每个 `G1FullGCMarker` 线程各自持有 `StringDedup::Requests _string_dedup_requests`，标记完成后析构 flush。
 
-### Requests 缓冲
+### Requests Buffering
 
 每个参与复制/标记的 worker 都有一个 `StringDedup::Requests` 对象，它是惰性分配的批量缓冲：
 
@@ -87,7 +87,7 @@ if (StringDedup::is_enabled() &&
 
 ## Deduplication Pipeline
 
-### 双 OopStorage、StorageUse 与后台线程
+### Dual OopStorage, StorageUse, and Background Threads
 
 GC 暂停期间绝不能做哈希表查找或数组比较，否则会把不确定的耗时带进 safepoint。G1 与共享框架的分工因此很硬：**GC 只负责把候选 String 写成弱引用请求，去重线程在安全点之外慢慢处理**。请求存储用两套弱 `OopStorage` 轮流承担“写入”和“处理”，外层各包一层 `StorageUse`：
 
@@ -139,7 +139,7 @@ void StringDedup::Processor::wait_for_requests() const {
 
 `Processor::run()` 的主循环很薄：等待 → `process_requests()` → `cleanup_table(false, StringDeduplicationResizeALot)` → `log_statistics()`。真正的复杂度在请求处理和表维护里。
 
-### 单个请求的处理
+### Processing a Single Request
 
 `process_requests()` 用 `OopStorage::ParState<true, false>` 遍历 `_storage_for_processing` 中的弱引用，每遇到一个条目就调用 `ProcessRequest::do_oop(oop* ref)`。模板参数里 `true` 表示允许并发迭代（这里只有去重线程自己），`false` 表示非 const 访问——迭代时要往条目槽写 `nullptr` 并批量释放条目。
 
@@ -178,7 +178,7 @@ virtual void do_oop(oop* ref) {
 
 回到 GC 一侧，`Requests` 的缓冲与释放细节见上文 [Requests 缓冲](#requests-缓冲)；去重线程这一侧只需要保证 `flush()` 最终把 `StorageUse` 的 `use_count` 减回去，交换与等待才能继续推进。
 
-### Table 的去重逻辑
+### Table Deduplication Logic
 
 `StringDedup::Table` 的手感更像一个“带弱引用值的分段哈希表”，而不是 `HashMap`：
 
@@ -257,7 +257,7 @@ void StringDedup::Table::deduplicate(oop java_string) {
 
 锁的粒度也值得注意：`deduplicate_if_permitted()` 只锁“检查 `deduplication_forbidden` + 写入 `value` 字段”这一小段，哈希计算、桶内查找与 `memcmp` 都在锁外；`StringDedupIntern_lock` 是专门为“去重替换 value”和“intern 设置 forbidden”之间的竞争设置的互斥量。`forbid_deduplication()` 用一次 acquire 读做 double-check：若标志已置位只需 acquire 保证后续读取 value 不会先于检查；未置位则在 `StringDedupIntern_lock` 下设置。`StringDedup::notify_intern()` 除了调用 `forbid_deduplication()`，还会直接 `Processor::storage_for_requests()` 取一个请求条目写入这个 String，再 `relinquish()`——因此被 intern 的 String 虽然自己不能换 `value`，仍会把它的数组送进去重表，成为其他 String 的共享目标。
 
-### 表维护：死项计数与增量 Cleanup
+### Table Maintenance: Dead Entry Count and Incremental Cleanup
 
 表里的值全是弱引用，String 的数组一旦不再被任何 String 引用，对应条目就会变成死项（`peek() == nullptr`）。死项不是由去重线程主动发现的，而是 GC 的弱引用处理结束后通过 `_table_storage->register_num_dead_callback(num_dead_callback)` 上报。麻烦在于 **并发引用处理下上报的 dead 计数可能不准**：某次 GC 上报时，清理线程可能已经删掉了一部分它统计到的条目；紧接着下一次上报又可能包含重复统计。G1 的选择不是加锁精确维护，而是引入 `DeadState` 四态，只在“死项计数可信”时决定扩容或清理：
 
@@ -309,7 +309,7 @@ bool StringDedup::Table::Cleaner::step() {
 
 ## Configuration and Observability
 
-### 参数与默认值
+### Parameters and Defaults
 
 | 参数 | 默认值 | 说明 |
 | :--- | :--- | :--- |
@@ -324,7 +324,7 @@ bool StringDedup::Table::Cleaner::step() {
 | `StringDeduplicationResizeALot` | `false` | DIAGNOSTIC；每处理完一批请求强制 resize，仅用于测试/调试 |
 | `StringDeduplicationHashSeed` | `0` | DIAGNOSTIC；0 表示用 `AltHashing::compute_seed()` 随机种子，非 0 便于复现 |
 
-### 日志与度量
+### Logs and Metrics
 
 ```bash
 # 开启去重并输出每轮摘要
@@ -349,7 +349,7 @@ jcmd <pid> GC.class_histogram
 - `Deduplicated`：真正把 `String.value` 指向已有数组的数量与节省字节数；
 - `Skipped`：`dead`（String 已不可达）、`incomplete`（value 未初始化）、`shared`（共享字符串路径）。
 
-### 什么时候值得开
+### When It Is Worth Enabling
 
 - **收益**：长字符串重复率高（重复长度通常 ≥ 32 字节才有可见收益）：日志字段、JSON/XML 模板、订单/用户/商品 ID 拼接、大批量导入的配置文本等。`Deduplicated` 字节数接近重复字符串总量时，堆 live set 会明显下降，并可能减少晋升/Full GC 压力。
 - **代价**：`StringDedupThread` 的并发 CPU、Table 的桶数组与弱 OopStorage 内存、对象图扫描时每个候选的判定开销；去重后 String 与数组可能跨 Region/跨代引用（String 在 Old 指向共享数组），增加少量 Card/RSet 维护成本。

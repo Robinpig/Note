@@ -44,7 +44,9 @@ They are serialized as specified on the Serialized Form page
 
 ### List Hierarchy
 
-![](img/List.png)
+![List 家族：有序、可索引、可重复](./img/list-hierarchy-sketch.svg)
+
+<p style="text-align: center;">图 1. List 家族：有序、可索引、可重复：Collection/List 下分 AbstractList 与 AbstractSequentialList 两个骨架；ArrayList 用连续数组、LinkedList 用双向链表并实现 Deque、Vector/Stack 为同步遗留实现、CopyOnWriteArrayList 写时复制适合读多写少</p>
 
 ## AbstractList
 
@@ -471,3 +473,10 @@ Stack vs ArrayDeque
 ## Links
 
 - [Collection](/docs/CS/Java/JDK/Collection/Collection.md)
+
+## References
+
+1. [List (Java SE 25 & JDK 25)](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html)
+2. [OpenJDK 25 AbstractList.java](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/java.base/share/classes/java/util/AbstractList.java)
+3. [OpenJDK 25 ArrayList.java](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/java.base/share/classes/java/util/ArrayList.java)
+4. [JEP 431: Sequenced Collections](https://openjdk.org/jeps/431)

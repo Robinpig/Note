@@ -13,7 +13,7 @@ CMS（JDK 6–14）是 HotSpot 中**唯一使用增量更新（incremental updat
 | 写屏障复杂度 | 相对简单 | 更复杂（SATB record + card marking + RSet refinement 三合一） |
 | Remark STW 压力 | 大（脏卡重扫 + Roots 补漏） | 相对小（SATB 快照减少漏标） |
 
-## HotSpot 并发标记两流派
+## Two Schools of HotSpot Concurrent Marking
 
 HotSpot 并发标记的两大正确性方案，源自对象图在 mutator + GC 并发下的三种不一致场景：
 
@@ -21,7 +21,7 @@ HotSpot 并发标记的两大正确性方案，源自对象图在 mutator + GC �
 2. **Black → White**：mutator 覆盖一个黑对象到白对象的引用。黑对象是"已完成引用扫描"的，所以白对象不会被 GC 发现。
 3. **White 新引用**：mutator 覆盖一个白对象到另一个对象的引用，两个都还没被 GC 扫过。
 
-### 增量更新怎么解决
+### How Incremental Update Solves It
 
 增量更新只解决 **Black → White**：
 
@@ -29,7 +29,7 @@ HotSpot 并发标记的两大正确性方案，源自对象图在 mutator + GC �
 
 增量更新**不处理"标记期间变成不可达"的对象**——如果对象在 GC 追踪之后变成不可达，它不会被取消标记，最终要等下一周期 Sweep 掉。这就是**浮动垃圾（floating garbage）**。
 
-### SATB 怎么解决
+### How SATB Solves It
 
 SATB 在并发标记开始时对**所有 GC Roots** 做快照。写屏障在 mutator 覆盖一个字段时，把**被覆盖的旧值**（不是新值）入队。正确性保证：
 
@@ -39,7 +39,7 @@ SATB 在并发标记开始时对**所有 GC Roots** 做快照。写屏障在 mut
 
 SATB 天然不产生浮动垃圾——只要对象在快照里可达，标记就一定会覆盖到它；之后变成不可达也无关紧要。
 
-### 关键代码：CMS Incremental Update Write Barrier
+### Key Code: CMS Incremental Update Write Barrier
 
 ```cpp
 // 简化伪代码
@@ -85,11 +85,11 @@ void G1SATBBarrier::write_barrier(oop x, oop* p, oop y) {
 }
 ```
 
-## CMS Concurrent Mark 全流程
+## CMS Concurrent Mark Full Flow
 
 CMS 用**双色标记**（White = 未标记，Gray = 已标记但子引用未追踪）。没有 Black——当灰色对象的子引用全部追踪完，它自动"消失"在 CMS 的语义里（CMS 用 White = 不可达来决定 Sweep 哪些对象，Gray/Black 只是标记过程中的中间态）。
 
-### Initial Mark → Concurrent Mark → Remark 时间线
+### Initial Mark → Concurrent Mark → Remark Timeline
 
 ```
 Initial Mark (STW)
@@ -113,7 +113,7 @@ Concurrent Sweep（并发）
   └─ 所有没被标记为"可达"（White）的老年代对象归还到空闲链表
 ```
 
-### Remark STW 三数据源
+### Three Data Sources for Remark STW
 
 Remark 是 CMS 周期中最长的暂停，三个数据源：
 
@@ -139,11 +139,11 @@ ZGC/Shenandoah 解决了这个问题：
 
 G1 是中间态：SATB + **STW 疏散**（Young GC 和 Mixed GC 的 evacuation 是 STW 的），没有完全并发重定位。
 
-## Floating Garbage 详解
+## Floating Garbage Explained
 
 增量更新的"不取消标记"特性必然产生浮动垃圾——**在并发标记期间变成不可达的对象**。
 
-### 数量估计
+### Size Estimation
 
 浮动垃圾的数量取决于：
 
@@ -153,7 +153,7 @@ G1 是中间态：SATB + **STW 疏散**（Young GC 和 Mixed GC 的 evacuation �
 
 CMS 经验：老年代调大约 **20%** 以容纳浮动垃圾。上一周期结束时的浮动垃圾会在下一周期 Sweep 时被清除。
 
-### 为什么 CMS 特别严重
+### Why CMS Is Especially Severe
 
 - CMS 标记-清除**不压缩**，浮动垃圾直接占住真实内存
 - G1/ZGC/Shenandoah 的浮动垃圾在疏散/重定位阶段就被搬掉了

@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>CyclicBarrier 架构：ReentrantLock + Condition + Generation</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="720" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">CyclicBarrier 架构：一把 ReentrantLock、一个 Condition、一个 Generation</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · CyclicBarrier.java · 固定 parties 互相等待、可循环复用、屏障动作由最后到达者执行、all-or-none 破坏模型</text>
+
+  <!-- 左上：字段 -->
+  <rect x="20" y="66" width="450" height="312" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 字段与锁保护边界：没有 AQS 子类，只有组合</text>
+
+  <rect x="34" y="98" width="422" height="100" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="7.9" fill="#1f2a3a" font-weight="600">private final ReentrantLock lock = new ReentrantLock();</text>
+  <text x="44" y="132" font-size="7.9" fill="#1f2a3a" font-weight="600">private final Condition trip = lock.newCondition();</text>
+  <text x="44" y="149" font-size="7.2" fill="#1f2a3a">lock：默认非公平；await 进入 dowait 时先 lock.lock()</text>
+  <text x="44" y="165" font-size="7.2" fill="#1f2a3a">trip：所有非末到达者在同一个 Condition 队列上 await / awaitNanos</text>
+  <text x="44" y="181" font-size="7.1" fill="#b23a3a">整个屏障的 count / generation / barrierCommand 都只在持锁时读写</text>
+
+  <rect x="34" y="208" width="422" height="92" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="225" font-size="7.9" fill="#1f2a3a" font-weight="600">final int parties / int count / final Runnable barrierCommand</text>
+  <text x="44" y="242" font-size="7.2" fill="#1f2a3a">构造器：parties &lt;= 0 → throw IllegalArgumentException()</text>
+  <text x="44" y="258" font-size="7.2" fill="#1f2a3a">count 初始 = parties；每轮递减：--count；tripped 时 count == 0</text>
+  <text x="44" y="274" font-size="7.2" fill="#1f2a3a">barrierCommand 可为 null；非 null 时由最后到达线程在释放前执行</text>
+  <text x="44" y="290" font-size="7.1" fill="#495057">parties 是 final，getParties() 无需加锁；count 是普通 int，靠 lock 保护</text>
+
+  <rect x="34" y="310" width="422" height="58" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="327" font-size="7.9" fill="#1f2a3a" font-weight="600">private Generation generation = new Generation();</text>
+  <text x="44" y="344" font-size="7.2" fill="#1f2a3a">Generation 只有一个字段：boolean broken;（初始 false）</text>
+  <text x="44" y="360" font-size="7.1" fill="#495057">每次 tripped 或 reset 都 new Generation()；旧对象留给等待者判定“换代”</text>
+
+  <!-- 右上：代际循环 -->
+  <rect x="482" y="66" width="458" height="312" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="496" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② 代际（Generation）循环：一次 trip 就换代</text>
+
+  <rect x="496" y="100" width="128" height="104" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="117" font-size="7.8" fill="#1f2a3a" font-weight="600">Generation g</text>
+  <text x="506" y="134" font-size="7.1" fill="#1f2a3a">broken = false</text>
+  <text x="506" y="150" font-size="7.1" fill="#1f2a3a">count = parties = 3</text>
+  <text x="506" y="166" font-size="7.1" fill="#1f2a3a">线程 T1 → await</text>
+  <text x="506" y="182" font-size="7.1" fill="#1f2a3a">T2 → await</text>
+  <text x="506" y="197" font-size="7" fill="#495057">index = 2, 1，park 在 trip</text>
+
+  <line x1="628" y1="150" x2="652" y2="150" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="632" y="140" font-size="6.8" fill="#495057">T3 到</text>
+
+  <rect x="658" y="100" width="130" height="104" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="668" y="117" font-size="7.8" fill="#1f2a3a" font-weight="600">T3 是 index 0</text>
+  <text x="668" y="134" font-size="7.1" fill="#1f2a3a">执行 barrierCommand</text>
+  <text x="668" y="150" font-size="7.1" fill="#1f2a3a">（若存在且成功）</text>
+  <text x="668" y="166" font-size="7.1" fill="#1f2a3a">nextGeneration()</text>
+  <text x="668" y="182" font-size="7.1" fill="#1f2a3a">trip.signalAll()</text>
+  <text x="668" y="197" font-size="6.9" fill="#495057">count = parties; new Generation</text>
+
+  <line x1="790" y1="150" x2="814" y2="150" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="820" y="100" width="108" height="104" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="830" y="117" font-size="7.8" fill="#1f2a3a" font-weight="600">Generation g+1</text>
+  <text x="830" y="134" font-size="7.1" fill="#1f2a3a">broken = false</text>
+  <text x="830" y="150" font-size="7.1" fill="#1f2a3a">count = parties</text>
+  <text x="830" y="166" font-size="7.1" fill="#1f2a3a">T1/T2 醒来</text>
+  <text x="830" y="181" font-size="7.1" fill="#1f2a3a">g != current</text>
+  <text x="830" y="197" font-size="7" fill="#495057">return 旧 index</text>
+
+  <rect x="496" y="216" width="432" height="72" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="233" font-size="7.8" fill="#1f2a3a" font-weight="600">正常 trip 的顺序（全程持有 lock）</text>
+  <text x="506" y="250" font-size="7.1" fill="#1f2a3a">--count == 0 → 运行 barrierCommand → trip.signalAll()</text>
+  <text x="506" y="266" font-size="7.1" fill="#1f2a3a">→ count = parties → generation = new Generation() → unlock</text>
+  <text x="506" y="281" font-size="7" fill="#b23a3a">命令抛 Throwable：breakBarrier() 再抛出，屏障进入 broken，其他人得 BrokenBarrierException</text>
+
+  <rect x="496" y="298" width="432" height="70" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="315" font-size="7.8" fill="#1f2a3a" font-weight="600">为什么没有 volatile / AtomicInteger？</text>
+  <text x="506" y="332" font-size="7.1" fill="#1f2a3a">count、generation、Generation.broken 只在 lock.lock() 保护下读写；</text>
+  <text x="506" y="348" font-size="7.1" fill="#1f2a3a">await/awaitNanos 的 Condition 等待也绑定同一把 lock，释放/重获锁建立可见性；</text>
+  <text x="506" y="362" font-size="7" fill="#495057">isBroken()、getNumberWaiting()、reset() 同样先 lock.lock() 再读取/修改。</text>
+
+  <!-- 底部：关键不变量与内存语义 -->
+  <rect x="20" y="390" width="920" height="304" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="410" font-size="10.2" fill="#1f2a3a" font-weight="600">③ await 返回序号、屏障动作与内存可见性</text>
+
+  <rect x="34" y="422" width="286" height="142" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="439" font-size="7.9" fill="#1f2a3a" font-weight="600">到达序号（arrival index）</text>
+  <text x="44" y="456" font-size="7.2" fill="#1f2a3a">int index = --count;</text>
+  <text x="44" y="472" font-size="7.2" fill="#1f2a3a">第一个到达：parties - 1</text>
+  <text x="44" y="488" font-size="7.2" fill="#1f2a3a">最后一个到达：0</text>
+  <text x="44" y="504" font-size="7.2" fill="#1f2a3a">non-last 醒来后 return index；last 返回 0</text>
+  <text x="44" y="520" font-size="7.1" fill="#495057">序号由持锁后的 --count 决定，不是物理时间或线程 ID</text>
+  <text x="44" y="536" font-size="7.1" fill="#b23a3a">返回值可用来选一个“释放后执行额外日志”的线程</text>
+  <text x="44" y="552" font-size="7.1" fill="#495057">但不要假定某固定线程总是 index 0</text>
+
+  <rect x="332" y="422" width="294" height="142" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="342" y="439" font-size="7.9" fill="#1f2a3a" font-weight="600">谁执行 barrierCommand</text>
+  <text x="342" y="456" font-size="7.2" fill="#1f2a3a">最后到达（--count == 0）的线程执行</text>
+  <text x="342" y="472" font-size="7.2" fill="#1f2a3a">执行时仍持有 lock；其他人在 trip 上等 signalAll</text>
+  <text x="342" y="488" font-size="7.2" fill="#1f2a3a">所有先前 await 之前的写操作对它可见</text>
+  <text x="342" y="504" font-size="7.2" fill="#1f2a3a">它执行完才 nextGeneration() 放行所有人</text>
+  <text x="342" y="520" font-size="7.1" fill="#b23a3a">命令里做阻塞 I/O/长任务会让整组人一起等</text>
+  <text x="342" y="536" font-size="7.1" fill="#b23a3a">命令里不要再次调用同一 barrier.await()</text>
+  <text x="342" y="552" font-size="7.1" fill="#495057">命令抛异常 → breakBarrier + 异常在末到达线程传播</text>
+
+  <rect x="638" y="422" width="288" height="142" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="648" y="439" font-size="7.9" fill="#1f2a3a" font-weight="600">内存一致性（Javadoc 语义）</text>
+  <text x="648" y="456" font-size="7.2" fill="#1f2a3a">线程 i 在 await() 之前的操作</text>
+  <text x="648" y="472" font-size="7.2" fill="#1f2a3a">  → happen-before 屏障动作中的操作</text>
+  <text x="648" y="488" font-size="7.2" fill="#1f2a3a">  → happen-before 各线程 await() 成功返回后的操作</text>
+  <text x="648" y="504" font-size="7.2" fill="#1f2a3a">底座：ReentrantLock 的 unlock/lock + Condition</text>
+  <text x="648" y="520" font-size="7.1" fill="#495057">因此可以在 phase1 写共享结果，barrier 后在 phase2 读</text>
+  <text x="648" y="536" font-size="7.1" fill="#b23a3a">屏障只建立阶段间顺序，不保护同一 phase 内的并发写</text>
+  <text x="648" y="552" font-size="7.1" fill="#495057">跨多阶段复用无需重建对象；每次成功 await 即一道栅栏</text>
+
+  <rect x="34" y="578" width="892" height="102" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="46" y="596" font-size="7.9" fill="#1f2a3a" font-weight="600">一句话心智模型</text>
+  <text x="46" y="614" font-size="7.3" fill="#1f2a3a">CyclicBarrier = 一个带“代（Generation）”计数器的 ReentrantLock 保护对象：每次 await 在锁内把 count 减 1；</text>
+  <text x="46" y="631" font-size="7.3" fill="#1f2a3a">非最后到达者在一个 Condition 上睡眠；最后到达者（count 到 0）在锁内跑可选的 barrierCommand，再 signalAll 并换代。</text>
+  <text x="46" y="648" font-size="7.3" fill="#1f2a3a">中断、超时、reset 或命令异常会把当前 Generation 标为 broken，所有等待者以 BrokenBarrierException 退出——全有或全无。</text>
+  <text x="46" y="665" font-size="7.3" fill="#b23a3a">需要继续使用必须 reset() 或换新对象；线程数必须等于 parties 且每个线程每轮恰好 await 一次。</text>
+
+  <text x="24" y="710" font-size="7.2" fill="#495057">读法：先看“锁保护哪些字段”，再看“Generation 何时换代/何时破碎”，最后看 dowait 的等待循环如何按 broken / 换代 / 超时三个分支退出。</text>
+</svg>

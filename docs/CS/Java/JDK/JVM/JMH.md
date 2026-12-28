@@ -192,3 +192,9 @@ java -jar test/micro/benchmarks.jar
 - [JFR](/docs/CS/Java/Tools/JFR.md)
 - [Arthas](/docs/CS/Java/Tools/Arthas.md)
 - [Epsilon](/docs/CS/Java/JDK/JVM/GC/Epsilon.md)
+
+## References
+
+1. [OpenJDK JMH](https://github.com/openjdk/jmh)
+2. [JMH Samples](https://github.com/openjdk/jmh/tree/master/jmh-samples)
+3. [JMH: Annotation Processor and Runner](https://openjdk.org/projects/code-tools/jmh/)

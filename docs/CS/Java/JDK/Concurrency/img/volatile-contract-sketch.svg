@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="632" viewBox="0 0 1100 632" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#A8577D"/>
+    </marker>
+    <marker id="arg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4F8A5B"/>
+    </marker>
+    <marker id="aro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#D9822B"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="632" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">volatile 的同步契约：一次写、一次读、整段发布</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">volatile 写 synchronizes-with 后续 volatile 读；写前动作经 po、sw、po 与读后动作建立 hb</text>
+
+  <rect x="34" y="94" width="640" height="360" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="354" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">消息传递：data 被 ready 顺带发布</text>
+
+  <text x="60" y="142" font-size="10.5" fill="#4F8A5B">T1 写线程</text>
+  <rect x="56" y="150" width="250" height="50" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
+  <text x="74" y="171" font-size="10.8" font-weight="700" fill="#22303C">A: data = 42</text>
+  <text x="74" y="189" font-size="9.3" fill="#6C7A88">普通写</text>
+
+  <path d="M 181 202 L 181 228" stroke="#4F8A5B" stroke-width="1.8" fill="none" marker-end="url(#arg)"/>
+  <text x="190" y="220" font-size="9.4" fill="#4F8A5B">po</text>
+
+  <rect x="56" y="234" width="250" height="54" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.5"/>
+  <text x="74" y="256" font-size="10.8" font-weight="700" fill="#22303C">B: ready = true</text>
+  <text x="74" y="274" font-size="9.3" fill="#A8577D">volatile write（release 侧）</text>
+
+  <rect x="376" y="234" width="270" height="54" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.5"/>
+  <text x="394" y="256" font-size="10.8" font-weight="700" fill="#22303C">C: if (ready)</text>
+  <text x="394" y="274" font-size="9.3" fill="#A8577D">volatile read（acquire 侧）</text>
+
+  <path d="M 308 261 L 372 261" stroke="#A8577D" stroke-width="2" fill="none" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+  <text x="340" y="250" font-size="9.2" fill="#A8577D" text-anchor="middle">sw</text>
+  <text x="340" y="278" font-size="8.3" fill="#A8577D" text-anchor="middle">写→读</text>
+
+  <path d="M 511 290 L 511 320" stroke="#4F8A5B" stroke-width="1.8" fill="none" marker-end="url(#arg)"/>
+  <text x="520" y="310" font-size="9.4" fill="#4F8A5B">po</text>
+
+  <rect x="376" y="324" width="270" height="52" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
+  <text x="394" y="345" font-size="10.8" font-weight="700" fill="#22303C">D: x = data</text>
+  <text x="394" y="363" font-size="9.3" fill="#4F8A5B">保证看到 42</text>
+
+  <rect x="56" y="324" width="270" height="52" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="74" y="344" font-size="10.2" font-weight="700" fill="#22303C">传递闭包</text>
+  <text x="74" y="362" font-size="9.2" fill="#3C6E9F">A po B sw C po D ⇒ hb(A, D)</text>
+
+  <rect x="56" y="396" width="590" height="40" rx="8" fill="#ffffff" stroke="#8BA3B5" stroke-width="1.1"/>
+  <text x="70" y="420" font-size="9.6" fill="#22303C">volatile 只保护 ready 这个字段，data 受保护是因为 hb 传递把 A 与 D 连在一起</text>
+
+  <rect x="690" y="94" width="376" height="360" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="878" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">提供什么 / 不提供什么</text>
+
+  <rect x="706" y="136" width="344" height="62" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
+  <text x="720" y="156" font-size="10.8" font-weight="700" fill="#4F8A5B">✓ 可见性 + 有序性</text>
+  <text x="720" y="174" font-size="9.4" fill="#22303C">写前动作 hb 读后动作；volatile 写不下沉、读不上浮</text>
+  <text x="720" y="190" font-size="9.2" fill="#6C7A88">读写进入同步顺序 so 的全序</text>
+
+  <rect x="706" y="206" width="344" height="70" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
+  <text x="720" y="226" font-size="10.8" font-weight="700" fill="#4F8A5B">✓ 单次读 / 写原子</text>
+  <text x="720" y="244" font-size="9.4" fill="#22303C">包括 32/64 位基本类型与引用；volatile long/double</text>
+  <text x="720" y="260" font-size="9.4" fill="#22303C">永远 64 位原子（JLS §17.7）</text>
+
+  <rect x="706" y="284" width="344" height="72" rx="8" fill="#ffffff" stroke="#D9822B" stroke-width="1.2"/>
+  <text x="720" y="304" font-size="10.8" font-weight="700" fill="#D9822B">✗ 复合操作原子性 / 互斥</text>
+  <text x="720" y="322" font-size="9.4" fill="#22303C">count++ 读-改-写仍会交错，不形成临界区</text>
+  <text x="720" y="340" font-size="9.2" fill="#6C7A88">不阻塞线程，也不保证线程调度公平</text>
+
+  <rect x="706" y="364" width="344" height="74" rx="8" fill="#ffffff" stroke="#D9822B" stroke-width="1.2"/>
+  <text x="720" y="384" font-size="10.8" font-weight="700" fill="#D9822B">✗ 多变量快照 / 深度不可变</text>
+  <text x="720" y="402" font-size="9.4" fill="#22303C">两个 volatile 字段不构成一次原子读取</text>
+  <text x="720" y="420" font-size="9.4" fill="#22303C">volatile 引用不保护对象内部字段的后续修改</text>
+
+  <rect x="34" y="474" width="1032" height="132" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="550" y="500" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">四个高频边界</text>
+  <text x="52" y="524" font-size="10.2" fill="#22303C">① volatile 读看到的是 so 中位于它之前的最近一次写；so 是同步动作的抽象全序，不是墙上时钟</text>
+  <text x="52" y="546" font-size="10.2" fill="#22303C">② volatile 读与写可以并发执行，互不阻塞；两次 volatile 写之间没有 sw 边，也不会合并成一次写</text>
+  <text x="52" y="568" font-size="10.2" fill="#22303C">③ volatile int[] values：只有引用 values 是 volatile，values[i] 仍是普通数组元素访问</text>
+  <text x="52" y="590" font-size="9.6" fill="#6C7A88">④ 需要复合不变式时用锁、Atomic 类或不可变快照；volatile 只适合单变量发布/状态标志</text>
+</svg>

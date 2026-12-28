@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+  <rect width="960" height="720" fill="#ffffff"/>
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">acquireQueued：已经入队的节点如何再次争抢锁</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">核心判断只有一句：前驱是 head，并且 tryAcquire 成功，才能真正拿到同步器</text>
+
+  <rect x="330" y="96" width="300" height="54" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="480" y="120" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">acquireQueued(node, arg)</text>
+  <text x="480" y="140" font-size="11" fill="#6C7A88" text-anchor="middle">调用前 node 已通过 addWaiter 入队</text>
+  <path d="M 480 150 L 480 184" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="285" y="186" width="390" height="66" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="480" y="212" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">for (;;) 循环入口：interrupted = false</text>
+  <text x="480" y="234" font-size="11.5" fill="#22303C" text-anchor="middle">p = node.predecessor()；检查 p == head &amp;&amp; tryAcquire(arg)</text>
+  <path d="M 480 252 L 480 286" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+
+  <polygon points="480,288 650,338 480,388 310,338" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="480" y="333" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">p == head 且 tryAcquire 成功？</text>
+  <text x="480" y="353" font-size="10.5" fill="#6C7A88" text-anchor="middle">只有 head 的后继才有资格抢锁</text>
+
+  <path d="M 650 338 L 720 338 L 720 300" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <text x="676" y="326" font-size="12" fill="#4F8A5B">是</text>
+  <rect x="670" y="220" width="250" height="78" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="795" y="246" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">直接拿到锁，成为新的 head</text>
+  <text x="686" y="267" font-size="11" fill="#22303C">setHead(node)：不唤醒、不 park</text>
+  <text x="686" y="286" font-size="11" fill="#22303C">p.next = null，便于旧 head 被回收</text>
+
+  <path d="M 310 338 L 240 338 L 240 420" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <text x="264" y="326" font-size="12" fill="#6C7A88">否</text>
+  <rect x="70" y="422" width="340" height="76" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="240" y="448" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">shouldParkAfterFailedAcquire(p, node)</text>
+  <text x="86" y="470" font-size="11" fill="#22303C">看前驱 waitStatus：SIGNAL → 可以 park 自己；</text>
+  <text x="86" y="488" font-size="11" fill="#22303C">CANCELLED → 跳过已取消前驱；否则先帮前驱挂 SIGNAL</text>
+
+  <path d="M 240 498 L 240 544" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="70" y="546" width="340" height="64" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
+  <text x="240" y="572" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">parkAndCheckInterrupt()</text>
+  <text x="86" y="594" font-size="11" fill="#22303C">LockSupport.park(this)；返回时记录中断并清标记</text>
+
+  <path d="M 410 578 L 800 578 L 800 470 L 800 252" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <text x="610" y="562" font-size="11" fill="#6C7A88">被 unpark 后回到循环顶部，再次检查前驱与 state</text>
+
+  <rect x="560" y="430" width="360" height="102" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="740" y="456" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">异常退出时：cancelAcquire(node)</text>
+  <text x="576" y="478" font-size="11" fill="#22303C">把节点标为 CANCELLED，修正前驱 next 指针；</text>
+  <text x="576" y="498" font-size="11" fill="#22303C">必要时唤醒后继并把取消节点摘链</text>
+  <text x="576" y="518" font-size="10.5" fill="#6C7A88">正常拿到锁则 return interrupted；中断状态由上层补发</text>
+  <path d="M 480 406 L 480 416" stroke="#B03A2E" stroke-width="1.5" stroke-dasharray="5 4" fill="none" marker-end="url(#ar-red)"/>
+  <text x="494" y="416" font-size="10" fill="#B03A2E">抛出异常</text>
+
+  <rect x="70" y="632" width="820" height="62" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="480" y="657" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">易错点</text>
+  <text x="480" y="679" font-size="11" fill="#22303C" text-anchor="middle">节点在队列中并不等于能立刻执行：head 只是已获得锁的占位；每次被唤醒都必须重新检查 p == head 与 tryAcquire</text>
+</svg>

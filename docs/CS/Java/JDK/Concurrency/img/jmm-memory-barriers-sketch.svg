@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="578" viewBox="0 0 1100 578" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#A8577D"/>
+    </marker>
+    <marker id="arg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4F8A5B"/>
+    </marker>
+    <marker id="aro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#D9822B"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="578" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">从 JMM 到 HotSpot：访问模式、内存屏障与架构差异</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">JMM 规定可观察顺序；HotSpot 用 MO_* 装饰器、Atomic/OrderAccess 与 C2 MemBar* 节点实现，具体指令因架构而异</text>
+
+  <rect x="34" y="94" width="330" height="342" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="199" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">JMM / VarHandle 访问语义</text>
+
+  <rect x="50" y="132" width="298" height="46" rx="8" fill="#ffffff" stroke="#8BA3B5" stroke-width="1.2"/>
+  <text x="64" y="151" font-size="10.6" font-weight="700" fill="#22303C">plain（get / set）</text>
+  <text x="64" y="168" font-size="9.2" fill="#6C7A88">MO_UNORDERED：不保证原子/顺序</text>
+
+  <path d="M 199 178 L 199 186" stroke="#4F8A5B" stroke-width="1.6" fill="none" marker-end="url(#arg)"/>
+
+  <rect x="50" y="188" width="298" height="42" rx="8" fill="#ffffff" stroke="#B59B4C" stroke-width="1.2"/>
+  <text x="64" y="207" font-size="10.6" font-weight="700" fill="#22303C">opaque（getOpaque / setOpaque）</text>
+  <text x="64" y="223" font-size="9.2" fill="#6C7A88">MO_RELAXED：原子、同变量相干有序</text>
+
+  <path d="M 199 230 L 199 238" stroke="#4F8A5B" stroke-width="1.6" fill="none" marker-end="url(#arg)"/>
+
+  <rect x="50" y="240" width="298" height="44" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="64" y="259" font-size="10.6" font-weight="700" fill="#22303C">acquire / release</text>
+  <text x="64" y="275" font-size="9.2" fill="#6C7A88">MO_ACQUIRE / MO_RELEASE：配对发布订阅</text>
+
+  <path d="M 199 284 L 199 292" stroke="#4F8A5B" stroke-width="1.6" fill="none" marker-end="url(#arg)"/>
+
+  <rect x="50" y="294" width="298" height="46" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.4"/>
+  <text x="64" y="313" font-size="10.6" font-weight="700" fill="#22303C">volatile（getVolatile / setVolatile）</text>
+  <text x="64" y="330" font-size="9.2" fill="#A8577D">MO_SEQ_CST：全局观察顺序 + 前后不重排</text>
+
+  <text x="52" y="362" font-size="9.4" fill="#22303C">字段 volatile 标志：parse3.cpp 中</text>
+  <text x="52" y="377" font-size="9.4" fill="#22303C">is_vol ? MO_SEQ_CST : MO_UNORDERED</text>
+  <text x="52" y="394" font-size="9.0" fill="#6C7A88">VarHandle：library_call.cpp 中</text>
+  <text x="52" y="408" font-size="9.0" fill="#6C7A88">AccessKind → MO_* 一一映射</text>
+
+  <path d="M 364 250 L 398 250" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#arg)"/>
+
+  <rect x="404" y="94" width="330" height="342" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="569" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">RawAccessBarrier → Atomic / OrderAccess</text>
+
+  <rect x="420" y="138" width="298" height="62" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="434" y="158" font-size="10.8" font-weight="700" fill="#22303C">MO_SEQ_CST load</text>
+  <text x="434" y="176" font-size="9.4" fill="#22303C">必要平台先 OrderAccess::fence()</text>
+  <text x="434" y="192" font-size="9.4" fill="#22303C">Atomic::load_acquire(...)</text>
+
+  <rect x="420" y="208" width="298" height="50" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="434" y="228" font-size="10.8" font-weight="700" fill="#22303C">MO_ACQUIRE load</text>
+  <text x="434" y="245" font-size="9.4" fill="#22303C">Atomic::load_acquire(...)</text>
+
+  <rect x="420" y="266" width="298" height="50" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="434" y="286" font-size="10.8" font-weight="700" fill="#22303C">MO_SEQ_CST store</text>
+  <text x="434" y="303" font-size="9.4" fill="#22303C">Atomic::release_store_fence(...)</text>
+
+  <rect x="420" y="324" width="298" height="50" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
+  <text x="434" y="344" font-size="10.8" font-weight="700" fill="#22303C">MO_RELEASE store</text>
+  <text x="434" y="361" font-size="9.4" fill="#22303C">Atomic::release_store(...)</text>
+
+  <text x="434" y="396" font-size="9.4" fill="#6C7A88">MO_RELAXED：Atomic::load / store</text>
+  <text x="434" y="412" font-size="9.4" fill="#6C7A88">MO_UNORDERED：原始访问，无顺序保证</text>
+  <text x="434" y="426" font-size="9.4" fill="#22303C">C2 另外用 MemBarAcquireLock / ReleaseLock</text>
+
+  <path d="M 734 250 L 768 250" stroke="#3C6E9F" stroke-width="2" fill="none" marker-end="url(#arb)"/>
+
+  <rect x="774" y="94" width="292" height="342" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="920" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">OrderAccess 四类屏障 + 架构差异</text>
+
+  <rect x="790" y="138" width="260" height="42" rx="8" fill="#ffffff" stroke="#B59B4C" stroke-width="1.2"/>
+  <text x="804" y="156" font-size="9.8" fill="#22303C">LoadLoad：Load1 → Load2</text>
+  <text x="804" y="171" font-size="9.8" fill="#22303C">StoreStore：Store1 → Store2</text>
+
+  <rect x="790" y="188" width="260" height="42" rx="8" fill="#ffffff" stroke="#B59B4C" stroke-width="1.2"/>
+  <text x="804" y="206" font-size="9.8" fill="#22303C">LoadStore：Load1 → Store2</text>
+  <text x="804" y="221" font-size="9.8" fill="#22303C">StoreLoad：Store1 → Load2</text>
+
+  <rect x="790" y="238" width="260" height="54" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.3"/>
+  <text x="804" y="258" font-size="11" font-weight="700" fill="#22303C">x86（TSO）</text>
+  <text x="804" y="276" font-size="9.2" fill="#22303C">loadload/storestore/loadstore/acquire/release：</text>
+  <text x="804" y="289" font-size="9.2" fill="#3C6E9F">compiler_barrier()；fence：lock addl</text>
+
+  <rect x="790" y="300" width="260" height="64" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.3"/>
+  <text x="804" y="320" font-size="11" font-weight="700" fill="#22303C">aarch64（弱内存模型）</text>
+  <text x="804" y="338" font-size="9.2" fill="#22303C">acquire/release：atomic_thread_fence</text>
+  <text x="804" y="352" font-size="9.2" fill="#22303C">fence：__sync_synchronize()</text>
+
+  <text x="790" y="388" font-size="9.2" fill="#6C7A88">acquire/release 只成对使用才有意义；</text>
+  <text x="790" y="404" font-size="9.2" fill="#6C7A88">不成对时应使用更保守的 fence。</text>
+  <text x="790" y="424" font-size="9.2" fill="#6C7A88">具体屏障是实现策略，不是 JLS 的唯一形态。</text>
+
+  <rect x="34" y="456" width="1032" height="102" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="550" y="482" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">别混淆：缓存一致（MESI） ≠ 内存序（JMM）</text>
+  <text x="52" y="506" font-size="10.2" fill="#22303C">缓存一致：同一地址的多个缓存副本最终一致；现代 CPU 都支持，解决「永久读到旧值」问题</text>
+  <text x="52" y="528" font-size="10.2" fill="#22303C">内存序：不同地址的 load/store 允许怎样重排；JMM 的 hb / volatile / 锁约束观察顺序，OrderAccess / MemBar 负责落地</text>
+  <text x="52" y="548" font-size="9.6" fill="#6C7A88">volatile 不是「逐行刷缓存」；它建立同步边并限制重排，具体落地可能是带序 load/store、屏障或 fence</text>
+</svg>

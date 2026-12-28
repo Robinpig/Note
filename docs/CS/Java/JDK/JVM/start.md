@@ -1069,3 +1069,9 @@ Java 应用通常都是运行一段时间后将字节码编译成机器码之后
 - [JVM](/docs/CS/Java/JDK/JVM/JVM.md)
 - [Destroy JVM](/docs/CS/Java/JDK/JVM/destroy.md)
 - [Startup Acceleration](/docs/CS/Java/JDK/JVM/Startup_Acceleration.md)
+
+## References
+
+1. [OpenJDK 25 jni.cpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/prims/jni.cpp)
+2. [OpenJDK 25 threads.cpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/runtime/threads.cpp)
+3. [OpenJDK 25 init.cpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/runtime/init.cpp)

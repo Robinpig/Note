@@ -4,7 +4,9 @@
 
 ### Future Hierarchy
 
-![Future](img/Future.png)
+![Future 家族：接口分层与常见实现](./img/future-hierarchy-sketch.svg)
+
+<p style="text-align: center;">图 1. Future 家族：接口分层与常见实现：顶层 Future 定义 get/cancel/isDone；RunnableFuture 合并 Runnable 与 Future，由 FutureTask 实现；CompletableFuture 直接实现 Future 与 CompletionStage；ForkJoinTask 经 ForkJoinPool 调度，是另一条并行任务分支</p>
 
 我们可以通过 [Thread](/docs/CS/Java/JDK/Concurrency/Thread.md) 对象以 **Runnable** 作为任务目标来创建线程，也可以使用 **FutureTask** 来获取 **Future**。
 
@@ -292,7 +294,7 @@ executor.execute(future);
 
 
 
-参见 [Piggybacking on Synchronization - JMM](/docs/CS/Java/JDK/Concurrency/JMM.md?id=piggybacking-on-synchronization)
+参见 [Piggybacking Case Study: FutureTask in JDK 25 - JMM](/docs/CS/Java/JDK/Concurrency/JMM.md?id=piggybacking-case-study-futuretask-in-jdk-25)
 
 ```java
 public class FutureTask<V> implements RunnableFuture<V> {
@@ -326,14 +328,9 @@ public class FutureTask<V> implements RunnableFuture<V> {
 
 可能的状态转换：
 
-```dot
-digraph g{
-NEW -> COMPLETING -> NORMAL 
-COMPLETING -> EXCEPTIONAL 
-NEW -> CANCELLED 
-NEW -> INTERRUPTING -> INTERRUPTED
-}
-```
+![FutureTask 的状态机：NEW 出发，只能落在一个终态](./img/futuretask-state-sketch.svg)
+
+<p style="text-align: center;">图 2. FutureTask 的状态机：NEW 出发，只能落在一个终态：正常完成从 NEW 经 COMPLETING 到 NORMAL，异常经 COMPLETING 到 EXCEPTIONAL；cancel(false) 直接到 CANCELLED，cancel(true) 经 INTERRUPTING 到 INTERRUPTED；终态一旦写入不再改变</p>
 
 
 
@@ -456,7 +453,7 @@ public class FutureTask<V> implements RunnableFuture<V> {
 
 确保可能由 cancel(true) 引发的中断，只会在任务处于 run 或 runAndReset 期间被投递给该任务。
 
-**TODO**：为何删除 `Thread.interrupted();` ？
+源码注释里的 `Thread.interrupted()` 已被注释掉，这不是遗漏：任务可能把中断当作与调用方通信的独立机制，而 `cancel(true)` 只负责在 `INTERRUPTING` 阶段中断 runner。FutureTask 无法区分“取消造成的中断”和任务自己的中断，主动清空会把后者一并吞掉，因此这里只等待 `state` 离开 `INTERRUPTING`，把中断状态留给任务和上层处理。
 
 ```java
 private void handlePossibleCancellationInterrupt(int s) {
@@ -995,246 +992,21 @@ public boolean cancel(boolean mayInterruptIfRunning) {
 
 > [!TIP]
 >
-> 本节是总览；完整的操作族、执行语义、异常传播与内部结构见专篇 [CompletableFuture](/docs/CS/Java/JDK/Concurrency/CompletableFuture.md)。
+> 本节只保留它在这条谱系里的位置；源码级机制见专篇 [CompletableFuture](/docs/CS/Java/JDK/Concurrency/CompletableFuture.md)：`result` 的四种编码与 `AltResult`、Completion Treiber 栈与 `postComplete`、`tryFire` 的 SYNC/ASYNC/NESTED 三模式、`allOf` 的 BiRelay 树与 `anyOf` 的共享数组、Signaller 阻塞等待、`DelayScheduler` 超时调度，以及异常存入/转发/读取三层的包装规则，都在那里展开。
 
-一种可以显式完成（设置其值与状态）的 Future，也可作为 CompletionStage 使用，支持在其完成时触发的依赖函数与动作。
-当两个以上线程尝试完成、completeExceptionally 或取消一个 CompletableFuture 时，只有一个会成功。
-除了上述及相关的直接操纵状态与结果的方法外，CompletableFuture 实现 CompletionStage 接口时遵循以下策略：
+`CompletableFuture` 同时实现 `Future` 与 `CompletionStage`：它不控制产生结果的计算，取消只是异常完成的一种形式（`cancel(true)` 与 `completeExceptionally(new CancellationException())` 等价，`mayInterruptIfRunning` 无作用）；所有 CompletionStage 方法返回新的 CompletableFuture（子类经 `newIncompleteFuture()` 定制类型），显式完成用 `complete` / `completeExceptionally`，依赖编排用 `thenApply` / `thenCompose` / `thenCombine` / `allOf` / `anyOf` 等。
 
-- 非异步（non-async）方法的依赖完成动作，可能由完成当前 CompletableFuture 的线程执行，也可能由任意其他调用了完成方法的线程执行。
-- 所有未显式指定 Executor 参数的异步方法都使用 **ForkJoinPool.commonPool()** 执行（除非其并行度不足 2，此时会为每个任务新建一个 Thread 来运行）。非静态方法可在子类中通过重写 defaultExecutor() 来改变这一行为。为便于监控、调试与追踪，所有生成的异步任务都是标记接口 CompletableFuture.AsynchronousCompletionTask 的实例。带时间延迟的操作可使用本类定义的适配方法，例如 supplyAsync(supplier, delayedExecutor(timeout, timeUnit))。为支持带延迟与超时的方法，本类最多维护一个守护线程用于触发和取消动作，而非运行它们。
-- 所有 CompletionStage 方法都独立于其他 public 方法实现，因此某一方法的行为不受子类中其他方法重写的影响。
-- 所有 CompletionStage 方法都返回 CompletableFuture。若只想暴露接口 CompletionStage 中定义的方法，可使用 minimalCompletionStage 方法；若想确保调用方无法自行修改 future，可使用 copy 方法。
+与 FutureTask 的关键差异是：非 async 方法的依赖动作可能由完成源的线程执行，也可能由任何随后调用完成方法的线程执行；无 executor 的 `*Async` 方法在 JDK 25 使用 `ForkJoinPool.asyncCommonPool()`（即 commonPool 单例，并行度 0 会被拉到 2），子类可覆盖 `defaultExecutor()` 换默认执行器。源码与协作者字段均已按 `jdk-25.0.5-ga` 核对，不要再沿用旧版基于 `USE_COMMON_POOL` / `ThreadPerTaskExecutor` 的代码片段。
 
+## LTS Differences
 
-
-
-
-CompletableFuture 实现 Future 接口时还遵循以下策略：
-
-- 与 FutureTask 不同，本类无法直接控制导致其完成的计算，因此取消被视为异常完成的另一种形式。cancel 方法的效果等同于 completeExceptionally(new CancellationException())。isCompletedExceptionally 方法可用于判断 CompletableFuture 是否以任何异常方式完成。
-- 若以 CompletionException 异常完成，get() 和 get(long, TimeUnit) 会抛出 ExecutionException，其根因与对应 CompletionException 中保存的一致。为简化大多数场景下的使用，本类还定义了 join() 和 getNow 方法，它们在上述情况下直接抛出 CompletionException。
-
-
-
-对于接受完成结果（即类型为 T 的参数）的方法，传入的参数可以为 null；但其他任何参数传 null 都会抛出 NullPointerException。
-本类的子类通常应重写"虚拟构造器"方法 newIncompleteFuture，它决定了 CompletionStage 方法返回的具体类型。例如，下面这个类替换了默认的 Executor 并禁用了 obtrude 系列方法：
-
-```java
-
- class MyCompletableFuture<T> extends CompletableFuture<T> {
-   static final Executor myExecutor = ...;
-   public MyCompletableFuture() { }
-   public <U> CompletableFuture<U> newIncompleteFuture() {
-     return new MyCompletableFuture<U>(); }
-   public Executor defaultExecutor() {
-     return myExecutor; }
-   public void obtrudeValue(T value) {
-     throw new UnsupportedOperationException(); }
-   public void obtrudeException(Throwable ex) {
-     throw new UnsupportedOperationException(); }
- }
-```
-
-
-
-默认执行器 —— ForkJoinPool.commonPool()
-
-```java
-private static final boolean USE_COMMON_POOL =
-    (ForkJoinPool.getCommonPoolParallelism() > 1);
-
-// Default executor -- ForkJoinPool.commonPool() unless it cannot support parallelism.
-private static final Executor ASYNC_POOL = USE_COMMON_POOL ?
-    ForkJoinPool.commonPool() : new ThreadPerTaskExecutor();
-```
-
-结果栈
-
-```java
-public class CompletableFuture<T> implements Future<T>, CompletionStage<T> {
-    volatile Object result;       // Either the result or boxed AltResult
-    volatile Completion stack;    // Top of Treiber stack of dependent actions
-}
-```
-
-完成
-
-
-
-### task chain
-
-```java
-public static <U> CompletableFuture<U> supplyAsync(Supplier<U> supplier) {
-  return asyncSupplyStage(ASYNC_POOL, supplier);
-}
-
-public static <U> CompletableFuture<U> supplyAsync(Supplier<U> supplier, Executor executor) {
-  return asyncSupplyStage(screenExecutor(executor), supplier);
-}
-
-public static CompletableFuture<Void> runAsync(Runnable runnable) {
-  return asyncRunStage(ASYNC_POOL, runnable);
-}
-
-public static CompletableFuture<Void> runAsync(Runnable runnable, Executor executor) {
-  return asyncRunStage(screenExecutor(executor), runnable);
-}
-```
-
-
-
-随后执行另一个任务
-
-```java
-public <U> CompletableFuture<U> thenApplyAsync(
-    Function<? super T,? extends U> fn, Executor executor) {
-    return uniApplyStage(screenExecutor(executor), fn);
-}
-
-public CompletableFuture<Void> thenAcceptAsync(Consumer<? super T> action) {
-  return uniAcceptStage(defaultExecutor(), action);
-}
-
-public CompletableFuture<Void> thenRunAsync(Runnable action,
-                                            Executor executor) {
-  return uniRunStage(screenExecutor(executor), action);
-}
-```
-
-
-
-### handle Exception
-
-```java
-public CompletableFuture<T> exceptionallyAsync(
-    Function<Throwable, ? extends T> fn, Executor executor) {
-    return uniExceptionallyStage(screenExecutor(executor), fn);
-}
-
-public <U> CompletableFuture<U> handleAsync(
-  BiFunction<? super T, Throwable, ? extends U> fn, Executor executor) {
-  return uniHandleStage(screenExecutor(executor), fn);
-}
-```
-
-异常大多会被包装进 `CompletionException.getCause()`
-
-使用 `ExceptionUtils.extractRealException(err)` 获取真实的异常
-
-### collect Results
-
-```java
-public <U,V> CompletableFuture<V> thenCombineAsync(
-        CompletionStage<? extends U> other,
-        BiFunction<? super T,? super U,? extends V> fn, Executor executor) {
-        return biApplyStage(screenExecutor(executor), other, fn);
-    }
-```
-
-
-
-```java
-public <U> CompletableFuture<U> thenComposeAsync(
-    Function<? super T, ? extends CompletionStage<U>> fn,
-    Executor executor) {
-    return uniComposeStage(screenExecutor(executor), fn);
-}
-```
-
-
-
-allOf
-
-```java
-public static CompletableFuture<Void> allOf(CompletableFuture<?>... cfs) {
-  return andTree(cfs, 0, cfs.length - 1);
-}
-
-static CompletableFuture<Void> andTree(CompletableFuture<?>[] cfs,
-                                       int lo, int hi) {
-    CompletableFuture<Void> d = new CompletableFuture<Void>();
-    if (lo > hi) // empty
-        d.result = NIL;
-    else {
-        CompletableFuture<?> a, b; Object r, s, z; Throwable x;
-        int mid = (lo + hi) >>> 1;
-        if ((a = (lo == mid ? cfs[lo] :
-                  andTree(cfs, lo, mid))) == null ||
-            (b = (lo == hi ? a : (hi == mid+1) ? cfs[hi] :
-                  andTree(cfs, mid+1, hi))) == null)
-            throw new NullPointerException();
-        if ((r = a.result) == null || (s = b.result) == null)
-            a.bipush(b, new BiRelay<>(d, a, b));
-        else if ((r instanceof AltResult
-                  && (x = ((AltResult)(z = r)).ex) != null) ||
-                 (s instanceof AltResult
-                  && (x = ((AltResult)(z = s)).ex) != null))
-            d.result = encodeThrowable(x, z);
-        else
-            d.result = NIL;
-    }
-    return d;
-}
-```
-
-anyOf
-
-```java
-public static CompletableFuture<Object> anyOf(CompletableFuture<?>... cfs) {
-    int n; Object r;
-    if ((n = cfs.length) <= 1)
-        return (n == 0)
-            ? new CompletableFuture<Object>()
-            : uniCopyStage(cfs[0]);
-    for (CompletableFuture<?> cf : cfs)
-        if ((r = cf.result) != null)
-            return new CompletableFuture<Object>(encodeRelay(r));
-    cfs = cfs.clone();
-    CompletableFuture<Object> d = new CompletableFuture<>();
-    for (CompletableFuture<?> cf : cfs)
-        cf.unipush(new AnyOf(d, cf, cfs));
-    // If d was completed while we were adding completions, we should
-    // clean the stack of any sources that may have had completions
-    // pushed on their stack after d was completed.
-    if (d.result != null)
-        for (int i = 0, len = cfs.length; i < len; i++)
-            if (cfs[i].result != null)
-                for (i++; i < len; i++)
-                    if (cfs[i].result == null)
-                        cfs[i].cleanStack();
-    return d;
-}
-```
-
-
-
-该 future 的 join 与 get 方法所返回的结果类型
-
-```java
-public T join() {
-    Object r;
-    if ((r = result) == null)
-        r = waitingGet(false);
-    return (T) reportJoin(r);
-}
-
-
-// Decodes outcome to return result or throw unchecked exception.
-private static Object reportJoin(Object r) {
-  if (r instanceof AltResult) {
-    Throwable x;
-    if ((x = ((AltResult)r).ex) == null)
-      return null;
-    if (x instanceof CancellationException)
-      throw (CancellationException)x;
-    if (x instanceof CompletionException)
-      throw (CompletionException)x;
-    throw new CompletionException(x);
-  }
-  return r;
-}
-```
+| LTS | Future / FutureTask / CompletableFuture 差异 |
+| :-- | :-- |
+| 8 | `Future` 自 5 起只有 `cancel` / `isCancelled` / `isDone` / `get` / `get(timeout, unit)` 五个方法；`FutureTask` 提供 `run` / `runAndReset`；8 新增 `CompletableFuture`（JEP 155）作为可组合的 `Future` + `CompletionStage` 实现；`Executors.callable` / `submit` 仍是最常用的桥接 |
+| 11 | 9（JEP 266）给 `CompletableFuture` 补上 `orTimeout` / `completeOnTimeout` / `delayedExecutor` / `newIncompleteFuture` / `completeAsync` / `copy` / `minimalCompletionStage` 等；9–11 `Future` 接口本身没有新增方法，`FutureTask` 未变 |
+| 17 | 12 `CompletableFuture` 新增 `exceptionallyAsync` / `exceptionallyCompose` / `exceptionallyComposeAsync`（`@since 12`）；12–17 `Future` 接口与 `FutureTask` 未变 |
+| 21 | 19 `Future` 接口新增三个默认方法：`state()`（返回 `Future.State`）、`resultNow()`、`exceptionNow()`（均 `@since 19`），只用轮询或阻塞 `get()` 的时代结束；19 `ExecutorService` 实现 `AutoCloseable` 并提供默认 `close()`；21 虚拟线程执行器（`Executors.newVirtualThreadPerTaskExecutor()`）同样是 `ExecutorService`，提交返回 `Future` |
+| 25 | 22–25 `Future` 接口、`FutureTask`、`CompletableFuture` 均无新增 API（`CompletableFuture` 最新 API 停在 19）；结构化并发仍在预览：25 JEP 505 的 `StructuredTaskScope` 以 `Subtask` 而非 `Future` 表示子任务（见 [StructuredTaskScope](/docs/CS/Java/JDK/Concurrency/StructuredTaskScope.md)） |
 
 ## Links
 

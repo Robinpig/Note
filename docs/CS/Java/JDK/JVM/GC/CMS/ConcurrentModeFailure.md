@@ -11,7 +11,7 @@
 | Shenandoah | Degenerated GC / Full GC | STW 执行部分或完整 evacuation，**仍然用 Shenandoah 逻辑** |
 | ZGC | Allocation Stall + Emergency Collection | 临时 STW 并发周期，**仍然用 ZGC 逻辑** |
 
-## 触发条件
+## Trigger Conditions
 
 CMS 用一个或多个 GC 线程与应用并发运行。正常情况下 CMS 会在老年代填满前完成标记-清除：
 
@@ -27,7 +27,7 @@ CMS 用一个或多个 GC 线程与应用并发运行。正常情况下 CMS 会�
            ╲___ CMF 触发 ← CMS 还没完成 sweep，老年代就满了
 ```
 
-### 直接检测点
+### Direct Detection Points
 
 源码在 `cmscollector.cpp::CMSCollector::handle_allocation_failure()`（JDK 12）：
 
@@ -49,7 +49,7 @@ CMS 还有一个类似但**不是** CMF 的退化路径：**Concurrent Mode Inte
 | 处理 | Full GC mark-compact | Full GC mark-compact（路径相同） |
 | 可避免 | 可（调大堆、提高 GC 频率、用 G1/ZGC） | 不可避免（外部强制就是要 Full GC） |
 
-## Fallback 路径：Full Mark-Compact
+## Fallback Path: Full Mark-Compact
 
 CMF 发生后，CMS 的 `CMSTriggerTask::execute()` 调用 `CMSCollector::do_pause()`，进入 Full GC：
 
@@ -73,7 +73,7 @@ CMSCollector::do_pause()
 
 ⚠️ **关键**：CMF 发生时，CMS **放弃了自己的并发标记-清除**，退化成 `Serial Old` 的 mark-compact。延迟保证彻底崩塌——Full GC 的暂停时间与**存活数据量 + 堆大小**成正比，可能长达数秒甚至数十秒。
 
-### CMF 与 GC Pause 的时间线
+### CMF and GC Pause Timeline
 
 ```
 [正常运行]
@@ -93,7 +93,7 @@ CMSCollector::do_pause()
 [恢复运行]  ← 暂停可能长达数秒
 ```
 
-## 经验公式
+## Empirical Formula
 
 CMS 要在老年代**填满之前**启动并发收集。触发时机是：
 
@@ -105,7 +105,7 @@ CMS 基于近期历史维护两个估计：
 1. **老年代耗尽前的剩余时间**（基于当前分配速率）
 2. **并发周期所需时间**（基于近期 CMS 周期）
 
-### Initiating Occupancy 阈值
+### Initiating Occupancy Threshold
 
 当老年代占用率超过 **initiating occupancy** 百分比时，CMS 提前启动并发标记，避免 CMF：
 
@@ -117,7 +117,7 @@ CMS 基于近期历史维护两个估计：
 - **调小**（如 75%）：CMS 更早启动，减少 CMF 概率，但 GC CPU 开销更高
 - **调大**（如 95%）：堆利用率更高，但 CMF 风险陡增
 
-### 安全因子
+### Safety Factor
 
 经验公式：
 
@@ -127,7 +127,7 @@ CMS 基于近期历史维护两个估计：
 
 默认 SafetyFactor ≈ 1.1（10% 额外缓冲）。并发标记-清除在老年代占用到阈值前完成，浮动垃圾被下一周期清理；否则 CMF。
 
-## 与 G1 Evacuation Failure 对比
+## Comparison with G1 Evacuation Failure
 
 G1 也有"老年代满了怎么办"的场景，但机制和 CMS 完全不同：
 
@@ -141,7 +141,7 @@ G1 也有"老年代满了怎么办"的场景，但机制和 CMS 完全不同：
 
 **G1 与 CMS 的核心差异**：G1 **从不放弃自己的收集逻辑**。哪怕堆碎到 Full GC，也是 G1 的 STW Full GC（Region 化的 mark-compact），而不是退化成 Serial Old。这是 G1 能取代 CMS 的关键设计。
 
-## 与 Shenandoah / ZGC 退化对比
+## Comparison with Shenandoah/ZGC Degradation
 
 | 维度 | Shenandoah | ZGC |
 | --- | --- | --- |
@@ -150,7 +150,7 @@ G1 也有"老年代满了怎么办"的场景，但机制和 CMS 完全不同：
 | Full GC 时 | Shenandoah Full GC 仍是并发重定位逻辑 | ZGC Full GC 仍是并发周期，不是 STW mark-compact |
 | 与 CMS CMF 本质差异 | **没有退化**，只有"更紧急"的同一套逻辑 | **没有退化**，stall 是同步等待，不是放弃 |
 
-## 为什么 CMF 如此致命
+## Why CMF Is So Fatal
 
 CMF 是 CMS 设计的**根 bug**：
 

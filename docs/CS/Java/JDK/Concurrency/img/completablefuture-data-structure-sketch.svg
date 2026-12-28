@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="736" viewBox="0 0 960 736" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>CompletableFuture 的 result 编码与 Completion 栈</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="736" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">CompletableFuture 骨架：一个 result 字段，一个 Completion Treiber 栈</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · CompletableFuture / AltResult / Completion / AsynchronousCompletionTask</text>
+
+  <!-- 左：result 编码 -->
+  <rect x="20" y="66" width="440" height="168" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.3" fill="#1f2a3a" font-weight="600">① volatile Object result：一个字段编码四种状态</text>
+  <text x="34" y="107" font-size="8.4" fill="#1f2a3a">· null → 未完成（isDone() == false）</text>
+  <text x="34" y="125" font-size="8.4" fill="#1f2a3a">· 普通非 null 值 T → 正常完成，返回 T</text>
+  <text x="34" y="143" font-size="8.4" fill="#1f2a3a">· NIL（AltResult 且 ex == null）→ 正常完成，返回 null</text>
+  <text x="34" y="161" font-size="8.4" fill="#1f2a3a">· AltResult(ex != null) → 异常完成；ex 可能是原始 Throwable，</text>
+  <text x="42" y="176" font-size="8.4" fill="#1f2a3a">也可能是 CompletionException 包装</text>
+  <text x="34" y="197" font-size="7.8" fill="#495057">普通完成：RESULT.compareAndSet(this, null, r)</text>
+  <text x="34" y="213" font-size="7.8" fill="#495057">成功工厂构造器：RESULT.setRelease(this, r)；VarHandle：RESULT / STACK / NEXT</text>
+
+  <!-- 右：Treiber 栈 -->
+  <rect x="480" y="66" width="460" height="168" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="494" y="86" font-size="10.3" fill="#1f2a3a" font-weight="600">② volatile Completion stack：LIFO Treiber 栈</text>
+  <rect x="494" y="97" width="64" height="30" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="502" y="116" font-size="7.8" fill="#1f2a3a" font-weight="600">this.stack</text>
+  <line x1="558" y1="112" x2="568" y2="112" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <rect x="570" y="97" width="356" height="28" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="580" y="115" font-size="7.6" fill="#1f2a3a">h1: UniApply  dep=d1  src=this  fn  executor=null</text>
+  <line x1="748" y1="125" x2="748" y2="131" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <rect x="570" y="131" width="356" height="28" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="580" y="149" font-size="7.6" fill="#1f2a3a">h2: UniAccept dep=d2  src=this  fn  next → h1</text>
+  <line x1="748" y1="159" x2="748" y2="165" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <rect x="570" y="165" width="356" height="28" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="580" y="183" font-size="7.6" fill="#1f2a3a">h3: BiApply  dep=d3  src=this  snd=b  next → null</text>
+  <text x="494" y="211" font-size="7.7" fill="#495057">tryPushStack(c)：先 NEXT.set(c, h)，再 CAS(STACK, h, c)</text>
+  <text x="494" y="226" font-size="7.7" fill="#495057">unipush：压栈失败且发现 result != null → NEXT.set(c, null) → c.tryFire(SYNC)</text>
+
+  <!-- 中：Completion 家族 -->
+  <rect x="20" y="250" width="920" height="150" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="34" y="270" font-size="10.3" fill="#1f2a3a" font-weight="600">Completion 家族：所有依赖动作都是挂在栈上的 ForkJoinTask 子类</text>
+
+  <rect x="34" y="282" width="170" height="102" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="43" y="299" font-size="8.8" fill="#1f2a3a" font-weight="600">单输入 Uni*</text>
+  <text x="43" y="316" font-size="7.7" fill="#1f2a3a">UniApply / UniAccept / UniRun</text>
+  <text x="43" y="331" font-size="7.7" fill="#1f2a3a">UniCompose / UniWhenComplete</text>
+  <text x="43" y="346" font-size="7.7" fill="#1f2a3a">UniHandle / UniExceptionally</text>
+  <text x="43" y="361" font-size="7.7" fill="#1f2a3a">UniComposeExceptionally</text>
+  <text x="43" y="376" font-size="7.4" fill="#495057">字段：executor / dep / src / fn</text>
+
+  <rect x="212" y="282" width="170" height="102" rx="6" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="221" y="299" font-size="8.8" fill="#1f2a3a" font-weight="600">双输入 Bi* + CoCompletion</text>
+  <text x="221" y="316" font-size="7.7" fill="#1f2a3a">BiApply / BiAccept / BiRun</text>
+  <text x="221" y="331" font-size="7.7" fill="#1f2a3a">BiRelay（allOf 树节点）</text>
+  <text x="221" y="346" font-size="7.7" fill="#1f2a3a">OrApply / OrAccept / OrRun</text>
+  <text x="221" y="361" font-size="7.7" fill="#1f2a3a">CoCompletion(base)：第二源</text>
+  <text x="221" y="376" font-size="7.4" fill="#495057">委托 base.tryFire(mode)</text>
+
+  <rect x="390" y="282" width="170" height="102" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="399" y="299" font-size="8.8" fill="#1f2a3a" font-weight="600">零输入异步 Async*</text>
+  <text x="399" y="316" font-size="7.7" fill="#1f2a3a">AsyncSupply / AsyncRun</text>
+  <text x="399" y="331" font-size="7.7" fill="#1f2a3a">extends ForkJoinTask&lt;Void&gt;</text>
+  <text x="399" y="346" font-size="7.7" fill="#1f2a3a">implements Runnable,</text>
+  <text x="399" y="361" font-size="7.7" fill="#1f2a3a">AsynchronousCompletionTask</text>
+  <text x="399" y="376" font-size="7.4" fill="#495057">exec() 调用 run() 后返回 false</text>
+
+  <rect x="568" y="282" width="170" height="102" rx="6" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="577" y="299" font-size="8.8" fill="#1f2a3a" font-weight="600">等待 Signaller</text>
+  <text x="577" y="316" font-size="7.7" fill="#1f2a3a">extends Completion</text>
+  <text x="577" y="331" font-size="7.7" fill="#1f2a3a">implements ManagedBlocker</text>
+  <text x="577" y="346" font-size="7.7" fill="#1f2a3a">thread / nanos / deadline</text>
+  <text x="577" y="361" font-size="7.7" fill="#1f2a3a">tryFire: unpark(thread)</text>
+  <text x="577" y="376" font-size="7.4" fill="#495057">get() / join() 的阻塞节点</text>
+
+  <rect x="746" y="282" width="180" height="102" rx="6" fill="#e8e2f4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="755" y="299" font-size="8.8" fill="#1f2a3a" font-weight="600">多路 AnyOf</text>
+  <text x="755" y="316" font-size="7.7" fill="#1f2a3a">AnyOf(dep, src, srcs)</text>
+  <text x="755" y="331" font-size="7.7" fill="#1f2a3a">共享 CompletableFuture[]</text>
+  <text x="755" y="346" font-size="7.7" fill="#1f2a3a">isLive: dep 非空且未完成</text>
+  <text x="755" y="361" font-size="7.7" fill="#1f2a3a">赢家 completeRelay</text>
+  <text x="755" y="376" font-size="7.4" fill="#495057">其余源 cleanStack</text>
+
+  <!-- Completion 基类 -->
+  <rect x="20" y="418" width="920" height="132" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="34" y="438" font-size="10.3" fill="#1f2a3a" font-weight="600">Completion 基类：复用 ForkJoinTask 的 tag 位做 claim，异步执行零额外字段</text>
+  <rect x="34" y="450" width="430" height="84" rx="6" fill="#f8f9fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="466" font-size="8.2" fill="#1f2a3a">abstract static class Completion extends ForkJoinTask&lt;Void&gt;</text>
+  <text x="44" y="482" font-size="8.2" fill="#1f2a3a">    implements Runnable, AsynchronousCompletionTask {</text>
+  <text x="44" y="498" font-size="8.2" fill="#1f2a3a">  volatile Completion next;            // 栈链接</text>
+  <text x="44" y="514" font-size="8.2" fill="#1f2a3a">  abstract CompletableFuture&lt;?&gt; tryFire(int mode);</text>
+  <text x="44" y="530" font-size="8.2" fill="#1f2a3a">  final void run() { tryFire(ASYNC); }</text>
+  <rect x="480" y="450" width="446" height="84" rx="6" fill="#fff8e1" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="490" y="466" font-size="8.3" fill="#1f2a3a">claim()：compareAndSetForkJoinTaskTag((short)0, (short)1)</text>
+  <text x="490" y="482" font-size="8.3" fill="#1f2a3a">  · e == null → 返回 true：当前线程立即执行动作</text>
+  <text x="490" y="498" font-size="8.3" fill="#1f2a3a">  · e != null → executor = null; e.execute(this) → 返回 false</text>
+  <text x="490" y="514" font-size="8.3" fill="#1f2a3a">  · 之后 task 的 run()/exec() 以 ASYNC 模式再入 tryFire</text>
+  <text x="490" y="530" font-size="7.6" fill="#495057">tag 0→1 同时充当“只触发一次”的闸门，CoCompletion 共用同一 base</text>
+
+  <!-- 底部：异常编码 -->
+  <rect x="20" y="564" width="920" height="146" rx="8" fill="#fdf2f2" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="34" y="584" font-size="10.3" fill="#1f2a3a" font-weight="600">异常的三种位置：存入（原始或包装）、转发（补包）、读取（解包或包装为受检异常）</text>
+  <rect x="34" y="596" width="286" height="100" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="613" font-size="8.8" fill="#1f2a3a" font-weight="600">直接完成：存原始 Throwable</text>
+  <text x="44" y="629" font-size="7.7" fill="#1f2a3a">completeExceptionally(ex) → new AltResult(ex)</text>
+  <text x="44" y="644" font-size="7.7" fill="#1f2a3a">cancel() / obtrudeException(ex) / failedFuture(ex)</text>
+  <text x="44" y="659" font-size="7.7" fill="#1f2a3a">failedStage(ex) / Timeout.run() → AltResult</text>
+  <text x="44" y="675" font-size="7.6" fill="#495057">不包 CompletionException；ex 为 null 时 NPE</text>
+
+  <rect x="336" y="596" width="286" height="100" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="346" y="613" font-size="8.8" fill="#1f2a3a" font-weight="600">回调失败 / 下游转发：补包</text>
+  <text x="346" y="629" font-size="7.7" fill="#1f2a3a">completeThrowable(x) → encodeThrowable(x)</text>
+  <text x="346" y="644" font-size="7.7" fill="#1f2a3a">非 CompletionException → wrapInCompletionException</text>
+  <text x="346" y="659" font-size="7.7" fill="#1f2a3a">encodeThrowable(x, r)：同对象时复用 r</text>
+  <text x="346" y="675" font-size="7.7" fill="#1f2a3a">encodeRelay(r)：复制结果时给原始异常补包</text>
+
+  <rect x="638" y="596" width="288" height="100" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="648" y="613" font-size="8.8" fill="#1f2a3a" font-weight="600">读取：按 API 契约转换</text>
+  <text x="648" y="629" font-size="7.7" fill="#1f2a3a">reportGet：CancellationException(原样)</text>
+  <text x="648" y="644" font-size="7.7" fill="#1f2a3a">　　　　　　ExecutionException(cause)</text>
+  <text x="648" y="659" font-size="7.7" fill="#1f2a3a">reportJoin：CancellationException / 直接抛</text>
+  <text x="648" y="674" font-size="7.7" fill="#1f2a3a">　　　　　　CompletionException</text>
+</svg>

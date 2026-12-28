@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="725" viewBox="0 0 1000 725" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="725" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">join() 的三层推进：本地执行 → 窃回帮助 → 补偿等待</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">join 不会一上来就阻塞；ForkJoinTask.awaitDone 依次尝试帮助执行、扫描窃取链，最后才挂到 Aux 等待栈</text>
+
+  <rect x="360" y="94" width="280" height="48" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="500" y="124" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">join() / invoke() / get()</text>
+
+  <path d="M 500 142 L 500 170" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="392" y="174" width="216" height="56" rx="28" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="500" y="196" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">status &lt; 0 ？</text>
+  <text x="500" y="216" font-size="10.5" fill="#6C7A88" text-anchor="middle">已完成 / 已取消 / 已异常</text>
+  <path d="M 608 202 L 720 202" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="662" y="190" font-size="11" fill="#4F8A5B" text-anchor="middle">是</text>
+  <rect x="728" y="176" width="220" height="52" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="838" y="198" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">直接返回 / 抛异常</text>
+  <text x="838" y="216" font-size="10" fill="#6C7A88" text-anchor="middle">getRawResult() 或 reportException()</text>
+
+  <path d="M 500 230 L 500 258" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="518" y="250" font-size="11" fill="#6C7A88">否</text>
+  <rect x="334" y="262" width="332" height="52" rx="10" fill="#f7f9fb" stroke="#33414F" stroke-width="2" filter="url(#rough)"/>
+  <text x="500" y="284" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">ForkJoinTask.awaitDone(interruptible, deadline)</text>
+  <text x="500" y="304" font-size="10.5" fill="#6C7A88" text-anchor="middle">先判断当前线程类型，选择“帮助谁”；帮助失败再阻塞</text>
+
+  <path d="M 500 314 L 500 340 L 190 340 L 190 368" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 500 314 L 500 340 L 500 368" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 500 314 L 500 340 L 820 340 L 820 368" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+
+  <rect x="40" y="372" width="300" height="180" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="190" y="398" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">① 工作线程：帮助执行</text>
+  <text x="54" y="424" font-size="11" fill="#22303C">• 先 tryRemoveAndExec 自己的队首任务</text>
+  <text x="54" y="446" font-size="11" fill="#22303C">• CountedCompleter → helpComplete：</text>
+  <text x="68" y="466" font-size="10.5" fill="#6C7A88">沿 completer 链找到属于自己的任务</text>
+  <text x="54" y="488" font-size="11" fill="#22303C">• 普通任务 → helpJoin：</text>
+  <text x="68" y="508" font-size="10.5" fill="#6C7A88">扫奇数队列，检查 q.source 窃取链</text>
+  <text x="68" y="526" font-size="10.5" fill="#6C7A88">找“从我这里偷走任务”的 worker</text>
+  <text x="54" y="546" font-size="10.5" fill="#4F8A5B">找到就 poll 过来 doExec()，直到任务完成</text>
+
+  <rect x="356" y="372" width="300" height="180" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="506" y="398" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">② 外部线程：有限帮助</text>
+  <text x="370" y="424" font-size="11" fill="#22303C">• 只在 commonPool 的外部提交队列里尝试</text>
+  <text x="370" y="446" font-size="11" fill="#22303C">• 若任务还在自己的提交队列，可取出执行</text>
+  <text x="370" y="468" font-size="11" fill="#22303C">• 不扫描自定义池的 worker 队列</text>
+  <text x="370" y="490" font-size="11" fill="#22303C">• 若 status 带 NO_USER_HELP → 直接不帮助</text>
+  <text x="370" y="512" font-size="10.5" fill="#6C7A88">这是 submit(Callable/Runnable) 的外部任务：</text>
+  <text x="370" y="530" font-size="10.5" fill="#6C7A88">InterruptibleTask 禁止外部调用者执行</text>
+  <text x="370" y="548" font-size="10.5" fill="#3C6E9F">帮助不到就安装 Aux 节点等待</text>
+
+  <rect x="672" y="372" width="288" height="180" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="816" y="398" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">③ tryCompensate：补偿</text>
+  <text x="686" y="424" font-size="11" fill="#22303C">扫描一轮仍没完成，且帮助失败：</text>
+  <text x="686" y="446" font-size="10.5" fill="#22303C">① 唤醒栈顶空闲 worker</text>
+  <text x="686" y="466" font-size="10.5" fill="#22303C">② active &gt; minActive 且 total &gt;= pc → 减 RC</text>
+  <text x="686" y="486" font-size="10.5" fill="#22303C">③ total &lt; maxTotal → createWorker</text>
+  <text x="686" y="506" font-size="10.5" fill="#22303C">④ 否则 saturate 决定吞下或抛 Rejected</text>
+  <text x="686" y="530" font-size="10.5" fill="#6C7A88">补偿失败（-1）重试；成功返回 UNCOMPENSATE</text>
+  <text x="686" y="542" font-size="10" fill="#D9822B">ManagedBlocker 走 compensatedBlock，同一套</text>
+
+  <path d="M 190 552 L 190 584 L 360 584" stroke="#4B5B6B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+  <path d="M 506 552 L 506 584 L 500 584" stroke="#4B5B6B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+  <path d="M 816 552 L 816 584 L 640 584" stroke="#4B5B6B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+
+  <rect x="140" y="590" width="720" height="118" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
+  <text x="480" y="616" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">等待与唤醒：Aux Treiber 栈 + LockSupport.park</text>
+  <text x="154" y="640" font-size="10" fill="#22303C">• 等待线程把 Aux(thread, ex=null) CAS 压入 task.aux；完成方 setDone() / trySetThrown()</text>
+  <text x="154" y="660" font-size="10" fill="#22303C">  调 signalWaiters() 一次性摘链并 unpark；醒来后若补偿成功，调用 pool.uncompensate() (RC + 1)</text>
+  <text x="154" y="680" font-size="10" fill="#22303C">• 异常完成用 trySetThrown 把异常节点替换到 waiter 链头，栈里保留异常以便跨线程重建堆栈</text>
+  <text x="154" y="700" font-size="10" fill="#6C7A88">• 超时/中断只作为 awaitDone 的返回值，不写入 status；trySetCancelled() 写 DONE|ABNORMAL 后同样唤醒等待者</text>
+</svg>

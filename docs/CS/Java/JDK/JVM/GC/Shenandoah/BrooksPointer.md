@@ -37,7 +37,7 @@ Shenandoah 的对象布局是在所有其他 HotSpot GC 共享的基础布局上
 
 注意它存的是 **Brooks pointer word 的地址**，不是对象自身的地址——这样 LRB 只需要一条 `movptr(dst, Address(dst, -8))` 指令就能拿到 forwarding 目标的 Brooks pointer，然后再解引用一次就是对象自身地址。
 
-### 为什么是前置字不是后置字
+### Why the Forwarding Word, Not a Trailing Word
 
 Baker 的原始方案是把 forwarding pointer 存在对象 header 里（利用 mark word 空闲位）。Shenandoah 选择前置字的原因是：
 
@@ -45,11 +45,11 @@ Baker 的原始方案是把 forwarding pointer 存在对象 header 里（利用 
 2. **LRB 极简化**：`addr - 8` 永远是 Brooks pointer word，不需要在对象内部再做偏移计算
 3. **对压缩指针友好**：32-bit LRB 只需把地址左移一位（Brooks pointer word 总是对齐的）
 
-## Speculative Copy CAS 协议
+## Speculative Copy CAS Protocol
 
 Shenandoah 的并发重定位不依赖 mutator 主动 self-healing，而是 GC 线程**先抢先拷贝对象，然后用 CAS 更新 Brooks pointer word**。协议步骤：
 
-### 并发 GC 线程拷贝
+### Concurrent GC Thread Copying
 
 > 以下为**简化伪代码**，非 OpenJDK 实际源码。核心意图是传达 speculative copy + CAS 协议。
 
@@ -77,7 +77,7 @@ void ShenandoahEvacuator::copy_object(oop src) {
 }
 ```
 
-### 竞争情况
+### Contention Cases
 
 当多个线程同时尝试拷贝同一个 from-region 对象时：
 
@@ -108,7 +108,7 @@ void ShenandoahBarrierSet::compile_resolve_oop() {
 
 非分代 Shenandoah 的 LRB 实际上**没有显式 slow path 检查**——Brooks pointer word 要么指向自己（fast path 直接通过），要么指向新位置（LRB 自动转发）。这让 LRB fast path 比 ZGC load barrier fast path **更简单**——后者还需要一条 shift + test 检查 metadata bits。
 
-### 与 ZGC Load Barrier 对比
+### Comparison with ZGC Load Barrier
 
 | 维度 | Shenandoah LRB | ZGC Load Barrier |
 | --- | --- | --- |
@@ -117,11 +117,11 @@ void ShenandoahBarrierSet::compile_resolve_oop() {
 | Mutator 做 GC 工作 | 很少（拷贝失败时回滚） | 较多（self-healing CAS 循环） |
 | Relocation 完成后开销 | 几乎零（fwdptr 指向自身 → LRB 退化为恒等 mov） | 几乎零（metadata bits 全零 → fast path 直通） |
 
-## 演进：Extra Word → Mark Word 编码
+## Evolution: Extra Word to Mark Word Encoding
 
 额外 word 带来了 per-object 8 bytes 开销。随着 LRB 优化和 GC 算法成熟，OpenJDK 社区找到了消除这部分开销的方法：**把 forwarding pointer 编码进对象的 mark word 里**（2020 年 JDK 实现，RFR JDK-8224584）。
 
-### 编码原理
+### Encoding Principles
 
 HotSpot mark word 的最低两位（bits 0-1）表示对象的锁状态：
 
@@ -134,13 +134,13 @@ HotSpot mark word 的最低两位（bits 0-1）表示对象的锁状态：
 
 当 Shenandoah 需要转发对象时，把 mark word 的最低两位置为 `0b11`（这是一个合法锁状态不会出现的组合），剩余 62 bits 存储 forwarding pointer。LRB 检测到 `0b11` 就知道需要走 forwarding 路径。
 
-### 收益
+### Benefits
 
 - 消除了 per-object 8 bytes 额外开销
 - 对象布局回归 HotSpot 通用格式
 - LRB 只需检查 bits 0-1 是否为 `0b11`
 
-### 代价
+### Trade-offs
 
 - mark word 的 GC 年龄 / 哈希等信息在 forwarded 期间**丢失**，需要额外备份
 - forwarded 对象必须先"unforward"才能被 HotSpot 的 mark word 逻辑正确处理

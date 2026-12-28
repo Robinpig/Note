@@ -16,7 +16,7 @@ Mixed GC 不是“边标记边回收”，也不是一种独立的收集器，�
 
 ## From Marking to Mixed Phase
 
-### 候选构建发生在 Remark
+### Candidate Construction Happens at Remark
 
 在 `G1ConcurrentMark::remark()` 的后半段，`G1UpdateRegionLivenessAndSelectForRebuildTask` 遍历所有 Region（统计口径、`incoming_refs` 与 RSet tracking 状态机见 [Concurrent Marking](/docs/CS/Java/JDK/JVM/GC/G1/ConcurrentMarking.md?id=region-liveness-and-rset-tracking)）：
 
@@ -44,7 +44,7 @@ if (should_add) {
 | 不是当前 Old GC 分配 Region | 还在用于分配的 Old Region 尾部可能继续追加对象，回收收益低且会干扰分配 |
 | 存活字节 `< G1MixedGCLiveThresholdPercent × Region 大小` | 默认 85%，即存活率达到或超过 85% 的 Region 不选（`region_occupancy_low_enough_for_evac` 为严格小于） |
 
-### G1HeapWastePercent 的早期剪枝
+### Early Pruning with G1HeapWastePercent
 
 候选数组按 gc efficiency 从高到低排序后，`G1BuildCandidateRegionsTask::prune()` 从效率最低的尾部开始剪枝：
 
@@ -54,7 +54,7 @@ if (should_add) {
 
 注意：**`G1HeapWastePercent` 是候选构建时的剪枝阈值，不是每次 Mixed 暂停的即时开关**。候选一旦构建出来，Mixed 阶段会把剩余候选按效率逐批消费完（除非中途再次进入并发标记/Full GC）。
 
-### Cleanup 排序与阶段切换
+### Cleanup Ordering and Phase Transition
 
 Cleanup 暂停中的 `G1Policy::record_concurrent_mark_cleanup_end()`：
 
@@ -191,7 +191,7 @@ void G1CollectionSet::finalize_initial_collection_set(double target_pause_time_m
 }
 ```
 
-### Step 1: Young part 先占预算
+### Step 1: Young Part Consumes Budget First
 
 `finalize_young_part()`：
 
@@ -199,7 +199,7 @@ void G1CollectionSet::finalize_initial_collection_set(double target_pause_time_m
 - `remaining_time_ms = max(target_pause_time_ms - base - eden, 0)`；
 - Survivor 全部转为 Eden（`survivors->convert_to_eden()`），年轻代 Region 无条件进入 CSet。因此 **Mixed GC 首先必须完成 Young GC**，Old 只能用剩下的预算。
 
-### Step 2: Old part 按组装入
+### Step 2: Old Part Fills by Group
 
 `finalize_old_part()` 在 `in_mixed_phase()` 时调用 `select_candidates_from_marking(time_remaining_ms)`，之后还会处理 retained 候选。核心循环：
 

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="724" viewBox="0 0 960 724" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>FFM 实现层的四层结构：入口、ABI 翻译、连接层与 HotSpot 桩生成</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="724" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">FFM 实现层：从 Linker.downcallHandle 到 HotSpot 桩代码</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · java.lang.foreign → jdk.internal.foreign.abi → hotspot/share/prims + cpu/{x86,aarch64}</text>
+
+  <!-- ① 入口层 -->
+  <rect x="20" y="66" width="920" height="86" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.6" fill="#1f2a3a" font-weight="600">① 入口层：Linker.nativeLinker() → SharedUtils.getSystemLinker() → switch (CABI.current())</text>
+  <text x="34" y="105" font-size="8" fill="#1f2a3a">后端：Windowsx64 / SysVx64 / Linux·MacOs·Windows AArch64 / PPC64 / RISCV64 / S390 / FallbackLinker（libffi）→ 都由 AbstractLinker 统一模板</text>
+  <text x="34" y="122" font-size="8" fill="#1f2a3a">downcallHandle：ensureNativeAccess → checkSymbol → checkLayouts → stripNames → LinkerOptions.forDowncall → validateVariadicLayouts → DOWNCALL_CACHE</text>
+  <text x="34" y="139" font-size="8" fill="#1f2a3a">upcallStub：ensureNativeAccess → checkExceptions(target) → target 类型必须等于 fd.toMethodType() → UPCALL_CACHE → factory.makeStub(target, arena)</text>
+
+  <line x1="480" y1="152" x2="480" y2="168" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <!-- ② ABI 翻译层 -->
+  <rect x="20" y="170" width="920" height="94" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="34" y="190" font-size="10.6" fill="#1f2a3a" font-weight="600">② ABI 翻译层：平台 CallArranger（x64/sysv 为例）→ CallingSequence + Binding 配方 + VMStorage 位置</text>
+  <text x="34" y="209" font-size="8" fill="#1f2a3a">ABIDescriptor：入参/返回/volatile 寄存器表、stackAlignment、shadowSpace、scratch1/2 + 3 个 StubLocations 占位符</text>
+  <text x="34" y="226" font-size="8" fill="#1f2a3a">getBindings：in-memory 返回 → 头部插隐藏指针；参数分为 INTEGER / FLOAT / POINTER / STRUCT → 生成 Binding 栈式配方</text>
+  <text x="34" y="243" font-size="8" fill="#1f2a3a">CallingSequence：caller ↔ callee 方法类型、needsReturnBuffer、allocationSize、capturedStateMask、needsTransition = !critical、usingAddressPairs</text>
+  <text x="34" y="258" font-size="8" fill="#1f2a3a">Binding 指令：VMStore / VMLoad · BufferLoad / BufferStore / Copy / Allocate · SegmentBase / SegmentOffset / BoxAddress / UnboxAddress · Dup</text>
+
+  <line x1="480" y1="264" x2="480" y2="280" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <!-- ③a downcall -->
+  <rect x="20" y="282" width="450" height="132" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="34" y="302" font-size="10.2" fill="#1f2a3a" font-weight="600">③a DowncallLinker：Java 调 C 的句柄拼装</text>
+  <text x="34" y="321" font-size="8" fill="#1f2a3a">argMoves = 参数的 VMStore（桩写寄存器/栈的落脚点）</text>
+  <text x="34" y="337" font-size="8" fill="#1f2a3a">retMoves = 返回的 VMLoad（结果取回的位置）</text>
+  <text x="34" y="353" font-size="8" fill="#1f2a3a">NativeEntryPoint.make(abi, argMoves, retMoves, leafType, …)</text>
+  <text x="34" y="369" font-size="8" fill="#1f2a3a">JLIA.nativeMethodHandle(nep) → NativeMethodHandle → linkToNative</text>
+  <text x="34" y="385" font-size="8" fill="#1f2a3a">USE_SPEC=true：BindingSpecializer 生成 hidden class（字节码）</text>
+  <text x="34" y="401" font-size="8" fill="#1f2a3a">USE_SPEC=false：invokeInterpBindings + BindingInterpreter 解释</text>
+
+  <!-- ③b upcall -->
+  <rect x="490" y="282" width="450" height="132" rx="8" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="504" y="302" font-size="10.2" fill="#1f2a3a" font-weight="600">③b UpcallLinker：C 调回 Java 的桩工厂</text>
+  <text x="504" y="321" font-size="8" fill="#1f2a3a">argMoves = 参数的 VMLoad（从 C 寄存器读出原始值）</text>
+  <text x="504" y="337" font-size="8" fill="#1f2a3a">retMoves = 返回的 VMStore（写进返回寄存器）</text>
+  <text x="504" y="353" font-size="8" fill="#1f2a3a">specializeUpcall 或 invokeInterpBindings（目标类型必须全 primitive）</text>
+  <text x="504" y="369" font-size="8" fill="#1f2a3a">insertArguments(exactInvoker(type), 0, doBindings) → 统一调用形态</text>
+  <text x="504" y="385" font-size="8" fill="#1f2a3a">makeUpcallStub(doBindings, abi, CallRegs, needsReturnBuffer, …)</text>
+  <text x="504" y="401" font-size="8" fill="#1f2a3a">UpcallStubs.makeUpcall(entry, arena) → 受限 segment，cleanup 释放桩</text>
+
+  <line x1="480" y1="416" x2="480" y2="432" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <!-- ④ HotSpot -->
+  <rect x="20" y="434" width="920" height="196" rx="8" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="454" font-size="10.6" fill="#1f2a3a" font-weight="600">④ HotSpot：prims/{nativeEntryPoint, downcallLinker, upcallLinker, upcallStubs, foreignGlobals} + cpu/{x86, aarch64}</text>
+
+  <rect x="32" y="466" width="286" height="152" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="42" y="485" font-size="9.4" fill="#1f2a3a" font-weight="600">nativeEntryPoint.cpp</text>
+  <text x="42" y="502" font-size="7.9" fill="#1f2a3a">NEP_makeDowncallStub：</text>
+  <text x="42" y="517" font-size="7.9" fill="#1f2a3a">MethodType → BasicType[]</text>
+  <text x="42" y="531" font-size="7.9" fill="#1f2a3a">（long / double 补一个 T_VOID 槽）</text>
+  <text x="42" y="545" font-size="7.9" fill="#1f2a3a">arg_moves / ret_moves → VMStorage[]</text>
+  <text x="42" y="559" font-size="7.9" fill="#1f2a3a">make_downcall_stub：</text>
+  <text x="42" y="573" font-size="7.9" fill="#1f2a3a">CodeBuffer(256 + 16·num_args)</text>
+  <text x="42" y="587" font-size="7.9" fill="#1f2a3a">→ RuntimeStub「nep_invoker_blob」</text>
+  <text x="42" y="601" font-size="7.9" fill="#1f2a3a">oop_maps 仅 needs_transition 才建</text>
+
+  <rect x="328" y="466" width="294" height="152" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="338" y="485" font-size="9.4" fill="#1f2a3a" font-weight="600">downcallLinker_x86_64.cpp</text>
+  <text x="338" y="502" font-size="7.9" fill="#1f2a3a">java_calling_convention → ArgumentShuffle（rbx 破环）</text>
+  <text x="338" y="516" font-size="7.9" fill="#1f2a3a">① java2native：写 _thread_in_native + OopMap</text>
+  <text x="338" y="530" font-size="7.9" fill="#1f2a3a">　 has_objects → add_offsets_to_oops（地址对）</text>
+  <text x="338" y="544" font-size="7.9" fill="#1f2a3a">② call [r10]（TARGET_ADDRESS = scratch1）</text>
+  <text x="338" y="558" font-size="7.9" fill="#1f2a3a">③ 多寄存器 → return buffer</text>
+  <text x="338" y="572" font-size="7.9" fill="#1f2a3a">　 capture_state（errno / GetLastError）</text>
+  <text x="338" y="586" font-size="7.9" fill="#1f2a3a">④ native2java：safepoint_poll → suspend 检查</text>
+  <text x="338" y="600" font-size="7.9" fill="#1f2a3a">　 reguard yellow pages → reset_last_Java_frame</text>
+
+  <rect x="632" y="466" width="296" height="152" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="642" y="485" font-size="9.4" fill="#1f2a3a" font-weight="600">upcallLinker(_x86_64).cpp + upcallStubs.cpp</text>
+  <text x="642" y="502" font-size="7.9" fill="#1f2a3a">入口 spill 传参寄存器 · 保存非 volatile + mxcsr</text>
+  <text x="642" y="516" font-size="7.9" fill="#1f2a3a">① on_entry：maybe_attach_and_get_thread</text>
+  <text x="642" y="530" font-size="7.9" fill="#1f2a3a">　 JNIHandleBlock → transition_from_native</text>
+  <text x="642" y="544" font-size="7.9" fill="#1f2a3a">② ArgumentShuffle → Java 入参布局</text>
+  <text x="642" y="558" font-size="7.9" fill="#1f2a3a">③ upcall_stub_load_target → Method* 入 rbx</text>
+  <text x="642" y="572" font-size="7.9" fill="#1f2a3a">　 call [rbx + Method::from_compiled_offset()]</text>
+  <text x="642" y="586" font-size="7.9" fill="#1f2a3a">④ 结果 shuffle / ret_buf → on_exit</text>
+  <text x="642" y="600" font-size="7.9" fill="#1f2a3a">⑤ 恢复现场 → ret 回 C</text>
+
+  <!-- 底部读法 -->
+  <rect x="20" y="646" width="920" height="60" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="34" y="665" font-size="8.2" fill="#1f2a3a">读法：一次 downcall 的路径是「校验与缓存 → CallArranger 出配方 → NativeEntryPoint 让 HotSpot 生成 nep_invoker_blob → 调用时经 linkToNative 跳进桩」；</text>
+  <text x="34" y="682" font-size="8.2" fill="#1f2a3a">一次 upcall 的路径是「upcallStub 生成挂在 Arena 上的 UpcallStub → C 调用时桩内 on_entry → 编译入口执行 Java 回调 → on_exit → 回到 C」。两侧只靠</text>
+  <text x="34" y="699" font-size="8.2" fill="#1f2a3a">ABIDescriptor / VMStorage / StubLocations 三组结构通信；改任何一侧的字段语义，都必须同步另一侧。</text>
+</svg>

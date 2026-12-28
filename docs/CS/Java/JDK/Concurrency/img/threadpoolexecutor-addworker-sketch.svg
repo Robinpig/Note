@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+  <rect width="960" height="740" fill="#ffffff"/>
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">addWorker：先 CAS 预订线程名额，再真正启动 Worker</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">先改 ctl 的 workerCount，失败就回滚；创建线程与加入 workers 集合必须在 mainLock 下二次校验</text>
+
+  <rect x="330" y="94" width="300" height="46" rx="9" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="480" y="122" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">addWorker(firstTask, core)</text>
+  <path d="M 480 140 L 480 170" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="104" y="174" width="672" height="288" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="440" y="202" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">retry 外层：校验池状态与线程数边界</text>
+
+  <rect x="124" y="220" width="302" height="76" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.4"/>
+  <text x="275" y="244" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">1. rs = runStateOf(ctl)</text>
+  <text x="138" y="264" font-size="10.5" fill="#22303C">rs ≥ SHUTDOWN 且非“SHUTDOWN + firstTask 为 null + 队列非空”</text>
+  <text x="138" y="282" font-size="10.5" fill="#B03A2E">→ return false（池已关闭）</text>
+
+  <rect x="456" y="220" width="300" height="124" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.4"/>
+  <text x="606" y="244" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">2. 内层 CAS：占一个 workerCount</text>
+  <text x="470" y="264" font-size="10.5" fill="#22303C">wc ≥ CAPACITY 或 wc ≥ (core ? corePoolSize :</text>
+  <text x="470" y="280" font-size="10.5" fill="#22303C">maximumPoolSize)</text>
+  <text x="470" y="298" font-size="10.5" fill="#B03A2E">→ return false（数量已满）</text>
+  <text x="470" y="318" font-size="10.5" fill="#22303C">compareAndIncrementWorkerCount(c) 成功则跳出 retry；</text>
+  <text x="470" y="334" font-size="10.5" fill="#22303C">失败则重读 ctl：状态变了重试外层，否则重试内层</text>
+
+  <path d="M 426 272 L 452 272" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+
+  <path d="M 480 462 L 480 494" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="104" y="500" width="672" height="186" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="440" y="528" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">3. 创建 Worker 并在 mainLock 下二次校验</text>
+  <rect x="124" y="544" width="194" height="120" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.4"/>
+  <text x="221" y="568" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">w = new Worker(firstTask)</text>
+  <text x="138" y="590" font-size="10.5" fill="#22303C">ThreadFactory 创建线程 t</text>
+  <text x="138" y="610" font-size="10.5" fill="#22303C">t == null → 回滚</text>
+  <text x="138" y="630" font-size="10.5" fill="#22303C">Worker 继承 AQS</text>
+  <text x="138" y="650" font-size="10.5" fill="#6C7A88">初始 state = -1，runWorker 清锁</text>
+  <path d="M 318 604 L 346 604" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="354" y="544" width="402" height="120" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.4"/>
+  <text x="555" y="568" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">mainLock.lock() 后检查当前状态</text>
+  <text x="368" y="590" font-size="10.5" fill="#22303C">当前 rs &lt; SHUTDOWN 或 (rs == SHUTDOWN &amp;&amp; firstTask == null)</text>
+  <text x="368" y="610" font-size="10.5" fill="#22303C">并且 t.isAlive() 必须为 false（线程可启动）</text>
+  <text x="368" y="630" font-size="10.5" fill="#22303C">workers.add(w)；更新 largestPoolSize；workerAdded = true</text>
+  <text x="368" y="650" font-size="10.5" fill="#22303C">释放 mainLock 后 t.start()；标记 workerStarted = true</text>
+
+  <rect x="104" y="708" width="760" height="0" fill="none"/>
+  <text x="40" y="714" font-size="10.5" fill="#B03A2E">任何一步失败或抛异常：finally 中若 workerStarted 为 false，就调用 addWorkerFailed(w) 移除 worker、decrementWorkerCount 并 tryTerminate。</text>
+</svg>

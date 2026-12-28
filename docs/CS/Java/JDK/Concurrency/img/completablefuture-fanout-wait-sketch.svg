@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="660" viewBox="0 0 960 660" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>CompletableFuture 的多路组合与阻塞等待</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="660" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">多路组合与阻塞等待：allOf 的 BiRelay 树、anyOf 的共享数组、Signaller</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · andTree / BiRelay / AnyOf / CoCompletion / Signaller / ManagedBlocker</text>
+
+  <!-- 左上：allOf 树 -->
+  <rect x="20" y="66" width="450" height="294" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">allOf(c1, c2, c3, c4)：andTree 二分递归 → BiRelay 二叉树</text>
+  <rect x="175" y="98" width="140" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="187" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">d (root)  CompletableFuture&lt;Void&gt;</text>
+  <rect x="55" y="160" width="140" height="26" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="70" y="177" font-size="8" fill="#1f2a3a">BiRelay d12（mid = 1）</text>
+  <rect x="275" y="160" width="140" height="26" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="290" y="177" font-size="8" fill="#1f2a3a">BiRelay d34（mid = 2）</text>
+  <rect x="32" y="222" width="72" height="26" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="51" y="239" font-size="8.2" fill="#1f2a3a">c1</text>
+  <rect x="118" y="222" width="72" height="26" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="137" y="239" font-size="8.2" fill="#1f2a3a">c2</text>
+  <rect x="252" y="222" width="72" height="26" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="271" y="239" font-size="8.2" fill="#1f2a3a">c3</text>
+  <rect x="338" y="222" width="72" height="26" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="357" y="239" font-size="8.2" fill="#1f2a3a">c4</text>
+  <!-- internal → root -->
+  <line x1="125" y1="160" x2="205" y2="127" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="345" y1="160" x2="285" y2="127" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <!-- leaves → internal -->
+  <line x1="68" y1="222" x2="102" y2="189" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="154" y1="222" x2="148" y2="189" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="288" y1="222" x2="322" y2="189" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="374" y1="222" x2="368" y2="189" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="34" y="270" font-size="7.8" fill="#1f2a3a">· 每个内部节点 new 一个 d 和一个 BiRelay&lt;T,U&gt;，对两路结果做 bipush；</text>
+  <text x="34" y="286" font-size="7.8" fill="#1f2a3a">　只有 src 与 snd 都完成，BiRelay.tryFire 才触发（两边都 r/s != null）</text>
+  <text x="34" y="302" font-size="7.8" fill="#1f2a3a">· 任一分支异常 → d.completeThrowable(x, z)（保留原 AltResult 若可复用）；</text>
+  <text x="34" y="318" font-size="7.8" fill="#1f2a3a">　正常则 d.completeNull()，根的 d 不带各子结果</text>
+  <text x="34" y="334" font-size="7.6" fill="#495057">· 空数组 lo &gt; hi → d.result = NIL（已完成的 null）；单元素 a == b，</text>
+  <text x="34" y="348" font-size="7.6" fill="#495057">　bipush 会同时挂 BiRelay 与指向它的 CoCompletion，只执行一次</text>
+
+  <!-- 右上：anyOf -->
+  <rect x="490" y="66" width="450" height="294" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="504" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">anyOf(c1, c2, c3)：每个源一个 AnyOf，共享同一个 cfs 数组</text>
+  <rect x="548" y="94" width="360" height="28" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="560" y="112" font-size="7.9" fill="#1f2a3a" font-weight="600">d：任一源先完成 → 对应 AnyOf.tryFire → d.completeRelay(r)</text>
+  <rect x="512" y="152" width="110" height="34" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="524" y="167" font-size="7.8" fill="#1f2a3a">c1 栈上的 AnyOf</text>
+  <text x="524" y="180" font-size="7.4" fill="#1f2a3a">src = c1</text>
+  <rect x="655" y="152" width="110" height="34" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="667" y="167" font-size="7.8" fill="#1f2a3a">c2 栈上的 AnyOf</text>
+  <text x="667" y="180" font-size="7.4" fill="#1f2a3a">src = c2</text>
+  <rect x="798" y="152" width="110" height="34" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="810" y="167" font-size="7.8" fill="#1f2a3a">c3 栈上的 AnyOf</text>
+  <text x="810" y="180" font-size="7.4" fill="#1f2a3a">src = c3</text>
+  <!-- leaves → d -->
+  <line x1="567" y1="152" x2="595" y2="124" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="710" y1="152" x2="730" y2="124" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="853" y1="152" x2="865" y2="124" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <!-- shared array box -->
+  <rect x="540" y="206" width="380" height="30" rx="5" fill="#fff8e1" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="552" y="225" font-size="7.9" fill="#1f2a3a">cfs = cfs.clone()：每个 AnyOf(d, cf, cfs) 都持有同一个数组引用</text>
+  <line x1="567" y1="186" x2="590" y2="204" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <line x1="710" y1="186" x2="710" y2="204" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <line x1="853" y1="186" x2="830" y2="204" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <text x="504" y="258" font-size="7.8" fill="#1f2a3a">· 任意源完成：该源的 AnyOf.tryFire 调 d.completeRelay(r)，成功后遍历 cfs，</text>
+  <text x="504" y="274" font-size="7.8" fill="#1f2a3a">　对其余 b != a 调 b.cleanStack()；这些 AnyOf 的 isLive() 已变 false，被摘下</text>
+  <text x="504" y="290" font-size="7.8" fill="#1f2a3a">· AnyOf.isLive()：dep != null &amp;&amp; dep.result == null，所以 d 完成后全部失效；</text>
+  <text x="504" y="306" font-size="7.8" fill="#1f2a3a">　失败方不会被取消，只是不再有等待者</text>
+  <text x="504" y="323" font-size="7.6" fill="#495057">· 0 个参数 → 返回未完成 future；1 个参数 → uniCopyStage(cfs[0])；</text>
+  <text x="504" y="339" font-size="7.6" fill="#495057">　若入参已有完成者 → 直接 new CF(encodeRelay(r))，不再挂节点</text>
+
+  <!-- 底部：等待 -->
+  <rect x="20" y="368" width="920" height="268" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="34" y="388" font-size="10.2" fill="#1f2a3a" font-weight="600">阻塞等待：get() / join() → waitingGet(interruptible) 与 Signaller</text>
+  <text x="34" y="404" font-size="8" fill="#495057">get()：interruptible = true；join()：interruptible = false；超时版走 timedGet(nanos)，Signaller 额外带 deadline</text>
+
+  <rect x="34" y="418" width="200" height="92" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="435" font-size="8.5" fill="#1f2a3a" font-weight="600">① result == null：构造 Signaller</text>
+  <text x="44" y="451" font-size="7.7" fill="#1f2a3a">thread = Thread.currentThread()</text>
+  <text x="44" y="466" font-size="7.7" fill="#1f2a3a">若当前是 ForkJoinWorkerThread：</text>
+  <text x="44" y="480" font-size="7.7" fill="#1f2a3a">helpAsyncBlocker(wt.pool, q)</text>
+  <text x="44" y="496" font-size="7.5" fill="#495057">q 是 Completion，tryPushStack(q) 挂到栈</text>
+  <line x1="234" y1="464" x2="246" y2="464" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="248" y="418" width="204" height="92" rx="6" fill="#fff8e1" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="258" y="435" font-size="8.5" fill="#1f2a3a" font-weight="600">② managedBlock(q)</text>
+  <text x="258" y="451" font-size="7.7" fill="#1f2a3a">isReleasable()：</text>
+  <text x="258" y="465" font-size="7.7" fill="#1f2a3a">thread == null（被唤醒）/ 中断 / 到期</text>
+  <text x="258" y="480" font-size="7.7" fill="#1f2a3a">block()：park 或 parkNanos(this, nanos)</text>
+  <text x="258" y="496" font-size="7.5" fill="#495057">FJ worker 阻塞时由 managedBlock 做补偿</text>
+  <line x1="452" y1="464" x2="464" y2="464" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="466" y="418" width="204" height="92" rx="6" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="476" y="435" font-size="8.5" fill="#1f2a3a" font-weight="600">③ 源完成：postComplete 弹出 q</text>
+  <text x="476" y="451" font-size="7.7" fill="#1f2a3a">Signaller.tryFire(mode)：</text>
+  <text x="476" y="466" font-size="7.7" fill="#1f2a3a">w = thread; thread = null;</text>
+  <text x="476" y="480" font-size="7.7" fill="#1f2a3a">LockSupport.unpark(w)</text>
+  <text x="476" y="496" font-size="7.5" fill="#495057">不需要 claim：只有一个 thread 字段</text>
+  <line x1="670" y1="464" x2="682" y2="464" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="684" y="418" width="242" height="92" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="694" y="435" font-size="8.5" fill="#1f2a3a" font-weight="600">④ 醒来：读 result，收尾</text>
+  <text x="694" y="451" font-size="7.7" fill="#1f2a3a">q.thread = null；若 q.interrupted 恢复中断标志</text>
+  <text x="694" y="466" font-size="7.7" fill="#1f2a3a">postComplete()；return r</text>
+  <text x="694" y="480" font-size="7.7" fill="#1f2a3a">→ reportGet / reportJoin 转换为结果或异常</text>
+  <text x="694" y="496" font-size="7.5" fill="#495057">中断退出 / 超时退出：cleanStack() 摘掉自己的 q</text>
+
+  <text x="34" y="536" font-size="8" fill="#1f2a3a">· Signaller 同时是 Completion 与 ForkJoinPool.ManagedBlocker：做成节点是为了能挂进源 future 的栈，源完成时由 postComplete 直接 unpark。</text>
+  <text x="34" y="554" font-size="8" fill="#1f2a3a">· helpAsyncBlocker 只在调用线程是 ForkJoinWorkerThread 时触发：先从该池队列里偷执行 AsynchronousCompletionTask，尽量不让自己睡觉阻塞后续阶段。</text>
+  <text x="34" y="572" font-size="8" fill="#1f2a3a">· join() 不响应中断：interruptible=false，Signaller.isReleasable 仍会记录 interrupted 但继续等；完成后在 waitingGet 里把中断标志还给线程。</text>
+  <text x="34" y="590" font-size="8" fill="#1f2a3a">· timedGet 的循环顺序固定为“中断 → result → timeout”：先被中断就抛 InterruptedException，已有结果就先返回，最后才抛 TimeoutException。</text>
+  <text x="34" y="608" font-size="8" fill="#495057">· getNow(valueIfAbsent) 完全不等待：result == null 直接返回 valueIfAbsent；已完成则走 reportJoin。resultNow / exceptionNow / state 是 JDK 19 的非阻塞读取。</text>
+  <text x="34" y="626" font-size="8" fill="#495057">· 注意等待线程被唤醒后还会执行 postComplete()：它不只查结果，也可能顺手替刚完成的源清栈、触发剩余依赖。</text>
+</svg>
