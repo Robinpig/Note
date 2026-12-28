@@ -22,6 +22,8 @@ Milvus 3.0 的查询链路是一个**两级模型**：Proxy 是无状态的接�
 
 查询与检索共享同一套骨架：**Search** 走 `searchTask` 与 `SearchHistorical` / `SearchStreaming`，**Query** 走 `queryTask` 与 `Retrieve`。3.0 的服务端排序、聚合与分面检索把一部分计算下推进 segcore，再由 Proxy 做全局归并。
 
+![图 1. 查询的前半程：扇出、选主、定快照：读法——左列是 Proxy 的两跳（级别折成 guaranteeTs，再按 GetShardLeaders 缓存与均衡策略挑 leader）；右上四块是 delegator 在查询瞬间做的事：先微调时间戳、再等 tSafe 越界、把水位写进 MvccTimestamp、最后把 growing 与 sealed 一起钉住；右下是路由过期的自愈闭环](./img/milvus-query-fanout.svg)
+
 ## Proxy Fan-out and Reduction
 
 3.0 的 Proxy 只持有**一个** `mixCoord types.MixCoordClient`，2.x 时代四个协调器客户端的写法已不存在。`taskScheduler` 维护四条队列，`ddQueue` 串行处理 DDL、`dmQueue` 处理 DML、`dqQueue` 处理 DQL、`dcQueue` 处理 flush 一类数据控制；gRPC 协程入队后阻塞在 `WaitToFinish`，由调度协程 `Notify` 唤醒。
@@ -52,6 +54,8 @@ search 侧则相反：plan 里没有聚合节点，也没有排序节点。`orde
 ### Reduce Pipeline
 
 `PostExecute` 不是手写归并，而是一条算子流水线：`newSearchPipeline` 按请求特征装配 `searchReduceOperator`（跨 shard topK 合并）、`hybridSearchReduceOperator`、`elementBestCollapseOperator`、`aggregateOperator`、`rerankOperator`、`requeryOperator`、`organizeOperator`、`hybridAssembleOperator`、`orderByOperator`、`highlightOperator`、`lambdaOperator`、`endOperator`。GROUP BY 有 `reduceSearchResultDataNoGroupBy` 与 `WithGroupBy` 两条实现路径。ORDER BY 与聚合是「QueryNode 局部加 Proxy 全局」两阶段。
+
+![图 2. 查询的后半程：两态执行、段内裁行、全局归并：读法——上半是 QueryNode 对同一份 pin 住数据的两种形态（sealed 走索引与对象存储、growing 走内存），两者都要过 MVCC 裁行并在段内先 reduce；下半是 Proxy 的 PostExecute 流水线，只有跨 shard 的活留在这里，query 侧的聚合与排序已下推，search 侧一行没进 segcore](./img/milvus-query-execute.svg)
 
 ### Fusion Layer for Multi-Vector and Hybrid Search
 

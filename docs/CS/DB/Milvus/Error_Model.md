@@ -77,11 +77,44 @@ v3.0.8 中真正消费这个位的边界（它并非处处生效的全局开关�
 
 反方向 `merr.Error(status)` 以 `ErrorCode_Success && Code==0` 判成功；`Code==0` 的历史报文经 `OldCodeToMerr` 降级还原粗粒度哨兵；Input 标记从 `ExtraInfo` 恢复。重建出的是 `makeMilvusError` 普通值（不再注册），`errors.Is` 命中靠码相等。Milvus 内部 RPC 的错误走「响应体内嵌 Status」而不是 gRPC 传输层 error，客户端统一用 `merr.CheckRPCCall(resp, err)` / `merr.Error(status)` 还原为 Go error。跨组件两跳（Proxy → coord → Proxy）的 roundtrip 被 `error_classification_test.go` 钉死：码、Input 标记、强制不可重试必须两跳存活。
 
-## REST v2 Mapping
+## Three HTTP Surfaces
+
+同一批 merr 码在 HTTP 上有**三个出口，报错方式各不相同**。把它们混成一个「REST 怎么报错」的问题是排查时最常见的误判来源：
+
+![图 1. 一枚错误穿过四道投影：读法——左列是 C++ 到 merr 的两跳（cgo 只留 code 与 message，查表命中才保住 input 与 retriable 语义，未命中一律兜底 2000）；右侧三层是同一枚 merr 哨兵的三条线路出口，A 走 gRPC Status，B 是数据面 REST（业务失败仍是 200），C 是控制台 REST（唯一按 HTTP 语义报错的一层）](./img/milvus-error-projection.svg)
+
+| 面 | 路由 | 开关 | 失败时状态与码 |
+| :--- | :--- | :--- | :--- |
+| 数据面 REST v2 | `/v2/vectordb/*`（Proxy 端口） | 恒定注册 | HTTP 200 + body `code` = merr 码；401/403/429 三类例外 |
+| 数据面 REST v1 | `/v1/vector/*`（Proxy 端口） | `proxy.http.enableV1`，默认 true，关闭需重启 | 与 v2 同一套 `HTTPReturn` 语义 |
+| 控制台 REST | `/api/v1/_*`（9091 指标端口） | 同受 `enableV1` 控制，另需 `adminAuthEnabled` | HTTP 400 / 500 + body 用遗留 `ErrorCode` 枚举 |
+
+v1 与 v2 之所以共用一个开关，是因为它们共用一套 JSON 编解码与错误封装：`proxy.http.enableV1` 关掉只摘除这两组路由，监听器、探针、指标与 `/v2/vectordb/*` 都还在（v2 不受该键影响）；不带下划线的老 `/api/v1/*` 数据面 REST 在 3.0 已整体移除，`/api/v1/_*` 这棵控制台树是它唯一残留的同名前缀，两者不是一回事。
+
+### Data Plane: 200 With a Code in the Body
 
 REST 网关复用同一批 merr 码作为业务码，但投射方式与 gRPC 不同：业务失败返回 **HTTP 200**，merr 码放在响应体的 `code` 字段（`HTTPReturnCode`），文案进 `message`。认证/鉴权是这条规则的两处窄例外：缺身份 → HTTP 401，body code 固定 1800（`ErrNeedAuthenticate`）；RBAC 拒绝 → HTTP 403，body code 取自 `merr.Code(authErr)`——拒绝本身由 `PrivilegeInterceptor` 以 gRPC `codes.PermissionDenied` 的状态错误抛出，错误链中没有 milvusError，所以这个 403 的 body code 实际是 65535，而不是 1400/1401。`ErrPrivilegeNotAuthenticated`（1400）与 `ErrPrivilegeNotPermitted`（1401）不在鉴权出口上：它们是普通 typed merr（口令校验失败、内置角色保护一类业务错误），仍走通用路径返回 HTTP 200 + body code 1400/1401。
 
-限流是这条规则的样本：REST 侧 limiter 拒绝时返回 HTTP 200 + body `code=1807`（`ErrHTTPRateLimit`），而不是 HTTP 429。另一个差异：REST 错误响应体只带 code 与 message，没有 retriable 位——可重试语义是 gRPC `Status` 才有的能力。
+限流同样分两支，别把两者当成同一件事：
+
+| 拒绝点 | 时机 | 状态 | body code | 附带头 |
+| :--- | :--- | :--- | :--- | :--- |
+| limiter（令牌桶） | 请求进入业务逻辑后 | HTTP 200 | 1807 `ErrHTTPRateLimit` | 无 |
+| DQL 队列满准入（`dqlAdmission`） | **请求体解码之前** | HTTP 429 | 4 `ErrServiceTooManyRequests` | `Retry-After: 1` + `Access-Control-Expose-Headers` |
+
+429 这一支只挂在 query / get / search / advanced_search / hybrid_search 五条 DQL 路由上，由 `proxy.http.dqlAdmissionEnabled`（默认 true）控制，判满依据是 Proxy 自身 DQL 队列（`proxy.maxTaskNum` 默认 1024）。它并不替代调度器：`Enqueue` 仍是权威判定，准入只是把同一个 `TooManyRequests` 结论提前到解码之前，两边不一致是无害的（源码注释直陈这一点）。把它关掉就退回「先解码，再在入队处拿同一个错误」的老行为，代价是白付解码成本。
+
+数据面 REST 的错误响应体只带 code 与 message，**没有 retriable 位**——可重试语义是 gRPC `Status` 才有的能力，HTTP 客户端只能靠码表自己判。
+
+### Console Plane: Real Status Codes
+
+控制台树走另一套包装（`wrapHandler`）：handler 返回 Go error，包装层按哨兵分两路——被 `badRequestf` 标记过的（`errors.Is(err, errBadRequest)`）落到 **HTTP 400** + `ErrorCode_IllegalArgument`，其余一律 **HTTP 500** + `ErrorCode_UnexpectedError`。这里 body 用的是 `commonpb.ErrorCode` 这个遗留枚举，不是 merr 码，所以看到 400/500 时不能拿数字去查 merr 表。
+
+树上的中间件超时是第三个来源：请求带 `Request-Timeout` 头时，DQL 流式中间件以它为 deadline；超时或 handler panic 时直接 `AbortWithStatusJSON(500, {code:500})`，body 里连 message 都没有。这类 500 与业务码无关，只说明「这一跳没在预算内返回」。
+
+### Legacy Escape Hatches
+
+两个配置键会把错误面本身改掉，排障前先确认它们的取值：`proxy.http.compatibilityMode`（默认 false）恢复 REST 写入的历史宽松校验——缺失非空字段存空值、越界整数回绕、数字经 float64 渲染进 JSON 字段，开启后**写入内容会悄悄变形**；`proxy.http.nativeJSONResponse`（默认 false）决定 JSON 字段回读是文档还是字符串，且一旦响应里出现一条非 JSON 的旧行，整个响应的 JSON 字段统一退回字符串并打告警，保证调用方永远只看到一种形状。
 
 ## cgo Boundary to Segcore
 
@@ -127,3 +160,7 @@ Go 侧的统一入口是 `HandleCStatus`：读出 code 与 message 后调用 `me
 - [merr utils.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/pkg/util/merr/utils.go)
 - [merr segcore.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/pkg/util/merr/segcore.go)
 - [merr error_classification_test.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/pkg/util/merr/error_classification_test.go)
+- [httpserver wrapper.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/internal/distributed/proxy/httpserver/wrapper.go)
+- [httpserver handler_v2.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/internal/distributed/proxy/httpserver/handler_v2.go)
+- [httpserver query_stream.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/internal/distributed/proxy/httpserver/query_stream.go)
+- [proxy service.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/internal/distributed/proxy/service.go)

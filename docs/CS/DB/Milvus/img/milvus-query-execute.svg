@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="44" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="61" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="560" fill="#FCFBF6"/>
+  <rect width="980" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">查询的后半程：两态执行、段内裁行、全局归并</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">sealed 走索引，growing 走内存，Proxy 只做跨 shard 的事</text>
+  <rect x="40" y="92" width="900" height="196" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">QueryNode：同一份 pin 住的数据的两种形态</text>
+  <rect x="56" y="126" width="250" height="76" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="181.0" y="168.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">sealed segment</text>
+  <text x="181.0" y="185.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">对象存储 + 已建索引</text>
+  <rect x="56" y="214" width="250" height="76" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="181.0" y="256.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">growing segment</text>
+  <text x="181.0" y="273.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">WAL 实时消费的内存态</text>
+  <rect x="340" y="126" width="236" height="76" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="458.0" y="168.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">向量检索与表达式</text>
+  <text x="458.0" y="185.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">VectorSearchNode / 过滤</text>
+  <rect x="340" y="214" width="236" height="76" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="458.0" y="256.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">MvccNode 裁行</text>
+  <text x="458.0" y="273.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按快照时间戳去不可见行</text>
+  <path d="M306 164 L338 164" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M306 252 L338 252" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="610" y="126" width="300" height="76" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="760.0" y="168.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">段内 reduce</text>
+  <text x="760.0" y="185.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">各 segment 自己的 topK</text>
+  <rect x="610" y="214" width="300" height="76" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="760.0" y="256.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">delegator 汇总</text>
+  <text x="760.0" y="273.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">同 replica 内合并成一份</text>
+  <path d="M576 164 L608 164" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M576 252 L608 252" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M760 202 L760 212" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="40" y="316" width="900" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="331" font-size="10.5" fill="#D9822B" font-weight="700">Proxy：PostExecute 流水线（按请求特征装配，不是手写归并）</text>
+  <rect x="56" y="352" width="112" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="112.0" y="368.4" font-size="9.5" fill="#495057" text-anchor="middle">searchReduce</text>
+  <rect x="194" y="352" width="112" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="250.0" y="368.4" font-size="9.5" fill="#495057" text-anchor="middle">hybridReduce</text>
+  <rect x="332" y="352" width="112" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="388.0" y="368.4" font-size="9.5" fill="#495057" text-anchor="middle">aggregate</text>
+  <rect x="470" y="352" width="112" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="526.0" y="368.4" font-size="9.5" fill="#495057" text-anchor="middle">rerank</text>
+  <rect x="596" y="352" width="112" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="652.0" y="368.4" font-size="9.5" fill="#495057" text-anchor="middle">requery</text>
+  <rect x="712" y="352" width="112" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="768.0" y="368.4" font-size="9.5" fill="#495057" text-anchor="middle">orderBy</text>
+  <rect x="828" y="352" width="112" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="884.0" y="368.4" font-size="9.5" fill="#495057" text-anchor="middle">end</text>
+  <text x="56" y="402" font-size="9.5" fill="#6C7A88">跨 shard topK 合并 → 混合检索对齐 nq → 分面聚合 → 打分函数 → 回表补齐 → 全局排序</text>
+  <rect x="56" y="424" width="400" height="74" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="256.0" y="465.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">query 侧可下推</text>
+  <text x="256.0" y="482.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">聚合与 GROUP BY、ORDER BY 进 segcore</text>
+  <rect x="484" y="424" width="426" height="74" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="697.0" y="465.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">search 侧不下推</text>
+  <text x="697.0" y="482.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">聚合与全局排序全在 Proxy 完成</text>
+  <text x="56" y="516" font-size="9.5" fill="#6C7A88">两类硬限制：迭代器不支持 function rerank；order_by 与 function rerank 互斥</text>
+</svg>

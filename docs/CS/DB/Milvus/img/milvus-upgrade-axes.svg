@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="42" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="59" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">3.0 升级要同时跨三条轴</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">消息版本可读不等于进程模型可换</text>
+  <rect x="40" y="92" width="900" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">轴一：线上消息格式（唯一有向前兼容机制的轴）</text>
+  <rect x="56" y="126" width="186" height="96" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="149.0" y="178.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">VersionOld = 0</text>
+  <text x="149.0" y="195.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">2.6 msgstream 写入</text>
+  <rect x="262" y="126" width="186" height="96" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="355.0" y="178.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">VersionV1 = 1</text>
+  <text x="355.0" y="195.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">仍走 msgstream 编解码</text>
+  <rect x="468" y="126" width="186" height="96" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="561.0" y="178.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">VersionV2 = 2</text>
+  <text x="561.0" y="195.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">彻底脱离 msgstream</text>
+  <path d="M242 158 L260 158" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M448 158 L466 158" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="676" y="126" width="244" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="798.0" y="142.4" font-size="9.5" fill="#495057" text-anchor="middle">V0：GTE 过滤 + 按 ID 去重</text>
+  <rect x="676" y="160" width="244" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="798.0" y="176.4" font-size="9.5" fill="#495057" text-anchor="middle">V1/V2：timetick 唯一 → GT</text>
+  <text x="56" y="248" font-size="9.5" fill="#6C7A88">旧版本消息先攒进 Pendings，遇到 V1/V2 才一起打包；这条桥只保读取，不保进程模型</text>
+  <rect x="40" y="274" width="440" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="289" font-size="10.5" fill="#D9822B" font-weight="700">轴二：落盘布局</text>
+  <rect x="56" y="306" width="192" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="152.0" y="358.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">segcore 数据</text>
+  <text x="152.0" y="375.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">binlog 与索引格式随版本</text>
+  <rect x="272" y="306" width="192" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="368.0" y="358.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">WAL 与 checkpoint</text>
+  <text x="368.0" y="375.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">flusher 记账按 VChannel</text>
+  <text x="56" y="412" font-size="9.5" fill="#6C7A88">同版本族可读；跨大版本要迁移或重灌</text>
+  <rect x="500" y="274" width="440" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="289" font-size="10.5" fill="#D9822B" font-weight="700">轴三：进程模型</text>
+  <rect x="516" y="306" width="192" height="96" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="612.0" y="358.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">2.6</text>
+  <text x="612.0" y="375.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">四协调器 + 独立 indexnode</text>
+  <rect x="732" y="306" width="192" height="96" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="828.0" y="358.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">3.0</text>
+  <text x="828.0" y="375.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">MixCoord + DataNode 托管索引</text>
+  <text x="516" y="412" font-size="9.5" fill="#B03A2E">这一轴不可原地热升，只能换集群</text>
+  <rect x="40" y="440" width="900" height="136" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="455" font-size="10.5" fill="#D9822B" font-weight="700">两条可行路径与回滚边界</text>
+  <rect x="56" y="474" width="250" height="82" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="181.0" y="519.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">蓝绿 + CDC 追平</text>
+  <text x="181.0" y="536.0" font-size="9" fill="#6C7A88" text-anchor="middle">新集群消费变更流，切流后回退旧集群</text>
+  <rect x="330" y="474" width="250" height="82" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="455.0" y="519.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">停机窗口迁移</text>
+  <text x="455.0" y="536.0" font-size="9" fill="#6C7A88" text-anchor="middle">元数据与对象存储成批搬，期间不可写</text>
+  <rect x="604" y="474" width="320" height="82" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="620" y="502" font-size="11.5" fill="#22303C" font-weight="700">回滚边界</text>
+  <text x="764" y="512" font-size="9.5" fill="#6C7A88" text-anchor="middle">热更键可回退，非热更键须重启</text>
+  <text x="764" y="532" font-size="9.5" fill="#6C7A88" text-anchor="middle">落盘格式变更后回退需迁回或重灌</text>
+  <path d="M306 515 L328 515" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M580 515 L602 515" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+</svg>

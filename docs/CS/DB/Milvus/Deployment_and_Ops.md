@@ -135,6 +135,53 @@ QuotaCenter 的代码在 `internal/rootcoord/quota_center.go`、运行于 MixCoo
 | Resource Group | 哪些 QueryNode 为某个集合服务（算力切分） | **QueryCoord**（`internal/querycoordv2/meta/`），RootCoord 只校验名字存在 | 声明式 `UpdateResourceGroups`（requests/limits 收敛）；一节点只属一组，默认组 `__default_resource_group` 不可删；session label `MILVUS_SERVER_LABEL_RESOURCE_GROUP` 钉组；StreamingNode 的 WAL 归属也可按 RG 隔离（`streaming.primaryResourceGroup`） |
 | Partition Key | 集合内数据按 key 落分区、查询按 key 裁剪（数据切分） | schema 与 `partitionKeyIsolation` 校验在 Proxy；物理聚集靠 clustering compaction（见 [Compaction and Lifecycle](/docs/CS/DB/Milvus/Compaction_and_Lifecycle.md)），段裁剪在 QueryNode | `common.usePartitionKeyAsClusteringKey`；隔离属性开启后跨 key 查询被拒 |
 
+## Upgrade Axes and Rollback Boundaries
+
+升级的可行性不由版本号决定，而由**三条轴各自是否兼容**决定。三条轴可以独立成立：一条轴兼容不代表集群能换，换不了集群也不代表消息读不出来。
+
+![图 1. 3.0 升级要同时跨三条轴：读法——上轴线上消息格式是唯一带向前兼容机制的（V0 靠 GTE 过滤加按消息 ID 去重，V1/V2 靠唯一 timetick 直接 GT，旧消息先攒批、遇到新版本才一起打包）；左下是落盘布局，右下是进程模型；底部两条路径对进程模型这条不可热升的轴给出唯二出路，右侧写明回滚边界](./img/milvus-upgrade-axes.svg)
+
+| 轴 | 内容 | 兼容性结论 |
+| :--- | :--- | :--- |
+| 线上消息格式 | WAL 消息头带版本：`VersionOld = 0`（2.6 msgstream 写入）、`VersionV1 = 1`（仍用 msgstream 编解码）、`VersionV2 = 2`（彻底脱离 msgstream） | 单向可读：3.0 消费端能读 0，2.6 读不了 1/2 |
+| 落盘布局 | segment 的 binlog 与索引格式、flusher 的按 VChannel checkpoint | 同族可读，跨大版本须迁移或重灌 |
+| 进程模型 | 四协调器 + 独立 indexnode → MixCoord + DataNode 托管索引 | **不可原地热升**，只能换集群 |
+
+### The Message Version Bridge
+
+版本桥的价值在消费端恢复策略上，不在「能读旧数据」这件事本身。消费者恢复时按上一条消息的版本二选一：
+
+| 上一条消息版本 | 恢复过滤器 | 原因 |
+| :--- | :--- | :--- |
+| `VersionOld` | `DeliverFilterTimeTickGTE(lastTimeTick)` | 2.6 由 msgstream 写入，**不同消息可能共享同一 TimeTick**；用 `GT` 会整批跳过造成丢消息 |
+| `VersionV1` / `VersionV2` | `DeliverFilterTimeTickGT(lastTimeTick)` | 新版本每条消息（事务整体算一条）TimeTick 唯一，重复消费没有意义 |
+
+`GTE` 带来的重复由适配层消化：旧版本消息先累积在 `Pendings` 里，直到遇到第一条 V1/V2 才一起打包，打包时按 `MessageID` 去重——源码注释明确说这是为「同一 TimeTick 被重复读到」准备的。反过来，**3.0 写出的 V1/V2 消息 2.6 无从识别**，所以「升上去跑一段再降回 2.6」不是可选方案，只是单向门。
+
+### Two Migration Paths
+
+进程模型这条轴没有热升路径，能选的只有两种迁移形态（流程细节见 [Deploy](/docs/CS/DB/Milvus/Deploy.md)）：
+
+| 路径 | 做法 | 适用与代价 |
+| :--- | :--- | :--- |
+| 蓝绿 + CDC 追平 | 新建 3.0 集群，用 `milvus run cdc` 消费主集群变更流写入新集群，追平后切流 | 停机窗口可压到分钟级；代价是新集群要有全量数据容量，且复制期的 DDL 要按可复制类型核对 |
+| 停机窗口迁移 | 停写后按元数据与对象存储成批搬迁 | 简单直接；代价是停机时长与数据量成正比，期间不可写 |
+
+评估清单只盯三件：SDK 必须与 3.0 对齐（v3.0.8 对应 Python 3.0.5 / Node 3.0.12 / Java 3.0.15 / Go 3.0.1，Go SDK v3 声明不保证兼容 2.6 服务端）；`mq.type` 在新集群重新选，旧选择带不过去；外部集合是 3.0 新能力，存量数据不会自己变成外部表。
+
+### What Can Be Rolled Back
+
+回滚能力按「改的是什么」分级，最容易被低估的是配置热更的边界：
+
+| 改动 | 回滚方式 | 边界 |
+| :--- | :--- | :--- |
+| 可热更配置（`refreshable` 默认为真的键） | 改回原值即生效 | 无 |
+| `refreshable:"false"` 的键（如 `mixCoord.enableActiveStandby`） | 改回并**重启**该节点 | 只重启不重建，代价是可用性抖动 |
+| 落盘格式与新写入的消息版本 | 只能迁回或重灌 | 3.0 写入的数据 2.6 读不了 |
+| 快照 / 导出产物 | 用同一存储位置的备份恢复 | 见 [Backup and Snapshot](/docs/CS/DB/Milvus/Backup_and_Snapshot.md) |
+
+补丁级升级（3.0.x 之间）不受进程模型这条轴约束，0/1/2 三个消息版本也都在同一读取器覆盖范围内，按节点逐个重启即可。实践上的顺序是先升 MixCoord 与 StreamingNode、再升 Proxy 与 QueryNode/DataNode：WAL 与元数据的写入方先就位，接入层后跟上，避免新版本协调器对着旧版本节点下发它不认识的语义。
+
 ## Links
 
 - [Milvus](/docs/CS/DB/Milvus/Milvus.md)
@@ -154,3 +201,6 @@ QuotaCenter 的代码在 `internal/rootcoord/quota_center.go`、运行于 MixCoo
 - [Woodpecker Documentation](https://zilliztech.github.io/woodpecker/docs.html)
 - [etcd Maintenance and Defrag](https://etcd.io/docs/latest/op-guide/maintenance/)
 - [Milvus Grafana Dashboard](https://github.com/milvus-io/milvus/blob/master/deployments/monitor/grafana/milvus-dashboard.json)
+- [streaming message version.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/pkg/streaming/util/message/version.go)
+- [streaming consumer_impl.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/internal/distributed/streaming/internal/consumer/consumer_impl.go)
+- [message adaptor handler.go](https://cdn.jsdelivr.net/gh/milvus-io/milvus@v3.0.8/pkg/streaming/util/message/adaptor/handler.go)

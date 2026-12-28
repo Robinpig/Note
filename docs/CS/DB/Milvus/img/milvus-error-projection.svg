@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="58" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="560" fill="#FCFBF6"/>
+  <rect width="980" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一枚错误穿过四道投影</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">C++ 异常 → merr 哨兵 → gRPC Status / 数据面 REST / 控制台 REST</text>
+  <rect x="56" y="96" width="210" height="62" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="161.0" y="131.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">segcore C++</text>
+  <text x="161.0" y="148.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">SegcoreError / ThrowInfo</text>
+  <rect x="56" y="186" width="210" height="74" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="161.0" y="227.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">CStatus</text>
+  <text x="161.0" y="244.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">error_code 2000–2099 + msg</text>
+  <path d="M161 158 L161 184" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="171" y="175" font-size="9.5" fill="#6C7A88">cgo 只留两字段</text>
+  <rect x="56" y="286" width="210" height="82" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="161.0" y="331.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">HandleCStatus</text>
+  <text x="161.0" y="348.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">classifySegcoreError 查表</text>
+  <path d="M161 260 L161 290" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="171" y="278" font-size="9.5" fill="#6C7A88">merr.SegcoreError</text>
+  <text x="64" y="386" font-size="9" fill="#495057">命中：映射哨兵 + 旗标</text>
+  <text x="64" y="400" font-size="9" fill="#495057">未命中：兜底 2000 非重试</text>
+  <rect x="56" y="418" width="210" height="76" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="161.0" y="460.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">merr 哨兵</text>
+  <text x="161.0" y="477.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">code + errType + retriable</text>
+  <path d="M161 368 L161 416" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="171" y="400" font-size="9.5" fill="#6C7A88">保留原始 segcoreCode</text>
+  <rect x="352" y="88" width="600" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="362" y="103" font-size="10.5" fill="#D9822B" font-weight="700">线路投影 A：gRPC Status（响应体内嵌，不走传输层 error）</text>
+  <rect x="368" y="122" width="260" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="498.0" y="159.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">commonpb.Status</text>
+  <text x="498.0" y="176.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Code / Reason / Retriable</text>
+  <rect x="640" y="122" width="132" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="706.0" y="138.4" font-size="9.5" fill="#495057" text-anchor="middle">ErrorCode 旧码</text>
+  <rect x="640" y="158" width="132" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="706.0" y="174.4" font-size="9.5" fill="#495057" text-anchor="middle">ExtraInfo 输入标记</text>
+  <text x="788" y="138" font-size="9.5" fill="#6C7A88">码 0 才做旧码映射</text>
+  <text x="788" y="156" font-size="9.5" fill="#6C7A88">输入错误强制非重试</text>
+  <path d="M266 448 Q300 400 470 190" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="352" y="250" width="600" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="362" y="265" font-size="10.5" fill="#D9822B" font-weight="700">线路投影 B：数据面 REST（/v1/vector、/v2/vectordb）</text>
+  <rect x="368" y="284" width="200" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="468.0" y="318.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">HTTP 200</text>
+  <text x="468.0" y="335.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">code = merr 码 + message</text>
+  <rect x="584" y="282" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="659.0" y="298.4" font-size="9.5" fill="#495057" text-anchor="middle">401 缺身份 → 1800</text>
+  <rect x="584" y="316" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="659.0" y="332.4" font-size="9.5" fill="#495057" text-anchor="middle">403 → 65535 无 merr</text>
+  <rect x="736" y="282" width="196" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="834.0" y="298.4" font-size="9.5" fill="#495057" text-anchor="middle">429 队列满 + Retry-After</text>
+  <text x="584" y="366" font-size="9.5" fill="#6C7A88">REST 体里没有 retriable 位，重试语义只存在于 gRPC</text>
+  <path d="M266 452 Q310 430 470 330" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="352" y="402" width="600" height="136" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="362" y="417" font-size="10.5" fill="#D9822B" font-weight="700">线路投影 C：控制台 REST（9091 的 /api/v1/_*）</text>
+  <rect x="368" y="436" width="196" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="466.0" y="470.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">HTTP 400</text>
+  <text x="466.0" y="487.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">ErrorCode_IllegalArgument</text>
+  <rect x="584" y="436" width="196" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="682.0" y="470.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">HTTP 500</text>
+  <text x="682.0" y="487.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">ErrorCode_UnexpectedError</text>
+  <text x="368" y="516" font-size="9.5" fill="#6C7A88">wrapHandler 面：唯一按 HTTP 语义报错的一层，body 用遗留 ErrorCode 枚举</text>
+  <path d="M266 462 Q320 480 460 470" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+</svg>

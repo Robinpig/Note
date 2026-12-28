@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="580" viewBox="0 0 980 580" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="43" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="60" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="580" fill="#FCFBF6"/>
+  <rect width="980" height="580" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">查询的前半程：扇出、选主、定快照</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Proxy 只算时间戳，真正等水位的是 shard delegator</text>
+  <rect x="44" y="96" width="210" height="74" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="149.0" y="137.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Proxy dqQueue</text>
+  <text x="149.0" y="154.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">DQL 入队后阻塞等唤醒</text>
+  <rect x="44" y="200" width="210" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="149.0" y="252.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">parseGuaranteeTs</text>
+  <text x="149.0" y="269.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">级别 → 时间点</text>
+  <path d="M149 170 L149 198" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="52" y="318" font-size="9" fill="#495057">Strong = tMax</text>
+  <text x="52" y="332" font-size="9" fill="#495057">Bounded = tMax − gracefulTime(60s)</text>
+  <text x="52" y="346" font-size="9" fill="#495057">Eventually = 1</text>
+  <text x="52" y="360" font-size="9" fill="#495057">Session/Customized = 显式 ts</text>
+  <rect x="44" y="386" width="210" height="74" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="149.0" y="427.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">GetShardLeaders</text>
+  <text x="149.0" y="444.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">结果按 collectionID 缓存</text>
+  <path d="M149 348 L149 384" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="44" y="486" width="210" height="64" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="149.0" y="522.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">LBPolicy</text>
+  <text x="149.0" y="539.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">roundrobin / lookaside</text>
+  <path d="M149 460 L149 484" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="316" y="88" width="620" height="232" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="326" y="103" font-size="10.5" fill="#D9822B" font-weight="700">shard leader：先定点，再等水位</text>
+  <rect x="332" y="122" width="186" height="76" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="425.0" y="164.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">speedupGuranteeTS</text>
+  <text x="425.0" y="181.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">迭代器一律跳过</text>
+  <rect x="332" y="214" width="186" height="76" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="425.0" y="256.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">waitTSafe</text>
+  <text x="425.0" y="273.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">阻塞到 channel 消费水位越界</text>
+  <path d="M425 198 L425 212" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="544" y="122" width="200" height="76" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="644.0" y="164.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">MvccTimestamp</text>
+  <text x="644.0" y="181.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">请求带非零 ts 则沿用</text>
+  <rect x="544" y="214" width="200" height="76" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="644.0" y="256.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">pin SnapshotItem</text>
+  <text x="644.0" y="273.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">growing + sealed 一并钉住</text>
+  <path d="M518 160 L542 160" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M644 198 L644 212" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M518 250 L542 250" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="332" y="306" font-size="9.5" fill="#6C7A88">外部表集合跳过 WAL，tSafe 直接取 MaxTimestamp</text>
+  <rect x="316" y="340" width="620" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="326" y="355" font-size="10.5" fill="#D9822B" font-weight="700">失败路径：路由过期由错误码自愈</text>
+  <rect x="332" y="374" width="200" height="70" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="432.0" y="413.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">NotShardLeader</text>
+  <text x="432.0" y="430.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">目标节点已不持有该 shard</text>
+  <path d="M432 409 L462 409" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="464" y="374" width="200" height="70" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="564.0" y="413.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">InvalidateShardLeaderCache</text>
+  <text x="564.0" y="430.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">删该 collection 条目</text>
+  <path d="M564 409 L594 409" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="596" y="374" width="320" height="70" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="756.0" y="413.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">重试另一 leader</text>
+  <text x="756.0" y="430.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">均衡 / drop / 重试路径都清缓存</text>
+  <text x="332" y="470" font-size="9.5" fill="#6C7A88">channel not available 只在所有 replica 都拿不到可见 leader 时出现；</text>
+  <text x="332" y="490" font-size="9.5" fill="#6C7A88">WithUnserviceableShards 可跳过“全量装载完成”门禁，自己判定是否可用。</text>
+  <path d="M254 412 Q280 360 314 300" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+</svg>
