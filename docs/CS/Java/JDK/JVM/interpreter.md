@@ -9,6 +9,12 @@
 
 TemplateInterpreter
 
+模板解释器把“取指—分派—执行”做成一条机器码分派循环，每条字节码对应一段 stub。先看整体结构，再看源码：
+
+![模板解释器分派循环](./img/interpreter-dispatch-sketch.svg)
+
+图 1. 模板解释器结构：读法是左侧栈帧布局、中间 opcode 分派循环、右侧解释器入口与 i2c/c2i 适配。
+
 ## AbstractInterpreter
 
 The basic behavior of the JVM interpreter can be thought of as essentially “`a switch inside a while loop`” — processing each opcode of the program independently of the last,
@@ -50,7 +56,7 @@ class AbstractInterpreter: AllStatic {
 
 A StubQueue maintains a queue of stubs. And BufferBlob store in [CodeCache](/docs/CS/Java/JDK/JVM/CodeCache.md).
 
-StubQueue是用来保存生成的本地代码的Stub队列，队列每一个元素对应一个InterpreterCodelet对象，InterpreterCodelet对象继承自抽象基类Stub，包含了字节码对应的本地代码以及一些调试和输出信息。 
+StubQueue 是用来保存生成的本地代码的 Stub 队列，队列每一个元素对应一个 InterpreterCodelet 对象，InterpreterCodelet 对象继承自抽象基类 Stub，包含了字节码对应的本地代码以及一些调试和输出信息。 
 
 
 
@@ -138,7 +144,7 @@ _number_of_stubs = 0;
 
 
 
-模板解释器相对于为每一个指令都写了一段实现对应功能的汇编代码，在JVM初始化时，汇编器会将汇编代码翻译成机器指令加载到内存中，比如执行iload指令时，直接执行对应的汇编代码即可。
+模板解释器相对于为每一个指令都写了一段实现对应功能的汇编代码，在 JVM 初始化时，汇编器会将汇编代码翻译成机器指令加载到内存中，比如执行 iload 指令时，直接执行对应的汇编代码即可。
 
 
 
@@ -153,9 +159,9 @@ _number_of_stubs = 0;
 
 
 
-下面就从模板解释器的初始化开始，分析HotSpot的解释代码的生成。
-在创建虚拟机时，在[init_globals2](/docs/CS/Java/JDK/JVM/start.md?id=init_globals2)过程中，会调用interpreter_init()初始化模板解释器，
-模板解释器的初始化包括抽象解释器AbstractInterpreter的初始化、模板表TemplateTable的初始化、CodeCache的Stub队列StubQueue的初始化、解释器生成器InterpreterGenerator的初始化
+下面就从模板解释器的初始化开始，分析 HotSpot 的解释代码的生成。
+在创建虚拟机时，在[init_globals2](/docs/CS/Java/JDK/JVM/start.md?id=init_globals2)过程中，会调用 interpreter_init()初始化模板解释器，
+模板解释器的初始化包括抽象解释器 AbstractInterpreter 的初始化、模板表 TemplateTable 的初始化、CodeCache 的 Stub 队列 StubQueue 的初始化、解释器生成器 InterpreterGenerator 的初始化
 
 
  
@@ -198,10 +204,10 @@ jint init_globals2() {
 }
 ```
 
-1.AbstractInterpreter是基于汇编模型的解释器的共同基类，定义了解释器和解释器生成器的抽象接口。 
-2.模板表TemplateTable保存了各个字节码的模板(目标代码生成函数和参数)。 
+1.AbstractInterpreter 是基于汇编模型的解释器的共同基类，定义了解释器和解释器生成器的抽象接口。 
+2.模板表 TemplateTable 保存了各个字节码的模板(目标代码生成函数和参数)。 
 
-TemplateTable的初始化调用def()将所有字节码的目标代码生成函数和参数保存在_template_table或_template_table_wide(wide指令)模板数组中
+TemplateTable 的初始化调用 def()将所有字节码的目标代码生成函数和参数保存在_template_table 或_template_table_wide(wide 指令)模板数组中
 
 ```c
 void interpreter_init_code() {
@@ -276,7 +282,7 @@ void TemplateTable::initialize() {
 
 
 
-在定义完成所有字节码对应的模板后，JVM会遍历所有字节码，为每个字节码生成对应的机器指令入口
+在定义完成所有字节码对应的模板后，JVM 会遍历所有字节码，为每个字节码生成对应的机器指令入口
 
 ```c
 void TemplateInterpreterGenerator::set_entry_points_for_all_bytes() {
@@ -293,7 +299,7 @@ void TemplateInterpreterGenerator::set_entry_points_for_all_bytes() {
 
 
 
-set_entry_points()将取出该字节码对应的Template模板，并调用set_short_enrty_points()进行处理，并将入口地址保存在转发表(DispatchTable)_normal_table或_wentry_table(使用wide指令)中
+set_entry_points()将取出该字节码对应的 Template 模板，并调用 set_short_enrty_points()进行处理，并将入口地址保存在转发表(DispatchTable)_normal_table 或_wentry_table(使用 wide 指令)中
 
 ```c
 void TemplateInterpreterGenerator::set_entry_points(Bytecodes::Code code) {
@@ -360,7 +366,7 @@ void TemplateInterpreterGenerator::set_short_entry_points(Template* t, address& 
 }
 ```
 
-最终会调用TemplateInterpreterGenerator::generate_and_dispatch（）来生成机器指令
+最终会调用 TemplateInterpreterGenerator::generate_and_dispatch（）来生成机器指令
 
 ```c
 void TemplateInterpreterGenerator::generate_and_dispatch(Template* t, TosState tos_out) {
@@ -401,7 +407,7 @@ void TemplateInterpreterGenerator::generate_and_dispatch(Template* t, TosState t
 }
 ```
 
-在generate_and_dispatch（）中，会调用模版的generate（）方法，因为模板初始化时记录了对应的机器指令生成函数的指针，存在_gen中，所以这里直接调用_gen（）即可生成机器指令，对于iload来说，就相当于调用了TemplateTable::iload（）
+在 generate_and_dispatch（）中，会调用模版的 generate（）方法，因为模板初始化时记录了对应的机器指令生成函数的指针，存在_gen 中，所以这里直接调用_gen（）即可生成机器指令，对于 iload 来说，就相当于调用了 TemplateTable::iload（）
 
 ```c
 void Template::generate(InterpreterMacroAssembler* masm) {
@@ -418,7 +424,7 @@ void Template::generate(InterpreterMacroAssembler* masm) {
 
 
 
-t->generate(_masm)后并没有立马撤走，而是会进行dispatch操作，调用 __ dispatch_epilog(tos_out, step)来进行下一条指令的执行，dispatch_epilog（）里面调用的是dispatch_next（）方法
+t->generate(_masm)后并没有立马撤走，而是会进行 dispatch 操作，调用 __ dispatch_epilog(tos_out, step)来进行下一条指令的执行，dispatch_epilog（）里面调用的是 dispatch_next（）方法
 
 ```c
 void InterpreterMacroAssembler::dispatch_epilog(TosState state, int step) {

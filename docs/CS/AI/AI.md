@@ -116,25 +116,19 @@ DL 目录只留最基础的四块：[Tensor](/docs/CS/AI/DL/Tensor.md)（张量�
 
 ## Large Language Models
 
-[LLM](/docs/CS/AI/LLM/LLM.md) 是本树体量最大的一支，按「**模型 → 协议 → Agent → 平台**」四层组织——这恰好也是一个 LLM 应用从选模型到上线的真实顺序；另一条并行的路是用代码框架（LangTool）自己组装：
+[LLM](/docs/CS/AI/LLM/LLM.md) 是本树体量最大的一支，`LLM/` 目录按「**模型 → 协议 → Agent → 平台**」四层组织——这恰好也是一个 LLM 应用从选模型到上线的真实顺序：先定模型与部署，再调输入与知识，接着接工具，用 Agent 把模型包成能执行、有记忆、守边界的系统，最后落到现成平台。
 
-| 层 | 回答什么问题 | 入口 |
-| :-- | :-- | :-- |
-| Model | 选哪个模型、多少钱、怎么训出来、怎么部署与推理 | [模型总览](/docs/CS/AI/LLM/Model/Overview.md) |
-| Protocol | 模型怎么调工具、工具怎么一次实现处处接入、Agent 之间怎么通信 | [Tools](/docs/CS/AI/LLM/Protocol/Tools.md) |
-| Agent | 怎么把「只会说」的模型包成「会做、有记忆、守边界」的系统 | [Agent 目录](/docs/CS/AI/LLM/Agent/README.md) |
-| Platform | 不想自己写 Harness，用现成平台怎么搭 | [平台总览](/docs/CS/AI/LLM/Platform/Platform.md) |
-| LangTool | 用代码（Python / Java）组装模型、工具、检索、记忆与多步流程 | [LangTools](/docs/CS/AI/LangTools.md) |
-
-下面按这五条线各说一句「这一层在解决什么、先读哪篇」，细节全部归各自的枢纽。
+这条主线上还穿插着三篇根目录横切页：[Prompt](/docs/CS/AI/Prompt.md) 与 [RAG](/docs/CS/AI/RAG.md) 接在模型之后，回答「推理时能改什么」；[LangTools](/docs/CS/AI/LangTools.md) 放在最后，是平台之外用代码自己组装模型、工具、检索与记忆的并行路线。下面按「模型 → Prompt 与 RAG → 协议 → Agent → 平台 → 框架与工具」六块展开，每块只说一句「解决什么、先读哪篇」，细节全部归各自的枢纽。
 
 ### Model Layer
 
 `Model/` 关心模型本体。横向选型先看 [模型总览](/docs/CS/AI/LLM/Model/Overview.md)：闭源三家（[OpenAI](/docs/CS/AI/LLM/Model/OpenAI.md)、[Claude](/docs/CS/AI/LLM/Model/Claude.md)、[Gemini](/docs/CS/AI/LLM/Model/Gemini.md)）与国产的 [DeepSeek](/docs/CS/AI/LLM/Model/DeepSeek.md)、[Qwen](/docs/CS/AI/LLM/Model/Qwen.md)、[StepFun](/docs/CS/AI/LLM/Model/StepFun.md) 的价格、上下文与协议都在那里；[开源模型全景](/docs/CS/AI/LLM/Model/Open_Model.md) 讲清 open-weight 与 open-source 不是一回事。
 
-模型的「怎么来、怎么用」分三篇：预训练交出的是 base model，[Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md) 讲它怎么经过 SFT、偏好优化（RLHF → DPO → GRPO）、PEFT 与蒸馏，变成能对话、能调工具的 chat model；[Inference](/docs/CS/AI/LLM/Model/Inference.md) 答「用哪个引擎、量化到什么精度」（Ollama、vLLM、SGLang、llama.cpp，按硬件分层）；[Serving](/docs/CS/AI/LLM/Model/Serving.md) 答「为什么快」——prefill 算力密集、decode 带宽密集，continuous batching、PagedAttention、prefix caching 与 speculative decoding 是当代推理引擎的共同内核。
+模型的「怎么来、怎么用」按生命周期展开：预训练把海量语料变成只会续写的 base model，数据、tokenizer、CLM 目标、Scaling Law 与并行训练见 [Pre-Training](/docs/CS/AI/LLM/Model/Pretraining.md)；[Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md) 讲 SFT、偏好优化（RLHF → DPO → GRPO）、PEFT 与蒸馏怎样把它变成能对话、能调工具的 chat model；[Fine-Tuning](/docs/CS/AI/LLM/Model/Fine_Tuning.md) 从工程视角回答何时该微调、全量还是 LoRA / QLoRA、数据配方与上线评测；[Inference](/docs/CS/AI/LLM/Model/Inference.md) 答「用哪个引擎、量化到什么精度」（Ollama、vLLM、SGLang、llama.cpp，按硬件分层）；[Serving](/docs/CS/AI/LLM/Model/Serving.md) 答「为什么快」——prefill 算力密集、decode 带宽密集，continuous batching、PagedAttention、prefix caching 与 speculative decoding 是当代推理引擎的共同内核。
 
-还有一类不生成文本的模型值得单列：[Jev](/docs/CS/AI/LLM/Model/Jev.md)（输出类型化判断与校准过的概率）、[SemIf](/docs/CS/AI/LLM/Model/SemIf.md) 与 [Kev](/docs/CS/AI/LLM/Model/Kev.md) 这批决策模型，承接 Harness 里「意图路由、风险门控、严重度打分」这类小而快的判断——它们的输出是可信的概率信号，而不是自信语气。
+把时间轴再拉长，[Future](/docs/CS/AI/LLM/Future.md) 按当前瓶颈归纳 LLM 的六条主线：从预训练 scaling 走向测试时计算与推理模型、长上下文与 Agent 记忆、原生多模态与世界模型、Agentic RL 与环境、MoE / 推理系统效率、安全对齐与动态评测，并单列仍在争议的问题。
+
+还有一类不生成文本的模型值得单列：[Jev](/docs/CS/AI/LLM/Model/Jev.md)（输出类型化判断与校准过的概率）、[SemIf](/docs/CS/AI/LLM/Model/SemIf.md) 与 [Kev](/docs/CS/AI/LLM/Model/Kev.md) 这批决策模型。它们不属于对话主线，而是给 Harness 里「意图路由、风险门控、严重度打分」这类小而快的判断提供概率信号的窄模型——输出是可信的概率信号，而不是自信语气。
 
 ### Prompt and RAG
 
@@ -150,13 +144,13 @@ DL 目录只留最基础的四块：[Tensor](/docs/CS/AI/DL/Tensor.md)（张量�
 
 ### Agent Layer
 
-Agent 是「包裹模型的那层东西」：让它能在真实环境里执行、持久记住、并且守边界。它的四构成（Loop / Tools / Memory / Harness）、三层分法（机制 → 产品 → 演进）与一组产品实现都在 [Agent 目录](/docs/CS/AI/LLM/Agent/README.md) 里；阅读路线见下文 [Agent Engineering](#agent-engineering)。
+Agent 是「包裹模型的那层东西」：让它能在真实环境里执行、持久记住、并且守边界。它的四构成（Loop / Tools / Memory / Harness）、三层分法（机制 → 产品 → 演进）与一组产品实现都在 [Agent 目录](/docs/CS/AI/LLM/Agent/README.md) 里；这里先记住四组件，完整阅读路线放在后文 [Agent Engineering](#agent-engineering)，读完 Platform 与 Framework 两种落地方式后再回头对照。
 
 ### Platform Layer
 
 [平台总览](/docs/CS/AI/LLM/Platform/Platform.md)：平台是**被产品化的 Harness**——Loop 对应工作流画布、Tools 对应插件与 MCP、Memory 对应会话变量与长期记忆、Harness 对应权限审计与观测。它用可控性与迁移成本换开发速度：五种出身的玩家各占一条选型走廊。具体产品的差异见 [Dify](/docs/CS/AI/LLM/Platform/Dify.md)（RAG 管线最可调、插件生态成熟）、[Coze](/docs/CS/AI/LLM/Platform/Coze.md)（开发 + 评测观测一体）、[HiAgent](/docs/CS/AI/LLM/Platform/HiAgent.md)（企业私有化、多 Agent 协同）、[RAGFlow](/docs/CS/AI/LLM/Platform/RAGFlow.md)（复杂文档的深度解析）。
 
-### Framework Layer
+### Framework / LangTools
 
 [LangTools](/docs/CS/AI/LangTools.md) 是 LLM 应用开发框架的横向地图。LangChain 一家把自家产品切成四层：[DeepAgents](/docs/CS/AI/LLM/LangTool/DeepAgents.md)（Harness）、[LangChain](/docs/CS/AI/LLM/LangTool/LangChain.md)（Framework）、[LangGraph](/docs/CS/AI/LLM/LangTool/LangGraph.md)（Runtime）、[LangSmith](/docs/CS/AI/LLM/LangTool/LangSmith.md)（Platform）；同层的其他玩家有 [Pydantic AI](/docs/CS/AI/LLM/LangTool/PydanticAI.md)（类型优先）、[Langflow](/docs/CS/AI/LLM/LangTool/Langflow.md)（可视化编排，可导出 Python），以及 Java 侧的 [LangChain4j](/docs/CS/AI/LLM/LangTool/LangChain4j.md) 与 [Spring AI](/docs/CS/AI/LLM/LangTool/SpringAI/SpringAI.md)（advisor 链 + Boot 自动配置）。哪一层开箱即用、哪一层最可控，[LangTools](/docs/CS/AI/LangTools.md) 给了选型表。
 
@@ -177,7 +171,7 @@ Agent 是「包裹模型的那层东西」：让它能在真实环境里执行�
 - **没有记忆** → 短期上下文 + 长期记忆，窗口不够就 [Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md)。
 - **知识截止且会幻觉** → [RAG](/docs/CS/AI/RAG.md) 把知识放到模型之外。
 - **不会规划** → [Paradigm](/docs/CS/AI/LLM/Agent/Theory/Paradigm.md) 的三种组织方式，配 [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md) 兜住目标漂移与失败级联。
-- **要改的是「行为与风格」** → 微调（[Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md)），而不是 Prompt 与 RAG。
+- **要改的是「行为与风格」** → 微调（[Fine-Tuning](/docs/CS/AI/LLM/Model/Fine_Tuning.md) 讲工程取舍，[Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md) 讲算法族），而不是 Prompt 与 RAG。
 
 这些补法有共同的外壳：[Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md) 负责权限与沙箱、压缩、观测与恢复。它最反直觉的一点是**对模型能力缺口的补偿面**——模型每强一分，该拆的组件就该拆一层；补法是按缺口选的，不是按组件数量堆的。
 
@@ -207,7 +201,7 @@ Codex 另有一份按 v0.167.0 源码级重写的独立笔记：[Codex](/docs/CS
 
 1. **选模型**：别只看标价。账单由四件事决定——上下文台阶（有的厂商是「整单重算」的台阶而不是斜坡）、缓存读取倍率、thinking token 是否按输出价计、能不能错峰（见 [模型总览](/docs/CS/AI/LLM/Model/Overview.md)）。
 2. **定形态**：云端按 token 计费，还是自建。自建不是选个引擎就完事：先确定硬件，再定量化格式，最后选引擎（[Inference](/docs/CS/AI/LLM/Model/Inference.md)）；快慢的根因在 prefill / decode 两阶段的瓶颈（[Serving](/docs/CS/AI/LLM/Model/Serving.md)）。
-3. **调行为**：要改的是「行为与风格」→ 微调（[Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md)）；只是「输出不稳定、漏掉要求」→ 先写对 [Prompt](/docs/CS/AI/Prompt.md)。能靠 prompt 解决的不要先上微调。
+3. **调行为**：要改的是「行为与风格」→ 先读 [Fine-Tuning](/docs/CS/AI/LLM/Model/Fine_Tuning.md) 决定全量还是 LoRA、数据与评测怎么配，算法细节见 [Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md)；只是「输出不稳定、漏掉要求」→ 先写对 [Prompt](/docs/CS/AI/Prompt.md)。能靠 prompt 解决的不要先上微调。
 4. **补知识**：私域知识、时效事实走 [RAG](/docs/CS/AI/RAG.md)，而不是反复微调。
 5. **接工具**：Function Calling → [MCP](/docs/CS/AI/LLM/Protocol/MCP.md) → [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md) + [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md)。
 6. **上规模**：不想自己搭 Harness 用[平台](/docs/CS/AI/LLM/Platform/Platform.md)，要可控性用[框架](/docs/CS/AI/LangTools.md)；上线前的流量与安全治理交给 AI 网关（如 Higress 的 AI Gateway）。
@@ -230,7 +224,7 @@ Codex 另有一份按 v0.167.0 源码级重写的独立笔记：[Codex](/docs/CS
 
 | 来路 | 路线 | 读完能回答 |
 | :-- | :-- | :-- |
-| 想懂原理 | [ML](/docs/CS/AI/ML/ML.md) → [DL](/docs/CS/AI/DL/DL.md) → [Transformer](/docs/CS/AI/Transformer.md) → [LLM](/docs/CS/AI/LLM/LLM.md) | 模型为什么能学、为什么是 Transformer、LLM 的边界在哪 |
+| 想懂原理 | [ML](/docs/CS/AI/ML/ML.md) → [DL](/docs/CS/AI/DL/DL.md) → [Transformer](/docs/CS/AI/Transformer.md) → [LLM](/docs/CS/AI/LLM/LLM.md) → [Pre-Training](/docs/CS/AI/LLM/Model/Pretraining.md) → [Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md) / [Fine-Tuning](/docs/CS/AI/LLM/Model/Fine_Tuning.md) → [Future](/docs/CS/AI/LLM/Future.md) | 模型为什么能学、底座怎么造、怎样适配到业务、下一步往哪走 |
 | 后端 / 应用开发 | [LLM](/docs/CS/AI/LLM/LLM.md) → [Prompt](/docs/CS/AI/Prompt.md) → [RAG](/docs/CS/AI/RAG.md) → [LangTools](/docs/CS/AI/LangTools.md) → [Spring AI](/docs/CS/AI/LLM/LangTool/SpringAI/SpringAI.md) | 怎么把一个模型接进现有服务 |
 | Agent / 平台工程 | [Agent 目录](/docs/CS/AI/LLM/Agent/README.md) → [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md) → [MCP](/docs/CS/AI/LLM/Protocol/MCP.md) → 挑一个产品源码级拆解（[Codex](/docs/CS/AI/Codex/Codex.md)） | Agent 的内部结构与各家取舍 |
 | 视觉方向 | [CNN](/docs/CS/AI/CNN.md) → [CV](/docs/CS/AI/CV/CV.md) → 按任务选分册 | 视觉任务谱系与工程落地 |
@@ -256,9 +250,9 @@ Codex 另有一份按 v0.167.0 源码级重写的独立笔记：[Codex](/docs/CS
 - **符号主义与规划**：搜索、约束满足、经典规划、知识图谱——只在方法阶梯里作为前史出现。
 - **语音与音频**：ASR / TTS / 语音对话（AgentScope 的 VoiceStack 与 Realtime 有涉及，但没有独立页）。
 - **多模态**：视觉语言模型（VLM）、文生视频、统一多模态架构；目前散在 [CV](/docs/CS/AI/CV/CV.md) 的生成一节与各模型页。
-- **AI 安全、对齐与评测**：对齐方法见 [Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md)，但 AI 安全、红队、越狱与系统级评测尚无独立页。
+- **AI 安全、对齐与评测**：[Future](/docs/CS/AI/LLM/Future.md) 给了方向概览，对齐算法见 [Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md)，但红队、越狱与系统级评测尚无独立页。
 - **具身智能与机器人**：强化学习（[ReinforcementLearning](/docs/CS/AI/ML/ReinforcementLearning.md)）只有方法页，没有具身应用。
-- **训练基础设施**：分布式训练（DDP / FSDP / DeepSpeed / Megatron）只在 [PyTorch](/docs/CS/AI/PyTorch.md) 的生态表里出现过一行，没有深挖页。
+- **训练基础设施深挖**：预训练页已概览分布式并行（DP / TP / PP / ZeRO / FSDP），但集群调度、通信库、checkpoint 与故障恢复尚无独立深挖页。
 - **AI 网关**：看框架子树的 [Higress AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)，本子树暂无位置。
 
 ## Links

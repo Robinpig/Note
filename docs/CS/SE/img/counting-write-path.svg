@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1237" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2F5F8F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#A83226"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="600" fill="#FDFCF8"/>
+  <rect width="1000" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="42" font-size="22" fill="#16232E" font-weight="700">计数服务的读写路径</text>
+  <text x="50" y="68" font-size="13" fill="#44515E">实时值在 Redis，最终值在 DB；读放大靠批量与本地缓存，一致性靠对账兜底</text>
+
+  <text x="50" y="106" font-size="14.5" fill="#16232E" font-weight="700">写路径：实时写 Redis，异步落 DB 账本</text>
+
+  <!-- write row -->
+  <rect x="30" y="120" width="176" height="140" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="118" y="156" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">① 业务服务</text>
+  <text x="118" y="196" font-size="13" fill="#2B3A47" text-anchor="middle">点赞 · 评论 · 转发</text>
+  <text x="118" y="226" font-size="13" fill="#2B3A47" text-anchor="middle">同一用户先去重</text>
+  <line x1="208" y1="190" x2="220" y2="190" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="222" y="120" width="176" height="140" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="310" y="156" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">② 计数服务</text>
+  <text x="310" y="196" font-size="13" fill="#2B3A47" text-anchor="middle">incr / batchGet</text>
+  <text x="310" y="226" font-size="13" fill="#2B3A47" text-anchor="middle">按对象聚合读写</text>
+  <line x1="400" y1="190" x2="412" y2="190" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="414" y="120" width="176" height="140" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="502" y="156" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">③ Redis 热计数</text>
+  <text x="502" y="196" font-size="13" fill="#2B3A47" text-anchor="middle">HINCRBY / Lua 原子更新</text>
+  <text x="502" y="226" font-size="13" fill="#2B3A47" text-anchor="middle">热点按 key_1…N 打散</text>
+  <line x1="592" y1="190" x2="604" y2="190" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="606" y="120" width="176" height="140" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="694" y="156" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">④ MQ / 定时批量</text>
+  <text x="694" y="196" font-size="13" fill="#2B3A47" text-anchor="middle">异步回写 · 失败重试</text>
+  <text x="694" y="226" font-size="13" fill="#2B3A47" text-anchor="middle">顺序消费防乱序</text>
+  <line x1="784" y1="190" x2="796" y2="190" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="798" y="120" width="176" height="140" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="886" y="156" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">⑤ DB 账本</text>
+  <text x="886" y="196" font-size="13" fill="#2B3A47" text-anchor="middle">最终准确值</text>
+  <text x="886" y="226" font-size="13" fill="#2B3A47" text-anchor="middle">对账任务修正缓存</text>
+
+  <!-- reconciliation return arrow -->
+  <path d="M886 260 V292 H502 V264" fill="none" stroke="#A83226" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ar3)"/>
+  <text x="694" y="312" font-size="12.5" fill="#8F2A20" text-anchor="middle">对账 / 补偿：定时比对，以账本为准</text>
+
+  <text x="50" y="350" font-size="14.5" fill="#16232E" font-weight="700">读路径：读放大 150 倍 → 批量接口 + 本地缓存</text>
+
+  <!-- read row -->
+  <rect x="30" y="364" width="176" height="140" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="118" y="400" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">① Feed 渲染</text>
+  <text x="118" y="440" font-size="13" fill="#2B3A47" text-anchor="middle">一次 20 条 × 4 字段</text>
+  <text x="118" y="470" font-size="13" fill="#2B3A47" text-anchor="middle">不做逐条查询</text>
+  <line x1="208" y1="434" x2="220" y2="434" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="222" y="364" width="176" height="140" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="310" y="400" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">② 批量读接口</text>
+  <text x="310" y="440" font-size="13" fill="#2B3A47" text-anchor="middle">batchGet(objIds)</text>
+  <text x="310" y="470" font-size="13" fill="#2B3A47" text-anchor="middle">一次聚合返回</text>
+  <line x1="400" y1="434" x2="412" y2="434" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="414" y="364" width="176" height="140" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="502" y="400" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">③ 本地缓存</text>
+  <text x="502" y="440" font-size="13" fill="#2B3A47" text-anchor="middle">百毫秒~秒级 TTL</text>
+  <text x="502" y="470" font-size="13" fill="#2B3A47" text-anchor="middle">热点直接命中</text>
+  <line x1="592" y1="434" x2="604" y2="434" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="606" y="364" width="176" height="140" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="694" y="400" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">④ Redis 热计数</text>
+  <text x="694" y="440" font-size="13" fill="#2B3A47" text-anchor="middle">命中直接返回</text>
+  <text x="694" y="470" font-size="13" fill="#2B3A47" text-anchor="middle">miss 才回源</text>
+  <line x1="784" y1="434" x2="796" y2="434" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="798" y="364" width="176" height="140" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="886" y="400" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">⑤ DB 账本</text>
+  <text x="886" y="440" font-size="13" fill="#2B3A47" text-anchor="middle">回源读取并回填</text>
+  <text x="886" y="470" font-size="13" fill="#2B3A47" text-anchor="middle">仅兜底</text>
+
+  <text x="500" y="544" font-size="13" fill="#8F2A20" text-anchor="middle">核心矛盾：4 亿条计数 × 65 B ≈ 26 GB → Hash 聚合 → 分 Table 冷热分离 → BloomFilter</text>
+  <text x="500" y="574" font-size="12.5" fill="#44515E" text-anchor="middle">幂等键 userId + objId + type：重复投递不重复计数；Redis 丢了从账本 + MQ 日志重建</text>
+</svg>

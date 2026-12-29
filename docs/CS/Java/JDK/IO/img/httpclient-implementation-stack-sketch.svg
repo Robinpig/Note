@@ -1,115 +1,115 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="712" viewBox="0 0 960 712" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="712" viewBox="0 0 960 712" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>HttpClient 实现层：左列是类分层，右列是执行线程</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="712" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">HttpClient 实现层：类分层与线程归属</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · jdk.internal.net.http — 左列是一次请求的调用栈，右列是每一步真正运行的线程</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">HttpClient 实现层：类分层与线程归属</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · jdk.internal.net.http — 左列是一次请求的调用栈，右列是每一步真正运行的线程</text>
 
   <!-- ============ 左列：调用栈 ============ -->
-  <rect x="20" y="66" width="580" height="48" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="32" y="85" font-size="10.4" fill="#1f2a3a" font-weight="600">① 公开 API 与门面（java.net.http）</text>
-  <text x="32" y="102" font-size="8" fill="#1f2a3a">HttpClient / HttpRequest / HttpResponse / WebSocket → HttpClientFacade / HttpClientBuilderImpl</text>
+  <rect x="20" y="66" width="580" height="48" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="32" y="85" font-size="13.7" fill="#111827" font-weight="600">① 公开 API 与门面（java.net.http）</text>
+  <text x="32" y="102" font-size="11.4" fill="#111827">HttpClient / HttpRequest / HttpResponse / WebSocket → HttpClientFacade / HttpClientBuilderImpl</text>
 
-  <line x1="310" y1="114" x2="310" y2="131" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="310" y1="114" x2="310" y2="131" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="20" y="133" width="580" height="66" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="32" y="152" font-size="10.4" fill="#1f2a3a" font-weight="600">② HttpClientImpl（每个 HttpClient 一个实例）</text>
-  <text x="32" y="169" font-size="8" fill="#1f2a3a">SelectorManager 线程 · ConnectionPool（HTTP/1.1）· Http2ClientImpl（HTTP/2 连接表）</text>
-  <text x="32" y="184" font-size="8" fill="#1f2a3a">FilterFactory · timeouts TreeSet · pendingRequests · 引用计数（pendingOperationCount）</text>
+  <rect x="20" y="133" width="580" height="66" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="32" y="152" font-size="13.7" fill="#111827" font-weight="600">② HttpClientImpl（每个 HttpClient 一个实例）</text>
+  <text x="32" y="169" font-size="11.4" fill="#111827">SelectorManager 线程 · ConnectionPool（HTTP/1.1）· Http2ClientImpl（HTTP/2 连接表）</text>
+  <text x="32" y="184" font-size="11.4" fill="#111827">FilterFactory · timeouts TreeSet · pendingRequests · 引用计数（pendingOperationCount）</text>
 
-  <line x1="310" y1="199" x2="310" y2="216" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="310" y1="199" x2="310" y2="216" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="20" y="218" width="580" height="52" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="32" y="237" font-size="10.4" fill="#1f2a3a" font-weight="600">③ MultiExchange（一次 API 调用一个）</text>
-  <text x="32" y="254" font-size="8" fill="#1f2a3a">requestFilters → exch.responseAsync() → responseFilters → 重试 / 重定向循环（attempts ≤ 5）</text>
+  <rect x="20" y="218" width="580" height="52" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="32" y="237" font-size="13.7" fill="#111827" font-weight="600">③ MultiExchange（一次 API 调用一个）</text>
+  <text x="32" y="254" font-size="11.4" fill="#111827">requestFilters → exch.responseAsync() → responseFilters → 重试 / 重定向循环（attempts ≤ 5）</text>
 
-  <line x1="310" y1="270" x2="310" y2="287" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="310" y1="270" x2="310" y2="287" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="20" y="289" width="580" height="46" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="32" y="307" font-size="10.4" fill="#1f2a3a" font-weight="600">④ Exchange（每次尝试一个）</text>
-  <text x="32" y="323" font-size="8" fill="#1f2a3a">100 / 101 / 1xx 处理 · expectContinue · 取消竞态（connectionAborter / failed）</text>
+  <rect x="20" y="289" width="580" height="46" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="32" y="307" font-size="13.7" fill="#111827" font-weight="600">④ Exchange（每次尝试一个）</text>
+  <text x="32" y="323" font-size="11.4" fill="#111827">100 / 101 / 1xx 处理 · expectContinue · 取消竞态（connectionAborter / failed）</text>
 
-  <line x1="310" y1="335" x2="310" y2="352" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="310" y1="335" x2="310" y2="352" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="20" y="354" width="580" height="124" rx="7" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="32" y="372" font-size="10.4" fill="#1f2a3a" font-weight="600">⑤ ExchangeImpl：协议实现（二选一）</text>
+  <rect x="20" y="354" width="580" height="124" rx="7" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="32" y="372" font-size="13.7" fill="#111827" font-weight="600">⑤ ExchangeImpl：协议实现（二选一）</text>
 
-  <rect x="32" y="380" width="268" height="86" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="42" y="397" font-size="9.2" fill="#1f2a3a" font-weight="600">Http1Exchange（HTTP/1.1）</text>
-  <text x="42" y="412" font-size="7.9" fill="#1f2a3a">Http1Publisher + outgoing 队列写出</text>
-  <text x="42" y="426" font-size="7.9" fill="#1f2a3a">Http1AsyncReceiver 串行化读入</text>
-  <text x="42" y="440" font-size="7.9" fill="#1f2a3a">Http1Response：HeadersReader→BodyReader</text>
-  <text x="42" y="454" font-size="7.9" fill="#1f2a3a">无 pipelining：一连接一交换</text>
+  <rect x="32" y="380" width="268" height="86" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="42" y="397" font-size="12.1" fill="#111827" font-weight="600">Http1Exchange（HTTP/1.1）</text>
+  <text x="42" y="412" font-size="11.4" fill="#111827">Http1Publisher + outgoing 队列写出</text>
+  <text x="42" y="426" font-size="11.4" fill="#111827">Http1AsyncReceiver 串行化读入</text>
+  <text x="42" y="440" font-size="11.2" fill="#111827">Http1Response：HeadersReader→BodyReader</text>
+  <text x="42" y="454" font-size="11.4" fill="#111827">无 pipelining：一连接一交换</text>
 
-  <rect x="312" y="380" width="278" height="86" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="322" y="397" font-size="9.2" fill="#1f2a3a" font-weight="600">Stream（HTTP/2，每条流一个）</text>
-  <text x="322" y="412" font-size="7.9" fill="#1f2a3a">inputQ + SequentialScheduler 串行化帧</text>
-  <text x="322" y="426" font-size="7.9" fill="#1f2a3a">sendHeadersAsync 发送头并分配 streamid</text>
-  <text x="322" y="440" font-size="7.9" fill="#1f2a3a">RequestSubscriber 向 WindowController 要窗口</text>
-  <text x="322" y="454" font-size="7.9" fill="#1f2a3a">streamWindowUpdater 累计后发 WINDOW_UPDATE</text>
+  <rect x="312" y="380" width="278" height="86" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="322" y="397" font-size="12.1" fill="#111827" font-weight="600">Stream（HTTP/2，每条流一个）</text>
+  <text x="322" y="412" font-size="11.4" fill="#111827">inputQ + SequentialScheduler 串行化帧</text>
+  <text x="322" y="426" font-size="11.4" fill="#111827">sendHeadersAsync 发送头并分配 streamid</text>
+  <text x="322" y="440" font-size="11.4" fill="#111827">RequestSubscriber 向 WindowController 要窗口</text>
+  <text x="322" y="454" font-size="11.4" fill="#111827">streamWindowUpdater 累计后发 WINDOW_UPDATE</text>
 
-  <line x1="310" y1="478" x2="310" y2="495" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="310" y1="478" x2="310" y2="495" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="20" y="497" width="580" height="58" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="32" y="515" font-size="10.4" fill="#1f2a3a" font-weight="600">⑥ HttpConnection：建连与连接种类</text>
-  <text x="32" y="531" font-size="8" fill="#1f2a3a">PlainHttpConnection · PlainProxyConnection · PlainTunnelingConnection</text>
-  <text x="32" y="546" font-size="8" fill="#1f2a3a">AsyncSSLConnection · AsyncSSLTunnelConnection（JDK 25 只有异步 TLS 一种）</text>
+  <rect x="20" y="497" width="580" height="58" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="32" y="515" font-size="13.7" fill="#111827" font-weight="600">⑥ HttpConnection：建连与连接种类</text>
+  <text x="32" y="531" font-size="11.4" fill="#111827">PlainHttpConnection · PlainProxyConnection · PlainTunnelingConnection</text>
+  <text x="32" y="546" font-size="11.4" fill="#111827">AsyncSSLConnection · AsyncSSLTunnelConnection（JDK 25 只有异步 TLS 一种）</text>
 
-  <line x1="310" y1="555" x2="310" y2="572" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="310" y1="555" x2="310" y2="572" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="20" y="574" width="580" height="50" rx="7" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="32" y="592" font-size="10.4" fill="#1f2a3a" font-weight="600">⑦ SocketTube（+ SSLTube）：非阻塞管道</text>
-  <text x="32" y="609" font-size="8" fill="#1f2a3a">ReadEvent / WriteEvent 注册到 SelectorManager · 缓冲默认 16K（jdk.httpclient.bufsize）</text>
+  <rect x="20" y="574" width="580" height="50" rx="7" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="32" y="592" font-size="13.7" fill="#111827" font-weight="600">⑦ SocketTube（+ SSLTube）：非阻塞管道</text>
+  <text x="32" y="609" font-size="11.4" fill="#111827">ReadEvent / WriteEvent 注册到 SelectorManager · 缓冲默认 16K（jdk.httpclient.bufsize）</text>
 
   <!-- 左列到右列的虚线连线 -->
-  <line x1="600" y1="166" x2="618" y2="166" stroke="#1f2a3a" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <line x1="600" y1="244" x2="618" y2="282" stroke="#1f2a3a" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <line x1="600" y1="416" x2="618" y2="492" stroke="#1f2a3a" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="600" y1="166" x2="618" y2="166" stroke="#1f2a3a" stroke-width="1.42" stroke-dasharray="4 3"/>
+  <line x1="600" y1="244" x2="618" y2="282" stroke="#1f2a3a" stroke-width="1.42" stroke-dasharray="4 3"/>
+  <line x1="600" y1="416" x2="618" y2="492" stroke="#1f2a3a" stroke-width="1.42" stroke-dasharray="4 3"/>
 
   <!-- ============ 右列：线程 ============ -->
-  <rect x="620" y="133" width="320" height="98" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="632" y="151" font-size="9.6" fill="#1f2a3a" font-weight="600">SelectorManager 线程（每个 client 一条）</text>
-  <text x="632" y="167" font-size="7.8" fill="#1f2a3a">HttpClient-&lt;id&gt;-SelectorManager，daemon</text>
-  <text x="632" y="181" font-size="7.8" fill="#1f2a3a">select(min(nextTimeout, nextExpiry, NODEADLINE))</text>
-  <text x="632" y="195" font-size="7.8" fill="#1f2a3a">readyOps → AsyncEvent.handle() → resetInterestOps</text>
-  <text x="632" y="209" font-size="7.8" fill="#1f2a3a">定时器 = 带超时的 select（无独立定时线程）</text>
+  <rect x="620" y="133" width="320" height="98" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="632" y="151" font-size="12.7" fill="#111827" font-weight="600">SelectorManager 线程（每个 client 一条）</text>
+  <text x="632" y="167" font-size="11.4" fill="#111827">HttpClient-&lt;id&gt;-SelectorManager，daemon</text>
+  <text x="632" y="181" font-size="11.4" fill="#111827">select(min(nextTimeout, nextExpiry, NODEADLINE))</text>
+  <text x="632" y="195" font-size="11.2" fill="#111827">readyOps → AsyncEvent.handle() → resetInterestOps</text>
+  <text x="632" y="209" font-size="11.4" fill="#111827">定时器 = 带超时的 select（无独立定时线程）</text>
 
-  <rect x="620" y="248" width="320" height="84" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="632" y="266" font-size="9.6" fill="#1f2a3a" font-weight="600">DelegatingExecutor：send 与 sendAsync 的分岔</text>
-  <text x="632" y="282" font-size="7.8" fill="#1f2a3a">在 selector 线程上 → delegate.execute 异步化</text>
-  <text x="632" y="296" font-size="7.8" fill="#1f2a3a">其他线程 → 直接 command.run() 内联执行</text>
-  <text x="632" y="310" font-size="7.8" fill="#1f2a3a">send() 内联推进；sendAsync() 直接落 delegate</text>
+  <rect x="620" y="248" width="320" height="84" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="632" y="266" font-size="12.7" fill="#111827" font-weight="600">DelegatingExecutor：send 与 sendAsync 的分岔</text>
+  <text x="632" y="282" font-size="11.4" fill="#111827">在 selector 线程上 → delegate.execute 异步化</text>
+  <text x="632" y="296" font-size="11.4" fill="#111827">其他线程 → 直接 command.run() 内联执行</text>
+  <text x="632" y="310" font-size="11.4" fill="#111827">send() 内联推进；sendAsync() 直接落 delegate</text>
 
-  <line x1="780" y1="332" x2="780" y2="349" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="780" y1="332" x2="780" y2="349" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="620" y="351" width="320" height="84" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="632" y="369" font-size="9.6" fill="#1f2a3a" font-weight="600">默认执行器（未设置 executor 时）</text>
-  <text x="632" y="385" font-size="7.8" fill="#1f2a3a">Executors.newCachedThreadPool（DefaultThreadFactory）</text>
-  <text x="632" y="399" font-size="7.8" fill="#1f2a3a">线程名 HttpClient-&lt;id&gt;-Worker-&lt;n&gt;，daemon</text>
-  <text x="632" y="413" font-size="7.8" fill="#1f2a3a">拒绝时兜底到 ASYNC_POOL（CompletableFuture 默认）</text>
+  <rect x="620" y="351" width="320" height="84" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="632" y="369" font-size="12.7" fill="#111827" font-weight="600">默认执行器（未设置 executor 时）</text>
+  <text x="632" y="385" font-size="10.4" fill="#111827">Executors.newCachedThreadPool（DefaultThreadFactory）</text>
+  <text x="632" y="399" font-size="11.4" fill="#111827">线程名 HttpClient-&lt;id&gt;-Worker-&lt;n&gt;，daemon</text>
+  <text x="632" y="413" font-size="11.4" fill="#111827">拒绝时兜底到 ASYNC_POOL（CompletableFuture 默认）</text>
 
-  <rect x="620" y="450" width="320" height="84" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="632" y="468" font-size="9.6" fill="#1f2a3a" font-weight="600">HTTP/2 帧处理：SequentialScheduler</text>
-  <text x="632" y="484" font-size="7.8" fill="#1f2a3a">Http2TubeSubscriber.processQueue</text>
-  <text x="632" y="498" font-size="7.8" fill="#1f2a3a">→ FramesDecoder → processFrame</text>
-  <text x="632" y="512" font-size="7.8" fill="#1f2a3a">→ Stream.inputQ → Stream.sched</text>
+  <rect x="620" y="450" width="320" height="84" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="632" y="468" font-size="12.7" fill="#111827" font-weight="600">HTTP/2 帧处理：SequentialScheduler</text>
+  <text x="632" y="484" font-size="11.4" fill="#111827">Http2TubeSubscriber.processQueue</text>
+  <text x="632" y="498" font-size="11.4" fill="#111827">→ FramesDecoder → processFrame</text>
+  <text x="632" y="512" font-size="11.4" fill="#111827">→ Stream.inputQ → Stream.sched</text>
 
-  <rect x="620" y="549" width="320" height="84" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="632" y="567" font-size="9.6" fill="#1f2a3a" font-weight="600">生命周期：引用计数 + 弱引用</text>
-  <text x="632" y="583" font-size="7.8" fill="#1f2a3a">pendingOperationCount 归零且 facade 不可达</text>
-  <text x="632" y="597" font-size="7.8" fill="#1f2a3a">或已 shutdown → selector 线程自行退出</text>
-  <text x="632" y="611" font-size="7.8" fill="#1f2a3a">异常退出 → abortPendingRequests 让挂起请求失败</text>
+  <rect x="620" y="549" width="320" height="84" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="632" y="567" font-size="12.7" fill="#111827" font-weight="600">生命周期：引用计数 + 弱引用</text>
+  <text x="632" y="583" font-size="11.4" fill="#111827">pendingOperationCount 归零且 facade 不可达</text>
+  <text x="632" y="597" font-size="11.4" fill="#111827">或已 shutdown → selector 线程自行退出</text>
+  <text x="632" y="611" font-size="11.4" fill="#111827">异常退出 → abortPendingRequests 让挂起请求失败</text>
 
   <!-- ============ 底部读法 ============ -->
-  <rect x="20" y="648" width="920" height="50" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="34" y="667" font-size="8.2" fill="#1f2a3a">读法：左列自上而下是一次请求的调用栈；真正干活的是右列的线程——SelectorManager 只在 select 返回后遍历 ready key、</text>
-  <text x="34" y="684" font-size="8.2" fill="#1f2a3a">调用 AsyncEvent.handle() 并重置 interestOps，解析、回调与 body 处理一律经 DelegatingExecutor 出队到执行器，不在 IO 线程上跑。</text>
+  <rect x="20" y="648" width="920" height="50" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="34" y="667" font-size="11.4" fill="#111827">读法：左列自上而下是一次请求的调用栈；真正干活的是右列的线程——SelectorManager 只在 select 返回后遍历 ready key、</text>
+  <text x="34" y="684" font-size="11.4" fill="#111827">调用 AsyncEvent.handle() 并重置 interestOps，解析、回调与 body 处理一律经 DelegatingExecutor 出队到执行器，不在 IO 线程上跑。</text>
 </svg>

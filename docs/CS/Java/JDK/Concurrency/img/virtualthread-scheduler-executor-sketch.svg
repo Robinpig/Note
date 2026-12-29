@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -16,57 +16,57 @@
   </defs>
   <rect width="1000" height="700" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">调度器与执行器：默认 ForkJoinPool 参数，以及 ThreadPerTaskExecutor 的真实职责</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">默认调度器在 VirtualThread 类初始化时创建；Executors.newVirtualThreadPerTaskExecutor() 只是“每任务起一个虚拟线程”的 ThreadContainer 包装</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">调度器与执行器：默认 ForkJoinPool 参数，以及 ThreadPerTaskExecutor 的真实职责</text>
+  <text x="34" y="70" font-size="19" fill="#374151">默认调度器在 VirtualThread 类初始化时创建；Executors.newVirtualThreadPerTaskExecutor() 只是“每任务起一个虚拟线程”的 ThreadContainer 包装</text>
 
-  <rect x="34" y="94" width="462" height="270" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="265" y="120" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">createDefaultScheduler()</text>
-  <text x="48" y="146" font-size="10.5" fill="#22303C">parallelism：默认 availableProcessors()，属性 jdk.virtualThreadScheduler.parallelism</text>
-  <text x="48" y="166" font-size="10.5" fill="#22303C">maxPoolSize：默认 max(parallelism, 256)，属性 ...maxPoolSize；</text>
-  <text x="62" y="184" font-size="10" fill="#6C7A88">若显式设置 maxPoolSize，parallelism 会被压到 min(parallelism, maxPoolSize)</text>
-  <text x="48" y="206" font-size="10.5" fill="#22303C">minRunnable：默认 max(parallelism / 2, 1)，属性 ...minRunnable</text>
-  <text x="48" y="226" font-size="10.5" fill="#22303C">FIFO(asyncMode=true)、keepAlive=30s、saturate=pool -&gt; true</text>
-  <text x="48" y="246" font-size="10.5" fill="#22303C">factory：pool -&gt; new CarrierThread(pool)</text>
-  <text x="48" y="266" font-size="10.5" fill="#3C6E9F">CarrierThread extends ForkJoinWorkerThread；独立 CarrierThreads 组，</text>
-  <text x="62" y="284" font-size="10.5" fill="#3C6E9F">CCL 固定为系统类加载器，不清除用户 setUncaughtExceptionHandler</text>
-  <text x="48" y="308" font-size="10.5" fill="#22303C">new ForkJoinPool(parallelism, factory, handler, true, 0,</text>
-  <text x="62" y="326" font-size="10.5" fill="#22303C">maxPoolSize, minRunnable, pool -&gt; true, 30, SECONDS)</text>
-  <text x="48" y="350" font-size="10" fill="#6C7A88">handler 是 (t, e) -&gt; { }：carrier 的未捕获异常不代替虚拟线程业务异常</text>
+  <rect x="34" y="94" width="462" height="270" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="265" y="120" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">createDefaultScheduler()</text>
+  <text x="48" y="146" font-size="10.5" fill="#111827">parallelism：默认 availableProcessors()，属性 jdk.virtualThreadScheduler.parallelism</text>
+  <text x="48" y="166" font-size="12.4" fill="#111827">maxPoolSize：默认 max(parallelism, 256)，属性 ...maxPoolSize；</text>
+  <text x="62" y="184" font-size="11.7" fill="#374151">若显式设置 maxPoolSize，parallelism 会被压到 min(parallelism, maxPoolSize)</text>
+  <text x="48" y="206" font-size="12.4" fill="#111827">minRunnable：默认 max(parallelism / 2, 1)，属性 ...minRunnable</text>
+  <text x="48" y="226" font-size="12.4" fill="#111827">FIFO(asyncMode=true)、keepAlive=30s、saturate=pool -&gt; true</text>
+  <text x="48" y="246" font-size="12.4" fill="#111827">factory：pool -&gt; new CarrierThread(pool)</text>
+  <text x="48" y="266" font-size="12.1" fill="#3C6E9F">CarrierThread extends ForkJoinWorkerThread；独立 CarrierThreads 组，</text>
+  <text x="62" y="284" font-size="12.4" fill="#3C6E9F">CCL 固定为系统类加载器，不清除用户 setUncaughtExceptionHandler</text>
+  <text x="48" y="308" font-size="12.4" fill="#111827">new ForkJoinPool(parallelism, factory, handler, true, 0,</text>
+  <text x="62" y="326" font-size="12.4" fill="#111827">maxPoolSize, minRunnable, pool -&gt; true, 30, SECONDS)</text>
+  <text x="48" y="350" font-size="13.2" fill="#374151">handler 是 (t, e) -&gt; { }：carrier 的未捕获异常不代替虚拟线程业务异常</text>
 
-  <rect x="514" y="94" width="452" height="270" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="740" y="120" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">ThreadPerTaskExecutor（每任务一线程）</text>
-  <text x="528" y="146" font-size="10.5" fill="#22303C">• newVirtualThreadPerTaskExecutor() = newThreadPerTaskExecutor(</text>
-  <text x="542" y="164" font-size="10.5" fill="#22303C">  Thread.ofVirtual().factory())</text>
-  <text x="528" y="186" font-size="10.5" fill="#22303C">• extends ThreadContainer + implements ExecutorService</text>
-  <text x="528" y="206" font-size="10.5" fill="#22303C">• Set&lt;Thread&gt; threads = ConcurrentHashMap.newKeySet()</text>
-  <text x="528" y="226" font-size="10.5" fill="#22303C">• execute → 创建线程 + container.add(this) + start</text>
-  <text x="528" y="246" font-size="10.5" fill="#22303C">• submit(Callable) → ThreadBoundFuture（FutureTask 子类）</text>
-  <text x="542" y="264" font-size="10.5" fill="#4F8A5B">cancel(true) 直接 interrupt 绑定的虚拟线程</text>
-  <text x="528" y="286" font-size="10.5" fill="#22303C">• taskComplete 在任务 finally 中移除线程，shutdown 后触发终止</text>
-  <text x="528" y="306" font-size="10.5" fill="#22303C">• shutdown()：不再接新任务；shutdownNow()：interrupt 所有线程</text>
-  <text x="528" y="326" font-size="10.5" fill="#22303C">• close()：shutdown + awaitTermination，等价 try-with-resources 语义</text>
-  <text x="528" y="350" font-size="10" fill="#6C7A88">它不是池：没有空闲线程复用，也没有队列；线程数上界由下游资源决定</text>
+  <rect x="514" y="94" width="452" height="270" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="740" y="120" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">ThreadPerTaskExecutor（每任务一线程）</text>
+  <text x="528" y="146" font-size="12.1" fill="#111827">• newVirtualThreadPerTaskExecutor() = newThreadPerTaskExecutor(</text>
+  <text x="542" y="164" font-size="12.4" fill="#111827">  Thread.ofVirtual().factory())</text>
+  <text x="528" y="186" font-size="12.4" fill="#111827">• extends ThreadContainer + implements ExecutorService</text>
+  <text x="528" y="206" font-size="12.4" fill="#111827">• Set&lt;Thread&gt; threads = ConcurrentHashMap.newKeySet()</text>
+  <text x="528" y="226" font-size="12.4" fill="#111827">• execute → 创建线程 + container.add(this) + start</text>
+  <text x="528" y="246" font-size="12.4" fill="#111827">• submit(Callable) → ThreadBoundFuture（FutureTask 子类）</text>
+  <text x="542" y="264" font-size="12.4" fill="#4F8A5B">cancel(true) 直接 interrupt 绑定的虚拟线程</text>
+  <text x="528" y="286" font-size="12.4" fill="#111827">• taskComplete 在任务 finally 中移除线程，shutdown 后触发终止</text>
+  <text x="528" y="306" font-size="12.4" fill="#111827">• shutdown()：不再接新任务；shutdownNow()：interrupt 所有线程</text>
+  <text x="528" y="326" font-size="12.1" fill="#111827">• close()：shutdown + awaitTermination，等价 try-with-resources 语义</text>
+  <text x="528" y="350" font-size="13.2" fill="#374151">它不是池：没有空闲线程复用，也没有队列；线程数上界由下游资源决定</text>
 
-  <rect x="34" y="386" width="932" height="122" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="500" y="412" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">start() → 外部提交路径</text>
-  <text x="48" y="438" font-size="10.5" fill="#22303C">1. CAS(NEW → STARTED)，失败抛 IllegalThreadStateException；2. container.add(this) 可能抛 IllegalStateException（容器已关闭）</text>
-  <text x="48" y="460" font-size="10.5" fill="#22303C">3. inheritScopedValueBindings(container) 继承 ScopedValue 绑定；4. externalSubmitRunContinuationOrThrow()</text>
-  <text x="48" y="482" font-size="10.5" fill="#22303C">5. 默认调度器且当前是 CarrierThread 时直接 pool.externalSubmit(adapt(runContinuation))，否则 submitRunContinuation()</text>
-  <text x="48" y="498" font-size="10" fill="#6C7A88">失败路径 in finally / catch：afterDone(addedToContainer) 置 TERMINATED 并 countDown；RejectedExecutionException 向上抛</text>
+  <rect x="34" y="386" width="932" height="122" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="500" y="412" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">start() → 外部提交路径</text>
+  <text x="48" y="438" font-size="12.4" fill="#111827">1. CAS(NEW → STARTED)，失败抛 IllegalThreadStateException；2. container.add(this) 可能抛 IllegalStateException（容器已关闭）</text>
+  <text x="48" y="460" font-size="12.4" fill="#111827">3. inheritScopedValueBindings(container) 继承 ScopedValue 绑定；4. externalSubmitRunContinuationOrThrow()</text>
+  <text x="48" y="482" font-size="12.4" fill="#111827">5. 默认调度器且当前是 CarrierThread 时直接 pool.externalSubmit(adapt(runContinuation))，否则 submitRunContinuation()</text>
+  <text x="48" y="498" font-size="13.2" fill="#374151">失败路径 in finally / catch：afterDone(addedToContainer) 置 TERMINATED 并 countDown；RejectedExecutionException 向上抛</text>
 
-  <rect x="34" y="526" width="452" height="152" rx="10" fill="#f9f4fa" stroke="#A8577D" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="260" y="552" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">yield / unpark 的重入队方式</text>
-  <text x="48" y="576" font-size="10.5" fill="#22303C">• submitRunContinuation()：scheduler.execute(runContinuation)</text>
-  <text x="48" y="596" font-size="10.5" fill="#22303C">  当前是虚拟线程时先 Continuation.pin() 再 execute，</text>
-  <text x="62" y="614" font-size="10" fill="#6C7A88">防止提交过程中被卸载；默认调度器本地队列空闲则 lazySubmit</text>
-  <text x="48" y="636" font-size="10.5" fill="#22303C">• 默认 FJP 正在 CarrierThread 上：lazySubmit / externalSubmit</text>
-  <text x="48" y="656" font-size="10.5" fill="#22303C">• 自定义 scheduler：直接 scheduler.execute，不走 FJP 快路径</text>
+  <rect x="34" y="526" width="452" height="152" rx="10" fill="#f9f4fa" stroke="#A8577D" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="260" y="552" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">yield / unpark 的重入队方式</text>
+  <text x="48" y="576" font-size="12.4" fill="#111827">• submitRunContinuation()：scheduler.execute(runContinuation)</text>
+  <text x="48" y="596" font-size="12.4" fill="#111827">  当前是虚拟线程时先 Continuation.pin() 再 execute，</text>
+  <text x="62" y="614" font-size="13.2" fill="#374151">防止提交过程中被卸载；默认调度器本地队列空闲则 lazySubmit</text>
+  <text x="48" y="636" font-size="12.4" fill="#111827">• 默认 FJP 正在 CarrierThread 上：lazySubmit / externalSubmit</text>
+  <text x="48" y="656" font-size="12.4" fill="#111827">• 自定义 scheduler：直接 scheduler.execute，不走 FJP 快路径</text>
 
-  <rect x="508" y="526" width="458" height="152" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="737" y="552" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">定时、monitor 与错误路径</text>
-  <text x="522" y="576" font-size="10.5" fill="#22303C">• timed park：默认 FJP 用 FJP.schedule（JDK25 ScheduledExecutorService）</text>
-  <text x="536" y="594" font-size="10" fill="#6C7A88">自定义 scheduler 用 DelayedTaskSchedulers（按线程 id 哈希到 STPE）</text>
-  <text x="522" y="616" font-size="10.5" fill="#22303C">• monitorenter 阻塞：VM 维护等待列表，VirtualThread-unblocker 守护线程</text>
-  <text x="536" y="634" font-size="10" fill="#6C7A88">调用 unblock()，按 blockPermit 把 BLOCKED CAS 成 UNBLOCKED 并提交</text>
-  <text x="522" y="656" font-size="10.5" fill="#22303C">• submit 失败：发 JFR VirtualThreadSubmitFailedEvent；OOME 时 100ms 重试</text>
+  <rect x="508" y="526" width="458" height="152" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="737" y="552" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">定时、monitor 与错误路径</text>
+  <text x="522" y="576" font-size="11.4" fill="#111827">• timed park：默认 FJP 用 FJP.schedule（JDK25 ScheduledExecutorService）</text>
+  <text x="536" y="594" font-size="12.5" fill="#374151">自定义 scheduler 用 DelayedTaskSchedulers（按线程 id 哈希到 STPE）</text>
+  <text x="522" y="616" font-size="11.9" fill="#111827">• monitorenter 阻塞：VM 维护等待列表，VirtualThread-unblocker 守护线程</text>
+  <text x="536" y="634" font-size="12.5" fill="#374151">调用 unblock()，按 blockPermit 把 BLOCKED CAS 成 UNBLOCKED 并提交</text>
+  <text x="522" y="656" font-size="11.6" fill="#111827">• submit 失败：发 JFR VirtualThreadSubmitFailedEvent；OOME 时 100ms 重试</text>
 </svg>

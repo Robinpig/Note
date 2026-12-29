@@ -100,13 +100,20 @@ struct of_device_id {
 
 冷启动时 udev 经 coldplug 对已存在设备"补发" add 事件，使热插拔与冷启动走同一套规则——至此内核发现设备 → 驱动绑定 → 用户态可见的链路闭环。
 
+## DMA and IOMMU: Memory Access on Behalf of Devices
+
+驱动把 CPU 内存交给设备读写，靠的是 **DMA API**：一致性 DMA（`dma_alloc_coherent`，长期共享的描述符环）与流式 DMA（`dma_map_single/sg`，一次传输的所有权交接）分工不同，还要处理 `dma_mask`、swiotlb bounce、缓存同步与 `dma-buf` 跨驱动共享。设备看到的地址是总线地址而非物理地址：**IOMMU** 负责把 IOVA 翻译成物理页并做隔离，`iommu_group -> iommu_domain` 绑定决定了一个设备（或一组设备）能看到哪些页。这两篇从驱动接口一路讲到 VFIO/vDPA 与 DMA fault 排查：
+
+- [DMA API](/docs/CS/OS/Linux/dev/DMA.md) — coherent / streaming、swiotlb、CMA、dma-buf 与 DMA_API_DEBUG；
+- [IOMMU](/docs/CS/OS/Linux/dev/IOMMU.md) — group / domain / PASID、`iommu_map` 与 sync、VFIO/vDPA/iommufd 边界。
+
 ## Specialized Subsystem: input
 
 鼠标、键盘、传感器这类"不断产生事件"的设备有专门的 **input 子系统**（[input](/docs/CS/OS/Linux/dev/input.md)），它把设备端（`input_dev`，驱动报告事件）与处理端（`input_handler`，定义如何处理事件）解耦：驱动只负责上报按键/坐标等 input 事件，不必关心事件最终是写进 `/dev/input/eventX` 还是交给系统其他部分。这是设备驱动中"分层解耦"的典型。
 
 ## How Drivers Interface with Other Subsystems
 
-- **内存**：驱动申请的缓冲最终来自 [buddy/slab](/docs/CS/OS/Linux/mm/README.md)；DMA 用到的连续内存常由 CMA 提供，这也是 zone 里要给可移动页分组的原因之一。
+- **内存**：驱动申请的缓冲最终来自 [buddy/slab](/docs/CS/OS/Linux/mm/README.md)；DMA 用到的连续内存常由 CMA 提供（见 [DMA API](/docs/CS/OS/Linux/dev/DMA.md)），这也是 zone 里要给可移动页分组的原因之一。
 - **中断**：驱动在 probe 里 `request_irq` 注册中断处理，设备就绪后由硬中断驱动接收流程，见 [Interrupt](/docs/CS/OS/Linux/Interrupt.md)。
 - **进程**：驱动的 read/write 常让进程经等待队列睡眠、数据就绪再唤醒，机制同 [thundering herd](/docs/CS/OS/Linux/proc/thundering_herd.md)。
 - **内核协同全景**：驱动如何参与一次完整的网络请求，见 [内核协同链路](/docs/CS/OS/Linux/Architecture.md)。
@@ -118,6 +125,8 @@ struct of_device_id {
 - [udev](/docs/CS/OS/Linux/dev/udev.md)
 - [input](/docs/CS/OS/Linux/dev/input.md)
 - [存储与块层](/docs/CS/OS/Linux/dev/storage.md)
+- [DMA API](/docs/CS/OS/Linux/dev/DMA.md)
+- [IOMMU](/docs/CS/OS/Linux/dev/IOMMU.md)
 
 ## References
 

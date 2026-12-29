@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="600" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">四种 I/O 模型：阻塞点与内核交互</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">BIO 一线程一连接；NIO 用就绪通知复用线程；Linux 的 AIO 仍由线程池模拟；io_uring 共享提交/完成队列</text>
+  <rect x="36" y="96" width="928" height="96" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <rect x="54" y="114" width="190" height="58" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="149.0" y="147.0" font-size="14.8" fill="#111827" text-anchor="middle" font-weight="700">BIO (java.io)</text>
+  <rect x="274" y="114" width="300" height="58" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="424.0" y="141.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">应用侧</text>
+  <text x="424.0" y="158.0" font-size="11.4" fill="#1f2937" text-anchor="middle">read/write 阻塞线程</text>
+  <rect x="604" y="114" width="336" height="58" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="772.0" y="141.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">Linux 实现</text>
+  <text x="772.0" y="158.0" font-size="11.4" fill="#1f2937" text-anchor="middle">每连接一个线程陷入内核</text>
+  <path d="M 244 143 L 270 143" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <path d="M 574 143 L 600 143" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="36" y="208" width="928" height="96" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <rect x="54" y="226" width="190" height="58" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="149.0" y="259.0" font-size="14.8" fill="#111827" text-anchor="middle" font-weight="700">NIO (java.nio)</text>
+  <rect x="274" y="226" width="300" height="58" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="424.0" y="253.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">应用侧</text>
+  <text x="424.0" y="270.0" font-size="11.4" fill="#1f2937" text-anchor="middle">selector 只等“就绪”</text>
+  <rect x="604" y="226" width="336" height="58" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="772.0" y="253.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">Linux 实现</text>
+  <text x="772.0" y="270.0" font-size="11.4" fill="#1f2937" text-anchor="middle">事件循环 + 非阻塞 read/write</text>
+  <path d="M 244 255 L 270 255" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <path d="M 574 255 L 600 255" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="36" y="320" width="928" height="96" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <rect x="54" y="338" width="190" height="58" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="149.0" y="371.0" font-size="14.8" fill="#111827" text-anchor="middle" font-weight="700">AIO (NIO.2)</text>
+  <rect x="274" y="338" width="300" height="58" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="424.0" y="365.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">应用侧</text>
+  <text x="424.0" y="382.0" font-size="11.4" fill="#1f2937" text-anchor="middle">回调或 Future</text>
+  <rect x="604" y="338" width="336" height="58" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="772.0" y="365.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">Linux 实现</text>
+  <text x="772.0" y="382.0" font-size="11.4" fill="#1f2937" text-anchor="middle">Linux 下由线程池执行阻塞读写</text>
+  <path d="M 244 367 L 270 367" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <path d="M 574 367 L 600 367" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="36" y="432" width="928" height="96" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <rect x="54" y="450" width="190" height="58" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="149.0" y="483.0" font-size="14.8" fill="#111827" text-anchor="middle" font-weight="700">io_uring</text>
+  <rect x="274" y="450" width="300" height="58" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="424.0" y="477.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">应用侧</text>
+  <text x="424.0" y="494.0" font-size="11.4" fill="#1f2937" text-anchor="middle">SQE 批提交 / CQE 收割</text>
+  <rect x="604" y="450" width="336" height="58" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="772.0" y="477.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">Linux 实现</text>
+  <text x="772.0" y="494.0" font-size="11.4" fill="#1f2937" text-anchor="middle">共享 SQ/CQ 环，真正异步文件 I/O</text>
+  <path d="M 244 479 L 270 479" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <path d="M 574 479 L 600 479" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <text x="34" y="582" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

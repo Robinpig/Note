@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="520" viewBox="0 0 1100 520" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="520" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">类加载生命周期：Loading → Linking → Initialization → Usage → Unloading</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">类加载不是一次性动作：链接可惰性进行，初始化由首次主动使用触发，卸载取决于定义它的 ClassLoader 是否可达</text>
+  <rect x="40" y="110" width="200" height="76" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="140.0" y="145.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">Loading（加载）</text>
+  <text x="140.0" y="161.0" font-size="11.4" fill="#1f2937" text-anchor="middle">loadClass → findClass</text>
+  <text x="140.0" y="174.0" font-size="11.4" fill="#1f2937" text-anchor="middle">defineClass → Klass</text>
+  <path d="M 240 148 L 286 148" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="290" y="104" width="240" height="88" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="410.0" y="145.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">Linking（链接）</text>
+  <text x="410.0" y="161.0" font-size="11.4" fill="#1f2937" text-anchor="middle">Verify：字节码结构检查</text>
+  <text x="410.0" y="174.0" font-size="11.4" fill="#1f2937" text-anchor="middle">Prepare：静态字段默认值</text>
+  <text x="410.0" y="187.0" font-size="11.4" fill="#1f2937" text-anchor="middle">Resolve：符号引用解析</text>
+  <path d="M 530 148 L 576 148" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="580" y="110" width="200" height="76" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="680.0" y="145.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">Initialization</text>
+  <text x="680.0" y="161.0" font-size="11.4" fill="#1f2937" text-anchor="middle">执行 &lt;clinit&gt;</text>
+  <text x="680.0" y="174.0" font-size="11.4" fill="#1f2937" text-anchor="middle">初始化锁 + 父类先行</text>
+  <path d="M 780 148 L 826 148" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="830" y="110" width="200" height="76" rx="8" fill="#f3eefc" stroke="#6B4FA0" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="930.0" y="145.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">Usage（使用）</text>
+  <text x="930.0" y="161.0" font-size="11.4" fill="#1f2937" text-anchor="middle">new / getstatic</text>
+  <text x="930.0" y="174.0" font-size="11.4" fill="#1f2937" text-anchor="middle">invokestatic / 反射</text>
+  <path d="M 930 186 L 930 234" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="800" y="238" width="260" height="70" rx="8" fill="#fff0f0" stroke="#B04A4A" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="930.0" y="270.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">Unloading（卸载）</text>
+  <text x="930.0" y="286.0" font-size="11.4" fill="#1f2937" text-anchor="middle">ClassLoader 不可达</text>
+  <text x="930.0" y="299.0" font-size="11.4" fill="#1f2937" text-anchor="middle">→ 类元数据可被回收</text>
+  <text x="40" y="232" font-size="12.5" fill="#111827" text-anchor="start" font-weight="700">Loading 入口：ClassLoader.loadClass()</text>
+  <text x="40" y="254" font-size="12.9" fill="#1f2937" text-anchor="start">① findLoadedClass → ② parent.loadClass（双亲委派）→ ③ findClass</text>
+  <text x="40" y="276" font-size="12.9" fill="#1f2937" text-anchor="start">HotSpot 侧由 SystemDictionary 按 (name, initiating loader) 查重并缓存</text>
+  <text x="40" y="298" font-size="12.9" fill="#1f2937" text-anchor="start">Linking 的三个动作可交错：验证/准备在初始化前，解析可推迟到首次使用</text>
+  <text x="40" y="360" font-size="13.5" fill="#374151" text-anchor="start">关键约束：初始化只执行一次，且父类先于子类；接口初始化不会触发其父接口初始化。</text>
+  <text x="40" y="386" font-size="13.5" fill="#374151" text-anchor="start">类卸载没有显式 API——只有定义它的 ClassLoader 被 GC 回收，Klass 才会随之释放。</text>
+  <text x="34" y="502" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

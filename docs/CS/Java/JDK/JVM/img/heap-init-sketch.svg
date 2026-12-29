@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="19" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="560" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">堆初始化：Universe::initialize_heap 与 CollectedHeap 的选择</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">GCConfig 记录当前 GC 的 GCArguments；不同收集器用自己的 Arguments::create_heap 返回具体 CollectedHeap + CollectorPolicy</text>
+  <rect x="50" y="96" width="220" height="56" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="160.0" y="122.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="700">Universe::initialize_heap</text>
+  <text x="160.0" y="139.0" font-size="11.4" fill="#1f2937" text-anchor="middle">启动阶段调用一次</text>
+  <path d="M 270 124 L 296 124" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="300" y="96" width="260" height="56" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="430.0" y="122.0" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="700">Universe::create_heap()</text>
+  <text x="430.0" y="139.0" font-size="11.4" fill="#1f2937" text-anchor="middle">GCConfig::arguments()-&gt;create_heap()</text>
+  <path d="M 560 124 L 586 124" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="590" y="96" width="360" height="56" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="770.0" y="122.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">G1Arguments::create_heap</text>
+  <text x="770.0" y="139.0" font-size="11.4" fill="#1f2937" text-anchor="middle">create_heap_with_policy&lt;G1CollectedHeap, G1CollectorPolicy&gt;()</text>
+  <path d="M 770 152 L 770 180 L 360 180 L 360 214" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <path d="M 770 152 L 770 180 L 760 180 L 760 214" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="180" y="218" width="340" height="58" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="350.0" y="245.0" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="700">G1CollectedHeap（CollectedHeap 子类）</text>
+  <text x="350.0" y="262.0" font-size="11.4" fill="#1f2937" text-anchor="middle">负责分配、TLAB、Region、GC 周期调度</text>
+  <rect x="560" y="218" width="360" height="58" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="740.0" y="245.0" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="700">G1CollectorPolicy（CollectorPolicy 子类）</text>
+  <text x="740.0" y="262.0" font-size="11.4" fill="#1f2937" text-anchor="middle">观察堆占用、决定 GC 触发与年轻代规模</text>
+  <text x="540" y="304" font-size="13.5" fill="#1f2937" text-anchor="start">initialize() → TLAB max size / compressed oops 模式 / TLAB 启动初始化</text>
+  <path d="M 770 276 L 770 324" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="600" y="328" width="320" height="68" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="760.0" y="360.0" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">initialize_heap 收尾</text>
+  <text x="760.0" y="377.0" font-size="8" fill="#1f2937" text-anchor="middle">• ThreadLocalAllocBuffer::set_max_size
+• UseCompressedOops：Unscaled / ZeroBased / HeapBased
+• UseTLAB：startup_initialization</text>
+  <text x="50" y="436" font-size="13.5" fill="#1f2937" text-anchor="start">CollectedHeap 是 GC 无关的堆接口；具体子类实现 obj_allocate / array_allocate / class_allocate 与 GC 策略。</text>
+  <text x="50" y="462" font-size="13.5" fill="#1f2937" text-anchor="start">CollectorPolicy 决定何时触发 GC、年轻代/老年代如何伸缩；两者通过 Universe::heap() 暴露给全局。</text>
+  <text x="50" y="504" font-size="13.5" fill="#374151" text-anchor="start">初始化顺序：create_heap → initialize → 压缩指针模式 → TLAB 参数</text>
+  <text x="34" y="542" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

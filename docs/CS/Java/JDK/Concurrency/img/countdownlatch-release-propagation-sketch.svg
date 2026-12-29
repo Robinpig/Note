@@ -1,127 +1,127 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>CountDownLatch：归零唤醒与共享节点级联传播</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="740" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">归零唤醒与传播：从最后一个 countDown 到全部 await 返回</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · CountDownLatch.tryReleaseShared → AQS.releaseShared → signalNext(head) → SharedNode 级联 signalNextIfShared</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">归零唤醒与传播：从最后一个 countDown 到全部 await 返回</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · CountDownLatch.tryReleaseShared → AQS.releaseShared → signalNext(head) → SharedNode 级联 signalNextIfShared</text>
 
   <!-- 顶部：state 时间线 -->
-  <rect x="20" y="66" width="920" height="208" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① state 时间线：前 N-1 次 countDown 不唤醒，只有 1 → 0 的那一次返回 true</text>
+  <rect x="20" y="66" width="920" height="208" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① state 时间线：前 N-1 次 countDown 不唤醒，只有 1 → 0 的那一次返回 true</text>
 
-  <rect x="34" y="100" width="204" height="76" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="117" font-size="7.8" fill="#1f2a3a" font-weight="600">初始 state = 3</text>
-  <text x="44" y="134" font-size="7.1" fill="#1f2a3a">A、B、C 三个 await 全部未命中</text>
-  <text x="44" y="150" font-size="7.1" fill="#1f2a3a">各自入队 SharedNode 并 park</text>
-  <text x="44" y="166" font-size="7" fill="#495057">队列：head(dummy) → A → B → C</text>
+  <rect x="34" y="100" width="204" height="76" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="117" font-size="11.4" fill="#111827" font-weight="600">初始 state = 3</text>
+  <text x="44" y="134" font-size="11.4" fill="#111827">A、B、C 三个 await 全部未命中</text>
+  <text x="44" y="150" font-size="11.4" fill="#111827">各自入队 SharedNode 并 park</text>
+  <text x="44" y="166" font-size="11.4" fill="#1f2937">队列：head(dummy) → A → B → C</text>
 
-  <line x1="240" y1="138" x2="256" y2="138" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="240" y1="138" x2="256" y2="138" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="260" y="100" width="204" height="76" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="270" y="117" font-size="7.8" fill="#1f2a3a" font-weight="600">countDown #1：3 → 2</text>
-  <text x="270" y="134" font-size="7.1" fill="#1f2a3a">CAS(3, 2) 成功</text>
-  <text x="270" y="150" font-size="7.1" fill="#1f2a3a">tryReleaseShared 返回 nextc == 0</text>
-  <text x="270" y="166" font-size="7.1" fill="#b23a3a">false → 不调用 signalNext</text>
+  <rect x="260" y="100" width="204" height="76" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="270" y="117" font-size="11.4" fill="#111827" font-weight="600">countDown #1：3 → 2</text>
+  <text x="270" y="134" font-size="11.4" fill="#111827">CAS(3, 2) 成功</text>
+  <text x="270" y="150" font-size="11.4" fill="#111827">tryReleaseShared 返回 nextc == 0</text>
+  <text x="270" y="166" font-size="11.4" fill="#b23a3a">false → 不调用 signalNext</text>
 
-  <line x1="466" y1="138" x2="482" y2="138" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="466" y1="138" x2="482" y2="138" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="486" y="100" width="204" height="76" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="496" y="117" font-size="7.8" fill="#1f2a3a" font-weight="600">countDown #2：2 → 1</text>
-  <text x="496" y="134" font-size="7.1" fill="#1f2a3a">CAS(2, 1) 成功</text>
-  <text x="496" y="150" font-size="7.1" fill="#1f2a3a">tryReleaseShared 返回 nextc == 0</text>
-  <text x="496" y="166" font-size="7.1" fill="#b23a3a">false → 等待者继续 park</text>
+  <rect x="486" y="100" width="204" height="76" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="496" y="117" font-size="11.4" fill="#111827" font-weight="600">countDown #2：2 → 1</text>
+  <text x="496" y="134" font-size="11.4" fill="#111827">CAS(2, 1) 成功</text>
+  <text x="496" y="150" font-size="11.4" fill="#111827">tryReleaseShared 返回 nextc == 0</text>
+  <text x="496" y="166" font-size="11.4" fill="#b23a3a">false → 等待者继续 park</text>
 
-  <line x1="692" y1="138" x2="708" y2="138" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="692" y1="138" x2="708" y2="138" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="712" y="100" width="214" height="76" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="722" y="117" font-size="7.8" fill="#1f2a3a" font-weight="600">countDown #3：1 → 0</text>
-  <text x="722" y="134" font-size="7.1" fill="#1f2a3a">CAS(1, 0) 成功</text>
-  <text x="722" y="150" font-size="7.1" fill="#1f2a3a">tryReleaseShared 返回 true</text>
-  <text x="722" y="166" font-size="7.1" fill="#b23a3a">releaseShared → signalNext(head)</text>
+  <rect x="712" y="100" width="214" height="76" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="722" y="117" font-size="11.4" fill="#111827" font-weight="600">countDown #3：1 → 0</text>
+  <text x="722" y="134" font-size="11.4" fill="#111827">CAS(1, 0) 成功</text>
+  <text x="722" y="150" font-size="11.4" fill="#111827">tryReleaseShared 返回 true</text>
+  <text x="722" y="166" font-size="11.4" fill="#b23a3a">releaseShared → signalNext(head)</text>
 
-  <text x="34" y="198" font-size="7.3" fill="#1f2a3a">releaseShared 在 tryReleaseShared 为 true 时才调用 signalNext(head)：不会区分是哪一个线程调用 countDown，只看 state 是否从 1 变为 0。</text>
-  <text x="34" y="215" font-size="7.3" fill="#1f2a3a">若调用 countDown 时 state 已经是 0：tryReleaseShared 中 c == 0 直接 return false，releaseShared 返回 false，不产生任何唤醒或异常。</text>
-  <text x="34" y="232" font-size="7.3" fill="#b23a3a">若所有 await 都发生在归零之后：tryAcquireShared 直接返回 1，根本不入队；signalNext 不会执行，也不需要有等待者。</text>
-  <text x="34" y="250" font-size="7.1" fill="#495057">countDown #1 / #2 期间也有新 await 入队：只要 state ≠ 0，tryAcquireShared 返回 -1，同样排在队尾；归零时一起被释放。</text>
-  <text x="34" y="264" font-size="7.1" fill="#495057">state 由 AQS 的 volatile int 保存；CountDownLatch 构造时 setState(count)，之后只有 countDown 路径的 CAS 会修改它。</text>
+  <text x="34" y="198" font-size="11.4" fill="#111827">releaseShared 在 tryReleaseShared 为 true 时才调用 signalNext(head)：不会区分是哪一个线程调用 countDown，只看 state 是否从 1 变为 0。</text>
+  <text x="34" y="215" font-size="11.4" fill="#111827">若调用 countDown 时 state 已经是 0：tryReleaseShared 中 c == 0 直接 return false，releaseShared 返回 false，不产生任何唤醒或异常。</text>
+  <text x="34" y="232" font-size="11.4" fill="#b23a3a">若所有 await 都发生在归零之后：tryAcquireShared 直接返回 1，根本不入队；signalNext 不会执行，也不需要有等待者。</text>
+  <text x="34" y="250" font-size="11.4" fill="#1f2937">countDown #1 / #2 期间也有新 await 入队：只要 state ≠ 0，tryAcquireShared 返回 -1，同样排在队尾；归零时一起被释放。</text>
+  <text x="34" y="264" font-size="11.4" fill="#1f2937">state 由 AQS 的 volatile int 保存；CountDownLatch 构造时 setState(count)，之后只有 countDown 路径的 CAS 会修改它。</text>
 
   <!-- 左中：级联唤醒 -->
-  <rect x="20" y="286" width="450" height="310" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="306" font-size="10.2" fill="#1f2a3a" font-weight="600">② 级联唤醒：一次 signalNext 如何释放 A、B、C</text>
+  <rect x="20" y="286" width="450" height="310" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="306" font-size="13.5" fill="#111827" font-weight="600">② 级联唤醒：一次 signalNext 如何释放 A、B、C</text>
 
   <!-- 队列示意 -->
-  <rect x="34" y="318" width="58" height="34" rx="4" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="339" font-size="7.2" fill="#1f2a3a">head</text>
-  <line x1="94" y1="335" x2="108" y2="335" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <rect x="112" y="318" width="82" height="34" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="121" y="333" font-size="7.2" fill="#1f2a3a">Shared A</text>
-  <text x="121" y="345" font-size="6.3" fill="#495057">WAITING</text>
-  <line x1="196" y1="335" x2="210" y2="335" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <rect x="214" y="318" width="82" height="34" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="223" y="333" font-size="7.2" fill="#1f2a3a">Shared B</text>
-  <text x="223" y="345" font-size="6.3" fill="#495057">WAITING</text>
-  <line x1="298" y1="335" x2="312" y2="335" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <rect x="316" y="318" width="82" height="34" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="325" y="333" font-size="7.2" fill="#1f2a3a">Shared C</text>
-  <text x="325" y="345" font-size="6.3" fill="#495057">WAITING</text>
-  <text x="404" y="338" font-size="7.2" fill="#495057">→ null</text>
+  <rect x="34" y="318" width="58" height="34" rx="4" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="339" font-size="11.4" fill="#111827">head</text>
+  <line x1="94" y1="335" x2="108" y2="335" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <rect x="112" y="318" width="82" height="34" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="121" y="333" font-size="11.4" fill="#111827">Shared A</text>
+  <text x="121" y="345" font-size="11.4" fill="#1f2937">WAITING</text>
+  <line x1="196" y1="335" x2="210" y2="335" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <rect x="214" y="318" width="82" height="34" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="223" y="333" font-size="11.4" fill="#111827">Shared B</text>
+  <text x="223" y="345" font-size="11.4" fill="#1f2937">WAITING</text>
+  <line x1="298" y1="335" x2="312" y2="335" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <rect x="316" y="318" width="82" height="34" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="325" y="333" font-size="11.4" fill="#111827">Shared C</text>
+  <text x="325" y="345" font-size="11.4" fill="#1f2937">WAITING</text>
+  <text x="404" y="338" font-size="11.4" fill="#1f2937">→ null</text>
 
-  <rect x="34" y="362" width="422" height="70" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="379" font-size="7.7" fill="#1f2a3a" font-weight="600">第 1 步：signalNext(head) 唤醒 A</text>
-  <text x="44" y="396" font-size="7.1" fill="#1f2a3a">if (h != null &amp;&amp; (s = h.next) != null &amp;&amp; s.status != 0)</text>
-  <text x="44" y="412" font-size="7.1" fill="#1f2a3a">    { s.getAndUnsetStatus(WAITING); LockSupport.unpark(s.waiter); }</text>
-  <text x="44" y="427" font-size="7" fill="#495057">status 的 WAITING 位先清再 unpark，避免 park/unpark 竞争丢信号</text>
+  <rect x="34" y="362" width="422" height="70" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="379" font-size="11.4" fill="#111827" font-weight="600">第 1 步：signalNext(head) 唤醒 A</text>
+  <text x="44" y="396" font-size="11.4" fill="#111827">if (h != null &amp;&amp; (s = h.next) != null &amp;&amp; s.status != 0)</text>
+  <text x="44" y="412" font-size="11.4" fill="#111827">    { s.getAndUnsetStatus(WAITING); LockSupport.unpark(s.waiter); }</text>
+  <text x="44" y="427" font-size="11.4" fill="#1f2937">status 的 WAITING 位先清再 unpark，避免 park/unpark 竞争丢信号</text>
 
-  <rect x="34" y="440" width="422" height="86" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="457" font-size="7.7" fill="#1f2a3a" font-weight="600">第 2 步：A 恢复 acquire 循环，成为新 head 并唤醒 B</text>
-  <text x="44" y="474" font-size="7.1" fill="#1f2a3a">head == pred（first）→ tryAcquireShared(1) 读到 state=0 → 返回 1</text>
-  <text x="44" y="490" font-size="7.1" fill="#1f2a3a">node.prev=null; head=node; pred.next=null; node.waiter=null;</text>
-  <text x="44" y="506" font-size="7.1" fill="#1f2a3a">if (shared) signalNextIfShared(node) → B 被 unpark，A 返回 1</text>
-  <text x="44" y="521" font-size="7" fill="#495057">B 醒来后同理会再唤醒 C；C 成为 head 时 next==null，传播自然结束</text>
+  <rect x="34" y="440" width="422" height="86" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="457" font-size="11.4" fill="#111827" font-weight="600">第 2 步：A 恢复 acquire 循环，成为新 head 并唤醒 B</text>
+  <text x="44" y="474" font-size="11.4" fill="#111827">head == pred（first）→ tryAcquireShared(1) 读到 state=0 → 返回 1</text>
+  <text x="44" y="490" font-size="11.4" fill="#111827">node.prev=null; head=node; pred.next=null; node.waiter=null;</text>
+  <text x="44" y="506" font-size="11.4" fill="#111827">if (shared) signalNextIfShared(node) → B 被 unpark，A 返回 1</text>
+  <text x="44" y="521" font-size="11.4" fill="#1f2937">B 醒来后同理会再唤醒 C；C 成为 head 时 next==null，传播自然结束</text>
 
-  <rect x="34" y="534" width="422" height="52" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="551" font-size="7.7" fill="#1f2a3a" font-weight="600">传播条件</text>
-  <text x="44" y="568" font-size="7.1" fill="#1f2a3a">signalNextIfShared 额外检查 s instanceof SharedNode；CountDownLatch 队列全是共享节点，</text>
-  <text x="44" y="582" font-size="7.1" fill="#1f2a3a">因此每个被唤醒者都会继续向后传；如果后继是独占节点则不传（混合同步器场景）。</text>
+  <rect x="34" y="534" width="422" height="52" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="551" font-size="11.4" fill="#111827" font-weight="600">传播条件</text>
+  <text x="44" y="568" font-size="8.9" fill="#111827">signalNextIfShared 额外检查 s instanceof SharedNode；CountDownLatch 队列全是共享节点，</text>
+  <text x="44" y="582" font-size="10.7" fill="#111827">因此每个被唤醒者都会继续向后传；如果后继是独占节点则不传（混合同步器场景）。</text>
 
   <!-- 右中：中断超时取消 -->
-  <rect x="482" y="286" width="458" height="310" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="496" y="306" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 中断、超时与取消：等待者如何安全退出队列</text>
+  <rect x="482" y="286" width="458" height="310" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496" y="306" font-size="13.5" fill="#111827" font-weight="600">③ 中断、超时与取消：等待者如何安全退出队列</text>
 
-  <rect x="496" y="318" width="430" height="96" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="335" font-size="7.7" fill="#1f2a3a" font-weight="600">中断：await() 抛 InterruptedException 并清标志</text>
-  <text x="506" y="352" font-size="7.1" fill="#1f2a3a">入口：Thread.interrupted() 为 true → 直接抛 IE（先于 state 判断）</text>
-  <text x="506" y="368" font-size="7.1" fill="#1f2a3a">等待中：acquire 内 interrupted |= Thread.interrupted()；若 interruptible 则 break</text>
-  <text x="506" y="384" font-size="7.1" fill="#1f2a3a">cancelAcquire(node, interrupted=true, interruptible=true)：</text>
-  <text x="506" y="400" font-size="7.1" fill="#1f2a3a">node.waiter=null; node.status=CANCELLED; cleanQueue(); 返回 CANCELLED(负)</text>
+  <rect x="496" y="318" width="430" height="96" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="335" font-size="11.4" fill="#111827" font-weight="600">中断：await() 抛 InterruptedException 并清标志</text>
+  <text x="506" y="352" font-size="11.4" fill="#111827">入口：Thread.interrupted() 为 true → 直接抛 IE（先于 state 判断）</text>
+  <text x="506" y="368" font-size="10.2" fill="#111827">等待中：acquire 内 interrupted |= Thread.interrupted()；若 interruptible 则 break</text>
+  <text x="506" y="384" font-size="11.4" fill="#111827">cancelAcquire(node, interrupted=true, interruptible=true)：</text>
+  <text x="506" y="400" font-size="10.7" fill="#111827">node.waiter=null; node.status=CANCELLED; cleanQueue(); 返回 CANCELLED(负)</text>
 
-  <rect x="496" y="422" width="430" height="82" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="439" font-size="7.7" fill="#1f2a3a" font-weight="600">超时：await(timeout) 返回 false</text>
-  <text x="506" y="456" font-size="7.1" fill="#1f2a3a">acquire 中 timed &amp;&amp; (nanos = time - System.nanoTime()) &lt;= 0L → break</text>
-  <text x="506" y="472" font-size="7.1" fill="#1f2a3a">未中断时 cancelAcquire 返回 0 → tryAcquireSharedNanos 返回 false</text>
-  <text x="506" y="488" font-size="7.1" fill="#b23a3a">false 只表示“超时前未观察到 0”，不代表返回瞬间 state 一定非 0</text>
+  <rect x="496" y="422" width="430" height="82" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="439" font-size="11.4" fill="#111827" font-weight="600">超时：await(timeout) 返回 false</text>
+  <text x="506" y="456" font-size="11.4" fill="#111827">acquire 中 timed &amp;&amp; (nanos = time - System.nanoTime()) &lt;= 0L → break</text>
+  <text x="506" y="472" font-size="11.4" fill="#111827">未中断时 cancelAcquire 返回 0 → tryAcquireSharedNanos 返回 false</text>
+  <text x="506" y="488" font-size="11.4" fill="#b23a3a">false 只表示“超时前未观察到 0”，不代表返回瞬间 state 一定非 0</text>
 
-  <rect x="496" y="512" width="430" height="74" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="529" font-size="7.7" fill="#1f2a3a" font-weight="600">取消后不会丢失后继的唤醒</text>
-  <text x="506" y="546" font-size="7.1" fill="#1f2a3a">cancelAcquire 把节点标为 CANCELLED 并调用 cleanQueue() 摘链；</text>
-  <text x="506" y="562" font-size="7.1" fill="#1f2a3a">若被取消节点正是 head.next，cleanQueue 在摘除后调用 signalNext(p) 唤醒下一个合法等待者。</text>
-  <text x="506" y="577" font-size="7" fill="#495057">因此即使队首等待者不断中断或超时，后续等待者仍能被正常放行。</text>
+  <rect x="496" y="512" width="430" height="74" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="529" font-size="11.4" fill="#111827" font-weight="600">取消后不会丢失后继的唤醒</text>
+  <text x="506" y="546" font-size="11.4" fill="#111827">cancelAcquire 把节点标为 CANCELLED 并调用 cleanQueue() 摘链；</text>
+  <text x="506" y="562" font-size="9.2" fill="#111827">若被取消节点正是 head.next，cleanQueue 在摘除后调用 signalNext(p) 唤醒下一个合法等待者。</text>
+  <text x="506" y="577" font-size="11.4" fill="#1f2937">因此即使队首等待者不断中断或超时，后续等待者仍能被正常放行。</text>
 
   <!-- 底部：一次性与选型 -->
-  <rect x="20" y="610" width="920" height="106" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="630" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 一次性状态机的边界与选型</text>
-  <text x="34" y="649" font-size="7.3" fill="#1f2a3a">CountDownLatch：没有 reset()，state 只减不增；到 0 后永久打开。new CountDownLatch(0) 合法，所有 await 立即成功；之后 countDown 是 no-op。</text>
-  <text x="34" y="666" font-size="7.3" fill="#1f2a3a">getCount() 只是 volatile state 的瞬时快照，适合调试/监控；不要用 while (getCount() &gt; 0) 自旋替代 await。</text>
-  <text x="34" y="683" font-size="7.3" fill="#1f2a3a">选型：一次性事件等待用 CountDownLatch；固定 N 方互相等待且可复用选 CyclicBarrier；多阶段/动态参与者选 Phaser；许可池选 Semaphore。</text>
-  <text x="34" y="700" font-size="7.3" fill="#1f2a3a">异步任务汇聚优先 CompletableFuture.allOf 或 StructuredTaskScope.join（可带结果与异常）；CountDownLatch 只统计次数，不携带结果。</text>
+  <rect x="20" y="610" width="920" height="106" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="630" font-size="13.5" fill="#111827" font-weight="600">④ 一次性状态机的边界与选型</text>
+  <text x="34" y="649" font-size="11.4" fill="#111827">CountDownLatch：没有 reset()，state 只减不增；到 0 后永久打开。new CountDownLatch(0) 合法，所有 await 立即成功；之后 countDown 是 no-op。</text>
+  <text x="34" y="666" font-size="11.4" fill="#111827">getCount() 只是 volatile state 的瞬时快照，适合调试/监控；不要用 while (getCount() &gt; 0) 自旋替代 await。</text>
+  <text x="34" y="683" font-size="11.4" fill="#111827">选型：一次性事件等待用 CountDownLatch；固定 N 方互相等待且可复用选 CyclicBarrier；多阶段/动态参与者选 Phaser；许可池选 Semaphore。</text>
+  <text x="34" y="700" font-size="11.4" fill="#111827">异步任务汇聚优先 CompletableFuture.allOf 或 StructuredTaskScope.join（可带结果与异常）；CountDownLatch 只统计次数，不携带结果。</text>
 
-  <text x="24" y="732" font-size="7.2" fill="#495057">一句话：CountDownLatch 把“计数归零”做成一次性的门闩事件，再靠 AQS 共享节点的 signalNextIfShared 把一次释放扩散为所有等待者的连锁唤醒。</text>
+  <text x="24" y="732" font-size="11.4" fill="#1f2937">一句话：CountDownLatch 把“计数归零”做成一次性的门闩事件，再靠 AQS 共享节点的 signalNextIfShared 把一次释放扩散为所有等待者的连锁唤醒。</text>
 </svg>

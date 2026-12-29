@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="103" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">IOMMU：给设备的 DMA 装一层“地址翻译 + 隔离”</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜device 属于 iommu_group；group 绑定 iommu_domain；domain 把 IOVA 映射到物理页</text>
+<rect x="34" y="96" width="362" height="230" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 设备与组</text>
+<text x="52" y="160" font-size="15" fill="#1E2A35" text-anchor="start">iommu_group：隔离与共享的最小单位</text>
+<text x="52" y="187" font-size="15" fill="#1E2A35" text-anchor="start">  同组设备共享一个 DMA 视图</text>
+<text x="52" y="214" font-size="15" fill="#1E2A35" text-anchor="start">iommu_attach_group() 把整个组</text>
+<text x="52" y="241" font-size="15" fill="#1E2A35" text-anchor="start">  切到某个 domain</text>
+<text x="52" y="268" font-size="15" fill="#1E2A35" text-anchor="start">iommu_attach_device() 针对单设备</text>
+<text x="52" y="295" font-size="15" fill="#1E2A35" text-anchor="start">PASID 支持时可按 PASID 挂 domain</text>
+<rect x="418" y="96" width="362" height="230" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② domain 与页表</text>
+<text x="436" y="160" font-size="15" fill="#1E2A35" text-anchor="start">IOMMU_DOMAIN_DMA：DMA-API 用</text>
+<text x="436" y="187" font-size="15" fill="#1E2A35" text-anchor="start">IOMMU_DOMAIN_DMA_FQ：带队列</text>
+<text x="436" y="214" font-size="15" fill="#1E2A35" text-anchor="start">iommu_map() = map_nosync + sync_map</text>
+<text x="436" y="241" font-size="15" fill="#1E2A35" text-anchor="start">映射单位看 IOMMU 页大小</text>
+<text x="436" y="268" font-size="15" fill="#1E2A35" text-anchor="start">失败会回滚 unmap</text>
+<text x="436" y="295" font-size="15" fill="#1E2A35" text-anchor="start">切换 domain 不是单个原子动作</text>
+<rect x="802" y="96" width="364" height="230" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 地址翻译与隔离</text>
+<text x="820" y="160" font-size="15" fill="#1E2A35" text-anchor="start">设备发 IOVA：DMA 地址 = IOVA</text>
+<text x="820" y="187" font-size="15" fill="#1E2A35" text-anchor="start">  （不是物理地址）</text>
+<text x="820" y="214" font-size="15" fill="#1E2A35" text-anchor="start">IOMMU 查页表：IOVA -&gt; 物理页</text>
+<text x="820" y="241" font-size="15" fill="#1E2A35" text-anchor="start">未映射/越权访问 → 阻止并上报</text>
+<text x="820" y="268" font-size="15" fill="#1E2A35" text-anchor="start">好处：隔离、32 位设备访问大内存、</text>
+<text x="820" y="295" font-size="15" fill="#1E2A35" text-anchor="start">  vIOMMU 直通设备</text>
+<rect x="34" y="356" width="1132" height="220" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="392" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">DMA-API 在 IOMMU 上如何工作</text>
+<text x="54" y="426" font-size="15" fill="#1E2A35" text-anchor="start">dma_alloc_attrs() → use_dma_iommu(dev) 为真 → iommu_dma_alloc() 分配 IOVA 并映射；dma_map_single() 走</text>
+<text x="54" y="458" font-size="15" fill="#1E2A35" text-anchor="start">iommu_dma_map()，把返回的 IOVA 交给驱动。没有 IOMMU 时走 dma_direct_*，返回物理地址（受 dma_mask 限制）。</text>
+<text x="54" y="494" font-size="15" fill="#1E2A35" text-anchor="start">VFIO 把 iommu_group 暴露给用户态：用户态驱动通过 IOMMU 只能访问自己映射的物理页；vDPA/vhost 同理。</text>
+<text x="54" y="530" font-size="14.8" fill="#3E4C59" text-anchor="start">排障：/sys/kernel/iommu_groups/* 看设备分组；dmesg 的 DMAR / SMMU fault 看设备越权地址；驱动报 DMA 地址错先查 dma_mask。</text>
+<rect x="34" y="596" width="1132" height="126" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="632" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">和 DMA 的关系一句话</text>
+<text x="54" y="668" font-size="15.2" fill="#1E2A35" text-anchor="start">DMA 是“设备直接读写内存”的能力，IOMMU 是这层能力前的一台“地址翻译 + 门禁”；驱动只写 dma_map 代码，是否经过 IOMMU 由平台和 domain 决定。</text>
+</svg>

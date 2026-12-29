@@ -1,53 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
     </marker>
   </defs>
   <rect width="960" height="620" fill="#ffffff"/>
-  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">ZGC 回收周期：三次短暂 STW + 全并发的标记与重定位</text>
-  <text x="34" y="68" font-size="13" fill="#6C7A88">停顿与堆大小、存活数据量解耦；remap 合并进下一轮并发标记</text>
-  <path d="M 60 260 L 900 260" stroke="#4B5B6B" stroke-width="2" fill="none"/>
-  <rect x="60" y="210" width="120" height="96" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="120.0" y="238" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Pause</text>
-  <text x="120.0" y="256" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Mark Start</text>
-  <text x="120.0" y="288" font-size="10.2" fill="#A8577D" text-anchor="middle">STW</text>
-  <rect x="180" y="210" width="210" height="96" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="285.0" y="238" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Concurrent</text>
-  <text x="285.0" y="256" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Mark / Remap</text>
-  <text x="285.0" y="288" font-size="10.2" fill="#4F8A5B" text-anchor="middle">并发</text>
-  <rect x="390" y="210" width="120" height="96" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="450.0" y="238" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Pause</text>
-  <text x="450.0" y="256" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Mark End</text>
-  <text x="450.0" y="288" font-size="10.2" fill="#A8577D" text-anchor="middle">STW</text>
-  <rect x="510" y="210" width="170" height="96" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="595.0" y="238" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Concurrent Prepare</text>
-  <text x="595.0" y="256" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">for Relocate</text>
-  <text x="595.0" y="288" font-size="10.2" fill="#4F8A5B" text-anchor="middle">并发</text>
-  <rect x="680" y="210" width="120" height="96" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="740.0" y="238" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Pause</text>
-  <text x="740.0" y="256" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Relocate Start</text>
-  <text x="740.0" y="288" font-size="10.2" fill="#A8577D" text-anchor="middle">STW</text>
-  <rect x="800" y="210" width="120" height="96" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="860.0" y="238" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Concurrent</text>
-  <text x="860.0" y="256" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Relocate</text>
-  <text x="860.0" y="288" font-size="10.2" fill="#4F8A5B" text-anchor="middle">并发</text>
-  <path d="M 180 258 L 178 258" stroke="#4B5B6B" stroke-width="1" fill="none"/>
-  <text x="120" y="370" font-size="9.8" fill="#22303C" text-anchor="middle">扫描线程栈等根集</text>
-  <text x="285" y="370" font-size="9.8" fill="#22303C" text-anchor="middle">遍历对象图；做上一轮的 remap</text>
-  <text x="450" y="370" font-size="9.8" fill="#22303C" text-anchor="middle">同步点，完成标记</text>
-  <text x="595" y="370" font-size="9.2" fill="#22303C" text-anchor="middle">引用处理、类卸载、选 relocation set</text>
-  <text x="740" y="370" font-size="9.8" fill="#22303C" text-anchor="middle">扫描根集，开启重定位</text>
-  <text x="860" y="370" font-size="9.8" fill="#22303C" text-anchor="middle">搬移对象、更新指针</text>
-  <rect x="60" y="416" width="840" height="90" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="80" y="442" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">读法：三个短盒是 STW 暂停点（Mark Start / Mark End / Relocate Start），其余阶段与 Mutator 并发执行；</text>
-  <text x="80" y="464" font-size="10.5" fill="#22303C" text-anchor="start">ZGC 的停顿时间主要花在暂停点的根扫描与同步，不随堆大小线性增长；并发重定位依赖着色指针 + 读屏障 self-healing。</text>
-  <text x="80" y="486" font-size="10.5" fill="#22303C" text-anchor="start">remap 很耗时，因此不单独设一个完整并发阶段，而是并入下一轮 Concurrent Mark；分代 ZGC 自 JDK 23 默认（JEP 474）。</text>
-  <rect x="60" y="524" width="840" height="54" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="80" y="548" font-size="10.5" fill="#22303C" text-anchor="start">JDK 25 口径：非分代 ZGC 已移除（JEP 490）；生产配置默认使用分代 ZGC，旧调优参数需按分代语义重新评估。</text>
-<text x="34" y="604" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+  <text x="34" y="42" font-size="27.1" font-weight="700" fill="#111827">ZGC 回收周期：三次短暂 STW + 全并发的标记与重定位</text>
+  <text x="34" y="68" font-size="15.3" fill="#374151">停顿与堆大小、存活数据量解耦；remap 合并进下一轮并发标记</text>
+  <path d="M 60 260 L 900 260" stroke="#4B5B6B" stroke-width="2.36" fill="none"/>
+  <rect x="60" y="210" width="120" height="96" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="120.0" y="238" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Pause</text>
+  <text x="120.0" y="256" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Mark Start</text>
+  <text x="120.0" y="288" font-size="13.5" fill="#A8577D" text-anchor="middle">STW</text>
+  <rect x="180" y="210" width="210" height="96" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="285.0" y="238" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Concurrent</text>
+  <text x="285.0" y="256" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Mark / Remap</text>
+  <text x="285.0" y="288" font-size="13.5" fill="#4F8A5B" text-anchor="middle">并发</text>
+  <rect x="390" y="210" width="120" height="96" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="450.0" y="238" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Pause</text>
+  <text x="450.0" y="256" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Mark End</text>
+  <text x="450.0" y="288" font-size="13.5" fill="#A8577D" text-anchor="middle">STW</text>
+  <rect x="510" y="210" width="170" height="96" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="595.0" y="238" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Concurrent Prepare</text>
+  <text x="595.0" y="256" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">for Relocate</text>
+  <text x="595.0" y="288" font-size="13.5" fill="#4F8A5B" text-anchor="middle">并发</text>
+  <rect x="680" y="210" width="120" height="96" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="740.0" y="238" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Pause</text>
+  <text x="740.0" y="256" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Relocate Start</text>
+  <text x="740.0" y="288" font-size="13.5" fill="#A8577D" text-anchor="middle">STW</text>
+  <rect x="800" y="210" width="120" height="96" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="860.0" y="238" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Concurrent</text>
+  <text x="860.0" y="256" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Relocate</text>
+  <text x="860.0" y="288" font-size="13.5" fill="#4F8A5B" text-anchor="middle">并发</text>
+  <path d="M 180 258 L 178 258" stroke="#4B5B6B" stroke-width="1.35" fill="none"/>
+  <text x="120" y="370" font-size="12.9" fill="#111827" text-anchor="middle">扫描线程栈等根集</text>
+  <text x="285" y="370" font-size="12.9" fill="#111827" text-anchor="middle">遍历对象图；做上一轮的 remap</text>
+  <text x="450" y="370" font-size="12.9" fill="#111827" text-anchor="middle">同步点，完成标记</text>
+  <text x="595" y="370" font-size="10.9" fill="#111827" text-anchor="middle">引用处理、类卸载、选 relocation set</text>
+  <text x="740" y="370" font-size="10.1" fill="#111827" text-anchor="middle">扫描根集，开启重定位</text>
+  <text x="860" y="370" font-size="12.9" fill="#111827" text-anchor="middle">搬移对象、更新指针</text>
+  <rect x="60" y="416" width="840" height="90" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="80" y="442" font-size="12.5" fill="#111827" text-anchor="start" font-weight="700">读法：三个短盒是 STW 暂停点（Mark Start / Mark End / Relocate Start），其余阶段与 Mutator 并发执行；</text>
+  <text x="80" y="464" font-size="12.4" fill="#111827" text-anchor="start">ZGC 的停顿时间主要花在暂停点的根扫描与同步，不随堆大小线性增长；并发重定位依赖着色指针 + 读屏障 self-healing。</text>
+  <text x="80" y="486" font-size="12.4" fill="#111827" text-anchor="start">remap 很耗时，因此不单独设一个完整并发阶段，而是并入下一轮 Concurrent Mark；分代 ZGC 自 JDK 23 默认（JEP 474）。</text>
+  <rect x="60" y="524" width="840" height="54" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="80" y="548" font-size="12.4" fill="#111827" text-anchor="start">JDK 25 口径：非分代 ZGC 已移除（JEP 490）；生产配置默认使用分代 ZGC，旧调优参数需按分代语义重新评估。</text>
+<text x="34" y="604" font-size="12.4" fill="#374151">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
 </svg>

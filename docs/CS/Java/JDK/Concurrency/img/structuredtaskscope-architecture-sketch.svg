@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="664" viewBox="0 0 1000 664" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="664" viewBox="0 0 1000 664" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -16,68 +16,68 @@
   </defs>
   <rect width="1000" height="664" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">StructuredTaskScope 的四层结构：owner、scope、Subtask、ThreadFlock</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">StructuredTaskScopeImpl 是 package-private 实现；ThreadFlock 负责线程组与作用域栈，SubtaskImpl 负责结果状态；Joiner 只放策略</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">StructuredTaskScope 的四层结构：owner、scope、Subtask、ThreadFlock</text>
+  <text x="34" y="70" font-size="19" fill="#374151">StructuredTaskScopeImpl 是 package-private 实现；ThreadFlock 负责线程组与作用域栈，SubtaskImpl 负责结果状态；Joiner 只放策略</text>
 
-  <rect x="36" y="100" width="250" height="122" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="161" y="126" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">Owner 线程</text>
-  <text x="50" y="150" font-size="10.5" fill="#22303C">open() 时捕获 ScopedValue 快照</text>
-  <text x="50" y="170" font-size="10.5" fill="#22303C">fork() / join() / close() 只能它调</text>
-  <text x="50" y="190" font-size="10.5" fill="#6C7A88">state、timerTask 仅 owner 访问</text>
-  <text x="50" y="208" font-size="10" fill="#4F8A5B">ensureOwner() 不是锁，是线程身份检查</text>
+  <rect x="36" y="100" width="250" height="122" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="161" y="126" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">Owner 线程</text>
+  <text x="50" y="150" font-size="12.4" fill="#111827">open() 时捕获 ScopedValue 快照</text>
+  <text x="50" y="170" font-size="12.4" fill="#111827">fork() / join() / close() 只能它调</text>
+  <text x="50" y="190" font-size="12.4" fill="#374151">state、timerTask 仅 owner 访问</text>
+  <text x="50" y="208" font-size="12.5" fill="#4F8A5B">ensureOwner() 不是锁，是线程身份检查</text>
 
-  <rect x="332" y="96" width="330" height="270" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="497" y="122" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">StructuredTaskScopeImpl&lt;T,R&gt;</text>
-  <text x="348" y="148" font-size="10.5" fill="#22303C">joiner : Joiner&lt;? super T, ? extends R&gt;</text>
-  <text x="348" y="168" font-size="10.5" fill="#22303C">threadFactory : ThreadFactory（默认虚拟线程）</text>
-  <text x="348" y="188" font-size="10.5" fill="#22303C">flock : ThreadFlock</text>
-  <text x="348" y="208" font-size="10.5" fill="#22303C">state : int（仅 owner）ST_NEW..ST_CLOSED</text>
-  <text x="348" y="228" font-size="10.5" fill="#A8577D">cancelled : volatile boolean（CAS 设置）</text>
-  <text x="348" y="248" font-size="10.5" fill="#A8577D">timeoutExpired : volatile boolean（定时线程写）</text>
-  <text x="348" y="268" font-size="10.5" fill="#6C7A88">timerTask : Future&lt;?&gt;（commonPool.schedule）</text>
-  <rect x="350" y="288" width="294" height="54" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.3"/>
-  <text x="497" y="308" font-size="10.5" fill="#22303C" text-anchor="middle">cancel(): CANCELLED CAS → flock.shutdown</text>
-  <text x="497" y="327" font-size="10.5" fill="#22303C" text-anchor="middle">→ interruptAll() → flock.wakeup()</text>
+  <rect x="332" y="96" width="330" height="270" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="497" y="122" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">StructuredTaskScopeImpl&lt;T,R&gt;</text>
+  <text x="348" y="148" font-size="12.4" fill="#111827">joiner : Joiner&lt;? super T, ? extends R&gt;</text>
+  <text x="348" y="168" font-size="12.4" fill="#111827">threadFactory : ThreadFactory（默认虚拟线程）</text>
+  <text x="348" y="188" font-size="12.4" fill="#111827">flock : ThreadFlock</text>
+  <text x="348" y="208" font-size="12.4" fill="#111827">state : int（仅 owner）ST_NEW..ST_CLOSED</text>
+  <text x="348" y="228" font-size="12.4" fill="#A8577D">cancelled : volatile boolean（CAS 设置）</text>
+  <text x="348" y="248" font-size="12.4" fill="#A8577D">timeoutExpired : volatile boolean（定时线程写）</text>
+  <text x="348" y="268" font-size="12.4" fill="#374151">timerTask : Future&lt;?&gt;（commonPool.schedule）</text>
+  <rect x="350" y="288" width="294" height="54" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.53"/>
+  <text x="497" y="308" font-size="12.4" fill="#111827" text-anchor="middle">cancel(): CANCELLED CAS → flock.shutdown</text>
+  <text x="497" y="327" font-size="12.4" fill="#111827" text-anchor="middle">→ interruptAll() → flock.wakeup()</text>
 
-  <rect x="710" y="96" width="256" height="172" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="838" y="122" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">Joiner&lt;T,R&gt;</text>
-  <text x="724" y="146" font-size="10.5" fill="#22303C">onFork(subtask) → boolean</text>
-  <text x="724" y="165" font-size="10.5" fill="#22303C">onComplete(subtask) → boolean</text>
-  <text x="724" y="184" font-size="10.5" fill="#22303C">result() → R / throws Throwable</text>
-  <text x="724" y="208" font-size="10" fill="#6C7A88">返回 true = 请求 cancel 作用域</text>
-  <text x="724" y="226" font-size="10" fill="#6C7A88">onComplete 会被多个子任务线程并发调用</text>
-  <text x="724" y="248" font-size="10" fill="#A8577D">每个 scope 必须新建一个 Joiner，不能复用</text>
+  <rect x="710" y="96" width="256" height="172" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="838" y="122" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">Joiner&lt;T,R&gt;</text>
+  <text x="724" y="146" font-size="12.4" fill="#111827">onFork(subtask) → boolean</text>
+  <text x="724" y="165" font-size="12.4" fill="#111827">onComplete(subtask) → boolean</text>
+  <text x="724" y="184" font-size="12.4" fill="#111827">result() → R / throws Throwable</text>
+  <text x="724" y="208" font-size="13.2" fill="#374151">返回 true = 请求 cancel 作用域</text>
+  <text x="724" y="226" font-size="12.7" fill="#374151">onComplete 会被多个子任务线程并发调用</text>
+  <text x="724" y="248" font-size="12" fill="#A8577D">每个 scope 必须新建一个 Joiner，不能复用</text>
 
-  <rect x="36" y="400" width="390" height="236" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
-  <text x="231" y="426" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">StructuredTaskScopeImpl.SubtaskImpl&lt;T&gt;</text>
-  <text x="52" y="450" font-size="10.5" fill="#22303C">scope、task : Callable&lt;? extends T&gt;</text>
-  <text x="52" y="470" font-size="10.5" fill="#22303C">volatile Object result</text>
-  <text x="52" y="490" font-size="10.5" fill="#22303C">  null → UNAVAILABLE</text>
-  <text x="52" y="510" font-size="10.5" fill="#22303C">  RESULT_NULL / 普通值 → SUCCESS</text>
-  <text x="52" y="530" font-size="10.5" fill="#22303C">  AltResult(FAILED, ex) → FAILED</text>
-  <text x="52" y="554" font-size="10.5" fill="#6C7A88">run(): task.call() → 检查 scope.isCancelled()</text>
-  <text x="52" y="574" font-size="10.5" fill="#6C7A88">→ 写 result → scope.onComplete(this)</text>
-  <text x="52" y="598" font-size="10" fill="#A8577D">get()/exception(): ensureJoinedIfOwner()</text>
-  <text x="52" y="616" font-size="10" fill="#A8577D">owner 在 join 前调用抛 ISE；回调里先查 state()</text>
+  <rect x="36" y="400" width="390" height="236" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="231" y="426" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">StructuredTaskScopeImpl.SubtaskImpl&lt;T&gt;</text>
+  <text x="52" y="450" font-size="12.4" fill="#111827">scope、task : Callable&lt;? extends T&gt;</text>
+  <text x="52" y="470" font-size="12.4" fill="#111827">volatile Object result</text>
+  <text x="52" y="490" font-size="12.4" fill="#111827">  null → UNAVAILABLE</text>
+  <text x="52" y="510" font-size="12.4" fill="#111827">  RESULT_NULL / 普通值 → SUCCESS</text>
+  <text x="52" y="530" font-size="12.4" fill="#111827">  AltResult(FAILED, ex) → FAILED</text>
+  <text x="52" y="554" font-size="12.4" fill="#374151">run(): task.call() → 检查 scope.isCancelled()</text>
+  <text x="52" y="574" font-size="12.4" fill="#374151">→ 写 result → scope.onComplete(this)</text>
+  <text x="52" y="598" font-size="13.2" fill="#A8577D">get()/exception(): ensureJoinedIfOwner()</text>
+  <text x="52" y="616" font-size="13.2" fill="#A8577D">owner 在 join 前调用抛 ISE；回调里先查 state()</text>
 
-  <rect x="476" y="400" width="490" height="236" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="721" y="426" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">ThreadFlock（jdk.internal.misc）</text>
-  <text x="492" y="450" font-size="10.5" fill="#22303C">threads : ConcurrentHashMap.KeySetView&lt;Thread, Boolean&gt;</text>
-  <text x="492" y="470" font-size="10.5" fill="#22303C">volatile int threadCount · volatile boolean shutdown / closed / permit</text>
-  <text x="492" y="490" font-size="10.5" fill="#22303C">scopedValueBindings : open() 时捕获的快照</text>
-  <text x="492" y="514" font-size="10.5" fill="#22303C">onStart: count++ + threads.add + 若 shutdown 则回滚抛 ISE</text>
-  <text x="492" y="534" font-size="10.5" fill="#22303C">onExit: threads.remove + count--（到 0 时 unpark owner）</text>
-  <text x="492" y="558" font-size="10.5" fill="#22303C">start(): JLA.start(thread, ThreadContainerImpl)</text>
-  <text x="492" y="578" font-size="10.5" fill="#22303C">container.push(): 把本 flock 压入 owner 的 scope 栈</text>
-  <text x="492" y="602" font-size="10" fill="#6C7A88">containsThread(): 沿 ThreadContainer.parent() 向上找，嵌套 flock 也视为包含</text>
-  <text x="492" y="620" font-size="10" fill="#6C7A88">close(): loop(count &gt; 0) park()；再 container.close() 弹栈</text>
+  <rect x="476" y="400" width="490" height="236" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="721" y="426" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">ThreadFlock（jdk.internal.misc）</text>
+  <text x="492" y="450" font-size="12.4" fill="#111827">threads : ConcurrentHashMap.KeySetView&lt;Thread, Boolean&gt;</text>
+  <text x="492" y="470" font-size="12.4" fill="#111827">volatile int threadCount · volatile boolean shutdown / closed / permit</text>
+  <text x="492" y="490" font-size="12.4" fill="#111827">scopedValueBindings : open() 时捕获的快照</text>
+  <text x="492" y="514" font-size="12.4" fill="#111827">onStart: count++ + threads.add + 若 shutdown 则回滚抛 ISE</text>
+  <text x="492" y="534" font-size="12.4" fill="#111827">onExit: threads.remove + count--（到 0 时 unpark owner）</text>
+  <text x="492" y="558" font-size="12.4" fill="#111827">start(): JLA.start(thread, ThreadContainerImpl)</text>
+  <text x="492" y="578" font-size="12.4" fill="#111827">container.push(): 把本 flock 压入 owner 的 scope 栈</text>
+  <text x="492" y="602" font-size="12.2" fill="#374151">containsThread(): 沿 ThreadContainer.parent() 向上找，嵌套 flock 也视为包含</text>
+  <text x="492" y="620" font-size="13.2" fill="#374151">close(): loop(count &gt; 0) park()；再 container.close() 弹栈</text>
 
-  <path d="M 286 160 C 305 160, 310 180, 328 180" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
-  <text x="304" y="150" font-size="10" fill="#4F8A5B">调用 API</text>
-  <path d="M 662 170 C 682 170, 690 170, 706 170" stroke="#3C6E9F" stroke-width="1.8" fill="none" marker-end="url(#arb)"/>
-  <text x="684" y="160" font-size="10" fill="#3C6E9F">delegate</text>
-  <path d="M 430 366 L 260 396" stroke="#A8577D" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#arr)"/>
-  <text x="360" y="382" font-size="10" fill="#A8577D">fork 创建</text>
-  <path d="M 590 366 L 650 396" stroke="#D9822B" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
-  <text x="632" y="382" font-size="10" fill="#D9822B">持有，start 子线程</text>
+  <path d="M 286 160 C 305 160, 310 180, 328 180" stroke="#4F8A5B" stroke-width="2.36" fill="none" marker-end="url(#ar)"/>
+  <text x="304" y="150" font-size="11.6" fill="#4F8A5B">调用 API</text>
+  <path d="M 662 170 C 682 170, 690 170, 706 170" stroke="#3C6E9F" stroke-width="2.12" fill="none" marker-end="url(#arb)"/>
+  <text x="684" y="160" font-size="9.6" fill="#3C6E9F">delegate</text>
+  <path d="M 430 366 L 260 396" stroke="#A8577D" stroke-width="2.12" fill="none" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+  <text x="360" y="382" font-size="13.2" fill="#A8577D">fork 创建</text>
+  <path d="M 590 366 L 650 396" stroke="#D9822B" stroke-width="2.12" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="632" y="382" font-size="13.2" fill="#D9822B">持有，start 子线程</text>
 </svg>

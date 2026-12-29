@@ -49,7 +49,7 @@
 - [Sentinel 熔断器](/docs/CS/Framework/Sentinel/CircuitBreaker.md)
 - [RateLimiter](/docs/CS/SE/RateLimiter.md)
 - [Cache](/docs/CS/SE/Cache.md)
-- [SystemDesign 高可用](/docs/CS/SE/SystemDesign.md)
+- [Reliability](/docs/CS/SE/Reliability.md)
 
 ## References
 

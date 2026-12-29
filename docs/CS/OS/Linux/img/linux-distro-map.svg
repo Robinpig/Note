@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="840" viewBox="0 0 1200 840" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3101" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3112" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="840" fill="#FCFBF6"/>
+  <rect width="1200" height="840" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#111A22" text-anchor="start" font-weight="700">Linux 发行版地图：同一内核，四处分叉</text>
+  <text x="48" y="61" font-size="11.5" fill="#435261" text-anchor="start">发什么版本、用什么包管理、配什么 libc/init、能支持多久——看懂这四件事，选发行版就不靠猜</text>
+  <rect x="32" y="80" width="1136" height="150" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="103" font-size="14" fill="#111A22" text-anchor="start" font-weight="700">① 一个发行版 = 内核 + userland + 包管理 + 发布模型</text>
+  <rect x="48" y="116" width="250" height="100" rx="9" fill="#FFFFFF" stroke="#2B5D8C" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="58" y="116" width="230" height="4" rx="2" fill="#2B5D8C"/>
+  <text x="62" y="142" font-size="13" fill="#111A22" text-anchor="start" font-weight="700">Linux 内核</text>
+  <text x="63" y="164" font-size="11.5" fill="#1E2A35" text-anchor="start">所有发行版共享上游</text>
+  <text x="63" y="183" font-size="11.5" fill="#1E2A35" text-anchor="start">版本由发行版挑选/定制</text>
+  <text x="63" y="202" font-size="11.5" fill="#1E2A35" text-anchor="start">RHEL: ABI 冻结 + backport</text>
+  <rect x="318" y="116" width="250" height="100" rx="9" fill="#FFFFFF" stroke="#226B69" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="328" y="116" width="230" height="4" rx="2" fill="#226B69"/>
+  <text x="332" y="142" font-size="13" fill="#111A22" text-anchor="start" font-weight="700">userland / libc / init</text>
+  <text x="333" y="164" font-size="11.5" fill="#1E2A35" text-anchor="start">glibc 或 musl（Alpine）</text>
+  <text x="333" y="183" font-size="11.5" fill="#1E2A35" text-anchor="start">systemd 或 OpenRC</text>
+  <text x="333" y="202" font-size="11.5" fill="#1E2A35" text-anchor="start">桌面/服务器工具链</text>
+  <rect x="588" y="116" width="250" height="100" rx="9" fill="#FFFFFF" stroke="#67458F" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="598" y="116" width="230" height="4" rx="2" fill="#67458F"/>
+  <text x="602" y="142" font-size="13" fill="#111A22" text-anchor="start" font-weight="700">包管理器</text>
+  <text x="603" y="164" font-size="11.5" fill="#1E2A35" text-anchor="start">apt/dpkg · dnf/rpm</text>
+  <text x="603" y="183" font-size="11.5" fill="#1E2A35" text-anchor="start">pacman/AUR · apk</text>
+  <text x="603" y="202" font-size="11.5" fill="#1E2A35" text-anchor="start">nix 声明式 store</text>
+  <rect x="858" y="116" width="294" height="100" rx="9" fill="#FFFFFF" stroke="#8A5A12" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="868" y="116" width="274" height="4" rx="2" fill="#8A5A12"/>
+  <text x="872" y="142" font-size="13" fill="#111A22" text-anchor="start" font-weight="700">发布模型与支持期</text>
+  <text x="873" y="164" font-size="11.5" fill="#1E2A35" text-anchor="start">固定版本 / LTS / 滚动</text>
+  <text x="873" y="183" font-size="11.5" fill="#1E2A35" text-anchor="start">半年版 / 7 个月 / 10 年</text>
+  <text x="873" y="202" font-size="11.5" fill="#1E2A35" text-anchor="start">商业订阅 vs 社区维护</text>
+  <path d="M298 166 L318 166" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M568 166 L588 166" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M838 166 L858 166" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="32" y="246" width="1136" height="342" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="269" font-size="14" fill="#111A22" text-anchor="start" font-weight="700">② 四棵主要分支：先认母发行版，再看它往哪分叉</text>
+  <rect x="48" y="282" width="264" height="290" rx="9" fill="#FFFFFF" stroke="#9E2F24" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="58" y="282" width="244" height="4" rx="2" fill="#9E2F24"/>
+  <text x="62" y="308" font-size="14" fill="#111A22" text-anchor="start" font-weight="700">Debian 系</text>
+  <text x="63" y="330" font-size="11.5" fill="#1E2A35" text-anchor="start">Debian（社区 / 稳定优先）</text>
+  <text x="63" y="355" font-size="11.5" fill="#1E2A35" text-anchor="start">├ Ubuntu（LTS 每 2 年）</text>
+  <text x="63" y="380" font-size="11.5" fill="#1E2A35" text-anchor="start">│  └ 桌面 + 云 + 生态玩法</text>
+  <text x="63" y="405" font-size="11.5" fill="#1E2A35" text-anchor="start">├ Kali（安全测试 / 滚动）</text>
+  <text x="63" y="430" font-size="11.5" fill="#1E2A35" text-anchor="start">└ Raspberry Pi OS（ARM）</text>
+  <text x="63" y="455" font-size="11.5" fill="#1E2A35" text-anchor="start">apt / dpkg · glibc · systemd</text>
+  <rect x="330" y="282" width="264" height="290" rx="9" fill="#FFFFFF" stroke="#1F6648" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="340" y="282" width="244" height="4" rx="2" fill="#1F6648"/>
+  <text x="344" y="308" font-size="14" fill="#111A22" text-anchor="start" font-weight="700">Red Hat 系</text>
+  <text x="345" y="330" font-size="11.5" fill="#1E2A35" text-anchor="start">Fedora（上游试验田）</text>
+  <text x="345" y="353" font-size="11.5" fill="#1E2A35" text-anchor="start">└ RHEL（商业 / 10 年）</text>
+  <text x="345" y="376" font-size="11.5" fill="#1E2A35" text-anchor="start">   ├ CentOS Stream（预览）</text>
+  <text x="345" y="399" font-size="11.5" fill="#1E2A35" text-anchor="start">   ├ Rocky（1:1 重建）</text>
+  <text x="345" y="422" font-size="11.5" fill="#1E2A35" text-anchor="start">   └ Alma（另有 v2 变体）</text>
+  <text x="345" y="445" font-size="11.5" fill="#1E2A35" text-anchor="start">dnf / rpm · glibc · systemd</text>
+  <rect x="612" y="282" width="264" height="290" rx="9" fill="#FFFFFF" stroke="#2B5D8C" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="622" y="282" width="244" height="4" rx="2" fill="#2B5D8C"/>
+  <text x="626" y="308" font-size="14" fill="#111A22" text-anchor="start" font-weight="700">独立 / 滚动系</text>
+  <text x="627" y="330" font-size="11.5" fill="#1E2A35" text-anchor="start">Arch（KISS / 滚动）</text>
+  <text x="627" y="353" font-size="11.5" fill="#1E2A35" text-anchor="start">└ Omarchy（成品桌面）</text>
+  <text x="627" y="376" font-size="11.5" fill="#1E2A35" text-anchor="start">Alpine（musl + BusyBox）</text>
+  <text x="627" y="399" font-size="11.5" fill="#1E2A35" text-anchor="start">NixOS（声明式 / 可复现）</text>
+  <text x="627" y="422" font-size="11.5" fill="#1E2A35" text-anchor="start">另：openEuler / Anolis 属</text>
+  <text x="627" y="445" font-size="11.5" fill="#1E2A35" text-anchor="start">国产企业路线（兼容 RHEL）</text>
+  <rect x="894" y="282" width="258" height="290" rx="9" fill="#FFFFFF" stroke="#8A5A12" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="904" y="282" width="238" height="4" rx="2" fill="#8A5A12"/>
+  <text x="908" y="308" font-size="14" fill="#111A22" text-anchor="start" font-weight="700">怎么读这张图</text>
+  <text x="909" y="330" font-size="11.5" fill="#1E2A35" text-anchor="start">先看包格式：deb / rpm /</text>
+  <text x="909" y="355" font-size="11.5" fill="#1E2A35" text-anchor="start">pkg.tar.zst / apk / nix</text>
+  <text x="909" y="380" font-size="11.5" fill="#1E2A35" text-anchor="start">再看发布：固定/LTS/滚动</text>
+  <text x="909" y="405" font-size="11.5" fill="#1E2A35" text-anchor="start">再看底盘：libc + init</text>
+  <text x="909" y="430" font-size="11.5" fill="#1E2A35" text-anchor="start">最后看支持期与硬件基线</text>
+  <text x="909" y="455" font-size="11.5" fill="#1E2A35" text-anchor="start">（x86-64-v1/v2/v3）</text>
+  <rect x="32" y="604" width="1136" height="216" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="627" font-size="14" fill="#111A22" text-anchor="start" font-weight="700">③ 选型不是选“最好”，而是选约束的平衡</text>
+  <rect x="48" y="640" width="350" height="164" rx="9" fill="#FFFFFF" stroke="#1F6648" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="58" y="640" width="330" height="4" rx="2" fill="#1F6648"/>
+  <text x="62" y="666" font-size="13" fill="#111A22" text-anchor="start" font-weight="700">服务器 / 多租户</text>
+  <text x="63" y="688" font-size="11.5" fill="#1E2A35" text-anchor="start">要长期补丁与认证 → RHEL / Ubuntu LTS</text>
+  <text x="63" y="710" font-size="11.5" fill="#1E2A35" text-anchor="start">要免费兼容 RHEL → Rocky / Alma</text>
+  <text x="63" y="732" font-size="11.5" fill="#1E2A35" text-anchor="start">要容器极小、老 CPU → Alpine / Debian</text>
+  <text x="63" y="754" font-size="11.5" fill="#1E2A35" text-anchor="start">老硬件一定先查 CPU 微架构基线</text>
+  <rect x="414" y="640" width="350" height="164" rx="9" fill="#FFFFFF" stroke="#2B5D8C" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="424" y="640" width="330" height="4" rx="2" fill="#2B5D8C"/>
+  <text x="428" y="666" font-size="13" fill="#111A22" text-anchor="start" font-weight="700">桌面 / 开发</text>
+  <text x="429" y="688" font-size="11.5" fill="#1E2A35" text-anchor="start">图省心 → Ubuntu / Fedora</text>
+  <text x="429" y="710" font-size="11.5" fill="#1E2A35" text-anchor="start">要完全自己掌控 → Arch</text>
+  <text x="429" y="732" font-size="11.5" fill="#1E2A35" text-anchor="start">要现成平铺桌面 → Omarchy</text>
+  <text x="429" y="754" font-size="11.5" fill="#1E2A35" text-anchor="start">要可复现环境 → NixOS（或仅装 Nix）</text>
+  <rect x="780" y="640" width="372" height="164" rx="9" fill="#FFFFFF" stroke="#8A5A12" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="790" y="640" width="352" height="4" rx="2" fill="#8A5A12"/>
+  <text x="794" y="666" font-size="13" fill="#111A22" text-anchor="start" font-weight="700">升级前先问三件事</text>
+  <text x="795" y="688" font-size="11.5" fill="#1E2A35" text-anchor="start">1. 这是固定版、LTS 还是滚动？</text>
+  <text x="795" y="710" font-size="11.5" fill="#1E2A35" text-anchor="start">2. 支持期还有多久？是否要 ESM/订阅？</text>
+  <text x="795" y="732" font-size="11.5" fill="#1E2A35" text-anchor="start">3. 当前包管理能否直接跨大版本升级？</text>
+  <text x="795" y="754" font-size="11.5" fill="#1E2A35" text-anchor="start">固定版按大版本升级；滚动版持续维护</text>
+</svg>

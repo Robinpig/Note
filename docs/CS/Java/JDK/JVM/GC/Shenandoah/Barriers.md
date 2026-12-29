@@ -1,179 +1,227 @@
 ## Introduction
 
-Shenandoah 的屏障体系与 ZGC 形成鲜明对比：
+JDK 25 的 Shenandoah 只有两类运行期读/写屏障，外加一个用于分代模式的卡表后屏障：
 
-| 维度 | Shenandoah | ZGC |
+1. **LRB（Load Reference Barrier）**：每次从堆字段/数组读到引用时，解析 forwarded 对象，必要时让 mutator 参与疏散
+2. **SATB pre-barrier**：并发标记期间写字段前，把被覆盖的旧引用入队，保证 SATB 快照语义
+3. **Card post-barrier（分代模式）**：old 页字段写入 young 引用时把 card 标脏，供 remembered set 扫描
+
+旧资料里的「Shenandoah 疏散写屏障（evacuation write barrier）」在 JDK 25 的 `shenandoahBarrierSet.inline.hpp` 和 x86 汇编实现中已经不存在：store 路径只做 SATB pre-barrier、真正写入、card post-barrier。并发疏散期间「不允许从 from-region 对象字段读/写旧值」靠的是 **LRB 把每次读到的引用都解析到 to-region**，以及暂停阶段对根集的更新，而不是写屏障。
+
+## Load Reference Barrier
+
+x86 的 LRB 汇编入口先检查线程本地的 `gc_state`，绝大多数时间 GC 没有转发对象，直接跳过：
+
+```cpp
+void ShenandoahBarrierSetAssembler::load_reference_barrier(MacroAssembler* masm,
+                                                           Register dst, Address src,
+                                                           DecoratorSet decorators) {
+  assert(ShenandoahLoadRefBarrier, "Should be enabled");
+  ...
+  Label heap_stable, not_cset;
+
+  __ block_comment("load_reference_barrier { ");
+
+  // Check if GC is active
+  Register thread = r15_thread;
+
+  Address gc_state(thread, in_bytes(ShenandoahThreadLocalData::gc_state_offset()));
+  int flags = ShenandoahHeap::HAS_FORWARDED;
+  if (!is_strong) {
+    flags |= ShenandoahHeap::WEAK_ROOTS;
+  }
+  __ testb(gc_state, flags);
+  __ jcc(Assembler::zero, heap_stable);
+  ...
+  __ super_call_VM_leaf(target, c_rarg0, c_rarg1);
+  ...
+  __ bind(heap_stable);
+}
+```
+
+快路径是一条 `testb` + 条件跳转：`HAS_FORWARDED` 没置位就直接使用加载值。慢路径根据引用强度进入 `ShenandoahRuntime::load_reference_barrier_strong/weak/phantom`，C++ 逻辑对应 `ShenandoahBarrierSet::load_reference_barrier`（见 [BrooksPointer](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)）。
+
+`oop_load` 在 LRB 之后还调用 `keep_alive_if_weak`：对弱引用/软引用在并发标记期间把对象加入 SATB 队列，防止它在标记还没完成时被提前回收：
+
+```cpp
+template <typename T>
+inline oop ShenandoahBarrierSet::oop_load(DecoratorSet decorators, T* addr) {
+  oop value = RawAccess<>::oop_load(addr);
+  value = load_reference_barrier(decorators, value, addr);
+  keep_alive_if_weak(decorators, value);
+  return value;
+}
+```
+
+带 `load_addr` 的重载还有一个副作用：当发现 `fwd != obj` 时，会原子地把根字段/对象字段从旧对象更新为 forwardee。因此「读」既是解析也是自愈，下一次读同一字段就能直接得到新地址。
+
+## SATB Pre-Barrier
+
+并发标记开始时，SATB（Snapshot-At-The-Beginning）要求「标记开始那一刻还活着的对象都保持可达」。如果 mutator 在标记期间把某个字段从旧值 A 改成 B，A 可能从对象图中消失，但它在快照里是活的。pre-barrier 的做法是在写之前把旧值 A 入队：
+
+```cpp
+template <DecoratorSet decorators, typename T>
+inline void ShenandoahBarrierSet::satb_barrier(T *field) {
+  // Uninitialized and no-keepalive stores do not need barrier.
+  if (HasDecorator<decorators, IS_DEST_UNINITIALIZED>::value ||
+      HasDecorator<decorators, AS_NO_KEEPALIVE>::value) {
+    return;
+  }
+
+  // Stores to weak/phantom require no barrier. The original references would
+  // have been enqueued in the SATB buffer by the load barrier if they were needed.
+  if (HasDecorator<decorators, ON_WEAK_OOP_REF>::value ||
+      HasDecorator<decorators, ON_PHANTOM_OOP_REF>::value) {
+    return;
+  }
+
+  if (ShenandoahSATBBarrier && _heap->is_concurrent_mark_in_progress()) {
+    T heap_oop = RawAccess<>::oop_load(field);
+    if (!CompressedOops::is_null(heap_oop)) {
+      enqueue(CompressedOops::decode(heap_oop));
+    }
+  }
+}
+```
+
+`enqueue` 先做一次 `requires_marking` 过滤再进线程本地 SATB 队列：
+
+```cpp
+inline void ShenandoahBarrierSet::enqueue(oop obj) {
+  assert(obj != nullptr, "checked by caller");
+  assert(_satb_mark_queue_set.is_active(), "only get here when SATB active");
+
+  if (!_heap->requires_marking(obj)) return;
+
+  SATBMarkQueue& queue = ShenandoahThreadLocalData::satb_mark_queue(Thread::current());
+  _satb_mark_queue_set.enqueue_known_active(queue, obj);
+}
+```
+
+几个边界情况在设计上被刻意排除：
+
+- `IS_DEST_UNINITIALIZED`（刚分配对象的字段初始化）与 `AS_NO_KEEPALIVE` 不需要保留旧值
+- 写弱引用/虚引用字段不需要 SATB pre-barrier：旧值如果本就不可达，不能因为写屏障让它复活
+- 只有 `is_concurrent_mark_in_progress()` 为真时才真正读取旧值并入队；其他阶段 `ShenandoahSATBBarrier` 的标志位可被动态关闭，快路径直接绕过
+
+## Card Post-Barrier (Generational)
+
+分代模式（`ShenandoahGCMode=generational`）下，old 对象指向 young 对象的引用必须记录到卡表，这样 young GC 能扫描 old 指向 young 的引用。`ShenandoahBarrierSet::write_ref_field_post` 实现了这个后屏障：
+
+```cpp
+template <DecoratorSet decorators, typename T>
+inline void ShenandoahBarrierSet::write_ref_field_post(T* field) {
+  assert(ShenandoahCardBarrier, "Should have been checked by caller");
+  if (_heap->is_in_young(field)) {
+    // Young field stores do not require card mark.
+    return;
+  }
+  T heap_oop = RawAccess<>::oop_load(field);
+  if (CompressedOops::is_null(heap_oop)) {
+    // Null reference store do not require card mark.
+    return;
+  }
+  oop obj = CompressedOops::decode_not_null(heap_oop);
+  if (!_heap->is_in_young(obj)) {
+    // Not an old->young reference store.
+    return;
+  }
+  volatile CardTable::CardValue* byte = card_table()->byte_for(field);
+  *byte = CardTable::dirty_card_val();
+}
+```
+
+过滤顺序是：字段在 young 页 → 不用记；新值是 null → 不用记；新值不在 young → 不是 old→young 引用，不用记；三者都通过才把对应 card 置为 dirty。
+
+真正写入路径由 `oop_store_in_heap` 串起来：`oop_store_common` 先调 `satb_barrier` 再 `Raw::oop_store`，之后才是 `ShenandoahCardBarrier` 的 `write_ref_field_post`：
+
+```cpp
+template <DecoratorSet decorators, typename BarrierSetT>
+template <typename T>
+inline void ShenandoahBarrierSet::AccessBarrier<decorators, BarrierSetT>::oop_store_in_heap(T* addr, oop value) {
+  shenandoah_assert_not_in_cset_loc_except(addr, ShenandoahHeap::heap()->cancelled_gc());
+  shenandoah_assert_not_forwarded_except(addr, value, value == nullptr || ShenandoahHeap::heap()->cancelled_gc() || !ShenandoahHeap::heap()->is_concurrent_mark_in_progress());
+
+  oop_store_common(addr, value);
+  if (ShenandoahCardBarrier) {
+    ShenandoahBarrierSet* bs = ShenandoahBarrierSet::barrier_set();
+    bs->write_ref_field_post<decorators>(addr);
+  }
+}
+```
+
+对应到 x86 汇编，`store_at` 的注释把三段顺序写得很清楚：
+
+```cpp
+// 2: pre-barrier: SATB needs the previous value
+if (ShenandoahBarrierSet::need_satb_barrier(decorators, type)) {
+  satb_barrier(masm, tmp1 /* obj */, tmp2 /* pre_val */, tmp3 /* tmp */);
+}
+
+// Store!
+BarrierSetAssembler::store_at(masm, decorators, type, Address(tmp1, 0), val, noreg, noreg, noreg);
+
+// 3: post-barrier: card barrier needs store address
+bool storing_non_null = (val != noreg);
+if (ShenandoahBarrierSet::need_card_barrier(decorators, type) && storing_non_null) {
+  card_barrier(masm, tmp1);
+}
+```
+
+## CAS / Atomic Write Barriers
+
+原子写（CAS、xchg）在 JDK 25 里的处理原则是「先解析旧值、再 SATB 入队」：
+
+```cpp
+template <DecoratorSet decorators, typename T>
+inline oop ShenandoahBarrierSet::oop_cmpxchg(DecoratorSet decorators, T* addr, oop compare_value, oop new_value) {
+  oop res;
+  oop expected = compare_value;
+  do {
+    compare_value = expected;
+    res = RawAccess<>::oop_atomic_cmpxchg(addr, compare_value, new_value);
+    expected = res;
+  } while ((compare_value != expected) && (resolve_forwarded(compare_value) == resolve_forwarded(expected)));
+
+  res = load_reference_barrier(decorators, res, static_cast<T*>(nullptr));
+  satb_enqueue(res);
+  return res;
+}
+```
+
+CAS 循环在比较时用 `resolve_forwarded` 处理「compare_value 是旧对象、字段里已经是 forwardee」的假失败；返回前把结果经 LRB 解析、`satb_enqueue` 保留旧值。这也是并发疏散期间 CAS 不会误判的关键。
+
+## Barrier Summary
+
+| 屏障 | 触发时机 | 快路径 | 慢路径/动作 |
+| --- | --- | --- | --- |
+| LRB | 堆引用读取 | `testb(gc_state, HAS_FORWARDED)` 为 0 | 解析 forwarded；CSet 内未转发且正在疏散 → `evacuate_object`；回写字段 |
+| SATB | 引用写入之前 | `is_concurrent_mark_in_progress` / 标志位为假 | 读旧值 → `requires_marking` 过滤 → 入 SATB 队列 |
+| Card | 引用写入之后（分代模式） | 字段 young / 新值 null / 新值 old | old→young 时把卡表字节置 dirty |
+| CAS/xchg | 原子写引用 | 同上 | 重试比较 + LRB 解析 + `satb_enqueue` |
+
+## Comparison with ZGC Barrier System
+
+| 能力 | Shenandoah（JDK 25） | ZGC（JDK 25） |
 | --- | --- | --- |
-| **读屏障（LRB）** | ✅，1 条 movptr，fast path 恒等，slow path 极轻 | ✅，shift + test + slow path（self-healing CAS） |
-| **SATB 写屏障** | ✅（SATB 标记需要） | ❌（ZGC 不用 SATB，非分代 ZGC 无写屏障） |
-| **并发疏散写屏障** | ✅（speculative copy 协议需要） | ❌（ZGC 用 self-heal 而不是让 mutator 拷贝） |
-| **双重写屏障** | ✅（SATB 写屏障 + 疏散写屏障同时生效） | ❌ |
-
-这个三重屏障体系让 Shenandoah 能**同时**：
-1. 维持 SATB 标记正确性
-2. 维持 from-region 不变式（写入不发生在 from-region）
-3. 通过 LRB 自动修复所有重定位引用
-
-## Load Reference Barrier (LRB)
-
-LRB 是 Shenandoah 读路径上唯一的屏障。详细机制见 [Shenandoah Brooks Pointer](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)。这里只总结关键点。
-
-### C2 Pseudocode
-
-```cpp
-void ShenandoahBarrierSet::compile_resolve_oop() {
-  __ movptr(dst, Address(dst, -8));  // dst - 8 指向 Brooks pointer word
-}
-```
-
-### Fast Path / Slow Path
-
-**严格来说 LRB 没有 slow path 检查**——它总是执行同一条 movptr：
-
-- 如果对象没被重定位：Brooks pointer word 指向自身 → LRB 是恒等变换
-- 如果对象已被重定位：Brooks pointer word 指向 to-region 副本 → LRB 自动转发
-
-这种"无分支、无条件"的屏障实现让 LRB 比 ZGC load barrier fast path **简单得多**。ZGC 必须先 shift 剥离 metadata bits，再 test 判断是否需要 slow path（relocation 修复）。
-
-### Cost Comparison with ZGC Load Barrier
-
-在对象未被重定位时：
-
-- **Shenandoah LRB**：1 条 movptr（缓存命中后 ~1 周期），可被 JIT 在某些情况下去除
-- **ZGC load barrier**：1 条 shift + 1 条 test + 条件跳转（~2-3 周期）
-
-Shenandoah 用 per-object 8 bytes（或 mark word bits）换来了更简单的读屏障。
-
-## SATB Write Barrier
-
-Shenandoah 用 SATB（Snapshot-At-The-Beginning）并发标记算法。SATB 正确性的维护依赖一道**写屏障**——当 mutator 覆盖某个堆对象的引用字段时，必须把**被覆盖的旧值**交给 GC 标记线程扫描。
-
-### Problem Scenarios
-
-初始标记（Initial Mark）STW 结束时，GC 对所有 GC Roots 做了快照。在后续并发标记期间，如果 mutator 把对象 A 的某个字段从 B 改成 C（假设 B 原本"应该被标记"但还没被标记线程扫到），GC 就可能漏掉 B。SATB 写屏障确保：**任何在标记开始时被引用、后来又被断开的对象，都会被 GC 看到**。
-
-### Write Barrier Logic
-
-```cpp
-void ShenandoahBarrierSet::satb_store_oop(oop* p, oop v) {
-  // 1. 读旧值
-  oop old = *p;
-
-  // 2. 存入新值
-  *p = v;
-
-  // 3. 把旧值交给 SATB 标记队列
-  if (old != nullptr) {
-    _satb_queue.enqueue(old);
-  }
-}
-```
-
-### Fast Path Optimization
-
-SATB 写屏障的 fast path 只在**标记周期进行中**才真正执行——当 GC 不在标记时，写屏障退化成纯 store。具体优化：
-
-- 编译时插入一条 GC 标记期 flag 检查：flag == false → 跳过屏障
-- C2 在编译路径上可以**在 GC 安全点动态 patch 这个检查**：标记开始时把条件 patch 成"永远真"，标记结束时 patch 回"永远假"
-
-这让 SATB 写屏障的非标记期开销几乎为零。
-
-### Comparison with G1/CMS SATB Write Barriers
-
-Shenandoah 的 SATB 写屏障与 G1（SATB 模式）、CMS（SATB 模式）的实现几乎相同——都是"覆盖 → 入队旧值"。差异在于：
-
-- G1 的 SATB 写屏障只在并发标记期间生效，**标记结束后自动失效**
-- CMS 类似，但 CMS 的 Concurrent Mark 之后还有 Remark STW 补漏
-- Shenandoah 也类似（标记期间生效），但它的 Final Mark STW 非常短（因为并发疏散是独立的、不依赖 SATB）
-
-## Evacuation Write Barrier（Concurent Evacuation Write Barrier）
-
-这是 Shenandoah 特有的第二道写屏障。SATB 写屏障负责标记正确性，疏散写屏障负责**维持 from-region 不变式：写入永远不发生在 from-region**。
-
-### Invariants
-
-Shenandoah 并发疏散期间有一个核心不变式：
-
-> **mutator 永远不会直接写入 from-region 对象**——要么该对象已经被拷贝到 to-region（通过 speculative copy），要么写入操作会触发一次 speculation copy。
-
-如果没有这条不变式，并发 GC 线程在拷贝对象时，mutator 可能同时修改 from-region 的副本——GC 线程读到的是部分更新后的对象，拷贝出去的是不一致数据。
-
-### Write Barrier Logic
-
-```cpp
-void ShenandoahBarrierSet::evacuation_store_oop(oop* p, oop v) {
-  oop obj = obj_of(p);  // p 所在的对象
-
-  // 检查 evacuation 是否进行中
-  if (!ShenandoahHeap::evacuation_in_progress()) {
-    return;  // 不在疏散期，跳过
-  }
-
-  // 检查 obj 是否在 from-region
-  if (!ShenandoahHeap::is_in_cset(obj)) {
-    return;  // 不在 CSet，跳过
-  }
-
-  // speculation copy：把 obj 拷贝到 to-region，然后更新 Brooks pointer
-  obj = ShenandoahEvacuator::speculation_copy(obj);
-
-  // 在新副本上执行原本打算的写入
-  *p_in_new_copy = v;
-}
-```
-
-### Dual Barrier Ordering
-
-当两道写屏障同时生效（并发标记 + 并发疏散都在进行时），顺序至关重要：
-
-```
-1. 先读旧值（SATB 写屏障需要）
-2. SATB 入队旧值（SATB 写屏障 slow path）
-3. 执行 evacuation write barrier（如果对象在 from-region）
-4. 存入新值
-```
-
-### Visibility of evacuation_in_progress Flag
-
-`evacuation_in_progress` flag 在 **Final Mark STW 期间被置位**，在**所有拷贝工作完成时被并发清除**。这个 flag 的读写顺序必须严格：
-
-- 如果写屏障先读到 **flag 已清除**、但对象 Brooks pointer 还指向 from-region，就可能误写到 from-region 对象
-- 反过来，如果先读到 Brooks pointer 指向 from-region、再读到 flag 为 true，会触发保守的 speculation copy
-
-Shenandoah 在写屏障里用了**保守策略**：先检查 `evacuation_in_progress` flag → 如果为 true 就检查对象是否在 CSet。这样即使 flag 从 true 翻到 false，也只会多做一次不必要的 speculation copy（回滚成本极低）。
-
-## Read vs Write Barrier Responsibilities
-
-| Barrier | 插入位置 | 做什么 | Fast Path | Slow Path |
-| --- | --- | --- | --- | --- |
-| **LRB** | 堆引用**读** | 解 Brooks pointer → 自动转发 | 1 条 movptr | 无（LRB 总是 movptr） |
-| **SATB** | 堆引用**写** | 入队被覆盖的旧值 | flag 检查 + 纯 store | SATB queue enqueue |
-| **疏散** | 堆引用**写** + mark word 写 | speculation copy from-region 对象 | flag + CSet 检查 | 拷贝 + CAS 更新 Brooks pointer |
-
-注意疏散写屏障不只在堆引用写时触发——**对象加锁（mark word 写）**也需要它，因为 mark word 写也算堆内写操作。
-
-## Comparison with the ZGC Barrier System
-
-| 维度 | Shenandoah | Generational ZGC |
-| --- | --- | --- |
-| 读屏障 | LRB：恒等 movptr（无 slow path） | load barrier：shift + test + self-heal |
-| 写屏障 | SATB + 疏散（双重） | store barrier：RSet + SATB |
-| slow path 频率 | LRB 几乎零；SATB/疏散只在 GC 活跃期 | load barrier 在 relocation 期较高；store barrier act-once |
-| mutator GC 工作 | speculation copy 失败时回滚 | self-healing CAS + SATB 标记 |
-| 压缩指针 | ✅ 支持 32-bit LRB | ❌ 不支持 |
-| Barrier 总数 | 2 种（LRB + 双重写） | 2 种（load + store），职责分割不同 |
-
-## References
-
-1. [Shenandoah Proposal PDF (OpenJDK)](https://mail.openjdk.org/pipermail/hotspot-gc-dev/attachments/20160513/cde124dd/ShenandoahProposal.pdf) — 原始屏障设计
-2. [Shenandoah GC in JDK 13, Part I: Load Reference Barriers](https://rkennke.wordpress.com/2019/05/15/shenandoah-gc-in-jdk13-part-i-load-reference-barriers/) — R. Kennke 的博客
-3. [Deep Dive into ZGC](https://dl.acm.org/doi/pdf/10.1145/3538532) — ZGC barrier 体系，可对比
-4. [PPPJ 2016: Shenandoah](https://tech-notes.accel.dk/programming/java/java12/docs/PPPJ2016.pdf) — 三重屏障原理
-5. [Shenandoah GC...September 2017](https://shipilev.net/talks/vmm-Sep2017-shenandoah.pdf) — Shipilev 讲解 evacuation 写屏障
+| 读屏障 | LRB 检查 `gc_state` + forwarded | load-good 掩码 + remap/relocate + self-heal |
+| 标记 | SATB 标记 + 写前屏障 | SATB 风格的 store/mark barrier（分代模式） |
+| 转发 | 对象 mark word 存 forwardee | forwarding 表 + 指针元数据 |
+| 分代 RSet | card table + 并发 RSet 扫描 | store barrier 字段级 remember + 双缓冲位图 |
+| 疏散写屏障 | 无（靠 LRB 按需解析/疏散） | 无（靠 load barrier + forwarding 表） |
 
 ## Links
 
 - [Shenandoah 枢纽页与知识地图](/docs/CS/Java/JDK/JVM/GC/Shenandoah.md)
-- [Shenandoah Brooks Pointer（LRB 的底层机制）](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)
-- [Shenandoah Concurrent Marking（SATB 标记正确性）](/docs/CS/Java/JDK/JVM/GC/Shenandoah/ConcurrentMarking.md)
-- [Card Table（传统分代 GC 的 remembered set）](/docs/CS/Java/JDK/JVM/GC/CardTable.md)
+- [Shenandoah Brooks Pointer](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)
+- [Shenandoah Concurrent Marking](/docs/CS/Java/JDK/JVM/GC/Shenandoah/ConcurrentMarking.md)
+- [Shenandoah Evacuation](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Evacuation.md)
+- [Card Table](/docs/CS/Java/JDK/JVM/GC/CardTable.md)
+
+## References
+
+1. [Shenandoah source: shenandoahBarrierSet.inline.hpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoahBarrierSet.inline.hpp)
+2. [Shenandoah source: shenandoahBarrierSetAssembler_x86.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/cpu/x86/gc/shenandoah/shenandoahBarrierSetAssembler_x86.cpp)
+3. [Shenandoah source: shenandoahForwarding.inline.hpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoahForwarding.inline.hpp)
+4. [JEP 521: Generational Shenandoah](https://openjdk.org/jeps/521)
+5. [Shenandoah GC in JDK 13, Part I: Load Reference Barriers](https://rkennke.wordpress.com/2019/05/15/shenandoah-gc-in-jdk13-part-i-load-reference-barriers/)

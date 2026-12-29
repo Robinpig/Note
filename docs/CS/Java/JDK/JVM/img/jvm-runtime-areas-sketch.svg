@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="700" viewBox="0 0 1120 700" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="700" fill="#ffffff"/>
+  <text x="34" y="44" font-size="23" fill="#111827" text-anchor="start" font-weight="700">运行时数据区：共享区 vs 线程私有区</text>
+  <text x="34" y="72" font-size="13.5" fill="#374151" text-anchor="start">JDK 25 HotSpot 视角：规范中的 Method Area 由 Metaspace 实现，CodeCache 不属于规范但承担 JIT 代码存储</text>
+  <rect x="36" y="96" width="500" height="300" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">进程共享（一个 JVM 一份）</text>
+  <rect x="58" y="140" width="216" height="94" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="166.0" y="185.0" font-size="15" fill="#111827" text-anchor="middle" font-weight="600">Heap（堆）</text>
+  <text x="166.0" y="205.0" font-size="12.5" fill="#374151" text-anchor="middle">所有线程共享</text>
+  <text x="166.0" y="222.0" font-size="12.5" fill="#374151" text-anchor="middle">OOP 实例 / 数组 / 静态字段镜像</text>
+  <rect x="294" y="140" width="220" height="94" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="404.0" y="185.0" font-size="15" fill="#111827" text-anchor="middle" font-weight="600">Metaspace（元空间）</text>
+  <text x="404.0" y="205.0" font-size="12.5" fill="#374151" text-anchor="middle">InstanceKlass / Method</text>
+  <text x="404.0" y="222.0" font-size="12.5" fill="#374151" text-anchor="middle">常量池 / 注解 / 方法字节码</text>
+  <rect x="58" y="256" width="216" height="94" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="166.0" y="301.0" font-size="15" fill="#111827" text-anchor="middle" font-weight="600">CodeCache（代码缓存）</text>
+  <text x="166.0" y="321.0" font-size="12.5" fill="#374151" text-anchor="middle">C1/C2 生成的 nmethod</text>
+  <text x="166.0" y="338.0" font-size="12.5" fill="#374151" text-anchor="middle">Stub / Adapter / OSR 入口</text>
+  <rect x="294" y="256" width="220" height="94" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="404.0" y="301.0" font-size="15" fill="#111827" text-anchor="middle" font-weight="600">其他共享表</text>
+  <text x="404.0" y="321.0" font-size="12.5" fill="#374151" text-anchor="middle">StringTable / 符号表 / JNIHandles</text>
+  <text x="404.0" y="338.0" font-size="12.5" fill="#374151" text-anchor="middle">GC 元数据 / 运行时常量</text>
+  <rect x="564" y="96" width="520" height="300" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="584" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">每线程私有（随线程创建/销毁）</text>
+  <rect x="586" y="140" width="224" height="94" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="698.0" y="185.0" font-size="15" fill="#111827" text-anchor="middle" font-weight="600">JVM Stack（Java 栈）</text>
+  <text x="698.0" y="205.0" font-size="12.5" fill="#374151" text-anchor="middle">一帧一个方法调用</text>
+  <text x="698.0" y="222.0" font-size="12.5" fill="#374151" text-anchor="middle">局部变量表 + 操作数栈 + 帧数据</text>
+  <rect x="834" y="140" width="228" height="94" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="948.0" y="185.0" font-size="15" fill="#111827" text-anchor="middle" font-weight="600">Native Stack（本地栈）</text>
+  <text x="948.0" y="205.0" font-size="12.5" fill="#374151" text-anchor="middle">JNI / native 方法调用</text>
+  <text x="948.0" y="222.0" font-size="12.5" fill="#374151" text-anchor="middle">平台 C 栈帧</text>
+  <rect x="586" y="256" width="224" height="94" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="698.0" y="301.0" font-size="15" fill="#111827" text-anchor="middle" font-weight="600">PC 寄存器</text>
+  <text x="698.0" y="321.0" font-size="12.5" fill="#374151" text-anchor="middle">指向当前方法当前指令地址</text>
+  <text x="698.0" y="338.0" font-size="12.5" fill="#374151" text-anchor="middle">（解释器/编译代码各有语义）</text>
+  <rect x="834" y="256" width="228" height="94" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="948.0" y="301.0" font-size="15" fill="#111827" text-anchor="middle" font-weight="600">TLAB / 线程状态</text>
+  <text x="948.0" y="321.0" font-size="12.5" fill="#374151" text-anchor="middle">线程在 Eden 的私有分配缓冲区</text>
+  <text x="948.0" y="338.0" font-size="12.5" fill="#374151" text-anchor="middle">线程状态：in_java / in_native / in_vm</text>
+  <text x="36" y="440" font-size="16" fill="#111827" text-anchor="start" font-weight="600">读图要点</text>
+  <text x="44" y="472" font-size="13" fill="#374151" text-anchor="start">• Heap 存对象（oop），Metaspace 存类元数据（Klass），CodeCache 存机器码（nmethod），三者都是共享的。</text>
+  <text x="44" y="504" font-size="13" fill="#374151" text-anchor="start">• 每个 JavaThread 有自己的 JVM Stack、Native Stack、PC 与 TLAB；栈帧布局见 frame.md，TLAB 见 TLAB.md。</text>
+  <text x="44" y="536" font-size="13" fill="#374151" text-anchor="start">• 规范中的「方法区」是逻辑概念；HotSpot 在 JDK 7 起把字符串常量池与静态字段移到堆，JDK 8 起元数据迁到 Metaspace。</text>
+  <text x="44" y="568" font-size="13" fill="#374151" text-anchor="start">• 线程栈内存本身有 -Xss 上限；Metaspace 默认无上限（受 MaxMetaspaceSize 限制）；CodeCache 默认约 240MB（按平台分段）。</text>
+  <rect x="36" y="614" width="1048" height="48" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="52" y="644" font-size="13" fill="#374151" text-anchor="start">排查工具：jcmd &lt;pid&gt; VM.flags / GC.heap_info / VM.metaspace / VM.native_memory summary；jmap -heap &lt;pid&gt;</text>
+  <text x="34" y="682" font-size="11.5" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

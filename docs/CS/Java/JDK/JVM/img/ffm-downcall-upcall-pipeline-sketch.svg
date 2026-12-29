@@ -1,121 +1,121 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="800" viewBox="0 0 960 800" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="800" viewBox="0 0 960 800" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>FFM 调用时序：downcall 与 upcall 两条 lane 上的桩、线程状态与寄存器</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="800" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">FFM 调用时序：downcall 与 upcall 两条 lane 上的桩、线程状态与寄存器</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · 左 lane：Java → C（nep_invoker_blob）· 右 lane：C → Java（upcall_stub）</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">FFM 调用时序：downcall 与 upcall 两条 lane 上的桩、线程状态与寄存器</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · 左 lane：Java → C（nep_invoker_blob）· 右 lane：C → Java（upcall_stub）</text>
 
   <!-- ================= 左 lane ================= -->
-  <rect x="20" y="64" width="450" height="626" rx="9" fill="#fbfdff" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="7 5"/>
-  <text x="34" y="86" font-size="10.4" fill="#1f2a3a" font-weight="600">Lane A · downcall：Java 调 C（nep_invoker_blob）</text>
+  <rect x="20" y="64" width="450" height="626" rx="9" fill="#fbfdff" stroke="#1e1e1e" stroke-width="1.42" stroke-dasharray="7 5"/>
+  <text x="34" y="86" font-size="13.7" fill="#111827" font-weight="600">Lane A · downcall：Java 调 C（nep_invoker_blob）</text>
 
-  <rect x="34" y="98" width="422" height="54" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="44" y="116" font-size="8.6" fill="#1f2a3a" font-weight="600">① Java 调用点：invokeExact</text>
-  <text x="44" y="133" font-size="7.5" fill="#1f2a3a">AbstractLinker 缓存命中 → 已 bind(symbol) 的 MethodHandle</text>
-  <line x1="245" y1="152" x2="245" y2="162" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="34" y="98" width="422" height="54" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="44" y="116" font-size="11.4" fill="#111827" font-weight="600">① Java 调用点：invokeExact</text>
+  <text x="44" y="133" font-size="11.4" fill="#111827">AbstractLinker 缓存命中 → 已 bind(symbol) 的 MethodHandle</text>
+  <line x1="245" y1="152" x2="245" y2="162" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="34" y="163" width="422" height="54" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="44" y="181" font-size="8.6" fill="#1f2a3a" font-weight="600">② MethodHandle.linkToNative(args…, nep)</text>
-  <text x="44" y="198" font-size="7.5" fill="#1f2a3a">JIT 内建为直接跳转 nep.downcallStubAddress；未内建时走 native 慢路径</text>
-  <line x1="245" y1="217" x2="245" y2="227" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="34" y="163" width="422" height="54" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="44" y="181" font-size="11.4" fill="#111827" font-weight="600">② MethodHandle.linkToNative(args…, nep)</text>
+  <text x="44" y="198" font-size="11.4" fill="#111827">JIT 内建为直接跳转 nep.downcallStubAddress；未内建时走 native 慢路径</text>
+  <line x1="245" y1="217" x2="245" y2="227" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="34" y="228" width="422" height="54" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="44" y="246" font-size="8.6" fill="#1f2a3a" font-weight="600">③ nep_invoker_blob 序言（RuntimeStub）</text>
-  <text x="44" y="263" font-size="7.5" fill="#1f2a3a">enter · sub rsp · 帧内预留 return buffer / capture state 两个槽 · 16B 对齐</text>
-  <line x1="245" y1="282" x2="245" y2="292" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="34" y="228" width="422" height="54" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="44" y="246" font-size="11.4" fill="#111827" font-weight="600">③ nep_invoker_blob 序言（RuntimeStub）</text>
+  <text x="44" y="263" font-size="10.7" fill="#111827">enter · sub rsp · 帧内预留 return buffer / capture state 两个槽 · 16B 对齐</text>
+  <line x1="245" y1="282" x2="245" y2="292" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="34" y="293" width="422" height="54" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="44" y="311" font-size="8.6" fill="#1f2a3a" font-weight="600">④ java2native（仅 needs_transition）</text>
-  <text x="44" y="328" font-size="7.5" fill="#1f2a3a">set_last_Java_frame + OopMap → thread_state = _thread_in_native</text>
-  <line x1="245" y1="347" x2="245" y2="357" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="34" y="293" width="422" height="54" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="44" y="311" font-size="11.4" fill="#111827" font-weight="600">④ java2native（仅 needs_transition）</text>
+  <text x="44" y="328" font-size="11.4" fill="#111827">set_last_Java_frame + OopMap → thread_state = _thread_in_native</text>
+  <line x1="245" y1="347" x2="245" y2="357" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="34" y="358" width="422" height="54" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="44" y="376" font-size="8.6" fill="#1f2a3a" font-weight="600">⑤ 地址对修正 + ArgumentShuffle</text>
-  <text x="44" y="393" font-size="7.5" fill="#1f2a3a">critical(true)：add_offsets_to_oops；再搬到 rdi…r9 / xmm0…7 / 栈（rbx 破环）</text>
-  <line x1="245" y1="412" x2="245" y2="422" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="34" y="358" width="422" height="54" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="44" y="376" font-size="11.4" fill="#111827" font-weight="600">⑤ 地址对修正 + ArgumentShuffle</text>
+  <text x="44" y="393" font-size="10.2" fill="#111827">critical(true)：add_offsets_to_oops；再搬到 rdi…r9 / xmm0…7 / 栈（rbx 破环）</text>
+  <line x1="245" y1="412" x2="245" y2="422" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="34" y="423" width="422" height="54" rx="7" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="44" y="441" font-size="8.6" fill="#1f2a3a" font-weight="600">⑥ call [r10] —— 进入 C 函数</text>
-  <text x="44" y="458" font-size="7.5" fill="#1f2a3a">TARGET_ADDRESS = abi._scratch1（r10）；r10 / r11 是 SysV scratch</text>
-  <line x1="245" y1="477" x2="245" y2="487" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="34" y="423" width="422" height="54" rx="7" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="44" y="441" font-size="11.4" fill="#111827" font-weight="600">⑥ call [r10] —— 进入 C 函数</text>
+  <text x="44" y="458" font-size="11.4" fill="#111827">TARGET_ADDRESS = abi._scratch1（r10）；r10 / r11 是 SysV scratch</text>
+  <line x1="245" y1="477" x2="245" y2="487" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="34" y="488" width="422" height="54" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="44" y="506" font-size="8.6" fill="#1f2a3a" font-weight="600">⑦ 返回处理</text>
-  <text x="44" y="523" font-size="7.5" fill="#1f2a3a">needsReturnBuffer → 写回返回缓冲；captured_state_mask → runtime_call capture_state</text>
-  <line x1="245" y1="542" x2="245" y2="552" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="34" y="488" width="422" height="54" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="44" y="506" font-size="11.4" fill="#111827" font-weight="600">⑦ 返回处理</text>
+  <text x="44" y="523" font-size="9.2" fill="#111827">needsReturnBuffer → 写回返回缓冲；captured_state_mask → runtime_call capture_state</text>
+  <line x1="245" y1="542" x2="245" y2="552" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="34" y="553" width="422" height="54" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="44" y="571" font-size="8.6" fill="#1f2a3a" font-weight="600">⑧ native2java 检查（仅 needs_transition）</text>
-  <text x="44" y="588" font-size="7.5" fill="#1f2a3a">restore_cpu_control_state → _thread_in_native_trans → membar → safepoint_poll → suspend 慢路径</text>
-  <line x1="245" y1="607" x2="245" y2="617" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="34" y="553" width="422" height="54" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="44" y="571" font-size="11.4" fill="#111827" font-weight="600">⑧ native2java 检查（仅 needs_transition）</text>
+  <text x="44" y="588" font-size="7.9" fill="#111827">restore_cpu_control_state → _thread_in_native_trans → membar → safepoint_poll → suspend 慢路径</text>
+  <line x1="245" y1="607" x2="245" y2="617" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="34" y="618" width="422" height="54" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="44" y="636" font-size="8.6" fill="#1f2a3a" font-weight="600">⑨ 回到 Java</text>
-  <text x="44" y="653" font-size="7.5" fill="#1f2a3a">thread_state = _thread_in_Java → reguard yellow pages → reset_last_Java_frame → leave; ret</text>
+  <rect x="34" y="618" width="422" height="54" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="44" y="636" font-size="11.4" fill="#111827" font-weight="600">⑨ 回到 Java</text>
+  <text x="44" y="653" font-size="8.4" fill="#111827">thread_state = _thread_in_Java → reguard yellow pages → reset_last_Java_frame → leave; ret</text>
 
   <!-- ================= 右 lane ================= -->
-  <rect x="490" y="64" width="450" height="626" rx="9" fill="#fbfefb" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="7 5"/>
-  <text x="504" y="86" font-size="10.4" fill="#1f2a3a" font-weight="600">Lane B · upcall：C 调回 Java（upcall_stub）</text>
+  <rect x="490" y="64" width="450" height="626" rx="9" fill="#fbfefb" stroke="#1e1e1e" stroke-width="1.42" stroke-dasharray="7 5"/>
+  <text x="504" y="86" font-size="13.7" fill="#111827" font-weight="600">Lane B · upcall：C 调回 Java（upcall_stub）</text>
 
-  <rect x="504" y="98" width="422" height="60" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="514" y="116" font-size="8.6" fill="#1f2a3a" font-weight="600">① C 代码调用函数指针</text>
-  <text x="514" y="133" font-size="7.5" fill="#1f2a3a">upcallStub 返回的受限 MemorySegment（作用域绑定 Arena）</text>
-  <text x="514" y="148" font-size="7.5" fill="#1f2a3a">Arena 关闭后桩被释放，再调用即跳入已释放代码</text>
-  <line x1="715" y1="158" x2="715" y2="168" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="504" y="98" width="422" height="60" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="514" y="116" font-size="11.4" fill="#111827" font-weight="600">① C 代码调用函数指针</text>
+  <text x="514" y="133" font-size="11.4" fill="#111827">upcallStub 返回的受限 MemorySegment（作用域绑定 Arena）</text>
+  <text x="514" y="148" font-size="11.4" fill="#111827">Arena 关闭后桩被释放，再调用即跳入已释放代码</text>
+  <line x1="715" y1="158" x2="715" y2="168" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="504" y="169" width="422" height="60" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="514" y="187" font-size="8.6" fill="#1f2a3a" font-weight="600">② upcall_stub 序言（CodeBlob）</text>
-  <text x="514" y="204" font-size="7.5" fill="#1f2a3a">enter · 强制 16B 对齐 · sub rsp · spill 全部传参寄存器</text>
-  <text x="514" y="219" font-size="7.5" fill="#1f2a3a">按 ABIDescriptor 保存非 volatile GP / XMM 寄存器与 mxcsr</text>
-  <line x1="715" y1="229" x2="715" y2="239" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="504" y="169" width="422" height="60" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="514" y="187" font-size="11.4" fill="#111827" font-weight="600">② upcall_stub 序言（CodeBlob）</text>
+  <text x="514" y="204" font-size="11.4" fill="#111827">enter · 强制 16B 对齐 · sub rsp · spill 全部传参寄存器</text>
+  <text x="514" y="219" font-size="11.4" fill="#111827">按 ABIDescriptor 保存非 volatile GP / XMM 寄存器与 mxcsr</text>
+  <line x1="715" y1="229" x2="715" y2="239" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="504" y="240" width="422" height="60" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="514" y="258" font-size="8.6" fill="#1f2a3a" font-weight="600">③ on_entry：附着线程并进入 Java</text>
-  <text x="514" y="275" font-size="7.5" fill="#1f2a3a">maybe_attach_and_get_thread（AttachCurrentThreadAsDaemon）→ 分配 JNIHandleBlock</text>
-  <text x="514" y="290" font-size="7.5" fill="#1f2a3a">transition_from_native → _thread_in_Java → 换 active_handles / frame_anchor</text>
-  <line x1="715" y1="300" x2="715" y2="310" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="504" y="240" width="422" height="60" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="514" y="258" font-size="11.4" fill="#111827" font-weight="600">③ on_entry：附着线程并进入 Java</text>
+  <text x="514" y="275" font-size="9.2" fill="#111827">maybe_attach_and_get_thread（AttachCurrentThreadAsDaemon）→ 分配 JNIHandleBlock</text>
+  <text x="514" y="290" font-size="10.2" fill="#111827">transition_from_native → _thread_in_Java → 换 active_handles / frame_anchor</text>
+  <line x1="715" y1="300" x2="715" y2="310" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="504" y="311" width="422" height="60" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="514" y="329" font-size="8.6" fill="#1f2a3a" font-weight="600">④ ArgumentShuffle + 加载目标</text>
-  <text x="514" y="346" font-size="7.5" fill="#1f2a3a">C 入参布局 → Java calling convention（首参 = receiver MH）</text>
-  <text x="514" y="361" font-size="7.5" fill="#1f2a3a">RETURN_BUFFER → 栈上 ret_buf；upcall_stub_load_target → Method* 入 rbx</text>
-  <line x1="715" y1="371" x2="715" y2="381" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="504" y="311" width="422" height="60" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="514" y="329" font-size="11.4" fill="#111827" font-weight="600">④ ArgumentShuffle + 加载目标</text>
+  <text x="514" y="346" font-size="11.4" fill="#111827">C 入参布局 → Java calling convention（首参 = receiver MH）</text>
+  <text x="514" y="361" font-size="10.7" fill="#111827">RETURN_BUFFER → 栈上 ret_buf；upcall_stub_load_target → Method* 入 rbx</text>
+  <line x1="715" y1="371" x2="715" y2="381" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="504" y="382" width="422" height="60" rx="7" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="514" y="400" font-size="8.6" fill="#1f2a3a" font-weight="600">⑤ call [rbx + Method::from_compiled_offset()]</text>
-  <text x="514" y="417" font-size="7.5" fill="#1f2a3a">push / pop_cont_fastpath（虚拟线程切换保护）</text>
-  <text x="514" y="432" font-size="7.5" fill="#1f2a3a">执行 exactInvoker(doBindings) → 用户回调 target</text>
-  <line x1="715" y1="442" x2="715" y2="452" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="504" y="382" width="422" height="60" rx="7" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="514" y="400" font-size="11.4" fill="#111827" font-weight="600">⑤ call [rbx + Method::from_compiled_offset()]</text>
+  <text x="514" y="417" font-size="11.4" fill="#111827">push / pop_cont_fastpath（虚拟线程切换保护）</text>
+  <text x="514" y="432" font-size="11.4" fill="#111827">执行 exactInvoker(doBindings) → 用户回调 target</text>
+  <line x1="715" y1="442" x2="715" y2="452" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="504" y="453" width="422" height="60" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="514" y="471" font-size="8.6" fill="#1f2a3a" font-weight="600">⑥ 返回结果</text>
-  <text x="514" y="488" font-size="7.5" fill="#1f2a3a">普通返回：rax / xmm0 与 Java 约定一致（断言检查）</text>
-  <text x="514" y="503" font-size="7.5" fill="#1f2a3a">多寄存器返回：从 ret_buf 按 8 / 16 字节读回 call_regs._ret_regs</text>
-  <line x1="715" y1="513" x2="715" y2="523" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="504" y="453" width="422" height="60" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="514" y="471" font-size="11.4" fill="#111827" font-weight="600">⑥ 返回结果</text>
+  <text x="514" y="488" font-size="11.4" fill="#111827">普通返回：rax / xmm0 与 Java 约定一致（断言检查）</text>
+  <text x="514" y="503" font-size="11.4" fill="#111827">多寄存器返回：从 ret_buf 按 8 / 16 字节读回 call_regs._ret_regs</text>
+  <line x1="715" y1="513" x2="715" y2="523" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="504" y="524" width="422" height="60" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="514" y="542" font-size="8.6" fill="#1f2a3a" font-weight="600">⑦ on_exit：退回 native 状态</text>
-  <text x="514" y="559" font-size="7.5" fill="#1f2a3a">恢复 active_handles / frame_anchor → transition_from_java → _thread_in_native</text>
-  <text x="514" y="574" font-size="7.5" fill="#1f2a3a">之后才释放 JNIHandleBlock（可能阻塞）</text>
-  <line x1="715" y1="584" x2="715" y2="594" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="504" y="524" width="422" height="60" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="514" y="542" font-size="11.4" fill="#111827" font-weight="600">⑦ on_exit：退回 native 状态</text>
+  <text x="514" y="559" font-size="9.9" fill="#111827">恢复 active_handles / frame_anchor → transition_from_java → _thread_in_native</text>
+  <text x="514" y="574" font-size="11.4" fill="#111827">之后才释放 JNIHandleBlock（可能阻塞）</text>
+  <line x1="715" y1="584" x2="715" y2="594" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="504" y="595" width="422" height="60" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="514" y="613" font-size="8.6" fill="#1f2a3a" font-weight="600">⑧ 恢复现场并返回 C</text>
-  <text x="514" y="630" font-size="7.5" fill="#1f2a3a">result_spiller fill 返回寄存器 → restore 非 volatile 寄存器</text>
-  <text x="514" y="645" font-size="7.5" fill="#1f2a3a">leave; ret(0)</text>
+  <rect x="504" y="595" width="422" height="60" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="514" y="613" font-size="11.4" fill="#111827" font-weight="600">⑧ 恢复现场并返回 C</text>
+  <text x="514" y="630" font-size="11.4" fill="#111827">result_spiller fill 返回寄存器 → restore 非 volatile 寄存器</text>
+  <text x="514" y="645" font-size="11.4" fill="#111827">leave; ret(0)</text>
 
   <!-- 底部读法 -->
-  <rect x="20" y="702" width="920" height="82" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="34" y="722" font-size="8.2" fill="#1f2a3a">读法：左道是「桩内自己完成 java→native→java」，线程状态与 safepoint 检查都长在 nep_invoker_blob 里；标了 critical 时第 ④⑧ 步整段消失。</text>
-  <text x="34" y="740" font-size="8.2" fill="#1f2a3a">右道是「on_entry / on_exit 把 native 线程借进 Java」：未附着的线程用 AttachCurrentThreadAsDaemon 附着，UpcallContext 的 TLS 析构时才 detach。</text>
-  <text x="34" y="758" font-size="8.2" fill="#1f2a3a">两条道的共同点：寄存器重排都由 ArgumentShuffle 在生成桩时代码化；多寄存器返回都靠一块缓冲区（downcall 在栈帧、upcall 在 ret_buf）。</text>
-  <text x="34" y="776" font-size="8.2" fill="#1f2a3a">异常不能穿过 C 栈帧：upcall 目标声明受检异常会在构造期被拒，运行期未捕获异常打印栈并终止 VM。</text>
+  <rect x="20" y="702" width="920" height="82" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="34" y="722" font-size="11.4" fill="#111827">读法：左道是「桩内自己完成 java→native→java」，线程状态与 safepoint 检查都长在 nep_invoker_blob 里；标了 critical 时第 ④⑧ 步整段消失。</text>
+  <text x="34" y="740" font-size="11.4" fill="#111827">右道是「on_entry / on_exit 把 native 线程借进 Java」：未附着的线程用 AttachCurrentThreadAsDaemon 附着，UpcallContext 的 TLS 析构时才 detach。</text>
+  <text x="34" y="758" font-size="11.4" fill="#111827">两条道的共同点：寄存器重排都由 ArgumentShuffle 在生成桩时代码化；多寄存器返回都靠一块缓冲区（downcall 在栈帧、upcall 在 ret_buf）。</text>
+  <text x="34" y="776" font-size="11.4" fill="#111827">异常不能穿过 C 栈帧：upcall 目标声明受检异常会在构造期被拒，运行期未捕获异常打印栈并终止 VM。</text>
 </svg>

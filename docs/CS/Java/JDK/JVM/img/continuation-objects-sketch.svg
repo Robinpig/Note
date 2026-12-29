@@ -1,95 +1,95 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>Continuation 的三个对象与两块内存：线程栈上的 ContinuationEntry、堆上的 Continuation 与 StackChunk 链</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="760" fill="#ffffff"/>
-  <text x="30" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">Continuation 的三个对象与两块内存</text>
-  <text x="30" y="52" font-size="10" fill="#495057">jdk-25.0.5-ga — Continuation 在堆，ContinuationEntry 在载体线程栈，StackChunk 是链式的堆上栈段；freeze / thaw 在栈与 chunk 之间搬帧</text>
+  <text x="30" y="32" font-size="19" fill="#1e1e1e" font-weight="600">Continuation 的三个对象与两块内存</text>
+  <text x="30" y="52" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga — Continuation 在堆，ContinuationEntry 在载体线程栈，StackChunk 是链式的堆上栈段；freeze / thaw 在栈与 chunk 之间搬帧</text>
 
   <!-- 左列：线程栈 -->
-  <text x="30" y="84" font-size="10.6" fill="#1f2a3a" font-weight="600">载体线程栈（高地址在上，向下增长）</text>
+  <text x="30" y="84" font-size="12.5" fill="#111827" font-weight="600">载体线程栈（高地址在上，向下增长）</text>
 
-  <rect x="36" y="94" width="400" height="38" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="48" y="118" font-size="9" fill="#1f2a3a">carrier frames（ForkJoinPool worker 等）</text>
+  <rect x="36" y="94" width="400" height="38" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="48" y="118" font-size="11.9" fill="#111827">carrier frames（ForkJoinPool worker 等）</text>
 
-  <rect x="36" y="136" width="400" height="44" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="48" y="154" font-size="9" fill="#1f2a3a" font-weight="600">Continuation.run 帧</text>
-  <text x="48" y="170" font-size="8" fill="#1f2a3a">调用 enterSpecial(c, isContinue, isVirtualThread)</text>
+  <rect x="36" y="136" width="400" height="44" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="48" y="154" font-size="11.9" fill="#111827" font-weight="600">Continuation.run 帧</text>
+  <text x="48" y="170" font-size="11.4" fill="#111827">调用 enterSpecial(c, isContinue, isVirtualThread)</text>
 
-  <rect x="36" y="184" width="400" height="66" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="48" y="202" font-size="9" fill="#1f2a3a" font-weight="600">enterSpecial 桩帧（gen_continuation_enter）</text>
-  <text x="48" y="218" font-size="8" fill="#1f2a3a">固定部分：pc（entry_pc）、saved rbp</text>
-  <text x="48" y="233" font-size="8" fill="#1f2a3a">L_thaw 里的 call cont_thaw、L_exit 的 cleanup 偏移记在静态字段上</text>
+  <rect x="36" y="184" width="400" height="66" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="48" y="202" font-size="11.9" fill="#111827" font-weight="600">enterSpecial 桩帧（gen_continuation_enter）</text>
+  <text x="48" y="218" font-size="11.4" fill="#111827">固定部分：pc（entry_pc）、saved rbp</text>
+  <text x="48" y="233" font-size="11.4" fill="#111827">L_thaw 里的 call cont_thaw、L_exit 的 cleanup 偏移记在静态字段上</text>
 
-  <rect x="36" y="254" width="400" height="118" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="48" y="273" font-size="9.4" fill="#1f2a3a" font-weight="600">ContinuationEntry（栈上的 C++ 结构体，entry_sp() == this）</text>
-  <text x="48" y="291" font-size="8" fill="#1f2a3a">_parent → 上一层 entry；JavaThread::_cont_entry 指向链头</text>
-  <text x="48" y="307" font-size="8" fill="#1f2a3a">_cont → Continuation oop；_chunk → 当前这一层的 StackChunk</text>
-  <text x="48" y="323" font-size="8" fill="#1f2a3a">_flags（是否虚拟线程）/ _argsize / _pin_count</text>
-  <text x="48" y="339" font-size="8" fill="#1f2a3a">_parent_cont_fastpath / _parent_held_monitor_count（进入时保存）</text>
-  <text x="48" y="358" font-size="8" fill="#1f2a3a">unmount 后 entry 随栈帧消失，续延留在堆里</text>
+  <rect x="36" y="254" width="400" height="118" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="48" y="273" font-size="12.4" fill="#111827" font-weight="600">ContinuationEntry（栈上的 C++ 结构体，entry_sp() == this）</text>
+  <text x="48" y="291" font-size="11.4" fill="#111827">_parent → 上一层 entry；JavaThread::_cont_entry 指向链头</text>
+  <text x="48" y="307" font-size="11.4" fill="#111827">_cont → Continuation oop；_chunk → 当前这一层的 StackChunk</text>
+  <text x="48" y="323" font-size="11.4" fill="#111827">_flags（是否虚拟线程）/ _argsize / _pin_count</text>
+  <text x="48" y="339" font-size="11.2" fill="#111827">_parent_cont_fastpath / _parent_held_monitor_count（进入时保存）</text>
+  <text x="48" y="358" font-size="11.4" fill="#111827">unmount 后 entry 随栈帧消失，续延留在堆里</text>
 
-  <rect x="36" y="376" width="400" height="92" rx="7" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="48" y="395" font-size="9.2" fill="#1f2a3a" font-weight="600">被冻结的那一段：本次续延的帧</text>
-  <text x="48" y="412" font-size="8" fill="#1f2a3a">frame … / frame … / doYield 桩帧（yield 路径的 sp 在它之上）</text>
-  <text x="48" y="429" font-size="8" fill="#1f2a3a">freeze：sp 到 entry_sp 之间的帧全部 memcpy 进 chunk，</text>
-  <text x="48" y="445" font-size="8" fill="#1f2a3a">然后 rsp 改回 entry 之上 —— 这一段就从栈上「消失」了</text>
-  <text x="48" y="461" font-size="8" fill="#1f2a3a">thaw：从 chunk 搬回栈，最底帧返回地址 patch 成 return barrier 或 entry_pc</text>
+  <rect x="36" y="376" width="400" height="92" rx="7" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="48" y="395" font-size="12.1" fill="#111827" font-weight="600">被冻结的那一段：本次续延的帧</text>
+  <text x="48" y="412" font-size="11.4" fill="#111827">frame … / frame … / doYield 桩帧（yield 路径的 sp 在它之上）</text>
+  <text x="48" y="429" font-size="11.4" fill="#111827">freeze：sp 到 entry_sp 之间的帧全部 memcpy 进 chunk，</text>
+  <text x="48" y="445" font-size="11.4" fill="#111827">然后 rsp 改回 entry 之上 —— 这一段就从栈上「消失」了</text>
+  <text x="48" y="461" font-size="10.4" fill="#111827">thaw：从 chunk 搬回栈，最底帧返回地址 patch 成 return barrier 或 entry_pc</text>
 
   <!-- 右列：Java 堆 -->
-  <text x="504" y="84" font-size="10.6" fill="#1f2a3a" font-weight="600">Java 堆</text>
+  <text x="504" y="84" font-size="12.5" fill="#111827" font-weight="600">Java 堆</text>
 
-  <rect x="500" y="94" width="432" height="150" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="514" y="113" font-size="9.4" fill="#1f2a3a" font-weight="600">Continuation oop（jdk.internal.vm.Continuation）</text>
-  <text x="514" y="131" font-size="8" fill="#1f2a3a">scope（ContinuationScope）/ target（Runnable）</text>
-  <text x="514" y="148" font-size="8" fill="#1f2a3a" font-weight="600">tail ──→ 链头：最新冻结出来的 chunk</text>
-  <text x="514" y="165" font-size="8" fill="#1f2a3a">parent / child：续延嵌套（不是线程父子）</text>
-  <text x="514" y="182" font-size="8" fill="#1f2a3a">done / mounted / preempted / yieldInfo</text>
-  <text x="514" y="199" font-size="8" fill="#1f2a3a">scopedValueCache（run() 期间保存/恢复）</text>
-  <text x="514" y="216" font-size="8" fill="#1f2a3a">isStarted() ⇔ tail != null；完成后 tail 置 null</text>
+  <rect x="500" y="94" width="432" height="150" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="514" y="113" font-size="12.4" fill="#111827" font-weight="600">Continuation oop（jdk.internal.vm.Continuation）</text>
+  <text x="514" y="131" font-size="11.4" fill="#111827">scope（ContinuationScope）/ target（Runnable）</text>
+  <text x="514" y="148" font-size="11.4" fill="#111827" font-weight="600">tail ──→ 链头：最新冻结出来的 chunk</text>
+  <text x="514" y="165" font-size="11.4" fill="#111827">parent / child：续延嵌套（不是线程父子）</text>
+  <text x="514" y="182" font-size="11.4" fill="#111827">done / mounted / preempted / yieldInfo</text>
+  <text x="514" y="199" font-size="11.4" fill="#111827">scopedValueCache（run() 期间保存/恢复）</text>
+  <text x="514" y="216" font-size="11.4" fill="#111827">isStarted() ⇔ tail != null；完成后 tail 置 null</text>
 
-  <rect x="500" y="268" width="432" height="120" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="514" y="287" font-size="9.4" fill="#1f2a3a" font-weight="600">StackChunk（tail：栈顶所在的那一段）</text>
-  <text x="514" y="305" font-size="8" fill="#1f2a3a">parent ──→ 更早冻结的 chunk</text>
-  <text x="514" y="322" font-size="8" fill="#1f2a3a">size / sp / bottom / argsize（单位都是 word）</text>
-  <text x="514" y="339" font-size="8" fill="#1f2a3a">pc（最顶帧返回地址）/ flags / maxThawingSize / lockStackSize / cont</text>
-  <text x="514" y="356" font-size="8" fill="#1f2a3a">[ LockStack ][ 帧 … ][ 帧 … ][ 栈参数 ]</text>
-  <text x="514" y="373" font-size="8" fill="#1f2a3a">sp == bottom 即空 chunk（可留作下次 freeze 复用）</text>
+  <rect x="500" y="268" width="432" height="120" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="514" y="287" font-size="12.4" fill="#111827" font-weight="600">StackChunk（tail：栈顶所在的那一段）</text>
+  <text x="514" y="305" font-size="11.4" fill="#111827">parent ──→ 更早冻结的 chunk</text>
+  <text x="514" y="322" font-size="11.4" fill="#111827">size / sp / bottom / argsize（单位都是 word）</text>
+  <text x="514" y="339" font-size="11.4" fill="#111827">pc（最顶帧返回地址）/ flags / maxThawingSize / lockStackSize / cont</text>
+  <text x="514" y="356" font-size="11.4" fill="#111827">[ LockStack ][ 帧 … ][ 帧 … ][ 栈参数 ]</text>
+  <text x="514" y="373" font-size="11.4" fill="#111827">sp == bottom 即空 chunk（可留作下次 freeze 复用）</text>
 
-  <rect x="500" y="402" width="432" height="60" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="514" y="421" font-size="8.8" fill="#1f2a3a" font-weight="600">StackChunk（parent：调用者一侧的帧）</text>
-  <text x="514" y="438" font-size="8" fill="#1f2a3a">parent → … → null；一个虚拟线程的栈 = 一条 chunk 链</text>
+  <rect x="500" y="402" width="432" height="60" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="514" y="421" font-size="11.6" fill="#111827" font-weight="600">StackChunk（parent：调用者一侧的帧）</text>
+  <text x="514" y="438" font-size="11.4" fill="#111827">parent → … → null；一个虚拟线程的栈 = 一条 chunk 链</text>
 
-  <rect x="500" y="476" width="432" height="56" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 4" filter="url(#rough)"/>
-  <text x="514" y="495" font-size="8.8" fill="#1f2a3a" font-weight="600">GC 位图（gc_data() = start_of_stack() + size）</text>
-  <text x="514" y="512" font-size="8" fill="#1f2a3a">仅当 FLAG_GC_MODE 置位后有效：每 HeapOopSize 字节 1 bit</text>
+  <rect x="500" y="476" width="432" height="56" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.53" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="514" y="495" font-size="11.6" fill="#111827" font-weight="600">GC 位图（gc_data() = start_of_stack() + size）</text>
+  <text x="514" y="512" font-size="11.4" fill="#111827">仅当 FLAG_GC_MODE 置位后有效：每 HeapOopSize 字节 1 bit</text>
 
   <!-- 跨列箭头 -->
-  <path d="M436,300 L470,300 L470,165 L498,165" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
-  <text x="440" y="205" font-size="7.6" fill="#495057">_cont</text>
-  <path d="M436,338 L498,338" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
-  <text x="446" y="331" font-size="7.6" fill="#495057">_chunk</text>
-  <path d="M716,244 L716,266" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
-  <text x="722" y="260" font-size="7.6" fill="#495057">tail</text>
-  <path d="M716,388 L716,400" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
-  <text x="722" y="398" font-size="7.6" fill="#495057">parent</text>
-  <path d="M880,388 L880,474" fill="none" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="4 4" marker-end="url(#ah)"/>
-  <text x="926" y="436" font-size="7.4" fill="#495057" text-anchor="end">位图紧随栈区之后</text>
+  <path d="M436,300 L470,300 L470,165 L498,165" fill="none" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
+  <text x="440" y="205" font-size="11.4" fill="#1f2937">_cont</text>
+  <path d="M436,338 L498,338" fill="none" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
+  <text x="446" y="331" font-size="11.4" fill="#1f2937">_chunk</text>
+  <path d="M716,244 L716,266" fill="none" stroke="#1e1e1e" stroke-width="1.77" marker-end="url(#ah)"/>
+  <text x="722" y="260" font-size="11.4" fill="#1f2937">tail</text>
+  <path d="M716,388 L716,400" fill="none" stroke="#1e1e1e" stroke-width="1.77" marker-end="url(#ah)"/>
+  <text x="722" y="398" font-size="11.4" fill="#1f2937">parent</text>
+  <path d="M880,388 L880,474" fill="none" stroke="#1e1e1e" stroke-width="1.53" stroke-dasharray="4 4" marker-end="url(#ah)"/>
+  <text x="926" y="436" font-size="11.4" fill="#1f2937" text-anchor="end">位图紧随栈区之后</text>
 
   <!-- 底部读法 -->
-  <rect x="24" y="560" width="912" height="176" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="40" y="586" font-size="11" fill="#1f2a3a" font-weight="600">读法</text>
-  <text x="40" y="610" font-size="8.8" fill="#1f2a3a">① 一个 Continuation 对应一条 StackChunk 链：tail 是最新冻结的段，parent 往调用者方向走；没启动过、或此刻全在栈上时 tail 为 null。</text>
-  <text x="40" y="634" font-size="8.8" fill="#1f2a3a">② ContinuationEntry 只描述「此刻挂在线程栈上的这一层」：parent 串起嵌套续延，pin_count 是 continuation.pin() 的临界区计数。</text>
-  <text x="40" y="658" font-size="8.8" fill="#1f2a3a">③ freeze 把 sp 到 entry_sp 之间的帧搬进 chunk，再把线程 rsp 改回 entry 之上；thaw 反向搬回，最底帧的返回地址指向</text>
-  <text x="40" y="676" font-size="8.8" fill="#1f2a3a">   cont_returnBarrier（还连着后面的 chunk）或 entry_pc（body 结束，回到 enterSpecial 的清理代码）。</text>
-  <text x="40" y="700" font-size="8.8" fill="#1f2a3a">④ 抢占（JEP 491）是 freeze 的 preempt 变体：栈上没有 doYield 桩帧，最顶多了 runtime / native 帧，返回地址被改成 cont_preempt_stub。</text>
-  <text x="40" y="722" font-size="8.8" fill="#1f2a3a">⑤ GC 看不到「线程栈上的续延帧」：暂停中的帧全在 chunk 里，靠逐帧 OopMap（年轻）或位图 + encode_gc_mode（老）被扫描。</text>
+  <rect x="24" y="560" width="912" height="176" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="40" y="586" font-size="13" fill="#111827" font-weight="600">读法</text>
+  <text x="40" y="610" font-size="11.6" fill="#111827">① 一个 Continuation 对应一条 StackChunk 链：tail 是最新冻结的段，parent 往调用者方向走；没启动过、或此刻全在栈上时 tail 为 null。</text>
+  <text x="40" y="634" font-size="11.6" fill="#111827">② ContinuationEntry 只描述「此刻挂在线程栈上的这一层」：parent 串起嵌套续延，pin_count 是 continuation.pin() 的临界区计数。</text>
+  <text x="40" y="658" font-size="11.6" fill="#111827">③ freeze 把 sp 到 entry_sp 之间的帧搬进 chunk，再把线程 rsp 改回 entry 之上；thaw 反向搬回，最底帧的返回地址指向</text>
+  <text x="40" y="676" font-size="11.6" fill="#111827">   cont_returnBarrier（还连着后面的 chunk）或 entry_pc（body 结束，回到 enterSpecial 的清理代码）。</text>
+  <text x="40" y="700" font-size="11.6" fill="#111827">④ 抢占（JEP 491）是 freeze 的 preempt 变体：栈上没有 doYield 桩帧，最顶多了 runtime / native 帧，返回地址被改成 cont_preempt_stub。</text>
+  <text x="40" y="722" font-size="11.6" fill="#111827">⑤ GC 看不到「线程栈上的续延帧」：暂停中的帧全在 chunk 里，靠逐帧 OopMap（年轻）或位图 + encode_gc_mode（老）被扫描。</text>
 </svg>

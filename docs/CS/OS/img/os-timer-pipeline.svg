@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="440" viewBox="0 0 980 440" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="440" viewBox="0 0 980 440" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="503" result="n"/>
@@ -12,50 +12,50 @@
       <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
     </pattern>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#394755"/>
     </marker>
     <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B5D8C"/>
     </marker>
     <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#922B21"/>
     </marker>
     <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#1F6648"/>
     </marker>
     <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#9A6A14"/>
     </marker>
   </defs>
   <rect width="980" height="440" fill="#FCFBF6"/>
   <rect width="980" height="440" fill="url(#grid)"/>
   <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
-  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">一次抢占的完整链路：从时钟响到换人跑</text>
-  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">编号 ①→⑥ 就是顺序：第一行向右，右侧拐个弯，第二行向左</text>
-  <rect x="32" y="92" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="48" y="126" font-size="13.5" fill="#22303C" text-anchor="start" font-weight="700">① 定时器到期</text>
-  <text x="48" y="151" font-size="10.5" fill="#6C7A88" text-anchor="start">内核事先设好周期，时间到硬件发中断</text>
-  <rect x="345" y="92" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="361" y="126" font-size="13.5" fill="#22303C" text-anchor="start" font-weight="700">② 硬件保存现场</text>
-  <text x="361" y="151" font-size="10.5" fill="#6C7A88" text-anchor="start">把 PC 和部分寄存器压进内核栈</text>
-  <rect x="658" y="92" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="674" y="126" font-size="13.5" fill="#22303C" text-anchor="start" font-weight="700">③ 跳进中断处理</text>
-  <text x="674" y="151" font-size="10.5" fill="#6C7A88" text-anchor="start">处理函数地址由陷入表指定</text>
-  <rect x="658" y="256" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="674" y="290" font-size="13.5" fill="#22303C" text-anchor="start" font-weight="700">④ 调度决策</text>
-  <text x="674" y="315" font-size="10.5" fill="#6C7A88" text-anchor="start">内核挑出下一个该上 CPU 的进程</text>
-  <rect x="345" y="256" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="361" y="290" font-size="13.5" fill="#22303C" text-anchor="start" font-weight="700">⑤ 上下文切换</text>
-  <text x="361" y="315" font-size="10.5" fill="#6C7A88" text-anchor="start">存下 A 的寄存器，换上 B 的</text>
-  <rect x="32" y="256" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="48" y="290" font-size="13.5" fill="#22303C" text-anchor="start" font-weight="700">⑥ 回到用户态</text>
-  <text x="48" y="315" font-size="10.5" fill="#6C7A88" text-anchor="start">return-from-trap：B 接着上次跑</text>
-  <path d="M324 134 L342 134" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
-  <path d="M637 134 L655 134" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
-  <path d="M803 178 L803 253" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
-  <path d="M656 298 L638 298" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
-  <path d="M343 298 L325 298" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="48" y="39" font-size="19.9" fill="#111A22" text-anchor="start" font-weight="700">一次抢占的完整链路：从时钟响到换人跑</text>
+  <text x="48" y="61" font-size="12.9" fill="#435261" text-anchor="start">编号 ①→⑥ 就是顺序：第一行向右，右侧拐个弯，第二行向左</text>
+  <rect x="32" y="92" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#1E2A35" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="126" font-size="14.2" fill="#111A22" text-anchor="start" font-weight="700">① 定时器到期</text>
+  <text x="48" y="151" font-size="11.8" fill="#435261" text-anchor="start">内核事先设好周期，时间到硬件发中断</text>
+  <rect x="345" y="92" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#1E2A35" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="361" y="126" font-size="14.2" fill="#111A22" text-anchor="start" font-weight="700">② 硬件保存现场</text>
+  <text x="361" y="151" font-size="11.8" fill="#435261" text-anchor="start">把 PC 和部分寄存器压进内核栈</text>
+  <rect x="658" y="92" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#1E2A35" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="674" y="126" font-size="14.2" fill="#111A22" text-anchor="start" font-weight="700">③ 跳进中断处理</text>
+  <text x="674" y="151" font-size="11.8" fill="#435261" text-anchor="start">处理函数地址由陷入表指定</text>
+  <rect x="658" y="256" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#1E2A35" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="674" y="290" font-size="14.2" fill="#111A22" text-anchor="start" font-weight="700">④ 调度决策</text>
+  <text x="674" y="315" font-size="11.8" fill="#435261" text-anchor="start">内核挑出下一个该上 CPU 的进程</text>
+  <rect x="345" y="256" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#1E2A35" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="361" y="290" font-size="14.2" fill="#111A22" text-anchor="start" font-weight="700">⑤ 上下文切换</text>
+  <text x="361" y="315" font-size="11.8" fill="#435261" text-anchor="start">存下 A 的寄存器，换上 B 的</text>
+  <rect x="32" y="256" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#1E2A35" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="290" font-size="14.2" fill="#111A22" text-anchor="start" font-weight="700">⑥ 回到用户态</text>
+  <text x="48" y="315" font-size="11.8" fill="#435261" text-anchor="start">return-from-trap：B 接着上次跑</text>
+  <path d="M324 134 L342 134" fill="none" stroke="#394755" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M637 134 L655 134" fill="none" stroke="#394755" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M803 178 L803 253" fill="none" stroke="#394755" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M656 298 L638 298" fill="none" stroke="#394755" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M343 298 L325 298" fill="none" stroke="#394755" stroke-width="1.9" marker-end="url(#ar)"/>
   <rect x="32" y="356" width="916" height="68" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="50" y="380" font-size="10.5" fill="#495057" text-anchor="start">两个容易忽略的点：① 被打断的进程不一定直接回到用户态，内核随时可以切去跑别的任务；② 抢占只负责「把 CPU 收回来」，跑谁由调度器决定。</text>
-  <text x="50" y="403" font-size="10.5" fill="#8A6A4F" text-anchor="start">旋钮：时间片越短越跟手，切换开销占比越高；时间片越长越省，交互越迟钝——这是「隔离 ↔ 成本」的日常体现。</text>
+  <text x="50" y="380" font-size="11.8" fill="#34414E" text-anchor="start">两个容易忽略的点：① 被打断的进程不一定直接回到用户态，内核随时可以切去跑别的任务；② 抢占只负责「把 CPU 收回来」，跑谁由调度器决定。</text>
+  <text x="50" y="403" font-size="11.8" fill="#6B4F36" text-anchor="start">旋钮：时间片越短越跟手，切换开销占比越高；时间片越长越省，交互越迟钝——这是「隔离 ↔ 成本」的日常体现。</text>
 </svg>

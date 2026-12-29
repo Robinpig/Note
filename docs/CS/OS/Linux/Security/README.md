@@ -28,7 +28,8 @@
 
 ## Map
 
-- [capabilities-seccomp](/docs/CS/OS/Linux/Security/capabilities-seccomp.md) — `struct cred` 的五组能力集、user namespace 下的判权规则、`seccomp_filter` 链与返回动作优先级；
+- [capabilities-seccomp](/docs/CS/OS/Linux/Security/capabilities-seccomp.md) — `struct cred` 的五组能力集、user namespace 下的判权规则；
+- [seccomp](/docs/CS/OS/Linux/Security/seccomp.md) — 7.2.7 cBPF 过滤链、返回动作、TSYNC、user notification 与容器 runtime 落点；
 - [LSM](/docs/CS/OS/Linux/Security/LSM.md) — 7.2.7 的 LSM 静态调用框架、SELinux / AppArmor / Landlock / BPF LSM 的定位与差异；
 - [hardening](/docs/CS/OS/Linux/Security/hardening.md) — KASLR、kCFI、IMA、模块签名、lockdown 与 keyring；
 - [SELinux](/docs/CS/OS/Linux/SELinux.md) — 标签、域转换、AVC 与策略语言，单独成册；
@@ -37,7 +38,7 @@
 
 ## Reading Path
 
-1. 先读 [capabilities-seccomp](/docs/CS/OS/Linux/Security/capabilities-seccomp.md)：理解"root 不是万能、capability 才是权限单位"，以及容器 default seccomp 为什么能挡掉大量 syscall；
+1. 先读 [capabilities-seccomp](/docs/CS/OS/Linux/Security/capabilities-seccomp.md) 理解"root 不是万能、capability 才是权限单位"，再读 [seccomp](/docs/CS/OS/Linux/Security/seccomp.md) 深入系统调用过滤链、TSYNC 与 user notification；
 2. 再读 [LSM](/docs/CS/OS/Linux/Security/LSM.md)：理解一个 hook 如何被多个 LSM 模块按顺序调用，以及 SELinux、AppArmor、Landlock 分别适合什么场景；
 3. 最后读 [hardening](/docs/CS/OS/Linux/Security/hardening.md)：把视角从"约束进程"转到"保护内核自身"；
 4. 想深入某一种 MAC 策略，再进 [SELinux](/docs/CS/OS/Linux/SELinux.md)。
@@ -47,6 +48,7 @@
 - [Linux](/docs/CS/OS/Linux/Linux.md)
 - [SELinux](/docs/CS/OS/Linux/SELinux.md)
 - [capabilities-seccomp](/docs/CS/OS/Linux/Security/capabilities-seccomp.md)
+- [seccomp](/docs/CS/OS/Linux/Security/seccomp.md)
 - [LSM](/docs/CS/OS/Linux/Security/LSM.md)
 - [hardening](/docs/CS/OS/Linux/Security/hardening.md)
 - [Container](/docs/CS/OS/Linux/Container/README.md)

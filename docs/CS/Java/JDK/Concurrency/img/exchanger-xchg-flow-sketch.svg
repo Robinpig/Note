@@ -1,159 +1,159 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="920" viewBox="0 0 960 920" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="920" viewBox="0 0 960 920" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>Exchanger 的 xchg 主循环与 offer/release/cancel 流程</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="920" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Exchanger 的 xchg 流程：选槽 → release / offer → 自旋、阻塞或取消</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · Exchanger.xchg / Slot.entry / LockSupport / ForkJoinWorkerThread.hasKnownQueuedWork</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">Exchanger 的 xchg 流程：选槽 → release / offer → 自旋、阻塞或取消</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · Exchanger.xchg / Slot.entry / LockSupport / ForkJoinWorkerThread.hasKnownQueuedWork</text>
 
   <!-- 顶部：入口与选槽 -->
-  <rect x="20" y="66" width="920" height="146" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 入口与选槽：外层循环头先做一次 volatile 读 bound</text>
+  <rect x="20" y="66" width="920" height="146" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① 入口与选槽：外层循环头先做一次 volatile 读 bound</text>
 
-  <rect x="34" y="96" width="250" height="102" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="113" font-size="8.1" fill="#1f2a3a" font-weight="600">xchg(V x, long deadline) 入口</text>
-  <text x="44" y="130" font-size="7.3" fill="#1f2a3a">item = (x == null) ? participant : x</text>
-  <text x="44" y="146" font-size="7.3" fill="#1f2a3a">p = participant.get()</text>
-  <text x="44" y="162" font-size="7.3" fill="#1f2a3a">i = p.index；misses = 0</text>
-  <text x="44" y="178" font-size="7.3" fill="#1f2a3a">offered = null；v = null</text>
+  <rect x="34" y="96" width="250" height="102" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="113" font-size="11.4" fill="#111827" font-weight="600">xchg(V x, long deadline) 入口</text>
+  <text x="44" y="130" font-size="11.4" fill="#111827">item = (x == null) ? participant : x</text>
+  <text x="44" y="146" font-size="11.4" fill="#111827">p = participant.get()</text>
+  <text x="44" y="162" font-size="11.4" fill="#111827">i = p.index；misses = 0</text>
+  <text x="44" y="178" font-size="11.4" fill="#111827">offered = null；v = null</text>
 
-  <line x1="284" y1="145" x2="306" y2="145" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="284" y1="145" x2="306" y2="145" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="310" y="96" width="316" height="102" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="320" y="113" font-size="8.1" fill="#1f2a3a" font-weight="600">每轮 outer: for (;;) 开头</text>
-  <text x="320" y="130" font-size="7.3" fill="#1f2a3a">b = bound；m = b &amp; 0xff</text>
-  <text x="320" y="146" font-size="7.3" fill="#1f2a3a">if (m == 0) i = 0（缩到只剩槽 0）</text>
-  <text x="320" y="162" font-size="7.3" fill="#1f2a3a">i 无效 / i&gt;m / a[i]==null → XorShift 重选</text>
-  <text x="320" y="178" font-size="7.3" fill="#495057">i = p.index = (p.seed % (m + 1))</text>
+  <rect x="310" y="96" width="316" height="102" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="320" y="113" font-size="11.4" fill="#111827" font-weight="600">每轮 outer: for (;;) 开头</text>
+  <text x="320" y="130" font-size="11.4" fill="#111827">b = bound；m = b &amp; 0xff</text>
+  <text x="320" y="146" font-size="11.4" fill="#111827">if (m == 0) i = 0（缩到只剩槽 0）</text>
+  <text x="320" y="162" font-size="11.4" fill="#111827">i 无效 / i&gt;m / a[i]==null → XorShift 重选</text>
+  <text x="320" y="178" font-size="11.4" fill="#1f2937">i = p.index = (p.seed % (m + 1))</text>
 
-  <line x1="626" y1="145" x2="648" y2="145" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="626" y1="145" x2="648" y2="145" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="652" y="96" width="274" height="102" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="662" y="113" font-size="8.1" fill="#1f2a3a" font-weight="600">取出槽位 s = arena[i]</text>
-  <text x="662" y="131" font-size="7.5" fill="#1f2a3a">s.entry != null ? → 左侧 Release</text>
-  <text x="662" y="148" font-size="7.5" fill="#1f2a3a">s.entry == null ? → 右侧 Offer</text>
-  <text x="662" y="166" font-size="7.2" fill="#495057">entry 是 volatile 读；每一步重新看 entry</text>
-  <text x="662" y="182" font-size="7.2" fill="#495057">release 失败 → collision；offer CAS 失败 → 重试</text>
+  <rect x="652" y="96" width="274" height="102" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="662" y="113" font-size="11.4" fill="#111827" font-weight="600">取出槽位 s = arena[i]</text>
+  <text x="662" y="131" font-size="11.4" fill="#111827">s.entry != null ? → 左侧 Release</text>
+  <text x="662" y="148" font-size="11.4" fill="#111827">s.entry == null ? → 右侧 Offer</text>
+  <text x="662" y="166" font-size="11.4" fill="#1f2937">entry 是 volatile 读；每一步重新看 entry</text>
+  <text x="662" y="182" font-size="10.9" fill="#1f2937">release 失败 → collision；offer CAS 失败 → 重试</text>
 
-  <line x1="240" y1="212" x2="240" y2="222" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <line x1="720" y1="212" x2="720" y2="222" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="240" y1="212" x2="240" y2="222" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <line x1="720" y1="212" x2="720" y2="222" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
   <!-- 左中：Release -->
-  <rect x="20" y="226" width="450" height="330" rx="8" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="246" font-size="10.2" fill="#1f2a3a" font-weight="600">② Release：s.entry != null，拿走 q.item 并交付自己的 item</text>
+  <rect x="20" y="226" width="450" height="330" rx="8" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="246" font-size="13.5" fill="#111827" font-weight="600">② Release：s.entry != null，拿走 q.item 并交付自己的 item</text>
 
-  <rect x="34" y="258" width="422" height="42" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="44" y="274" font-size="7.7" fill="#1f2a3a">q = s.entry；ENTRY.CAS(s, q, null) —— 交换的提交点</text>
-  <text x="44" y="290" font-size="7.2" fill="#495057">成功：offer 线程的 cancel CAS(s, p, null) 必然失败，必须等 match</text>
+  <rect x="34" y="258" width="422" height="42" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="274" font-size="11.4" fill="#111827">q = s.entry；ENTRY.CAS(s, q, null) —— 交换的提交点</text>
+  <text x="44" y="290" font-size="11.4" fill="#1f2937">成功：offer 线程的 cancel CAS(s, p, null) 必然失败，必须等 match</text>
 
-  <line x1="245" y1="300" x2="245" y2="314" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="245" y1="300" x2="245" y2="314" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="34" y="318" width="422" height="60" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="44" y="334" font-size="7.7" fill="#1f2a3a">v = q.item（CAS acquire 保证看到 offer 的普通写）</text>
-  <text x="44" y="350" font-size="7.7" fill="#1f2a3a">q.match = item（volatile 写，发布给等待者）</text>
-  <text x="44" y="366" font-size="7.7" fill="#1f2a3a">if (i == 0 &amp;&amp; (w = q.parked) != null) LockSupport.unpark(w)</text>
+  <rect x="34" y="318" width="422" height="60" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="334" font-size="11.4" fill="#111827">v = q.item（CAS acquire 保证看到 offer 的普通写）</text>
+  <text x="44" y="350" font-size="11.4" fill="#111827">q.match = item（volatile 写，发布给等待者）</text>
+  <text x="44" y="366" font-size="11.4" fill="#111827">if (i == 0 &amp;&amp; (w = q.parked) != null) LockSupport.unpark(w)</text>
 
-  <line x1="245" y1="378" x2="245" y2="392" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="245" y1="378" x2="245" y2="392" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="34" y="396" width="422" height="32" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="44" y="416" font-size="7.8" fill="#1f2a3a">break outer → release 线程不等待，直接走退出清理并返回 v</text>
+  <rect x="34" y="396" width="422" height="32" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="416" font-size="11.4" fill="#111827">break outer → release 线程不等待，直接走退出清理并返回 v</text>
 
-  <rect x="34" y="438" width="422" height="104" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="44" y="455" font-size="7.9" fill="#1f2a3a" font-weight="600">CAS 失败 → collision（release-release 才计入扩容统计）</text>
-  <text x="44" y="472" font-size="7.3" fill="#1f2a3a">i = -1；b != bound → misses = 0（丢弃过期统计）</text>
-  <text x="44" y="488" font-size="7.3" fill="#1f2a3a">misses &lt;= 2 → ++misses；否则 nb = (b+1)&amp;0xff</text>
-  <text x="44" y="504" font-size="7.3" fill="#1f2a3a">nb &lt; alen → CAS(bound, b, b+1+SEQ)，必要时 AA.CAS 建 Slot</text>
-  <text x="44" y="520" font-size="7.1" fill="#495057">offer 的 CAS 失败不进入 misses；release 冲突才会尝试扩容</text>
-  <text x="44" y="535" font-size="7.1" fill="#495057">扩容/缩容细节与 misses 符号见下一张图</text>
+  <rect x="34" y="438" width="422" height="104" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="455" font-size="11.4" fill="#111827" font-weight="600">CAS 失败 → collision（release-release 才计入扩容统计）</text>
+  <text x="44" y="472" font-size="11.4" fill="#111827">i = -1；b != bound → misses = 0（丢弃过期统计）</text>
+  <text x="44" y="488" font-size="11.4" fill="#111827">misses &lt;= 2 → ++misses；否则 nb = (b+1)&amp;0xff</text>
+  <text x="44" y="504" font-size="11.4" fill="#111827">nb &lt; alen → CAS(bound, b, b+1+SEQ)，必要时 AA.CAS 建 Slot</text>
+  <text x="44" y="520" font-size="11.4" fill="#1f2937">offer 的 CAS 失败不进入 misses；release 冲突才会尝试扩容</text>
+  <text x="44" y="535" font-size="11.4" fill="#1f2937">扩容/缩容细节与 misses 符号见下一张图</text>
 
   <!-- 右中：Offer -->
-  <rect x="490" y="226" width="450" height="330" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="504" y="246" font-size="10.2" fill="#1f2a3a" font-weight="600">③ Offer：s.entry == null，占据槽位并等待 p.match</text>
+  <rect x="490" y="226" width="450" height="330" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="504" y="246" font-size="13.5" fill="#111827" font-weight="600">③ Offer：s.entry == null，占据槽位并等待 p.match</text>
 
-  <rect x="504" y="258" width="422" height="48" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="514" y="274" font-size="7.7" fill="#1f2a3a">if (offered == null) offered = p.item = item</text>
-  <text x="514" y="289" font-size="7.7" fill="#1f2a3a">if (ENTRY.CAS(s, null, p)) 成功才成为槽位等待者</text>
-  <text x="514" y="302" font-size="7.1" fill="#495057">CAS 失败：外层循环重试（不更新 misses）</text>
+  <rect x="504" y="258" width="422" height="48" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="514" y="274" font-size="11.4" fill="#111827">if (offered == null) offered = p.item = item</text>
+  <text x="514" y="289" font-size="11.4" fill="#111827">if (ENTRY.CAS(s, null, p)) 成功才成为槽位等待者</text>
+  <text x="514" y="302" font-size="11.4" fill="#1f2937">CAS 失败：外层循环重试（不更新 misses）</text>
 
-  <line x1="715" y1="306" x2="715" y2="320" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="715" y1="306" x2="715" y2="320" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="504" y="324" width="422" height="66" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="514" y="340" font-size="7.8" fill="#1f2a3a" font-weight="600">tryCancel = t.isInterrupted()；是否允许自旋？</text>
-  <text x="514" y="356" font-size="7.3" fill="#1f2a3a">!tryCancel &amp;&amp; ncpu &gt; 1 &amp;&amp; (i != 0 || !hasKnownQueuedWork())</text>
-  <text x="514" y="371" font-size="7.2" fill="#1f2a3a">· i != 0：非零槽位总是允许自旋（slot 0 才特殊）</text>
-  <text x="514" y="385" font-size="7.2" fill="#1f2a3a">· i == 0 且 FJ 载体有已知排队任务 → 跳过自旋</text>
+  <rect x="504" y="324" width="422" height="66" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="514" y="340" font-size="11.4" fill="#111827" font-weight="600">tryCancel = t.isInterrupted()；是否允许自旋？</text>
+  <text x="514" y="356" font-size="11.4" fill="#111827">!tryCancel &amp;&amp; ncpu &gt; 1 &amp;&amp; (i != 0 || !hasKnownQueuedWork())</text>
+  <text x="514" y="371" font-size="11.4" fill="#111827">· i != 0：非零槽位总是允许自旋（slot 0 才特殊）</text>
+  <text x="514" y="385" font-size="11.4" fill="#111827">· i == 0 且 FJ 载体有已知排队任务 → 跳过自旋</text>
 
-  <line x1="715" y1="390" x2="715" y2="404" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="715" y1="390" x2="715" y2="404" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="504" y="408" width="422" height="58" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="514" y="424" font-size="7.8" fill="#1f2a3a" font-weight="600">自旋预算 SPINS = 1 &lt;&lt; 10（1024 次）</text>
-  <text x="514" y="440" font-size="7.3" fill="#1f2a3a">每轮：读 p.match != null → MATCH.set(p, null)，break outer</text>
-  <text x="514" y="455" font-size="7.3" fill="#1f2a3a">否则 Thread.onSpinWait()；预算耗尽或跳过 → 下方循环</text>
+  <rect x="504" y="408" width="422" height="58" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="514" y="424" font-size="11.4" fill="#111827" font-weight="600">自旋预算 SPINS = 1 &lt;&lt; 10（1024 次）</text>
+  <text x="514" y="440" font-size="11.4" fill="#111827">每轮：读 p.match != null → MATCH.set(p, null)，break outer</text>
+  <text x="514" y="455" font-size="11.4" fill="#111827">否则 Thread.onSpinWait()；预算耗尽或跳过 → 下方循环</text>
 
-  <line x1="715" y1="466" x2="715" y2="480" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="715" y1="466" x2="715" y2="480" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="504" y="484" width="422" height="58" rx="4" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="514" y="500" font-size="7.8" fill="#1f2a3a">进入 for (long ns = 1L;;) 阻塞/取消循环</text>
-  <text x="514" y="516" font-size="7.3" fill="#1f2a3a">i == 0：按 deadline 决定 park / parkNanos 或取消</text>
-  <text x="514" y="531" font-size="7.3" fill="#1f2a3a">i != 0：不 park，直接尝试 cancel CAS 并重新选槽</text>
+  <rect x="504" y="484" width="422" height="58" rx="4" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="514" y="500" font-size="11.4" fill="#111827">进入 for (long ns = 1L;;) 阻塞/取消循环</text>
+  <text x="514" y="516" font-size="11.4" fill="#111827">i == 0：按 deadline 决定 park / parkNanos 或取消</text>
+  <text x="514" y="531" font-size="11.4" fill="#111827">i != 0：不 park，直接尝试 cancel CAS 并重新选槽</text>
 
-  <line x1="240" y1="556" x2="240" y2="562" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
-  <line x1="715" y1="556" x2="715" y2="562" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="240" y1="556" x2="240" y2="562" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
+  <line x1="715" y1="556" x2="715" y2="562" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
   <!-- 底部：阻塞 / 取消 / 清理 -->
-  <rect x="20" y="566" width="920" height="334" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="586" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 槽位 0 的阻塞握手、cancel、退出清理与竞态优先级</text>
+  <rect x="20" y="566" width="920" height="334" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="586" font-size="13.5" fill="#111827" font-weight="600">④ 槽位 0 的阻塞握手、cancel、退出清理与竞态优先级</text>
 
-  <rect x="34" y="598" width="548" height="286" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="616" font-size="8.6" fill="#1f2a3a" font-weight="600">for (long ns = 1L;;) 每一轮的执行顺序</text>
+  <rect x="34" y="598" width="548" height="286" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="616" font-size="11.4" fill="#111827" font-weight="600">for (long ns = 1L;;) 每一轮的执行顺序</text>
 
-  <rect x="46" y="626" width="524" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="56" y="642" font-size="7.8" fill="#1f2a3a">1. if ((v = p.match) != null) { MATCH.set(p, null); break outer; }</text>
-  <text x="56" y="658" font-size="7.2" fill="#495057">匹配优先：即使已中断或超时过期，只要 match 先到就成功返回</text>
+  <rect x="46" y="626" width="524" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="56" y="642" font-size="11.4" fill="#111827">1. if ((v = p.match) != null) { MATCH.set(p, null); break outer; }</text>
+  <text x="56" y="658" font-size="11.4" fill="#1f2937">匹配优先：即使已中断或超时过期，只要 match 先到就成功返回</text>
 
-  <rect x="46" y="676" width="524" height="62" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="56" y="692" font-size="7.8" fill="#1f2a3a">2. i == 0 &amp;&amp; !tryCancel &amp;&amp; (deadline == 0 || (ns = deadline − now) &gt; 0)</text>
-  <text x="56" y="708" font-size="7.4" fill="#1f2a3a">p.parked = t；if (p.match == null) park / parkNanos(ns)；tryCancel = t.isInterrupted()</text>
-  <text x="56" y="724" font-size="7.1" fill="#495057">先发布 parked 再复查 match；释放者写 match 后读 parked 并 unpark，避免丢唤醒</text>
+  <rect x="46" y="676" width="524" height="62" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="56" y="692" font-size="11.4" fill="#111827">2. i == 0 &amp;&amp; !tryCancel &amp;&amp; (deadline == 0 || (ns = deadline − now) &gt; 0)</text>
+  <text x="56" y="708" font-size="11.4" fill="#111827">p.parked = t；if (p.match == null) park / parkNanos(ns)；tryCancel = t.isInterrupted()</text>
+  <text x="56" y="724" font-size="11.4" fill="#1f2937">先发布 parked 再复查 match；释放者写 match 后读 parked 并 unpark，避免丢唤醒</text>
 
-  <rect x="46" y="746" width="524" height="68" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="56" y="762" font-size="7.8" fill="#1f2a3a">3. else if (ENTRY.CAS(s, p, null)) 取消成功（spinout）：</text>
-  <text x="56" y="778" font-size="7.4" fill="#1f2a3a">offered = p.item = null；if Thread.interrupted() → 清中断位并抛 IE</text>
-  <text x="56" y="793" font-size="7.4" fill="#1f2a3a">if (deadline != 0 &amp;&amp; ns &lt;= 0) → TimeoutException（IE 优先）</text>
-  <text x="56" y="807" font-size="7.2" fill="#495057">i = -1；更新 misses 并可能缩容；continue outer 重新选槽</text>
+  <rect x="46" y="746" width="524" height="68" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="56" y="762" font-size="11.4" fill="#111827">3. else if (ENTRY.CAS(s, p, null)) 取消成功（spinout）：</text>
+  <text x="56" y="778" font-size="11.4" fill="#111827">offered = p.item = null；if Thread.interrupted() → 清中断位并抛 IE</text>
+  <text x="56" y="793" font-size="11.4" fill="#111827">if (deadline != 0 &amp;&amp; ns &lt;= 0) → TimeoutException（IE 优先）</text>
+  <text x="56" y="807" font-size="11.4" fill="#1f2937">i = -1；更新 misses 并可能缩容；continue outer 重新选槽</text>
 
-  <text x="46" y="832" font-size="7.4" fill="#1f2a3a">· 非零槽位不 park：自旋预算耗尽 / 中断时直接 cancel CAS 成为 spinout</text>
-  <text x="46" y="850" font-size="7.4" fill="#1f2a3a">· cancel CAS 失败 = 释放者先赢：不再取消，循环等 p.match 到达并成功返回</text>
-  <text x="46" y="868" font-size="7.2" fill="#495057">· ns 只在 i == 0 的阻塞条件里计算；timeout &lt;= 0 不 park，但仍可能先自旋</text>
+  <text x="46" y="832" font-size="11.4" fill="#111827">· 非零槽位不 park：自旋预算耗尽 / 中断时直接 cancel CAS 成为 spinout</text>
+  <text x="46" y="850" font-size="11.4" fill="#111827">· cancel CAS 失败 = 释放者先赢：不再取消，循环等 p.match 到达并成功返回</text>
+  <text x="46" y="868" font-size="11.4" fill="#1f2937">· ns 只在 i == 0 的阻塞条件里计算；timeout &lt;= 0 不 park，但仍可能先自旋</text>
 
-  <rect x="594" y="598" width="332" height="286" rx="6" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="606" y="616" font-size="8.6" fill="#1f2a3a" font-weight="600">退出清理与四条竞态规则</text>
+  <rect x="594" y="598" width="332" height="286" rx="6" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="606" y="616" font-size="11.4" fill="#111827" font-weight="600">退出清理与四条竞态规则</text>
 
-  <rect x="606" y="626" width="308" height="48" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="616" y="642" font-size="7.4" fill="#1f2a3a">if (offered != null) p.item = null;</text>
-  <text x="616" y="657" font-size="7.4" fill="#1f2a3a">ret = (v == participant) ? null : (V) v;</text>
-  <text x="616" y="670" font-size="7.1" fill="#495057">release 路径 offered 为 null，无需清理</text>
+  <rect x="606" y="626" width="308" height="48" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="616" y="642" font-size="11.4" fill="#111827">if (offered != null) p.item = null;</text>
+  <text x="616" y="657" font-size="11.4" fill="#111827">ret = (v == participant) ? null : (V) v;</text>
+  <text x="616" y="670" font-size="11.4" fill="#1f2937">release 路径 offered 为 null，无需清理</text>
 
-  <text x="606" y="691" font-size="7.6" fill="#1f2a3a" font-weight="600">① 匹配优先于取消</text>
-  <text x="606" y="707" font-size="7.2" fill="#1f2a3a">只要释放者 CAS(q→null) 成功并写 match，</text>
-  <text x="606" y="722" font-size="7.2" fill="#1f2a3a">即使线程已中断或超时，也成功返回 v。</text>
+  <text x="606" y="691" font-size="11.4" fill="#111827" font-weight="600">① 匹配优先于取消</text>
+  <text x="606" y="707" font-size="11.4" fill="#111827">只要释放者 CAS(q→null) 成功并写 match，</text>
+  <text x="606" y="722" font-size="11.4" fill="#111827">即使线程已中断或超时，也成功返回 v。</text>
 
-  <text x="606" y="741" font-size="7.6" fill="#1f2a3a" font-weight="600">② 取消成功才抛异常</text>
-  <text x="606" y="757" font-size="7.2" fill="#1f2a3a">cancel CAS 成功后才检查中断/超时；</text>
-  <text x="606" y="772" font-size="7.2" fill="#1f2a3a">失败则等 match，异常不抛、中断位可能留着。</text>
+  <text x="606" y="741" font-size="11.4" fill="#111827" font-weight="600">② 取消成功才抛异常</text>
+  <text x="606" y="757" font-size="11.4" fill="#111827">cancel CAS 成功后才检查中断/超时；</text>
+  <text x="606" y="772" font-size="11.4" fill="#111827">失败则等 match，异常不抛、中断位可能留着。</text>
 
-  <text x="606" y="791" font-size="7.6" fill="#1f2a3a" font-weight="600">③ IE 先于 TimeoutException</text>
-  <text x="606" y="807" font-size="7.2" fill="#1f2a3a">Thread.interrupted() 清位并先抛 IE；</text>
-  <text x="606" y="822" font-size="7.2" fill="#1f2a3a">再判断 deadline != 0 &amp;&amp; ns &lt;= 0 抛超时。</text>
+  <text x="606" y="791" font-size="11.4" fill="#111827" font-weight="600">③ IE 先于 TimeoutException</text>
+  <text x="606" y="807" font-size="11.4" fill="#111827">Thread.interrupted() 清位并先抛 IE；</text>
+  <text x="606" y="822" font-size="11.4" fill="#111827">再判断 deadline != 0 &amp;&amp; ns &lt;= 0 抛超时。</text>
 
-  <text x="606" y="837" font-size="7.6" fill="#1f2a3a" font-weight="600">④ 超时可能被 spinout 推迟</text>
-  <text x="606" y="853" font-size="7.2" fill="#1f2a3a">非零槽位自旋并换槽期间不计算 ns；</text>
-  <text x="606" y="868" font-size="7.2" fill="#1f2a3a">可能延迟 TimeoutException，且超时不是硬实时上界。</text>
+  <text x="606" y="837" font-size="11.4" fill="#111827" font-weight="600">④ 超时可能被 spinout 推迟</text>
+  <text x="606" y="853" font-size="11.4" fill="#111827">非零槽位自旋并换槽期间不计算 ns；</text>
+  <text x="606" y="868" font-size="11.4" fill="#111827">可能延迟 TimeoutException，且超时不是硬实时上界。</text>
 </svg>

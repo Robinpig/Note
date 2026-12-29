@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="796" viewBox="0 0 1040 796" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#A8577D"/>
+    </marker>
+  </defs>
+  <rect width="1040" height="796" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="27.1" fill="#111827" text-anchor="start" font-weight="700">一次 JIT 编译的旅程：从热度事件到 nmethod 安装</text>
+  <text x="34" y="68" font-size="15.3" fill="#374151" text-anchor="start">CompileBroker 管理 C1/C2 编译线程与独立队列；代码按 profiled / non-profiled 分段进入 CodeCache</text>
+  <rect x="50" y="96" width="520" height="66" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="310.0" y="127.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">方法执行：Method 计数器 + MDO</text>
+  <text x="310.0" y="143.0" font-size="11.6" fill="#1f2937" text-anchor="middle">interpreted / compiled 入口都会累加 invocation 与 backedge</text>
+  <path d="M 310 162 L 310 182" stroke="#4B5B6B" stroke-width="2.01" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="192" width="520" height="66" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="310.0" y="223.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">CompilationPolicy::event</text>
+  <text x="310.0" y="239.0" font-size="11.6" fill="#1f2937" text-anchor="middle">选择目标 comp_level 与 osr_bci；可被 Tier3Delay / 负载系数推迟</text>
+  <path d="M 310 258 L 310 278" stroke="#4B5B6B" stroke-width="2.01" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="288" width="520" height="66" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="310.0" y="319.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">CompileBroker::compile_method</text>
+  <text x="310.0" y="335.0" font-size="11.6" fill="#1f2937" text-anchor="middle">创建 CompileTask，投递到 C1 或 C2 队列</text>
+  <path d="M 310 354 L 310 374" stroke="#4B5B6B" stroke-width="2.01" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="384" width="520" height="66" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="310.0" y="415.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">CompileQueue（优先级队列）</text>
+  <text x="310.0" y="431.0" font-size="11.6" fill="#1f2937" text-anchor="middle">按 event rate 排序；超时未再热的 stale task 可丢弃</text>
+  <path d="M 310 450 L 310 470" stroke="#4B5B6B" stroke-width="2.01" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="480" width="520" height="66" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="310.0" y="511.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">CompilerThread 取任务</text>
+  <text x="310.0" y="527.0" font-size="11.6" fill="#1f2937" text-anchor="middle">C1 CompilerThreadN / C2 CompilerThreadN；默认数量约 1:2</text>
+  <path d="M 310 546 L 310 566" stroke="#4B5B6B" stroke-width="2.01" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="576" width="520" height="66" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="310.0" y="607.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">invoke_compiler_on_method</text>
+  <text x="310.0" y="623.0" font-size="11.6" fill="#1f2937" text-anchor="middle">C1：HIR → LIR → 寄存器分配；C2：Ideal → Optimize → CodeGen</text>
+  <path d="M 310 642 L 310 662" stroke="#4B5B6B" stroke-width="2.01" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="672" width="520" height="66" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="310.0" y="703.0" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">CodeCache 安装 nmethod</text>
+  <text x="310.0" y="719.0" font-size="11.6" fill="#1f2937" text-anchor="middle">ciEnv::register_method：new_nmethod → make_in_use → Method::set_code</text>
+  <rect x="620" y="96" width="380" height="206" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="642" y="124" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">编译线程与队列</text>
+  <text x="642" y="152" font-size="13.6" fill="#111827" text-anchor="start">• 64 位默认 CICompilerCountPerCPU=true</text>
+  <text x="642" y="174" font-size="13.6" fill="#111827" text-anchor="start">• 4 核：log2·loglog·3/2 ≈ 3 个线程</text>
+  <text x="642" y="196" font-size="13.6" fill="#111827" text-anchor="start">   C1 占 1，C2 占 2（至少各 1）</text>
+  <text x="642" y="218" font-size="13.6" fill="#111827" text-anchor="start">• 显式 CICompilerCount=N 可固定总数</text>
+  <text x="642" y="240" font-size="13.6" fill="#111827" text-anchor="start">• C1 与 C2 各有独立 CompileQueue</text>
+  <text x="642" y="262" font-size="13.6" fill="#1f2937" text-anchor="start">• 动态线程：UseDynamicNumberOfCompilerThreads</text>
+  <text x="642" y="284" font-size="13.6" fill="#1f2937" text-anchor="start">• 线程过多还会受代码缓存容量约束</text>
+  <rect x="620" y="322" width="380" height="190" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="642" y="350" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">分段 CodeCache（JDK 9+）</text>
+  <text x="642" y="378" font-size="13.6" fill="#111827" text-anchor="start">• non-method：VM 内部 stub / adapter / blob</text>
+  <text x="642" y="400" font-size="13.6" fill="#111827" text-anchor="start">• profiled：C1 L2/L3，生命周期较短</text>
+  <text x="642" y="422" font-size="13.6" fill="#111827" text-anchor="start">• non-profiled：C1 L1 与 C2 L4</text>
+  <text x="642" y="448" font-size="13.2" fill="#1f2937" text-anchor="start">x86-64 默认 48M，tiered ergonomic ×5 = 240M</text>
+  <text x="642" y="470" font-size="13.2" fill="#1f2937" text-anchor="start">≥240M 自动开启 SegmentedCodeCache；非方法段</text>
+  <text x="642" y="490" font-size="13.2" fill="#1f2937" text-anchor="start">约 5M + 编译缓冲，其余两段近似均分</text>
+  <rect x="620" y="532" width="380" height="190" rx="10" fill="#fff6e5" stroke="#D9822B" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="642" y="560" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">OSR 与入口</text>
+  <text x="642" y="588" font-size="13.6" fill="#111827" text-anchor="start">• OSR 编译：entry_bci != InvocationEntryBci</text>
+  <text x="642" y="610" font-size="13.6" fill="#111827" text-anchor="start">  安装到 method_holder()-&gt;add_osr_nmethod(nm)</text>
+  <text x="642" y="632" font-size="13.6" fill="#111827" text-anchor="start">• 普通编译：method-&gt;set_code(method, nm)</text>
+  <text x="642" y="654" font-size="13.6" fill="#111827" text-anchor="start">• c2i adapter：编译码 → 解释器（参数栈化）</text>
+  <text x="642" y="676" font-size="13.6" fill="#111827" text-anchor="start">• i2c adapter：解释器 → 编译码（寄存器约定）</text>
+  <text x="642" y="700" font-size="13.6" fill="#1f2937" text-anchor="start">• 入口地址由 Method 的 from_*_entry 缓存</text>
+  <path d="M 310 758 L 310 780 L 610 780" stroke="#4B5B6B" stroke-width="1.35" fill="none" marker-end="url(#ar)"/>
+  <text x="50" y="762" font-size="13.2" fill="#374151" text-anchor="start">安装后调用点下次进入即跳到新代码；旧 nmethod 可被标记 not entrant / zombie 后回收</text>
+</svg>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="540" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">io_uring 与 Java：共享环、FFM 接入与 JDK 主线现状</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">JDK 25 主线 Selector 仍是 epoll；Java 侧通过 JUring（FFM）或 Netty incubator 使用 io_uring</text>
+  <rect x="50" y="96" width="220" height="58" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="160.0" y="123.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">Java 应用</text>
+  <text x="160.0" y="140.0" font-size="11.4" fill="#1f2937" text-anchor="middle">文件 / 网络 I/O</text>
+  <path d="M 270 125 L 296 125" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="300" y="96" width="270" height="58" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="435.0" y="123.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="700">JUring（FFM API）</text>
+  <text x="435.0" y="140.0" font-size="11.4" fill="#1f2937" text-anchor="middle">Linker + MemorySegment 直调 liburing</text>
+  <path d="M 570 125 L 596 125" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="600" y="96" width="350" height="58" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="775.0" y="123.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="700">liburing / io_uring 系统调用</text>
+  <text x="775.0" y="140.0" font-size="11.4" fill="#1f2937" text-anchor="middle">io_uring_setup / enter / register</text>
+  <path d="M 775 154 L 775 194" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="470" y="198" width="480" height="150" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="488" y="226" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">内核共享的两个环</text>
+  <rect x="492" y="232" width="206" height="82" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="595.0" y="271.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="700">Submission Queue (SQ)</text>
+  <text x="595.0" y="288.0" font-size="11.4" fill="#1f2937" text-anchor="middle">应用填 SQE；tail 指针推进</text>
+  <rect x="726" y="232" width="206" height="82" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="829.0" y="271.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="700">Completion Queue (CQ)</text>
+  <text x="829.0" y="288.0" font-size="11.4" fill="#1f2937" text-anchor="middle">内核写 CQE；应用收割结果</text>
+  <path d="M 698 273 L 722 273" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <text x="492" y="360" font-size="12.9" fill="#1f2937" text-anchor="start">一次 enter 可提交多个 SQE，减少系统调用次数</text>
+  <rect x="50" y="198" width="380" height="150" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="68" y="226" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">其他接入路径</text>
+  <text x="68" y="234" font-size="9.1" fill="#111827" text-anchor="start">• Netty incubator io_uring transport</text>
+  <text x="68" y="258" font-size="13.2" fill="#374151" text-anchor="start">  在网络事件循环用 io_uring 替代 epoll</text>
+  <text x="68" y="286" font-size="13.5" fill="#111827" text-anchor="start">• JDK 主线：Selector 仍固定 EPoll</text>
+  <text x="68" y="310" font-size="13.2" fill="#374151" text-anchor="start">  未内置 IoUringSelectorProvider</text>
+  <text x="68" y="334" font-size="13.2" fill="#374151" text-anchor="start">• 文件 I/O 是社区讨论的主要动机</text>
+  <rect x="50" y="384" width="900" height="96" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="68" y="412" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">落地约束</text>
+  <text x="68" y="418" font-size="9.1" fill="#111827" text-anchor="start">Linux 5.1+；部分 opcode 要求更高内核；容器与沙箱可能用 seccomp 禁用 io_uring_setup；需保留 epoll/NIO 回退路径</text>
+  <text x="68" y="446" font-size="13.5" fill="#1f2937" text-anchor="start">io_uring 暴露面较大，历史上出现过内核提权 CVE；生产采用通常跟随 Netty 等成熟 native 传输层</text>
+  <text x="34" y="522" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

@@ -1,116 +1,116 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>Stream 流水线：源 Spliterator → Head → 中间 stage 链 → 终止操作</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="42" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
     <marker id="ahb" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#2f6fb3" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#2f6fb3" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
-  <text x="30" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">Stream 流水线：源 Spliterator → Head → 中间 stage 链 → 终止操作</text>
-  <text x="30" y="52" font-size="10.2" fill="#495057">java.util.stream（JDK 8 起）— 中间操作只建 stage，终止操作才从右往左 wrapSink 并推元素</text>
+  <text x="30" y="32" font-size="19" fill="#1e1e1e" font-weight="600">Stream 流水线：源 Spliterator → Head → 中间 stage 链 → 终止操作</text>
+  <text x="30" y="52" font-size="13.5" fill="#1f2937">java.util.stream（JDK 8 起）— 中间操作只建 stage，终止操作才从右往左 wrapSink 并推元素</text>
 
   <!-- 调用表达式 -->
-  <rect x="30" y="70" width="900" height="46" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="48" y="99" font-size="12" fill="#1f2a3a">list.stream().filter(p).map(f).limit(10).toList()</text>
-  <text x="905" y="99" font-size="9" fill="#6b5a1e" text-anchor="end">链式调用：每一步返回新的 stage 对象</text>
+  <rect x="30" y="70" width="900" height="46" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="48" y="99" font-size="14.2" fill="#111827">list.stream().filter(p).map(f).limit(10).toList()</text>
+  <text x="905" y="99" font-size="11.9" fill="#6b5a1e" text-anchor="end">链式调用：每一步返回新的 stage 对象</text>
 
   <!-- 阶段一：stage 链 -->
-  <text x="30" y="146" font-size="12" fill="#1f2a3a" font-weight="600">① 建链阶段：AbstractPipeline 双向链表（只分配对象，不遍历元素）</text>
-  <rect x="30" y="158" width="150" height="66" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="105" y="179" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">Head</text>
-  <text x="105" y="195" font-size="8.5" fill="#1f2a3a" text-anchor="middle">sourceSpliterator</text>
-  <text x="105" y="210" font-size="8.5" fill="#1f2a3a" text-anchor="middle">sourceStage = this</text>
+  <text x="30" y="146" font-size="14.2" fill="#111827" font-weight="600">① 建链阶段：AbstractPipeline 双向链表（只分配对象，不遍历元素）</text>
+  <rect x="30" y="158" width="150" height="66" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="105" y="179" font-size="12.5" fill="#111827" font-weight="600" text-anchor="middle">Head</text>
+  <text x="105" y="195" font-size="11.4" fill="#111827" text-anchor="middle">sourceSpliterator</text>
+  <text x="105" y="210" font-size="11.4" fill="#111827" text-anchor="middle">sourceStage = this</text>
 
-  <rect x="212" y="158" width="156" height="66" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="290" y="179" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">StatelessOp · filter</text>
-  <text x="290" y="195" font-size="8.5" fill="#1f2a3a" text-anchor="middle">opFlags: NOT_SIZED</text>
-  <text x="290" y="210" font-size="8.5" fill="#1f2a3a" text-anchor="middle">opWrapSink → ChainedReference</text>
+  <rect x="212" y="158" width="156" height="66" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="290" y="179" font-size="12.5" fill="#111827" font-weight="600" text-anchor="middle">StatelessOp · filter</text>
+  <text x="290" y="195" font-size="11.4" fill="#111827" text-anchor="middle">opFlags: NOT_SIZED</text>
+  <text x="290" y="210" font-size="9.2" fill="#111827" text-anchor="middle">opWrapSink → ChainedReference</text>
 
-  <rect x="400" y="158" width="156" height="66" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="478" y="179" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">StatelessOp · map</text>
-  <text x="478" y="195" font-size="8.5" fill="#1f2a3a" text-anchor="middle">NOT_SORTED | NOT_DISTINCT</text>
-  <text x="478" y="210" font-size="8.5" fill="#1f2a3a" text-anchor="middle">opWrapSink → mapper.apply</text>
+  <rect x="400" y="158" width="156" height="66" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="478" y="179" font-size="12.5" fill="#111827" font-weight="600" text-anchor="middle">StatelessOp · map</text>
+  <text x="478" y="195" font-size="10.4" fill="#111827" text-anchor="middle">NOT_SORTED | NOT_DISTINCT</text>
+  <text x="478" y="210" font-size="11.2" fill="#111827" text-anchor="middle">opWrapSink → mapper.apply</text>
 
-  <rect x="588" y="158" width="166" height="66" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="671" y="179" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">StatefulOp · limit</text>
-  <text x="671" y="195" font-size="8.5" fill="#1f2a3a" text-anchor="middle">IS_SHORT_CIRCUIT</text>
-  <text x="671" y="210" font-size="8.5" fill="#1f2a3a" text-anchor="middle">并行时是分段屏障</text>
+  <rect x="588" y="158" width="166" height="66" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="671" y="179" font-size="12.5" fill="#111827" font-weight="600" text-anchor="middle">StatefulOp · limit</text>
+  <text x="671" y="195" font-size="11.4" fill="#111827" text-anchor="middle">IS_SHORT_CIRCUIT</text>
+  <text x="671" y="210" font-size="11.4" fill="#111827" text-anchor="middle">并行时是分段屏障</text>
 
-  <rect x="786" y="158" width="144" height="66" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="858" y="179" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">TerminalOp · toList</text>
-  <text x="858" y="195" font-size="8.5" fill="#1f2a3a" text-anchor="middle">evaluate(...)</text>
-  <text x="858" y="210" font-size="8.5" fill="#1f2a3a" text-anchor="middle">ReduceOps / Nodes</text>
+  <rect x="786" y="158" width="144" height="66" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="858" y="179" font-size="12.5" fill="#111827" font-weight="600" text-anchor="middle">TerminalOp · toList</text>
+  <text x="858" y="195" font-size="11.4" fill="#111827" text-anchor="middle">evaluate(...)</text>
+  <text x="858" y="210" font-size="11.4" fill="#111827" text-anchor="middle">ReduceOps / Nodes</text>
 
-  <line x1="182" y1="191" x2="208" y2="191" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="370" y1="191" x2="396" y2="191" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="558" y1="191" x2="584" y2="191" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="756" y1="191" x2="782" y2="191" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <text x="290" y="243" font-size="8.2" fill="#495057" text-anchor="middle">previousStage / nextStage</text>
-  <text x="671" y="243" font-size="8.2" fill="#495057" text-anchor="middle">depth 在此归零（并行分段）</text>
+  <line x1="182" y1="191" x2="208" y2="191" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="370" y1="191" x2="396" y2="191" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="558" y1="191" x2="584" y2="191" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="756" y1="191" x2="782" y2="191" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <text x="290" y="243" font-size="11.4" fill="#1f2937" text-anchor="middle">previousStage / nextStage</text>
+  <text x="671" y="243" font-size="11.4" fill="#1f2937" text-anchor="middle">depth 在此归零（并行分段）</text>
 
   <!-- 阶段二：Sink 链 -->
-  <text x="30" y="282" font-size="12" fill="#1f2a3a" font-weight="600">② 求值阶段：wrapSink 从右往左套出 Sink 链，源 Spliterator 从左往右推元素</text>
-  <rect x="30" y="296" width="140" height="72" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="100" y="316" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">源 Spliterator</text>
-  <text x="100" y="332" font-size="8.4" fill="#1f2a3a" text-anchor="middle">trySplit / forEachRemaining</text>
-  <text x="100" y="347" font-size="8.4" fill="#1f2a3a" text-anchor="middle">characteristics → StreamOpFlag</text>
+  <text x="30" y="282" font-size="14.2" fill="#111827" font-weight="600">② 求值阶段：wrapSink 从右往左套出 Sink 链，源 Spliterator 从左往右推元素</text>
+  <rect x="30" y="296" width="140" height="72" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="100" y="316" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">源 Spliterator</text>
+  <text x="100" y="332" font-size="9.4" fill="#111827" text-anchor="middle">trySplit / forEachRemaining</text>
+  <text x="100" y="347" font-size="8.4" fill="#111827" text-anchor="middle">characteristics → StreamOpFlag</text>
 
-  <rect x="204" y="296" width="150" height="72" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="279" y="316" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">filter Sink（最外层）</text>
-  <text x="279" y="332" font-size="8.4" fill="#1f2a3a" text-anchor="middle">begin(-1)</text>
-  <text x="279" y="347" font-size="8.4" fill="#1f2a3a" text-anchor="middle">predicate.test 后才 accept</text>
+  <rect x="204" y="296" width="150" height="72" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="279" y="316" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">filter Sink（最外层）</text>
+  <text x="279" y="332" font-size="11.4" fill="#111827" text-anchor="middle">begin(-1)</text>
+  <text x="279" y="347" font-size="10.7" fill="#111827" text-anchor="middle">predicate.test 后才 accept</text>
 
-  <rect x="386" y="296" width="150" height="72" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="461" y="316" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">map Sink</text>
-  <text x="461" y="332" font-size="8.4" fill="#1f2a3a" text-anchor="middle">accept(u) → mapper.apply(u)</text>
-  <text x="461" y="347" font-size="8.4" fill="#1f2a3a" text-anchor="middle">begin / end 透传下游</text>
+  <rect x="386" y="296" width="150" height="72" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="461" y="316" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">map Sink</text>
+  <text x="461" y="332" font-size="9.7" fill="#111827" text-anchor="middle">accept(u) → mapper.apply(u)</text>
+  <text x="461" y="347" font-size="11.4" fill="#111827" text-anchor="middle">begin / end 透传下游</text>
 
-  <rect x="566" y="296" width="150" height="72" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="641" y="316" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">limit Sink</text>
-  <text x="641" y="332" font-size="8.4" fill="#1f2a3a" text-anchor="middle">数满 n 个即 requestCancel</text>
-  <text x="641" y="347" font-size="8.4" fill="#1f2a3a" text-anchor="middle">cancellationRequested → true</text>
+  <rect x="566" y="296" width="150" height="72" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="641" y="316" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">limit Sink</text>
+  <text x="641" y="332" font-size="11.2" fill="#111827" text-anchor="middle">数满 n 个即 requestCancel</text>
+  <text x="641" y="347" font-size="9.4" fill="#111827" text-anchor="middle">cancellationRequested → true</text>
 
-  <rect x="748" y="296" width="182" height="72" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="839" y="316" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">终端 Sink（最内层）</text>
-  <text x="839" y="332" font-size="8.4" fill="#1f2a3a" text-anchor="middle">ReducingSink / Node.Builder</text>
-  <text x="839" y="347" font-size="8.4" fill="#1f2a3a" text-anchor="middle">begin → state = supplier.get()</text>
+  <rect x="748" y="296" width="182" height="72" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="839" y="316" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">终端 Sink（最内层）</text>
+  <text x="839" y="332" font-size="11.4" fill="#111827" text-anchor="middle">ReducingSink / Node.Builder</text>
+  <text x="839" y="347" font-size="11.4" fill="#111827" text-anchor="middle">begin → state = supplier.get()</text>
 
-  <line x1="172" y1="332" x2="200" y2="332" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="356" y1="332" x2="382" y2="332" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="538" y1="332" x2="562" y2="332" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="718" y1="332" x2="744" y2="332" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <text x="480" y="386" font-size="8.6" fill="#2f6fb3" text-anchor="middle">元素流向 →（copyInto：spliterator.forEachRemaining(wrappedSink)）</text>
-  <line x1="840" y1="296" x2="280" y2="268" stroke="#2f6fb3" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ahb)"/>
-  <text x="790" y="268" font-size="8.6" fill="#2f6fb3" text-anchor="middle">wrapSink 从右往左套链（p.depth &gt; 0 时 p = p.previousStage）</text>
+  <line x1="172" y1="332" x2="200" y2="332" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="356" y1="332" x2="382" y2="332" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="538" y1="332" x2="562" y2="332" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="718" y1="332" x2="744" y2="332" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <text x="480" y="386" font-size="11.4" fill="#2f6fb3" text-anchor="middle">元素流向 →（copyInto：spliterator.forEachRemaining(wrappedSink)）</text>
+  <line x1="840" y1="296" x2="280" y2="268" stroke="#2f6fb3" stroke-width="1.53" stroke-dasharray="5 4" marker-end="url(#ahb)"/>
+  <text x="790" y="268" font-size="11.4" fill="#2f6fb3" text-anchor="middle">wrapSink 从右往左套链（p.depth &gt; 0 时 p = p.previousStage）</text>
 
   <!-- 契约卡片 -->
-  <rect x="30" y="410" width="288" height="128" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="48" y="433" font-size="11" fill="#1f2a3a" font-weight="600">惰性与一次性</text>
-  <text x="48" y="453" font-size="8.8" fill="#1f2a3a">· 中间操作只 new StatelessOp / StatefulOp</text>
-  <text x="48" y="469" font-size="8.8" fill="#1f2a3a">· 终止操作调用 evaluate → linkedOrConsumed = true</text>
-  <text x="48" y="485" font-size="8.8" fill="#1f2a3a">· 复用同一个流 → IllegalStateException</text>
-  <text x="48" y="501" font-size="8.8" fill="#1f2a3a">· 并行开关存在 sourceStage.parallel 上</text>
+  <rect x="30" y="410" width="288" height="128" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="48" y="433" font-size="13" fill="#111827" font-weight="600">惰性与一次性</text>
+  <text x="48" y="453" font-size="11.6" fill="#111827">· 中间操作只 new StatelessOp / StatefulOp</text>
+  <text x="48" y="469" font-size="10.4" fill="#111827">· 终止操作调用 evaluate → linkedOrConsumed = true</text>
+  <text x="48" y="485" font-size="11.6" fill="#111827">· 复用同一个流 → IllegalStateException</text>
+  <text x="48" y="501" font-size="11.6" fill="#111827">· 并行开关存在 sourceStage.parallel 上</text>
 
-  <rect x="338" y="410" width="288" height="128" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="356" y="433" font-size="11" fill="#1f2a3a" font-weight="600">特征位（StreamOpFlag）</text>
-  <text x="356" y="453" font-size="8.8" fill="#1f2a3a">· 每个特征两位：set / clear / preserve</text>
-  <text x="356" y="469" font-size="8.8" fill="#1f2a3a">· 与 Spliterator 常量位对齐（DISTINCT=1 等）</text>
-  <text x="356" y="485" font-size="8.8" fill="#1f2a3a">· SIZED → 预分配数组 / count 不遍历</text>
-  <text x="356" y="501" font-size="8.8" fill="#1f2a3a">· SHORT_CIRCUIT → copyIntoWithCancel</text>
+  <rect x="338" y="410" width="288" height="128" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="356" y="433" font-size="13" fill="#111827" font-weight="600">特征位（StreamOpFlag）</text>
+  <text x="356" y="453" font-size="11.6" fill="#111827">· 每个特征两位：set / clear / preserve</text>
+  <text x="356" y="469" font-size="11.6" fill="#111827">· 与 Spliterator 常量位对齐（DISTINCT=1 等）</text>
+  <text x="356" y="485" font-size="11.6" fill="#111827">· SIZED → 预分配数组 / count 不遍历</text>
+  <text x="356" y="501" font-size="11.6" fill="#111827">· SHORT_CIRCUIT → copyIntoWithCancel</text>
 
-  <rect x="646" y="410" width="284" height="128" rx="8" fill="#e8eefc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="664" y="433" font-size="11" fill="#1f2a3a" font-weight="600">并行分支</text>
-  <text x="664" y="453" font-size="8.8" fill="#1f2a3a">· terminalOp.evaluateParallel(helper, spliterator)</text>
-  <text x="664" y="469" font-size="8.8" fill="#1f2a3a">· AbstractTask：CountedCompleter + trySplit</text>
-  <text x="664" y="485" font-size="8.8" fill="#1f2a3a">· ReduceTask / CollectorTask / ForEachTask</text>
-  <text x="664" y="501" font-size="8.8" fill="#1f2a3a">· 有状态 Op：sourceSpliterator 先做分段</text>
+  <rect x="646" y="410" width="284" height="128" rx="8" fill="#e8eefc" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="664" y="433" font-size="13" fill="#111827" font-weight="600">并行分支</text>
+  <text x="664" y="453" font-size="10.1" fill="#111827">· terminalOp.evaluateParallel(helper, spliterator)</text>
+  <text x="664" y="469" font-size="11.1" fill="#111827">· AbstractTask：CountedCompleter + trySplit</text>
+  <text x="664" y="485" font-size="11.4" fill="#111827">· ReduceTask / CollectorTask / ForEachTask</text>
+  <text x="664" y="501" font-size="11.6" fill="#111827">· 有状态 Op：sourceSpliterator 先做分段</text>
 
-  <text x="30" y="572" font-size="8.8" fill="#6b7280">源码：java.base/share/classes/java/util/stream/{AbstractPipeline,ReferencePipeline,Sink,ReduceOps,AbstractTask,StreamOpFlag}.java</text>
+  <text x="30" y="572" font-size="11.6" fill="#6b7280">源码：java.base/share/classes/java/util/stream/{AbstractPipeline,ReferencePipeline,Sink,ReduceOps,AbstractTask,StreamOpFlag}.java</text>
 </svg>

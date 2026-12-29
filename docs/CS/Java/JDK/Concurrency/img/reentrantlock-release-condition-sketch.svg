@@ -1,121 +1,121 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>ReentrantLock 释放、Condition 桥接与监控/序列化</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="720" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">ReentrantLock：unlock 重入计数、ConditionObject 桥接与监控 / 序列化</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · Sync.tryRelease / ConditionObject / Monitoring / readObject / @ReservedStackAccess</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">ReentrantLock：unlock 重入计数、ConditionObject 桥接与监控 / 序列化</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · Sync.tryRelease / ConditionObject / Monitoring / readObject / @ReservedStackAccess</text>
 
   <!-- 顶部：unlock -->
-  <rect x="20" y="66" width="920" height="250" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① unlock() → sync.release(1) → tryRelease(1)</text>
+  <rect x="20" y="66" width="920" height="250" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① unlock() → sync.release(1) → tryRelease(1)</text>
 
-  <rect x="34" y="98" width="430" height="202" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="116" font-size="8.2" fill="#1f2a3a" font-weight="600">AQS release(1)</text>
-  <text x="46" y="133" font-size="7.2" fill="#1f2a3a">if (tryRelease(1)) { signalNext(head); return true; } return false;</text>
-  <text x="46" y="153" font-size="8.2" fill="#1f2a3a" font-weight="600">Sync.tryRelease(int releases)</text>
-  <text x="46" y="170" font-size="7.2" fill="#1f2a3a">int c = getState() - releases;</text>
-  <text x="46" y="186" font-size="7.2" fill="#1f2a3a">if (getExclusiveOwnerThread() != Thread.currentThread())</text>
-  <text x="46" y="201" font-size="7.2" fill="#1f2a3a">    throw new IllegalMonitorStateException();</text>
-  <text x="46" y="217" font-size="7.2" fill="#1f2a3a">boolean free = (c == 0);</text>
-  <text x="46" y="233" font-size="7.2" fill="#1f2a3a">if (free) setExclusiveOwnerThread(null);</text>
-  <text x="46" y="249" font-size="7.2" fill="#1f2a3a">setState(c); // volatile write</text>
-  <text x="46" y="265" font-size="7.2" fill="#1f2a3a">return free;</text>
-  <text x="46" y="277" font-size="7.1" fill="#495057">· free == false（c&gt;0）：只递减重入次数，不唤醒后继</text>
-  <text x="46" y="291" font-size="7.1" fill="#495057">· free == true：owner 先置 null，再写 state=0，release 调 signalNext(head)</text>
+  <rect x="34" y="98" width="430" height="202" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="116" font-size="11.4" fill="#111827" font-weight="600">AQS release(1)</text>
+  <text x="46" y="133" font-size="11.4" fill="#111827">if (tryRelease(1)) { signalNext(head); return true; } return false;</text>
+  <text x="46" y="153" font-size="11.4" fill="#111827" font-weight="600">Sync.tryRelease(int releases)</text>
+  <text x="46" y="170" font-size="11.4" fill="#111827">int c = getState() - releases;</text>
+  <text x="46" y="186" font-size="11.4" fill="#111827">if (getExclusiveOwnerThread() != Thread.currentThread())</text>
+  <text x="46" y="201" font-size="11.4" fill="#111827">    throw new IllegalMonitorStateException();</text>
+  <text x="46" y="217" font-size="11.4" fill="#111827">boolean free = (c == 0);</text>
+  <text x="46" y="233" font-size="11.4" fill="#111827">if (free) setExclusiveOwnerThread(null);</text>
+  <text x="46" y="249" font-size="11.4" fill="#111827">setState(c); // volatile write</text>
+  <text x="46" y="265" font-size="11.4" fill="#111827">return free;</text>
+  <text x="46" y="277" font-size="11.4" fill="#1f2937">· free == false（c&gt;0）：只递减重入次数，不唤醒后继</text>
+  <text x="46" y="291" font-size="10.9" fill="#1f2937">· free == true：owner 先置 null，再写 state=0，release 调 signalNext(head)</text>
 
-  <rect x="480" y="98" width="446" height="202" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="492" y="116" font-size="8.2" fill="#1f2a3a" font-weight="600">状态转移（持有计数）</text>
+  <rect x="480" y="98" width="446" height="202" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="492" y="116" font-size="11.4" fill="#111827" font-weight="600">状态转移（持有计数）</text>
 
-  <rect x="508" y="140" width="112" height="48" rx="6" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="564" y="160" font-size="8.4" text-anchor="middle" fill="#1f2a3a" font-weight="600">state == 0</text>
-  <text x="564" y="176" font-size="6.9" text-anchor="middle" fill="#495057">未持有 / owner=null</text>
+  <rect x="508" y="140" width="112" height="48" rx="6" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="564" y="160" font-size="11.4" text-anchor="middle" fill="#111827" font-weight="600">state == 0</text>
+  <text x="564" y="176" font-size="11.2" text-anchor="middle" fill="#1f2937">未持有 / owner=null</text>
 
-  <rect x="768" y="140" width="122" height="48" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="829" y="160" font-size="8.4" text-anchor="middle" fill="#1f2a3a" font-weight="600">state == 1</text>
-  <text x="829" y="176" font-size="6.9" text-anchor="middle" fill="#495057">首次持有 / owner=current</text>
+  <rect x="768" y="140" width="122" height="48" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="829" y="160" font-size="11.4" text-anchor="middle" fill="#111827" font-weight="600">state == 1</text>
+  <text x="829" y="176" font-size="9.2" text-anchor="middle" fill="#1f2937">首次持有 / owner=current</text>
 
-  <line x1="622" y1="151" x2="764" y2="151" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <text x="682" y="143" font-size="6.8" text-anchor="middle" fill="#495057">lock: CAS(0,1)</text>
+  <line x1="622" y1="151" x2="764" y2="151" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <text x="682" y="143" font-size="11.4" text-anchor="middle" fill="#1f2937">lock: CAS(0,1)</text>
 
-  <line x1="764" y1="178" x2="624" y2="178" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <text x="694" y="194" font-size="6.8" text-anchor="middle" fill="#495057">unlock: c=0 → free</text>
+  <line x1="764" y1="178" x2="624" y2="178" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <text x="694" y="194" font-size="11.4" text-anchor="middle" fill="#1f2937">unlock: c=0 → free</text>
 
-  <rect x="648" y="238" width="170" height="44" rx="6" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="733" y="256" font-size="8.2" text-anchor="middle" fill="#1f2a3a" font-weight="600">state == 2 .. MAX_VALUE</text>
-  <text x="733" y="272" font-size="6.9" text-anchor="middle" fill="#495057">同一线程重入（owner 不变）</text>
+  <rect x="648" y="238" width="170" height="44" rx="6" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="733" y="256" font-size="11.4" text-anchor="middle" fill="#111827" font-weight="600">state == 2 .. MAX_VALUE</text>
+  <text x="733" y="272" font-size="11.4" text-anchor="middle" fill="#1f2937">同一线程重入（owner 不变）</text>
 
-  <line x1="812" y1="190" x2="792" y2="236" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <text x="838" y="218" font-size="6.8" fill="#495057">lock() 重入</text>
-  <text x="838" y="230" font-size="6.8" fill="#495057">state + 1</text>
+  <line x1="812" y1="190" x2="792" y2="236" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <text x="838" y="218" font-size="11.4" fill="#1f2937">lock() 重入</text>
+  <text x="838" y="230" font-size="11.4" fill="#1f2937">state + 1</text>
 
-  <line x1="706" y1="236" x2="742" y2="192" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <text x="608" y="224" font-size="6.8" fill="#495057">unlock() 递减</text>
-  <text x="608" y="236" font-size="6.8" fill="#495057">仍持有不唤醒</text>
+  <line x1="706" y1="236" x2="742" y2="192" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <text x="608" y="224" font-size="11.4" fill="#1f2937">unlock() 递减</text>
+  <text x="608" y="236" font-size="11.4" fill="#1f2937">仍持有不唤醒</text>
 
-  <text x="492" y="298" font-size="6.9" fill="#495057">· MAX_VALUE 再加 1 → 溢出为负 → Error("Maximum lock count exceeded")</text>
-  <text x="580" y="122" font-size="6.9" fill="#495057">非持有线程 unlock → IllegalMonitorStateException</text>
+  <text x="492" y="298" font-size="11.4" fill="#1f2937">· MAX_VALUE 再加 1 → 溢出为负 → Error("Maximum lock count exceeded")</text>
+  <text x="580" y="122" font-size="9" fill="#1f2937">非持有线程 unlock → IllegalMonitorStateException</text>
 
   <!-- 左下：Condition -->
-  <rect x="20" y="328" width="450" height="260" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="348" font-size="10.2" fill="#1f2a3a" font-weight="600">② newCondition 与 ConditionObject 桥接</text>
+  <rect x="20" y="328" width="450" height="260" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="348" font-size="13.5" fill="#111827" font-weight="600">② newCondition 与 ConditionObject 桥接</text>
 
-  <rect x="34" y="360" width="422" height="44" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="378" font-size="7.7" fill="#1f2a3a" font-weight="600">newCondition() → sync.newCondition() → new ConditionObject()</text>
-  <text x="46" y="394" font-size="7.1" fill="#495057">ConditionObject 是 AQS 非静态内部类：隐式绑定当前 Sync；每次调用新建独立条件队列</text>
+  <rect x="34" y="360" width="422" height="44" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="378" font-size="11.4" fill="#111827" font-weight="600">newCondition() → sync.newCondition() → new ConditionObject()</text>
+  <text x="46" y="394" font-size="9.9" fill="#1f2937">ConditionObject 是 AQS 非静态内部类：隐式绑定当前 Sync；每次调用新建独立条件队列</text>
 
-  <rect x="34" y="410" width="422" height="86" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="428" font-size="7.7" fill="#1f2a3a" font-weight="600">await() 生命周期</text>
-  <text x="46" y="444" font-size="7.1" fill="#1f2a3a">1. isHeldExclusively() 检查（否则 IllegalMonitorStateException）</text>
-  <text x="46" y="459" font-size="7.1" fill="#1f2a3a">2. savedState = getState()；release(savedState)：一次释放全部重入层</text>
-  <text x="46" y="474" font-size="7.1" fill="#1f2a3a">3. 入条件队列等待；signal/signalAll 将节点移入 AQS 同步队列</text>
-  <text x="46" y="489" font-size="7.1" fill="#1f2a3a">4. reacquire(node, savedState) 重新竞争锁并恢复原有重入计数后返回</text>
+  <rect x="34" y="410" width="422" height="86" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="428" font-size="11.4" fill="#111827" font-weight="600">await() 生命周期</text>
+  <text x="46" y="444" font-size="11.4" fill="#111827">1. isHeldExclusively() 检查（否则 IllegalMonitorStateException）</text>
+  <text x="46" y="459" font-size="11.4" fill="#111827">2. savedState = getState()；release(savedState)：一次释放全部重入层</text>
+  <text x="46" y="474" font-size="11.4" fill="#111827">3. 入条件队列等待；signal/signalAll 将节点移入 AQS 同步队列</text>
+  <text x="46" y="489" font-size="11.4" fill="#111827">4. reacquire(node, savedState) 重新竞争锁并恢复原有重入计数后返回</text>
 
-  <rect x="34" y="502" width="422" height="74" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="520" font-size="7.7" fill="#1f2a3a" font-weight="600">signal / 监控校验</text>
-  <text x="46" y="536" font-size="7.1" fill="#1f2a3a">signal() / signalAll() 必须持锁（isHeldExclusively）；条件队列按 FIFO 转移</text>
-  <text x="46" y="551" font-size="7.1" fill="#1f2a3a">null 条件 → NPE；非 ConditionObject → IAE("not owner")；别的锁的条件 → IAE("Not owner")</text>
-  <text x="46" y="566" font-size="7.1" fill="#495057">未持锁调用 await/signal 或查询 hasWaiters 等 → IllegalMonitorStateException</text>
+  <rect x="34" y="502" width="422" height="74" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="520" font-size="11.4" fill="#111827" font-weight="600">signal / 监控校验</text>
+  <text x="46" y="536" font-size="11.2" fill="#111827">signal() / signalAll() 必须持锁（isHeldExclusively）；条件队列按 FIFO 转移</text>
+  <text x="46" y="551" font-size="8.9" fill="#111827">null 条件 → NPE；非 ConditionObject → IAE("not owner")；别的锁的条件 → IAE("Not owner")</text>
+  <text x="46" y="566" font-size="10.7" fill="#1f2937">未持锁调用 await/signal 或查询 hasWaiters 等 → IllegalMonitorStateException</text>
 
   <!-- 右下：监控与序列化 -->
-  <rect x="486" y="328" width="454" height="260" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="500" y="348" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 监控 API 与序列化语义</text>
+  <rect x="486" y="328" width="454" height="260" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500" y="348" font-size="13.5" fill="#111827" font-weight="600">③ 监控 API 与序列化语义</text>
 
-  <rect x="500" y="360" width="426" height="118" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="512" y="378" font-size="7.7" fill="#1f2a3a" font-weight="600">观测方法（均为快照/估计，不用于同步控制）</text>
-  <text x="512" y="394" font-size="7.1" fill="#1f2a3a">getHoldCount() = isHeldExclusively() ? getState() : 0</text>
-  <text x="512" y="409" font-size="7.1" fill="#1f2a3a">isHeldByCurrentThread() = (owner == current)；isLocked() = state != 0</text>
-  <text x="512" y="424" font-size="7.1" fill="#1f2a3a">isFair() = sync instanceof FairSync；getOwner() = state==0 ? null : owner</text>
-  <text x="512" y="439" font-size="7.1" fill="#1f2a3a">hasQueuedThreads() / hasQueuedThread(t) / getQueueLength() / getQueuedThreads()</text>
-  <text x="512" y="454" font-size="7.1" fill="#1f2a3a">hasWaiters(c) / getWaitQueueLength(c) / getWaitingThreads(c)</text>
-  <text x="512" y="470" font-size="7.1" fill="#495057">toString(): [Unlocked] 或 [Locked by thread &lt;name&gt;]；getOwner() 对非持有线程是 best-effort</text>
+  <rect x="500" y="360" width="426" height="118" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="512" y="378" font-size="11.4" fill="#111827" font-weight="600">观测方法（均为快照/估计，不用于同步控制）</text>
+  <text x="512" y="394" font-size="11.4" fill="#111827">getHoldCount() = isHeldExclusively() ? getState() : 0</text>
+  <text x="512" y="409" font-size="11.4" fill="#111827">isHeldByCurrentThread() = (owner == current)；isLocked() = state != 0</text>
+  <text x="512" y="424" font-size="10.9" fill="#111827">isFair() = sync instanceof FairSync；getOwner() = state==0 ? null : owner</text>
+  <text x="512" y="439" font-size="9.4" fill="#111827">hasQueuedThreads() / hasQueuedThread(t) / getQueueLength() / getQueuedThreads()</text>
+  <text x="512" y="454" font-size="11.4" fill="#111827">hasWaiters(c) / getWaitQueueLength(c) / getWaitingThreads(c)</text>
+  <text x="512" y="470" font-size="9.4" fill="#1f2937">toString(): [Unlocked] 或 [Locked by thread &lt;name&gt;]；getOwner() 对非持有线程是 best-effort</text>
 
-  <rect x="500" y="488" width="426" height="86" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="512" y="506" font-size="7.7" fill="#1f2a3a" font-weight="600">序列化与 @ReservedStackAccess</text>
-  <text x="512" y="522" font-size="7.1" fill="#1f2a3a">Sync.readObject(): s.defaultReadObject(); setState(0);</text>
-  <text x="512" y="537" font-size="7.1" fill="#1f2a3a">head/tail/firstWaiter/lastWaiter 为 transient；反序列化后未加锁、无队列、无等待者</text>
-  <text x="512" y="552" font-size="7.1" fill="#1f2a3a">@ReservedStackAccess：tryLock / lock / lockInterruptibly / tryLockNanos / tryRelease</text>
-  <text x="512" y="566" font-size="6.9" fill="#495057">允许在 StackOverflowError 时借用预留栈区完成锁关键路径；不替代 finally unlock</text>
+  <rect x="500" y="488" width="426" height="86" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="512" y="506" font-size="11.4" fill="#111827" font-weight="600">序列化与 @ReservedStackAccess</text>
+  <text x="512" y="522" font-size="11.4" fill="#111827">Sync.readObject(): s.defaultReadObject(); setState(0);</text>
+  <text x="512" y="537" font-size="9.9" fill="#111827">head/tail/firstWaiter/lastWaiter 为 transient；反序列化后未加锁、无队列、无等待者</text>
+  <text x="512" y="552" font-size="9.2" fill="#111827">@ReservedStackAccess：tryLock / lock / lockInterruptibly / tryLockNanos / tryRelease</text>
+  <text x="512" y="566" font-size="10.4" fill="#1f2937">允许在 StackOverflowError 时借用预留栈区完成锁关键路径；不替代 finally unlock</text>
 
   <!-- 底部：公平性与内存语义 -->
-  <rect x="20" y="600" width="450" height="104" rx="8" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="620" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 公平性边界</text>
-  <text x="34" y="638" font-size="7.2" fill="#1f2a3a">· Nonfair：initialTryLock 无条件 CAS + tryAcquire state==0 CAS（两个插队点）</text>
-  <text x="34" y="654" font-size="7.2" fill="#1f2a3a">· Fair：initialTryLock 检查 !hasQueuedThreads；tryAcquire 检查 !hasQueuedPredecessors</text>
-  <text x="34" y="670" font-size="7.2" fill="#1f2a3a">· 重入不受队列影响；tryLock() 忽略公平性；公平 ≠ 线程调度公平</text>
-  <text x="34" y="686" font-size="7.1" fill="#495057">· 公平锁高争用吞吐通常更低：无争用也需承担队列检查/协调成本</text>
+  <rect x="20" y="600" width="450" height="104" rx="8" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="620" font-size="13.5" fill="#111827" font-weight="600">④ 公平性边界</text>
+  <text x="34" y="638" font-size="10.9" fill="#111827">· Nonfair：initialTryLock 无条件 CAS + tryAcquire state==0 CAS（两个插队点）</text>
+  <text x="34" y="654" font-size="9.7" fill="#111827">· Fair：initialTryLock 检查 !hasQueuedThreads；tryAcquire 检查 !hasQueuedPredecessors</text>
+  <text x="34" y="670" font-size="11.4" fill="#111827">· 重入不受队列影响；tryLock() 忽略公平性；公平 ≠ 线程调度公平</text>
+  <text x="34" y="686" font-size="11.4" fill="#1f2937">· 公平锁高争用吞吐通常更低：无争用也需承担队列检查/协调成本</text>
 
-  <rect x="486" y="600" width="454" height="104" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="500" y="620" font-size="10.2" fill="#1f2a3a" font-weight="600">⑤ 内存语义与 AQS 发布</text>
-  <text x="500" y="638" font-size="7.2" fill="#1f2a3a">· 成功获取锁 ≈ volatile read；unlock() ≈ volatile write（Javadoc 契约同 synchronized）</text>
-  <text x="500" y="654" font-size="7.2" fill="#1f2a3a">· AQS state 是 volatile int；getState/setState/CAS 提供 volatile/原子语义</text>
-  <text x="500" y="670" font-size="7.2" fill="#1f2a3a">· owner 是普通字段，靠 tryRelease 先清 owner 再写 state=0、get 侧 CAS/volatile 读发布</text>
-  <text x="500" y="686" font-size="7.1" fill="#495057">· 与 synchronized 互换不改变可见性，差异只在获取方式、公平性、条件与内省</text>
+  <rect x="486" y="600" width="454" height="104" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500" y="620" font-size="13.5" fill="#111827" font-weight="600">⑤ 内存语义与 AQS 发布</text>
+  <text x="500" y="638" font-size="9.9" fill="#111827">· 成功获取锁 ≈ volatile read；unlock() ≈ volatile write（Javadoc 契约同 synchronized）</text>
+  <text x="500" y="654" font-size="11.4" fill="#111827">· AQS state 是 volatile int；getState/setState/CAS 提供 volatile/原子语义</text>
+  <text x="500" y="670" font-size="9.9" fill="#111827">· owner 是普通字段，靠 tryRelease 先清 owner 再写 state=0、get 侧 CAS/volatile 读发布</text>
+  <text x="500" y="686" font-size="11.4" fill="#1f2937">· 与 synchronized 互换不改变可见性，差异只在获取方式、公平性、条件与内省</text>
 </svg>

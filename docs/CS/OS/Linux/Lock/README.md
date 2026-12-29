@@ -30,6 +30,7 @@
 | 睡眠锁 | [mutex](/docs/CS/OS/Linux/Lock/mutex.md) | 严格语义的互斥锁，只能用于进程上下文 |
 | 睡眠锁 | [rwsem](/docs/CS/OS/Linux/Lock/rwsem.md) | 可睡眠的读写锁，写者不饥饿 |
 | 睡眠锁 | [semaphore / completion](/docs/CS/OS/Linux/Lock/semaphore.md) | 计数信号量与一次性事件等待 |
+| 条件等待 | [等待队列 wait queue](/docs/CS/OS/Linux/Lock/waitqueue.md) | 条件不满足就睡眠、事件发生再唤醒；epoll / futex / 块层 / NAPI 的共同底座 |
 | 免锁 | [RCU](/docs/CS/OS/Linux/Lock/RCU.md) | 读侧零开销，写侧延迟回收 |
 | 免同步（数据隔离） | [per-CPU 变量](/docs/CS/OS/Linux/Lock/percpu.md) | 按 CPU 切分数据，写侧零竞争，读侧聚合 |
 | 用户态 ↔ 内核 | [futex](/docs/CS/OS/Linux/Lock/futex.md) | 用户态原子操作 + 竞争时才进内核 |

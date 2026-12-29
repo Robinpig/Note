@@ -32,15 +32,9 @@ It is mainly responsible for three activities.
 - **Initialization** of a class or interface consists of executing the class or interface initialization method `<clinit>`.
   This is the final phase of ClassLoading; here, all static variables will be assigned with the original values, and the static block will be executed.
 
-<div style="text-align: center;">
+![类加载生命周期：Loading → Linking → Initialization → Usage → Unloading](./img/classloader-lifecycle-sketch.svg)
 
-![Fig.1. ClassLoader](./img/ClassLoader.svg)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. ClassLoader
-</p>
+<p style="text-align: center;">图 1. 类加载生命周期：读法是先 Loading 把字节流变成 Klass，再经 Linking 的验证/准备/解析，最后由首次主动使用触发 Initialization；卸载取决于定义类的 ClassLoader 是否被回收</p>
 
 ## This Article Navigation
 
@@ -176,7 +170,7 @@ Returns the lock object for class loading operations. For backward compatibility
 findBootstrapClassOrNull
 
 ### Destroy delegate model
-双亲委托的逻辑在loadClass函数中
+双亲委托的逻辑在 loadClass 函数中
 1. override loadClass(), not findClass()
 2. SPI, JDBC JNDI,use contextClassLoader(most be ApplicationClassLoader)
 3. hotswap, `OSGI`(`Open Service Gateway Initiative`), Tomcat WebApplicationClassLoader or Spring devtools
@@ -518,6 +512,10 @@ static native Class<?> defineClass2(ClassLoader loader, String name, java.nio.By
         int off, int len, ProtectionDomain pd,
         String source);
 ```
+
+![HotSpot 加载入口：从字节流到 Klass](./img/classloader-hotspot-loading-sketch.svg)
+
+<p style="text-align: center;">图 3. HotSpot 加载入口：读法是 ClassLoader.defineClass 进入 JVM 后先查 SystemDictionary，再由 ClassFileParser 解析字节流并经 create_instance_klass 分配 InstanceKlass，最后做 post_process_parsed_stream</p>
 
 ### load Class
 
@@ -1494,6 +1492,10 @@ Method* InstanceKlass::find_method_impl(const Array<Method*>* methods,
 ## Linking
 
 After a class is loaded into memory, it undergoes the linking process. Linking a class or interface involves combining the different elements and dependencies of the program together.
+
+![链接与初始化：验证、准备、解析与 &lt;clinit&gt; 线程协作](./img/classloader-linking-init-sketch.svg)
+
+<p style="text-align: center;">图 4. 链接与初始化：读法是左侧先做 Verification/Preparation（Resolution 可惰性推迟），右侧初始化锁保证同一类的 &lt;clinit&gt; 只执行一次，其余线程等待或直接看到已初始化状态</p>
 
 Linking includes the following steps:
 

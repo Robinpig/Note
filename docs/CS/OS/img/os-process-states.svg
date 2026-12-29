@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="540" viewBox="0 0 980 540" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="540" viewBox="0 0 980 540" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="911" result="n"/>
@@ -12,62 +12,62 @@
       <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
     </pattern>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#394755"/>
     </marker>
     <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B5D8C"/>
     </marker>
     <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#922B21"/>
     </marker>
     <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#1F6648"/>
     </marker>
     <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#9A6A14"/>
     </marker>
   </defs>
   <rect width="980" height="540" fill="#FCFBF6"/>
   <rect width="980" height="540" fill="url(#grid)"/>
   <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
-  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">进程的五种状态：谁在吃 CPU，谁在等</text>
-  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">五个状态、六条迁移；被唤醒不等于立刻上 CPU，要先回就绪队列排队</text>
-  <rect x="30" y="116" width="118" height="72" rx="10" fill="#FFFDF8" stroke="#C08A2E" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="89" y="147" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">新建</text>
-  <text x="89" y="169" font-size="9.5" fill="#6C7A88" text-anchor="middle">刚创建，还没入队</text>
-  <rect x="206" y="116" width="142" height="72" rx="10" fill="#FFFDF8" stroke="#2E7D5B" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="277" y="147" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">就绪</text>
-  <text x="277" y="169" font-size="9.5" fill="#6C7A88" text-anchor="middle">万事俱备，只等 CPU</text>
+  <text x="48" y="39" font-size="19.9" fill="#111A22" text-anchor="start" font-weight="700">进程的五种状态：谁在吃 CPU，谁在等</text>
+  <text x="48" y="61" font-size="12.9" fill="#435261" text-anchor="start">五个状态、六条迁移；被唤醒不等于立刻上 CPU，要先回就绪队列排队</text>
+  <rect x="30" y="116" width="118" height="72" rx="10" fill="#FFFDF8" stroke="#9A6A14" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="89" y="147" font-size="14.7" fill="#111A22" text-anchor="middle" font-weight="700">新建</text>
+  <text x="89" y="169" font-size="10.6" fill="#435261" text-anchor="middle">刚创建，还没入队</text>
+  <rect x="206" y="116" width="142" height="72" rx="10" fill="#FFFDF8" stroke="#1F6648" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="277" y="147" font-size="14.7" fill="#111A22" text-anchor="middle" font-weight="700">就绪</text>
+  <text x="277" y="169" font-size="10.6" fill="#435261" text-anchor="middle">万事俱备，只等 CPU</text>
   <rect x="450" y="116" width="142" height="72" rx="10" fill="#FFFDF8" stroke="#C8553D" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="521" y="147" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">运行</text>
-  <text x="521" y="169" font-size="9.5" fill="#6C7A88" text-anchor="middle">正在 CPU 上执行</text>
-  <rect x="820" y="116" width="130" height="72" rx="10" fill="#FFFDF8" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="885" y="147" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">终止</text>
-  <text x="885" y="169" font-size="9.5" fill="#6C7A88" text-anchor="middle">exit() 之后</text>
-  <path d="M150 152 L203 152" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
-  <text x="176" y="143" font-size="9.8" fill="#8A5A1F" text-anchor="middle">① 接纳</text>
-  <path d="M350 144 L447 144" fill="none" stroke="#2E7D5B" stroke-width="2" marker-end="url(#ar4)"/>
-  <text x="399" y="135" font-size="10.2" fill="#2E7D5B" text-anchor="middle" font-weight="700">② 调度选中</text>
-  <path d="M449 168 L351 168" fill="none" stroke="#3C6E9F" stroke-width="2" marker-end="url(#ar2)"/>
-  <text x="399" y="203" font-size="10" fill="#2F5D8A" text-anchor="middle">③ 时间片到 / 被抢占</text>
-  <path d="M594 152 L817 152" fill="none" stroke="#8A94A0" stroke-width="1.9" marker-end="url(#ar)"/>
-  <text x="705" y="142" font-size="10.2" fill="#6C7A88" text-anchor="middle">⑥ 退出 exit()</text>
-  <rect x="388" y="310" width="164" height="72" rx="10" fill="#FFFDF8" stroke="#8A5A1F" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="470" y="341" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">阻塞</text>
-  <text x="470" y="363" font-size="9.3" fill="#6C7A88" text-anchor="middle">等 I/O、等锁、等事件</text>
-  <path d="M521 190 L521 307" fill="none" stroke="#B03A2E" stroke-width="2" marker-end="url(#ar3)"/>
-  <text x="536" y="230" font-size="10.4" fill="#B03A2E" text-anchor="start" font-weight="700">④ 等待 I/O 或事件</text>
-  <text x="536" y="248" font-size="9.8" fill="#6C7A88" text-anchor="start">（主动让出 CPU）</text>
-  <path d="M386 346 L277 346 L277 193" fill="none" stroke="#2E7D5B" stroke-width="2" marker-end="url(#ar4)"/>
-  <text x="290" y="268" font-size="10.2" fill="#2E7D5B" text-anchor="start" font-weight="700">⑤ 事件完成 / 中断唤醒</text>
-  <text x="290" y="286" font-size="9.6" fill="#6C7A88" text-anchor="start">必须回就绪队列，重新排队</text>
+  <text x="521" y="147" font-size="14.7" fill="#111A22" text-anchor="middle" font-weight="700">运行</text>
+  <text x="521" y="169" font-size="10.6" fill="#435261" text-anchor="middle">正在 CPU 上执行</text>
+  <rect x="820" y="116" width="130" height="72" rx="10" fill="#FFFDF8" stroke="#435261" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="885" y="147" font-size="14.7" fill="#111A22" text-anchor="middle" font-weight="700">终止</text>
+  <text x="885" y="169" font-size="10.6" fill="#435261" text-anchor="middle">exit() 之后</text>
+  <path d="M150 152 L203 152" fill="none" stroke="#394755" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="176" y="143" font-size="11.0" fill="#6E4514" text-anchor="middle">① 接纳</text>
+  <path d="M350 144 L447 144" fill="none" stroke="#1F6648" stroke-width="2" marker-end="url(#ar4)"/>
+  <text x="399" y="135" font-size="11.4" fill="#1F6648" text-anchor="middle" font-weight="700">② 调度选中</text>
+  <path d="M449 168 L351 168" fill="none" stroke="#2B5D8C" stroke-width="2" marker-end="url(#ar2)"/>
+  <text x="399" y="203" font-size="11.2" fill="#1F4E7A" text-anchor="middle">③ 时间片到 / 被抢占</text>
+  <path d="M594 152 L817 152" fill="none" stroke="#6B7785" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="705" y="142" font-size="11.4" fill="#435261" text-anchor="middle">⑥ 退出 exit()</text>
+  <rect x="388" y="310" width="164" height="72" rx="10" fill="#FFFDF8" stroke="#6E4514" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470" y="341" font-size="14.7" fill="#111A22" text-anchor="middle" font-weight="700">阻塞</text>
+  <text x="470" y="363" font-size="10.4" fill="#435261" text-anchor="middle">等 I/O、等锁、等事件</text>
+  <path d="M521 190 L521 307" fill="none" stroke="#922B21" stroke-width="2" marker-end="url(#ar3)"/>
+  <text x="536" y="230" font-size="11.6" fill="#922B21" text-anchor="start" font-weight="700">④ 等待 I/O 或事件</text>
+  <text x="536" y="248" font-size="11.0" fill="#435261" text-anchor="start">（主动让出 CPU）</text>
+  <path d="M386 346 L277 346 L277 193" fill="none" stroke="#1F6648" stroke-width="2" marker-end="url(#ar4)"/>
+  <text x="290" y="268" font-size="11.4" fill="#1F6648" text-anchor="start" font-weight="700">⑤ 事件完成 / 中断唤醒</text>
+  <text x="290" y="286" font-size="10.8" fill="#435261" text-anchor="start">必须回就绪队列，重新排队</text>
   <rect x="60" y="408" width="400" height="52" rx="10" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="76" y="430" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">就绪队列（Ready Queue）</text>
-  <text x="76" y="449" font-size="9.6" fill="#6C7A88" text-anchor="start">排排坐等 CPU，调度器每次从这里挑下一个</text>
+  <text x="76" y="430" font-size="12.9" fill="#111A22" text-anchor="start" font-weight="700">就绪队列（Ready Queue）</text>
+  <text x="76" y="449" font-size="10.8" fill="#435261" text-anchor="start">排排坐等 CPU，调度器每次从这里挑下一个</text>
   <rect x="520" y="408" width="400" height="52" rx="10" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="536" y="430" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">等待队列（Wait Queue）</text>
-  <text x="536" y="449" font-size="9.6" fill="#6C7A88" text-anchor="start">等 I/O、等锁、等子进程——事件来了才被搬回就绪</text>
+  <text x="536" y="430" font-size="12.9" fill="#111A22" text-anchor="start" font-weight="700">等待队列（Wait Queue）</text>
+  <text x="536" y="449" font-size="10.8" fill="#435261" text-anchor="start">等 I/O、等锁、等子进程——事件来了才被搬回就绪</text>
   <rect x="30" y="476" width="920" height="54" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="48" y="500" font-size="10.4" fill="#495057" text-anchor="start">读法：内核只掌握三件事——发号（② 就绪→运行）、叫停（③ 运行→就绪）、让人等（④ 运行→阻塞）。</text>
-  <text x="48" y="521" font-size="10.4" fill="#8A6A4F" text-anchor="start">反直觉：只有「运行」占 CPU；阻塞的进程不吃 CPU，却占着内存与句柄；从阻塞醒来只是回就绪队列，不保证马上跑。</text>
+  <text x="48" y="500" font-size="11.6" fill="#34414E" text-anchor="start">读法：内核只掌握三件事——发号（② 就绪→运行）、叫停（③ 运行→就绪）、让人等（④ 运行→阻塞）。</text>
+  <text x="48" y="521" font-size="11.6" fill="#6B4F36" text-anchor="start">反直觉：只有「运行」占 CPU；阻塞的进程不吃 CPU，却占着内存与句柄；从阻塞醒来只是回就绪队列，不保证马上跑。</text>
 </svg>

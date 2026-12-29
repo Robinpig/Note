@@ -1,73 +1,67 @@
 ## Introduction
 
-OpenJDK is a three tiered compilation environment.
-Methods that are only executed a few times are interpreted.
-Once a method hits a certain threshold of executions it is compiled using a text book style compiler called C1.
-Only when the method has hit an even higher threshold of executions will it be compiled using C2, the optimizing compiler.
+HotSpot 不会在启动时把全部字节码一次性编译成机器码，也不会永远解释执行。它采用 **解释器 + 两个 JIT 编译器 + 分层编译**：方法先由解释器执行，热度上来后用 C1 快速编译，profile 足够后再交给 C2 做深度优化。这样在启动速度与峰值性能之间取得平衡。
 
-The JVM interprets and executes bytecode at runtime. In addition, it makes use of the just-in-time (JIT) compilation to boost performance.
+理解这条链路要抓住三个问题：
 
-In earlier versions of Java, we had to manually choose between the two types of JIT compilers available in the Hotspot JVM. 
-One is optimized for faster application start-up, while the other achieves better overall performance.
-Java 7 introduced tiered compilation in order to achieve the best of both worlds.
+- **什么时候编译**：计数器事件如何触发 `CompilationPolicy`，阈值如何被编译队列负载缩放
+- **编译成什么**：C1 与 C2 各自产出什么级别的代码，`nmethod` 如何安装回 `Method`
+- **什么时候失效**：乐观假设被打破后如何反优化（deoptimization），旧代码如何回收
 
-A JIT compiler compiles bytecode to native code for frequently executed sections.
-These sections are called hotspots, hence the name Hotspot JVM.
-As a result, Java can run with similar performance to a fully compiled language.
-Let's look at the two types of JIT compilers available in the JVM.
+图 1 给出五个执行级别与主要迁移路径；后文按「策略 → 请求 → 编译 → 安装 → 失效」展开。
 
-The system supports 5 execution levels:
+![jit-tiered-flow](./img/jit-tiered-flow-sketch.svg)
 
-* level 0 - interpreter (Profiling is tracked by a MethodData object, or MDO in short)
-* level 1 - C1 with full optimization (no profiling)
-* level 2 - C1 with invocation and backedge counters
-* level 3 - C1 with full profiling (level 2 + All other MDO profiling information)
-* level 4 - C2 with full profile guided optimization
+图 1. 分层编译级别与迁移路径：读法是从 L0 沿热度阈值向右上走，被队列反馈或反优化打断时走旁路。
 
-C1 – Client Compiler
+## Version Baseline
 
-The client compiler, also called C1, is a type of a JIT compiler optimized for faster start-up time. 
-It tries to optimize and compile the code as soon as possible.
+本节源码口径为 **JDK 25 LTS**（`jdk-25.0.5-ga`）：
 
-Historically, we used C1 for short-lived applications and applications where start-up time was an important non-functional requirement. 
-Prior to Java 8, we had to specify the -client flag to use the C1 compiler. However, if we use Java 8 or higher, this flag will have no effect.
+- 分层编译在 64 位服务端配置下默认开启；`-XX:-TieredCompilation` 关闭后退回单层 C1 或 C2
+- 编译级别枚举 `CompLevel` 仍为 0–4；`TieredStopAtLevel` 可用于限制最高级别（常用于测试或强制纯 C1）
+- **JDK 25 的 `CompilationPolicy` 已把原 `SimpleThresholdPolicy` / `TieredThresholdPolicy` 的逻辑合并进同一个类**，源码中不再有独立的 `tieredThresholdPolicy.cpp`；注释与阈值语义仍沿用分层策略
+- 第 2 级（limited profile）的阈值只保留用于参数兼容，不参与实际迁移
+- JDK 25 还新增了训练数据驱动的编译迁移路径（`MethodTrainingData` / `trained_transition`），属于可选增强，不改变常规分层策略
+- Graal 经 JVMCI 接入后占据 L4（`CompLevel_full_optimization`）的位置，详见 [Graal](/docs/CS/Java/JDK/JVM/Graal.md)
 
-C2 – Server Compiler
+## Five Execution Levels
 
-The server compiler, also called C2(Opto), is a type of a JIT compiler optimized for better overall performance. 
-C2 observes and analyzes the code over a longer period of time compared to C1. This allows C2 to make better optimizations in the compiled code.
-
-Historically, we used C2 for long-running server-side applications. 
-Prior to Java 8, we had to specify the -server flag to use the C2 compiler. However, this flag will have no effect in Java 8 or higher.
-
-We should note that the Graal JIT compiler is also available since Java 10, as an alternative to C2. 
-Unlike C2, Graal can run in both just-in-time and ahead-of-time compilation modes to produce
-
-
-正常的编译路径是这样的，先解释执行（0层），再使用C1编译执行并带所有的profiling（3层），最后再使用C2编译执行（4层）。但是，
-- 如果当前方法过于平凡（trivial），方法体很小或者无从profile，就会从3层流转到1层，直接使用没有profiling的C1代码，并在此终止。
-- 如果C1编译器忙的话，就会直接使用C2编译。同理，如果C2编译器忙的话，就会回转到2层，再流转到3层，并等他不忙的时候，再使用C2编译。之所以先流转到2层的原因是为了减少在3层的时间，因为3层的执行效率相对2层较慢。而且如果C2忙的话，也说明大部分方法仍在3层排队等待C2的编译。
-- 如果C2做了一些比较激进的优化，比如分支预测，然后在实际执行中发现预测出错，这个时候就会进行「去优化」，重新进入解释执行。如下图，在运行过程中，编译器发现a总是小于10，一直在走左侧红色分支。此时，编译器就会笃定未来大概率还是走这个分支，于是就会省去if判断将代码直接组合优化。而对于a≥10的情况，就会重新解释执行
-
-
-
-
-## Init
-
-
-
-### compilationPolicy_init
-
-编译策略通常由CompilationPolicy来表示，CompilationPolicy是选择哪个方法要用什么程度优化的抽象层。此类的继承体系如下
-在创建虚拟机时 `init_global()` 会调用compilationPolicy_init()函数
-
+`compilerDefinitions.hpp` 中的 `CompLevel` 定义了五个级别：
 
 ```cpp
-void compilationPolicy_init() {
-  CompilationPolicy::initialize();
-}
+enum CompLevel : s1 {
+  CompLevel_any               = -1,        // Used for querying the state
+  CompLevel_all               = -1,        // Used for changing the state
+  CompLevel_none              = 0,         // Interpreter
+  CompLevel_simple            = 1,         // C1
+  CompLevel_limited_profile   = 2,         // C1, invocation & backedge counters
+  CompLevel_full_profile      = 3,         // C1, invocation & backedge counters + mdo
+  CompLevel_full_optimization = 4,         // C2 or JVMCI
+  CompLevel_count             = 5
+};
+```
 
+各层职责：
 
+| 级别 | 实现 | 是否写 MDO | 典型用途 |
+| --- | --- | --- | --- |
+| L0 | 模板解释器 | 可在解释器里 profiling | 启动与冷方法 |
+| L1 | C1 simple | 否 | 极小/平凡方法，无需 profile |
+| L2 | C1 limited profile | 仅 invocation/backedge 计数 | C2 队列拥堵时让方法先跑快一点 |
+| L3 | C1 full profile | 是（类型、分支、调用等） | 为 C2 收集投机依据 |
+| L4 | C2 或 JVMCI 编译器 | 使用 MDO | 长期热点，深度优化 |
+
+常规路径是 **0 → 3 → 4**：解释器先收集 profile 再决定是否值得进 C2。两条旁路值得注意：
+
+- **3 → 1**：方法太小或根本没什么可 profiling 的，C1 直接产出无 profile 的 simple 代码，到此为止
+- **0 → 2 → 3**：C2 队列拥堵时先给方法一份 L2 代码（比 L3 快约 30%），等队列缓解后再转 L3
+
+## Compilation Policy
+
+`CompilationPolicy` 是「是否编译、编译到哪一级」的决策层。初始化时它确定编译线程数量与 C1/C2 配比：
+
+```cpp
 void CompilationPolicy::initialize() {
   if (!CompilerConfig::is_interpreter_only()) {
     int count = CICompilerCount;
@@ -114,547 +108,281 @@ void CompilationPolicy::initialize() {
     }
     assert(count == c1_count() + c2_count(), "inconsistent compiler thread count");
     set_increase_threshold_at_ratio();
+  } else {
+    // Interpreter mode creates no compilers
+    FLAG_SET_ERGO(CICompilerCount, 0);
   }
   set_start_time(nanos_to_millis(os::javaTimeNanos()));
 }
 ```
 
+几个易错点：
 
+- `CICompilerCountPerCPU=true` 时线程数按 `log n · log log n · 3/2` 计算，4 核得 3 个线程
+- 混合模式下按 **C1:C2 ≈ 1:2** 分配（各至少 1 个）：上述 4 核就是 1 个 C1、2 个 C2
+- 线程数还受代码缓存容量约束，避免每个线程的编译缓冲区放不下
+- 可以用 `-XX:CICompilerCount=N` 固定总数，或用 `-XX:-CICompilerCountPerCPU` 关闭按核数自适应
 
-在64位JVM中，有2种情况来计算总的编译线程数，如下：
+### Threshold Predicate
 
-- -XX:+CICompilerCountPerCPU=true， 默认情况下，编译线程的总数根据处理器数量来调整；
-- -XX:+CICompilerCountPerCPU=false且-XX:+CICompilerCount=N，强制设定总编译线程数。
+是否需要迁移到下一级，由调用次数 `i`、回边次数 `b` 与缩放系数 `s` 共同决定（`compilationPolicy.hpp` 注释）：
 
-无论以上哪种情况，HotSpot VM都会将这些编译线程按照1:2的比例分配给C1和C2（至少1个），举个例子，对于一个四核机器来说，总的编译线程数目为 3，其中包含一个 C1 编译线程和两个 C2 编译线程。
+```text
+进入 L3 / L4 的条件：
+  i > TierXInvocationThreshold * s
+  或
+  i > TierXMinInvocationThreshold * s && i + b > TierXCompileThreshold * s
 
-设置完成编译器线程数量后，会在创建虚拟机实例时 `Threads::create_vm` 调用CompileBroker::compilation_init_phase1()函数初始化编译相关组件，包括编译器实现，编译线程，计数器等
-
-```cpp
-void CompileBroker::compilation_init_phase1(JavaThread* THREAD) {
-  // No need to initialize compilation system if we do not use it.
-  if (!UseCompiler) {
-    return;
-  }
-  // Set the interface to the current compiler(s).
-  _c1_count = CompilationPolicy::c1_count();
-  _c2_count = CompilationPolicy::c2_count();
-
-
-#ifdef COMPILER1
-  if (_c1_count > 0) {
-    _compilers[0] = new Compiler();
-  }
-#endif // COMPILER1
-
-#ifdef COMPILER2
-  if (true JVMCI_ONLY( && !UseJVMCICompiler)) {
-    if (_c2_count > 0) {
-      _compilers[1] = new C2Compiler();
-      // Register c2 first as c2 CompilerPhaseType idToPhase mapping is explicit.
-      // idToPhase mapping for c2 is in opto/phasetype.hpp
-      JFR_ONLY(register_jfr_phasetype_serializer(compiler_c2);)
-    }
-  }
-#endif // COMPILER2
-
-  // Start the compiler thread(s)
-  init_compiler_threads();
-  // totalTime performance counter is always created as it is required
-  // by the implementation of java.lang.management.CompilationMXBean.
-  {
-    // Ensure OOM leads to vm_exit_during_initialization.
-    EXCEPTION_MARK;
-    _perf_total_compilation =
-                 PerfDataManager::create_counter(JAVA_CI, "totalTime",
-                                                 PerfData::U_Ticks, CHECK);
-  }
-
-}
+OSR 编译的条件：
+  b > TierXBackEdgeThreshold * s
 ```
 
+其中 `s` 随编译队列长度增长：
 
-
-
-
-### init_compiler_threads
-
-```cpp
-void CompileBroker::init_compiler_threads() {
-  // Ensure any exceptions lead to vm_exit_during_initialization.
-  EXCEPTION_MARK;
-#if !defined(ZERO)
-  assert(_c2_count > 0 || _c1_count > 0, "No compilers?");
-#endif // !ZERO
-  // Initialize the compilation queue
-  if (_c2_count > 0) {
-    const char* name = JVMCI_ONLY(UseJVMCICompiler ? "JVMCI compile queue" :) "C2 compile queue";
-    _c2_compile_queue  = new CompileQueue(name);
-    _compiler2_objects = NEW_C_HEAP_ARRAY(jobject, _c2_count, mtCompiler);
-    _compiler2_logs = NEW_C_HEAP_ARRAY(CompileLog*, _c2_count, mtCompiler);
-  }
-  if (_c1_count > 0) {
-    _c1_compile_queue  = new CompileQueue("C1 compile queue");
-    _compiler1_objects = NEW_C_HEAP_ARRAY(jobject, _c1_count, mtCompiler);
-    _compiler1_logs = NEW_C_HEAP_ARRAY(CompileLog*, _c1_count, mtCompiler);
-  }
-
-  char name_buffer[256];
-
-  for (int i = 0; i < _c2_count; i++) {
-    jobject thread_handle = nullptr;
-    // Create all j.l.Thread objects for C1 and C2 threads here, but only one
-    // for JVMCI compiler which can create further ones on demand.
-    JVMCI_ONLY(if (!UseJVMCICompiler || !UseDynamicNumberOfCompilerThreads || i == 0) {)
-    // Create a name for our thread.
-    os::snprintf_checked(name_buffer, sizeof(name_buffer), "%s CompilerThread%d", _compilers[1]->name(), i);
-    Handle thread_oop = create_thread_oop(name_buffer, CHECK);
-    thread_handle = JNIHandles::make_global(thread_oop);
-    JVMCI_ONLY(})
-    _compiler2_objects[i] = thread_handle;
-    _compiler2_logs[i] = nullptr;
-
-    if (!UseDynamicNumberOfCompilerThreads || i == 0) {
-      JavaThread *ct = make_thread(compiler_t, thread_handle, _c2_compile_queue, _compilers[1], THREAD);
-      assert(ct != nullptr, "should have been handled for initial thread");
-      _compilers[1]->set_num_compiler_threads(i + 1);
-      if (trace_compiler_threads()) {
-        ResourceMark rm;
-        ThreadsListHandle tlh;  // name() depends on the TLH.
-        assert(tlh.includes(ct), "ct=" INTPTR_FORMAT " exited unexpectedly.", p2i(ct));
-        stringStream msg;
-        msg.print("Added initial compiler thread %s", ct->name());
-        print_compiler_threads(msg);
-      }
-    }
-  }
-
-  for (int i = 0; i < _c1_count; i++) {
-    // Create a name for our thread.
-    os::snprintf_checked(name_buffer, sizeof(name_buffer), "C1 CompilerThread%d", i);
-    Handle thread_oop = create_thread_oop(name_buffer, CHECK);
-    jobject thread_handle = JNIHandles::make_global(thread_oop);
-    _compiler1_objects[i] = thread_handle;
-    _compiler1_logs[i] = nullptr;
-
-    if (!UseDynamicNumberOfCompilerThreads || i == 0) {
-      JavaThread *ct = make_thread(compiler_t, thread_handle, _c1_compile_queue, _compilers[0], THREAD);
-      assert(ct != nullptr, "should have been handled for initial thread");
-      _compilers[0]->set_num_compiler_threads(i + 1);
-      if (trace_compiler_threads()) {
-        ResourceMark rm;
-        ThreadsListHandle tlh;  // name() depends on the TLH.
-        assert(tlh.includes(ct), "ct=" INTPTR_FORMAT " exited unexpectedly.", p2i(ct));
-        stringStream msg;
-        msg.print("Added initial compiler thread %s", ct->name());
-        print_compiler_threads(msg);
-      }
-    }
-  }
-
-  if (UsePerfData) {
-    PerfDataManager::create_constant(SUN_CI, "threads", PerfData::U_Bytes, _c1_count + _c2_count, CHECK);
-  }
-
-#if defined(ASSERT) && COMPILER2_OR_JVMCI
-  if (DeoptimizeObjectsALot) {
-    // Initialize and start the object deoptimizer threads
-    const int total_count = DeoptimizeObjectsALotThreadCountSingle + DeoptimizeObjectsALotThreadCountAll;
-    for (int count = 0; count < total_count; count++) {
-      Handle thread_oop = create_thread_oop("Deoptimize objects a lot single mode", CHECK);
-      jobject thread_handle = JNIHandles::make_local(THREAD, thread_oop());
-      make_thread(deoptimizer_t, thread_handle, nullptr, nullptr, THREAD);
-    }
-  }
-#endif // defined(ASSERT) && COMPILER2_OR_JVMCI
-}
+```text
+s = queue_size_X / (TierXLoadFeedback * compiler_count_X) + 1
 ```
 
+也就是说队列越堵、阈值越高，避免在编译能力不足时继续把方法推入队列。JDK 25 默认值：
 
+| 参数 | Tier3 | Tier4 |
+| --- | --- | --- |
+| InvocationThreshold | 200 | 5000 |
+| MinInvocationThreshold | 100 | 600 |
+| CompileThreshold | 2000 | 15000 |
+| BackEdgeThreshold（OSR） | 60000 | 40000 |
 
+注意 0→3 的 `i/b` 来自 `Method` 自身的计数器，而 3→4 的计数来自 MDO 中记录的 profile 调用次数。`CompileThresholdScaling` 可以整体缩放阈值，`-Xcomp` 则把阈值压到 0 以强制编译。
 
+### Queue Feedback and Tier3Delay
 
+C2 队列拥堵时，`CompilationPolicy` 会把 0→3 改成 0→2，避免方法长时间停在较慢的 L3 上等 C2：
 
+- `Tier3DelayOn`（默认 5）：每个 C2 编译线程平均排队超过 5 个方法时，新方法先走 0→2
+- `Tier3DelayOff`（默认 2）：队列回落到 2 以下再恢复 0→3
+- 两者构成滞回（hysteresis），防止在边界来回抖动
+- `Tier0ProfilingStartPercentage`（默认 200）：L3 版本还没产出、但阈值已超过一定百分比时，允许解释器提前开始 profiling；甚至可能直接 0→4
 
+### OSR
 
+普通编译从方法入口进入，但一个已经跑了很久的大循环不可能等方法返回再换代码。**On-Stack Replacement（OSR）** 在回边达到 `TierXBackEdgeThreshold` 时触发编译，产出带 `entry_bci` 的 nmethod，通过 OSR 入口直接替换当前栈帧中的执行位置。
 
-### On-stack Replacement
+`CompilationPolicy` 的 `call_event` 处理普通调用迁移，`loop_event` 处理回边触发的 OSR；OSR 编译结果安装到 `method_holder()->add_osr_nmethod(nm)`，而不是替换方法的主入口。
 
-On-stack replacement (OSR) is essential technology for adaptive optimization, allowing changes to code actively executing in a managed runtime.
+## Compile Request
 
-OSR embodiments have to ensure that, whenever control is transferred from a currently running function version to another one, execution can transparently continue without altering the intended program semantics.
-In the adaptive optimization practice, optimizing OSR transitions typically happen at places where state realignment is simple, i.e., at a method or loop entry.
-The placement of deoptimizing OSR points is determined by the runtime: it can emit them for all instructions that might deoptimize, or group them and resume execution from the last instruction in the deoptimized code that causes outside-visible effects.
+方法入口与回边每执行若干次会触发一次 runtime 通知（`Tier?InvokeNotifyFreqLog` / `Tier?BackedgeNotifyFreqLog` 控制通知频率）。计数器溢出处理进入 `CompilationPolicy::event`，决定 `comp_level` 与 `osr_bci` 后调用 `CompileBroker::compile_method`。
 
-### Tiered Compilation
+`CompileBroker` 为 C1 和 C2 各维护一个独立的 `CompileQueue`，任务按 **event rate（单位时间内计数增量）** 从高到低排队：
 
-The C2 compiler often takes more time and consumes more memory to compile the same methods. However, it generates better-optimized native code than that produced by C1.
+- 热点更急的方法先编译
+- 如果方法入队后很快又冷了（rate 长时间为 0，超过 `TieredCompileTaskTimeout`），任务会被判为 stale 并丢弃
+- 同一个方法重复请求编译时，队列会合并或提升已有任务，避免重复编译
 
-The tiered compilation concept was first introduced in Java 7. Its goal was to use a mix of C1 and C2 compilers in order to achieve both fast startup and good long-term performance.
+编译线程数量与队列结构在 `CompilationPolicy::initialize` 和 `CompileBroker::compilation_init_phase1` 之后确定；每个 C1/C2 编译线程绑定到对应队列，任务执行 `invoke_compiler_on_method`。
 
-Tiered compilation is enabled by default since Java 8.
-```shell
--XX:+TieredCompilation
-```
+图 2 展示从计数事件到 nmethod 安装的完整路径。
 
-**JVM doesn't use the generic CompileThreshold parameter when tiered compilation is enabled.**
+![jit-compile-pipeline](./img/jit-compile-pipeline-sketch.svg)
 
-final not optimize
+图 2. 一次 JIT 编译的旅程：读法是从左上热度事件出发，沿 CompileBroker 投递到对应队列，最终由 `ciEnv::register_method` 安装。
 
-### Counter
+## Code Cache
 
-- Invocation Counter
-- Back Edge Counter
-- from_compiled_entry
-- from_interpreted_entry
+编译产物放在 **CodeCache**（不在 Java 堆里）。JDK 9 起支持分段代码缓存：
 
-### code cache
+| 段 | 存放内容 | 说明 |
+| --- | --- | --- |
+| non-method | VM 内部 stub、adapter、deopt blob 等 | 生命周期长，不走普通方法回收 |
+| profiled | C1 的 L2/L3 代码 | 可能被后续 C2 版本替换，生命周期较短 |
+| non-profiled | C1 L1 与 C2 L4 代码 | 长期热点代码 |
 
-Since Java 9, the JVM segments the code cache into three areas:
+分段在 x86-64 默认配置下的行为（`compilerDefinitions.cpp` 与 `codeCache.cpp`）：
 
-- The non-method segment – JVM internal related code (around 5 MB, configurable via -XX:NonNMethodCodeHeapSize)
-- The profiled-code segment – C1 compiled code with potentially short lifetimes (around 122 MB by default, configurable via -XX:ProfiledCodeHeapSize)
-- The non-profiled segment – C2 compiled code with potentially long lifetimes (similarly 122 MB by default, configurable via -XX:NonProfiledCodeHeapSize)
+- `ReservedCodeCacheSize` 平台默认 48MB；开启分层编译且未显式指定时，ergonomic 放大为 `MIN2(上限, 48MB * 5)`，即约 240MB
+- 当 `ReservedCodeCacheSize >= 240MB` 且页面数足够时，默认开启 `SegmentedCodeCache`
+- non-method 段除默认 5MB 外还要加上各编译线程的 `CodeBuffer` 缓冲；剩余空间在 profiled 与 non-profiled 两段之间近似均分（按代码缓存初始化逻辑计算）
+- 显式把 `ReservedCodeCacheSize` 调到 240MB 以下时，分段不会自动开启，只剩一个统一代码堆
 
-Segmented code cache helps to improve code locality and reduces memory fragmentation. Thus, it improves overall performance.
+代码缓存满时新编译会失败（`ciEnv::register_method` 中 `nm == nullptr` 记录 "code cache is full"），已有代码仍可继续运行；可通过 `-XX:+PrintCodeCache`、`jcmd <pid> Compiler.codecache` 观察各段使用情况。
 
-### Deoptimization
+## Install an nmethod
 
-Even though C2 compiled code is highly optimized and long-lived, it can be deoptimized. As a result, the JVM would temporarily roll back to interpretation.
-
-Deoptimization happens when the compiler’s optimistic assumptions are proven wrong — for example, when profile information does not match method behavior:
-
-jstat  -compiler process_id 编译信息
-
-### Compilation Levels
-
-Even though the JVM works with only one interpreter and two JIT compilers, there are five possible levels of compilation. The reason behind this is that the C1 compiler can operate on three different levels. The difference between those three levels is in the amount of profiling done.
-
-- level 0 - interpreter
-- level 1 - C1 with full optimization (no profiling)
-- level 2 - C1 with invocation and backedge counters
-- level 3 - C1 with full profiling (level 2 + MDO)
-- level 4 - C2
-
-The most common scenario in JIT compilation is that the interpreted code jumps directly from level 0 to level 3.
-
-### Compilation Logs
-
-By default, JIT compilation logs are disabled. To enable them, we can set the `-XX:+PrintCompilation` flag. The compilation logs are formatted as:
-
-Timestamp – In milliseconds since application start-up
-Compile ID – Incremental ID for each compiled method
-Attributes – The state of the compilation with five possible values:
-% – On-stack replacement occurred
-s – The method is synchronized
-! – The method contains an exception handler
-b – Compilation occurred in blocking mode
-n – Compilation transformed a wrapper to a native method
-Compilation level – Between 0 and 4
-Method name
-Bytecode size
-Deoptimisation indicator – With two possible values:
-Made not entrant – Standard C1 deoptimization or the compiler’s optimistic assumptions proven wrong
-Made zombie – A cleanup mechanism for the garbage collector to free space from the code cache
-
-Tier3CompileThreshold
-Tier4CompileThreshold
-
-compile Threads
-
-inline
-
-EscapeAnalysis
+编译完成后进入 `ciEnv::register_method`。它先检查依赖、JVMTI 状态等是否仍然有效，再创建 `nmethod`：
 
 ```cpp
-CompileBroker::compile_method
-  
-// CompileBroker::invoke_compiler_on_method
-// Compile a method.
-```
-
-1. Iterative Global Value Numbering
-2. Inline
-3. eliminate boxing
-4. cut edge from root to loop safepoints
-5. cleanup_expensive_nodes
-6. Perform escape analysis
-7. Optimize out fields loads from scalar replaceable allocations.
-8. Loop transforms on the ideal graph.  Range Check Elimination, peeling, unrolling, etc.
-9. Conditional Constant Propagation
-10. Iterative Global Value Numbering, including ideal transforms
-11.
-
-```cpp
-// Given a graph, optimize it.
-void Compile::Optimize() {
-```
-
-call `method::set_code()`
-
-```cpp
-// ciEnv::register_method
-void ciEnv::register_method(...) {
-  VM_ENTRY_MARK;
-  nmethod* nm = NULL;
-  {
-    nm =  nmethod::new_nmethod(...);
+    nm =  nmethod::new_nmethod(method,
+                               compile_id(),
+                               entry_bci,
+                               offsets,
+                               orig_pc_offset,
+                               debug_info(), dependencies(), code_buffer,
+                               frame_words, oop_map_set,
+                               handler_table, inc_table,
+                               compiler, CompLevel(task()->comp_level()));
 
     // Free codeBlobs
     code_buffer->free_blob();
+```
 
-    if (nm != NULL) {
-      // Record successful registration.
-      // (Put nm into the task handle *before* publishing to the Java heap.)
-      if (task() != NULL) {
-        task()->set_code(nm);
-      }
+之后按是否为 OSR 分派：
 
+```cpp
       if (entry_bci == InvocationEntryBci) {
+        if (TieredCompilation) {
+          // If there is an old version we're done with it
+          nmethod* old = method->code();
+          if (TraceMethodReplacement && old != nullptr) {
+            ResourceMark rm;
+            char *method_name = method->name_and_sig_as_C_string();
+            tty->print_cr("Replacing method %s", method_name);
+          }
+          if (old != nullptr) {
+            old->make_not_used();
+          }
+        }
+        ...
         // Allow the code to be executed
-        method->set_code(method, nm);
+        MutexLocker ml(NMethodState_lock, Mutex::_no_safepoint_check_flag);
+        if (nm->make_in_use()) {
+          method->set_code(method, nm);
+        }
       } else {
-        method->method_holder()->add_osr_nmethod(nm);
+        ...
+        MutexLocker ml(NMethodState_lock, Mutex::_no_safepoint_check_flag);
+        if (nm->make_in_use()) {
+          method->method_holder()->add_osr_nmethod(nm);
+        }
       }
-      nm->make_in_use();
-    }
-  }  // safepoints are allowed again
-}
 ```
 
+`Method::set_code` 的写入顺序经过刻意设计，保证解释器不会在入口未就绪时跳进半成品：
 
-ciEnv::lookup_method
-```c
-// Perform an appropriate method lookup based on accessor, holder,
-// name, signature, and bytecode.
-Method* ciEnv::lookup_method(ciInstanceKlass* accessor,
-                             ciKlass*         holder,
-                             Symbol*          name,
-                             Symbol*          sig,
-                             Bytecodes::Code  bc,
-                             constantTag      tag) {
-  InstanceKlass* accessor_klass = accessor->get_instanceKlass();
-  Klass* holder_klass = holder->get_Klass();
+```cpp
+void Method::set_code(const methodHandle& mh, nmethod *code) {
+  assert_lock_strong(NMethodState_lock);
+  assert( code, "use clear_code to remove code" );
+  assert( mh->check_code(), "" );
 
-  // Accessibility checks are performed in ciEnv::get_method_by_index_impl.
-  assert(check_klass_accessibility(accessor, holder_klass), "holder not accessible");
+  guarantee(mh->adapter() != nullptr, "Adapter blob must already exist!");
 
-  LinkInfo link_info(holder_klass, name, sig, accessor_klass,
-                     LinkInfo::AccessCheck::required,
-                     LinkInfo::LoaderConstraintCheck::required,
-                     tag);
-  switch (bc) {
-    case Bytecodes::_invokestatic:
-      return LinkResolver::resolve_static_call_or_null(link_info);
-    case Bytecodes::_invokespecial:
-      return LinkResolver::resolve_special_call_or_null(link_info);
-    case Bytecodes::_invokeinterface:
-      return LinkResolver::linktime_resolve_interface_method_or_null(link_info);
-    case Bytecodes::_invokevirtual:
-      return LinkResolver::linktime_resolve_virtual_method_or_null(link_info);
-    default:
-      fatal("Unhandled bytecode: %s", Bytecodes::name(bc));
-      return nullptr; // silence compiler warnings
+  // These writes must happen in this order, because the interpreter will
+  // directly jump to from_interpreted_entry which jumps to an i2c adapter
+  // which jumps to _from_compiled_entry.
+  mh->_code = code;             // Assign before allowing compiled code to exec
+
+  int comp_level = code->comp_level();
+  if (comp_level > mh->highest_comp_level()) {
+    mh->set_highest_comp_level(comp_level);
   }
+
+  OrderAccess::storestore();
+  mh->_from_compiled_entry = code->verified_entry_point();
+  OrderAccess::storestore();
+  ...
 }
 ```
 
-### adapter
+顺序的含义：先挂上 `_code`，再用 storestore 保证可见性后写 `_from_compiled_entry`，最后解释器入口 `_from_interpreted_entry` 指向 i2c adapter。解释器跳来时经 adapter 转到 `_from_compiled_entry`，自然读到新代码。
 
-c2i是指编译模式到解释模式（Compiler-to-Interpreter），i2c是指解释模式到编译模式（Interpreter-to-Compiler）。由于编译产出的本地代码可能用寄存器存放参数1，用栈存放参数2，而解释器都用栈存放参数，需要一段代码来消弭它们的不同，适配器应运而生。它是一段跳床（Trampoline）代码，以i2c为例，可以形象地认为解释器“跳入”这段代码，将解释器的参数传递到机器代码要求的地方，这种要求即调用约定（Calling Convention），然后“跳出”到机器代码继续执行
-两个适配器都是由SharedRuntime::generate_i2c2i_adapters生成的
+如果已有旧版本且开启了分层编译，旧 nmethod 会被 `make_not_used()`，随后在安全点或 GC 清理时回收；这也是 `-XX:+PrintCompilation` 里 `made not entrant` / `made zombie` 的来源。
 
+## Adapters and Entry Points
 
-```cpp
-// SharedRuntime.cpp
+解释器与编译代码的参数约定不同：
 
+- 解释器用**操作数栈**传递参数
+- 编译代码按平台调用约定把参数放进**寄存器与栈槽**
 
-  // Generate I2C and C2I adapters. These adapters are simple argument marshalling
-  // blobs. Unlike adapters in the tiger and earlier releases the code in these
-  // blobs does not create a new frame and are therefore virtually invisible
-  // to the stack walking code. In general these blobs extend the callers stack
-  // as needed for the conversion of argument locations.
+因此需要两段跳床（trampoline）代码做转换：
 
-  // When calling a c2i blob the code will always call the interpreter even if
-  // by the time we reach the blob there is compiled code available. This allows
-  // the blob to pass the incoming stack pointer (the sender sp) in a known
-  // location for the interpreter to record. This is used by the frame code
-  // to correct the sender code to match up with the stack pointer when the
-  // thread left the compiled code. In addition it allows the interpreter
-  // to remove the space the c2i adapter allocated to do its argument conversion.
+| Adapter | 方向 | 作用 |
+| --- | --- | --- |
+| i2c | 解释器 → 编译代码 | 把栈参数搬到寄存器/栈槽后跳入编译入口 |
+| c2i | 编译代码 → 解释器 | 把编译调用约定转成解释器栈布局；即使目标已有编译版本，第一次进入 c2i 也会先按解释执行，由调用点回填后再走编译入口 |
 
-  // Although a c2i blob will always run interpreted even if compiled code is
-  // present if we see that compiled code is present the compiled call site
-  // will be patched/re-resolved so that later calls will run compiled.
+两者都由 `SharedRuntime::generate_i2c2i_adapters` 生成，存放在 non-method 代码段。与调用分派的关系见 [ExecutionEngine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md)。
 
-  // Additionally a c2i blob need to have a unverified entry because it can be reached
-  // in situations where the call site is an inlined cache site and may go megamorphic.
+## Deoptimization
 
-  // A i2c adapter is simpler than the c2i adapter. This is because it is assumed
-  // that the interpreter before it does any call dispatch will record the current
-  // stack pointer in the interpreter frame. On return it will restore the stack
-  // pointer as needed. This means the i2c adapter code doesn't need any special
-  // handshaking path with compiled code to keep the stack walking correct.
+C2 的许多优化依赖投机假设，例如「这个调用点只见过 `A` 类型」「这个分支只会走左边」。编译代码在运行时用 guard 检查假设；一旦失败触发 **uncommon trap**：
 
-  static AdapterHandlerEntry* generate_i2c2i_adapters(MacroAssembler *_masm,
-                                                      int total_args_passed,
-                                                      int max_arg,
-                                                      const BasicType *sig_bt,
-                                                      const VMRegPair *regs,
-                                                      AdapterFingerPrint* fingerprint);
+1. 从当前 nmethod 的 PC 找到对应的 `ScopeDesc` 与调试信息
+2. 通过 `DeoptimizationBlob` 重建解释器栈帧，把标量替换的对象重新物化到堆上
+3. 把入口改回解释器（c2i），方法重新计数、重新收集 profile
 
-  static void gen_i2c_adapter(MacroAssembler *_masm,
-                              int total_args_passed,
-                              int comp_args_on_stack,
-                              const BasicType *sig_bt,
-                              const VMRegPair *regs);
+反优化不是「退回解释器就完事」：重新计数期间方法可能再次被 C1/C2 编译，但会基于更新后的 profile 做出不同假设。完整的栈帧重建见 [Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)。
+
+## Compilation Logs and Tools
+
+`-XX:+PrintCompilation` 输出每次编译与失效事件，字段含义：
+
+```text
+时间戳  编译ID  属性  级别  方法名  字节码大小  附加状态
 ```
 
-## c1
+常用属性：
 
-[c1](/docs/CS/Java/JDK/JVM/c1.md)
+| 标记 | 含义 |
+| --- | --- |
+| `%` | 这次是 OSR 编译 |
+| `s` | 方法是 synchronized |
+| `!` | 方法含异常处理器 |
+| `b` | 编译以阻塞方式完成（调用方等待结果） |
+| `n` | 把 wrapper 替换为 native 方法 |
 
-## c2
+状态变化：
 
-C2 的完整管线已独立成篇：[c2](/docs/CS/Java/JDK/JVM/c2.md)（入口降级阶梯、Ideal 图与 Parse、GVN、Optimize 各阶段、指令选择、Chaitin-Briggs 寄存器分配、输出与安装）。这里只留两段速查。
+- `made not entrant`：旧版本被替换，或依赖假设失效后不再允许新调用进入
+- `made zombie`：已无栈帧使用，等待 GC 从代码缓存回收
 
-`C2Compiler::compile_method`（`c2compiler.cpp`）的重试阶梯：失败时按 `retry_no_subsuming_loads` → `retry_no_escape_analysis` → `retry_no_iterative_escape_analysis` → `retry_no_reduce_allocation_merges` → `retry_no_locks_coarsening` → `retry_no_superword` → `has_boxed_value` 的顺序逐个关掉优化开关重编，每轮 `assert(..., "must make progress")`。**旧文（JDK 8/11 口径）里的 `retry_class_loading_during_parsing` 在 JDK 25 已不存在**，别按七级阶梯对日志。`StressRecompilation`（develop，默认 false）分支在失败处理块之外——编译成功也会强制重编，只重试 subsume_loads / escape_analysis / locks_coarsening 三项。
+相关参数与工具：
 
-Or see PhaseTraceId
+```shell
+# 查看编译事件与队列
+java -XX:+PrintCompilation -XX:+PrintTieredEvents ...
 
-`PhaseTraceId` 定义在 **`phase.hpp`** 的 `ALL_PHASE_TRACE_IDS` 宏（`phase.hpp`）——**不是** `phasetype.hpp`：后者装的是另一套打印用的 `CompilerPhaseType` 枚举（`phasetype.hpp`），两个枚举常被混为一谈。
+# 限制最高编译级别（例如只到 C1）
+java -XX:TieredStopAtLevel=3 ...
 
-```cpp
+# 关闭分层编译
+java -XX:-TieredCompilation ...
 
-  enum PhaseTraceId {
-    _t_none,
-    _t_parser,
-    _t_optimizer,
-      _t_escapeAnalysis,
-        _t_connectionGraph,
-        _t_macroEliminate,
-      _t_iterGVN,
-      _t_incrInline,
-        _t_incrInline_ideal,
-        _t_incrInline_igvn,
-        _t_incrInline_pru,
-        _t_incrInline_inline,
-      _t_vector,
-        _t_vector_elimination,
-          _t_vector_igvn,
-          _t_vector_pru,
-      _t_renumberLive,
-      _t_idealLoop,
-      _t_idealLoopVerify,
-      _t_ccp,
-      _t_iterGVN2,
-      _t_macroExpand,
-      _t_barrierExpand,
-      _t_graphReshaping,
-    _t_matcher,
-      _t_postselect_cleanup,
-    _t_scheduler,
-    _t_registerAllocation,
-      _t_ctorChaitin,
-      _t_buildIFGvirtual,
-      _t_buildIFGphysical,
-      _t_computeLive,
-      _t_regAllocSplit,
-      _t_postAllocCopyRemoval,
-      _t_mergeMultidefs,
-      _t_fixupSpills,
-      _t_chaitinCompact,
-      _t_chaitinCoalesce1,
-      _t_chaitinCoalesce2,
-      _t_chaitinCoalesce3,
-      _t_chaitinCacheLRG,
-      _t_chaitinSimplify,
-      _t_chaitinSelect,
-    _t_blockOrdering,
-    _t_peephole,
-    _t_postalloc_expand,
-    _t_output,
-      _t_instrSched,
-      _t_shortenBranches,
-      _t_buildOopMaps,
-      _t_fillBuffer,
-      _t_registerMethod,
-    _t_temporaryTimer1,
-    _t_temporaryTimer2,
-    _t_testPhase1,
-    _t_testPhase2,
-    max_phase_timers
-   };
+# 查看代码缓存
+jcmd <pid> Compiler.codecache
+jcmd <pid> Compiler.directives_print
 ```
 
-`Compile::Compile` → `Compile::Optimize`（阶段顺序）→ `Compile::Code_Gen`（matcher / GCM / RA / output / install）的完整展开见 [c2](/docs/CS/Java/JDK/JVM/c2.md)。
+离线分析工具：`-XX:+PrintIdealGraphFile` + IdealGraphVisualizer 看 C2 Ideal 图，`-XX:+PrintCFGToFile` + C1 Visualizer 看 C1 HIR/LIR，JITWatch 综合查看 bytecode 与编译日志。
 
-## Optimization
+## Optimization Overview
 
-### Inline Method
+C1 与 C2 的优势来源不同：C1 编译快、代码质量尚可；C2 基于 MDO 做激进优化。C2 的主要优化方向（细节见 [c2](/docs/CS/Java/JDK/JVM/c2.md)）：
 
-### Escape Analysis
+- **方法内联**：把热点小方法并入调用者，消除调用开销并打开后续优化
+- **逃逸分析**：`ConnectionGraph::do_analysis` 判断对象是否逃逸；不逃逸对象的分配可被消除，字段可用标量替换（scalar replacement），锁可被消除。HotSpot 不做「栈上分配对象」，实际落地是标量替换
+- **循环优化**：循环展开、剥离、范围检查消除（Range Check Elimination）、向量化（SuperWord）
+- **公共子表达式消除**：GVN 复用重复计算
+- **条件常量传播**：CCP 在分支上传播常量并折叠死路径
+- **自动装箱消除**、**反射膨胀（dereflection）**、**同步消除与锁粗化**
+- **安全点消除**：在确认无副作用的循环中去掉不必要的 poll
 
-```cpp
-// c2_globals.hpp
-  notproduct(bool, PrintEscapeAnalysis, false,                              \
-          "Print the results of escape analysis")                           \
-                                                                            \
-  product(bool, EliminateAllocations, true,                                 \
-          "Use escape analysis to eliminate allocations")                   \
-                                                                            \
-  notproduct(bool, PrintEliminateAllocations, false,                        \
-          "Print out when allocations are eliminated")                      \
-                                                                            \
-  product(intx, EliminateAllocationArraySizeLimit, 64,                      \
-          "Array size (number of elements) limit for scalar replacement")   \
-          range(0, max_jint)                                                \
-```
-
-Compile::Optimize -> ConnectionGraph::do_analysis
-
-#### Stack Allocations
-
-support escape method, not support escape thread
-
-#### Scalar Replacement
-
-like a special situation of Stack Allocations
-
-use many primitive fields replace a Aggregate
-
-not support escape method
-
-#### Synchronization Elimination
-
-### Common Subexpression Elimination
-
-### Array bounds Checking Elimination
-
-### Autobox Elimination
-
-### Safepoint Elimination
-
-### Dereflection
-
-## Tools
-
-1. c1visualizer
-2. idealgraphvisualizer
-3. JITWatch
+C1 侧重结构化 HIR、局部优化与线性扫描寄存器分配，编译延迟低；它的完整管线见 [c1](/docs/CS/Java/JDK/JVM/c1.md)。C2 的 Ideal 图、Parse、GVN、指令选择与 Chaitin-Briggs 寄存器分配见 [c2](/docs/CS/Java/JDK/JVM/c2.md)。
 
 ## Links
 
 - [JVM](/docs/CS/Java/JDK/JVM/JVM.md)
-- [Execution Engine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md)
+- [ExecutionEngine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md)
+- [c1](/docs/CS/Java/JDK/JVM/c1.md)
+- [c2](/docs/CS/Java/JDK/JVM/c2.md)
 - [Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)
-- [Startup Acceleration](/docs/CS/Java/JDK/JVM/Startup_Acceleration.md)
-- [Card Table](/docs/CS/Java/JDK/JVM/GC/CardTable.md)
+- [Graal](/docs/CS/Java/JDK/JVM/Graal.md)
 
 ## References
 
-1. [Tiered Compilation in JVM](https://www.baeldung.com/jvm-tiered-compilation)
-2. [Compilation Optimization - Java Platform, Standard Edition JRockit to HotSpot Migration Guide](https://docs.oracle.com/javacomponents/jrockit-hotspot/migration-guide/comp-opt.htm#JRHMG117)
-3. [Bril JIT with On-Stack Replacement](https://www.cs.cornell.edu/courses/cs6120/2019fa/blog/bril-osr/)
-4. [深入浅出 Java 10 的实验性 JIT 编译器 Graal](https://www.infoq.cn/article/java-10-jit-compiler-graal)
-5. [基本功 | Java即时编译器原理解析及实践](https://tech.meituan.com/2020/10/22/java-jit-practice-in-meituan.html)
+1. [OpenJDK source: compilationPolicy.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/compiler/compilationPolicy.cpp)
+2. [OpenJDK source: compileBroker.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/compiler/compileBroker.cpp)
+3. [OpenJDK source: codeCache.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/code/codeCache.cpp)
+4. [OpenJDK source: ciEnv.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/ci/ciEnv.cpp)
+5. [Tiered Compilation in HotSpot (OpenJDK wiki)](https://wiki.openjdk.org/display/HotSpot/Tiered+Compilation)
+6. [JEP 243: Java-Level JVM Compiler Interface](https://openjdk.org/jeps/243)

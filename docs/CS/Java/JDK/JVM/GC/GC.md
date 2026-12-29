@@ -130,7 +130,7 @@ JDK 25 的 G1 用 `G1BarrierSet` 持有 `G1SATBMarkQueueSet`：引用被覆盖�
 
 晋升策略决定了对象何时从新生代进入老年代，也决定老年代何时被填满：
 
-- **晋升失败（Promotion Failure）**：Minor GC 时老年代没有足够连续空间容纳晋升对象，只能退化为 Full GC（G1 中表现为 Evacuation Failure / `to-space exhausted`）。
+- **晋升失败（Promotion Failure）**：Minor GC 时老年代没有足够连续空间容纳晋升对象，可能退化为 Full GC；这是 Serial / Parallel 的连续分代模型下的说法。G1 的 Evacuation Failure 是另一回事：它在当前暂停内就地恢复失败对象，日志前缀是 `(Evacuation Failure: Allocation)` / `(Pinned)`，JDK 25 的 G1 没有 `to-space exhausted` 后缀，也不因失败本身自动升级 Full GC（见 [G1 Evacuation Failure](/docs/CS/Java/JDK/JVM/GC/G1/EvacuationFailure.md)）。
 - **过早晋升（Premature Promotion）**：对象在新生代还没“熬够”就被晋升，老年代很快膨胀，Major / Mixed GC 频繁。
 - **大对象直接进入老年代**：连续大数组、大字符串等会绕过新生代；G1 中超过 Region 一半的对象按 Humongous 对象处理，连续占用多个 Region。
 
@@ -183,7 +183,7 @@ G1 的转移阶段仍然是 STW 的，所以它的停顿主要来自 **Evacuatio
 
 - **Young GC / Minor GC**：Eden 满或分配时 TLAB 无法满足（Allocation Failure）；G1 中对应 `G1 Evacuation Pause`。
 - **并发标记周期启动**：老年代/整堆占用达到阈值（G1 用自适应 IHOP 控制并发标记启动时机，目标是赶在堆满前完成标记）；也可能由 Humongous 分配或元空间压力触发。
-- **Full GC**：晋升失败或转移失败（G1 `to-space exhausted`）、老年代空间不足且并发回收来不及、Metaspace 耗尽、`System.gc()` 未禁用等。Full GC 通常暂停最长，应作为异常路径排查。
+- **Full GC**：老年代空间不足且并发回收来不及、晋升失败（Serial / Parallel）、Metaspace 耗尽、`System.gc()` 未禁用等。G1 的 Evacuation Failure 本身不直接触发 Full GC；只有失败后堆余量不足以继续分配、或并发周期无法推进时才会走到 Full GC。Full GC 通常暂停最长，应作为异常路径排查。
 
 ## Reference Processing
 
@@ -273,7 +273,7 @@ G1（Garbage-First）在 JDK 9 成为 server-class 默认（JEP 248），JDK 25 
 
 - **并发标记**：使用 SATB 写屏障维护开始快照；跨 Region 引用记录在 per-region RSet（基于卡表精炼）。
 - **停顿模型**：暂停目标由 `-XX:MaxGCPauseMillis` 指导（G1 下默认 200 ms）；G1 根据目标动态选择回收价值最高的 Region 组成回收集合，必要时触发 Mixed GC 清理部分老年代。
-- **转移**：存活对象复制到空闲 Region，STW 完成；没有足够的空闲 Region 时会发生 `to-space exhausted` 并退化为 Full GC。
+- **转移**：存活对象复制到空闲 Region，STW 完成；目标空间不足或对象被 JNI Critical pin 住时发生 **Evacuation Failure**，G1 用 `G1EvacFailureRegions` 按 Region 记账，暂停内就地修复、去自转发并决定 retain 或降级为 Old，而不是直接 `to-space exhausted` 退化为 Full GC。
 - **典型参数**：`-XX:+UseG1GC`（显式启用）、`-XX:MaxGCPauseMillis`、`-XX:G1HeapRegionSize`。G1 下不要用 `-Xmn` 强行固定年轻代，也不建议同时把年轻代上限压得过小。
 
 G1 的 Region、RSet、SATB 队列与屏障实现见 [G1](/docs/CS/Java/JDK/JVM/GC/G1.md)、[G1 Barrier](/docs/CS/Java/JDK/JVM/GC/G1/Barrier.md) 与 [G1 RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)。
@@ -316,14 +316,14 @@ Minor GC / Young GC 只处理年轻代（G1 中是 Young Evacuation Pause），�
 
 - **Young GC 过于频繁**：Eden 太小或分配速率过高；优先看日志中各次 Young GC 的间隔与回收集合，再决定调大年轻代（Serial / Parallel 的 `-Xmn` 或 G1 的 `G1NewSizePercent`）。
 - **晋升失败 / 提前晋升**：Survivor 过小、晋升阈值过低、老年代碎片或空间不足；频繁晋升会把压力传导到老年代，最终表现为 Mixed GC 或 Full GC 增多。
-- **G1 Evacuation Failure**：转移时没有足够空闲 Region，日志出现 `to-space exhausted`；应检查堆余量、Humongous 对象和并发标记是否及时完成。
+- **G1 Evacuation Failure**：日志标题出现 `(Evacuation Failure: Allocation)`、`(Evacuation Failure: Pinned)` 或两者兼有；G1 会在当前暂停内恢复失败 Region，不自动升级 Full GC。应检查堆余量、Humongous 对象、JNI Critical 与并发标记是否及时完成。
 
 ### Full GC
 
 Full GC 回收整堆（包括老年代与 Metaspace 相关的类卸载），通常是最长的一次停顿。常见原因：
 
 - 老年代空间不足，且并发周期来不及回收；
-- 晋升失败或转移失败（G1 `to-space exhausted`）；
+- 晋升失败（Serial / Parallel）或老年代空间不足且并发回收来不及；
 - Metaspace 耗尽触发类卸载与整堆收集；
 - 显式调用 `System.gc()`，且未用 `-XX:+DisableExplicitGC` 屏蔽。
 
@@ -401,7 +401,7 @@ JDK 9 起 GC 日志统一到 `-Xlog`（JEP 158 / JEP 271）。基本语法：
 | `Concurrent Cycle` / `Concurrent Mark` | 并发标记周期开始 |
 | `Pause Initial Mark` / `Pause Remark` | 并发周期的两次短暂停 |
 | `Uncommit` / `Commit` | 把内存归还给 OS 或重新申请 |
-| `to-space exhausted` | G1 转移失败，通常退化为 Full GC |
+| `(Evacuation Failure: Allocation / Pinned)` | G1 转移失败并就地恢复；日志还可能出现 `RestoreEvacuationFailedRegions` / `RemoveSelfForwards` 阶段 |
 
 > [!NOTE]
 > **旧日志参数口径**：`-XX:+PrintGCDetails`、`-XX:+PrintGC` 在 JDK 25 中仍能被识别，但会发出弃用告警并翻译成 `-Xlog:gc*` / `-Xlog:gc`；新配置一律直接写 `-Xlog`。`-Xloggc:<file>` 等旧多参数组合同理，不要在新脚本中继续使用。

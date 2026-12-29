@@ -296,7 +296,7 @@ Spring、Netty、Tomcat、Dubbo、etcd 等按技术栈导航
 
 软件工程关心**如何让系统长期可演进**，而不是一次跑通。判断框架先于手段：复杂度、抽象的反噬与「没有银弹」是认知底座；在此基础上，编程范式、整洁代码、重构、调试与 Bug 处理构成日常工程方法。入口 [Engineering](/docs/CS/SE/Engineering.md)。
 
-系统的形状由架构决定：架构风格谱系、DDD 边界、服务注册与中台，以及 Serverless 与小程序两种交付形态；形状定了之后才是正确性（并发、锁、事务、工作流），再往后是规模与韧性（缓存、限流、熔断、定时任务、掉单机制）。反馈回路决定能否持续改进：性能指标、热点优化、压测与测试、APM；场景笔记（Feed、秒杀、直播、IM）是上述手段的合流处，综合演练见 SystemDesign。跨语言视角集中在 Scheduled Task 这类总览页，Java 源码级细节留在 JDK/sche，两边不重复叙述。
+系统的形状由架构决定：需求工程与发布工程分别管住上游输入与下游交付，架构风格谱系、DDD 边界、服务注册与中台，以及 Serverless 与小程序两种交付形态；形状定了之后才是正确性（并发、锁、事务、工作流），再往后是规模与韧性（缓存、限流、熔断、定时任务、掉单机制）。交付之后还要跑得住：发布与灰度、可观测性与 SLO、事故响应与复盘、混沌实验、安全工程贯穿全周期，遗留系统的演进、估算、质量模型、平台工程、文档治理与 AI 辅助工程补全横向广度。反馈回路决定能否持续改进：性能指标、热点优化、压测、测试与 APM；场景笔记（Feed、秒杀、直播、IM、计数服务）是上述手段的合流处，综合演练见 [SystemDesign](/docs/CS/SE/SystemDesign.md) 枢纽页（下挂 [Architecture](/docs/CS/SE/Architecture.md)、[Capacity](/docs/CS/SE/Capacity.md)、[Reliability](/docs/CS/SE/Reliability.md) 三册）。跨语言视角集中在 Scheduled Task 这类总览页，Java 源码级细节留在 JDK/sche，两边不重复叙述。
 
 ### Frameworks and Middleware
 

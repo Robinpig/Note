@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="566" viewBox="0 0 1100 566" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="566" viewBox="0 0 1100 566" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="23" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -22,64 +22,64 @@
   </defs>
   <rect width="1100" height="566" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">happens-before 图：po、sw、传递闭包与数据竞争</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">同一线程的 po 边 + 跨线程的 sw 边 + 传递性得到 hb；没有 hb 定序的冲突访问就是数据竞争</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">happens-before 图：po、sw、传递闭包与数据竞争</text>
+  <text x="34" y="70" font-size="19" fill="#374151">同一线程的 po 边 + 跨线程的 sw 边 + 传递性得到 hb；没有 hb 定序的冲突访问就是数据竞争</text>
 
-  <rect x="34" y="94" width="510" height="310" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="289" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">正确发布：data 的写 happens-before data 的读</text>
+  <rect x="34" y="94" width="510" height="310" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="289" y="120" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">正确发布：data 的写 happens-before data 的读</text>
 
-  <rect x="56" y="138" width="190" height="54" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="151" y="160" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">T1 线程</text>
-  <text x="151" y="180" font-size="9.8" fill="#22303C">A: data = 42</text>
+  <rect x="56" y="138" width="190" height="54" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="151" y="160" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">T1 线程</text>
+  <text x="151" y="180" font-size="12.9" fill="#111827">A: data = 42</text>
 
-  <path d="M 151 192 L 151 218" stroke="#4F8A5B" stroke-width="1.8" fill="none" marker-end="url(#arg)"/>
-  <text x="160" y="210" font-size="9.5" fill="#4F8A5B">po</text>
+  <path d="M 151 192 L 151 218" stroke="#4F8A5B" stroke-width="2.12" fill="none" marker-end="url(#arg)"/>
+  <text x="160" y="210" font-size="12.5" fill="#4F8A5B">po</text>
 
-  <rect x="56" y="224" width="190" height="54" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.4"/>
-  <text x="151" y="246" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">B: ready = true</text>
-  <text x="151" y="266" font-size="9.5" fill="#A8577D">volatile write</text>
+  <rect x="56" y="224" width="190" height="54" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.65"/>
+  <text x="151" y="246" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">B: ready = true</text>
+  <text x="151" y="266" font-size="12.5" fill="#A8577D">volatile write</text>
 
-  <rect x="332" y="138" width="190" height="54" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.4"/>
-  <text x="427" y="160" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">C: if (ready)</text>
-  <text x="427" y="180" font-size="9.5" fill="#A8577D">volatile read</text>
+  <rect x="332" y="138" width="190" height="54" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.65"/>
+  <text x="427" y="160" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">C: if (ready)</text>
+  <text x="427" y="180" font-size="12.5" fill="#A8577D">volatile read</text>
 
-  <path d="M 427 192 L 427 218" stroke="#4F8A5B" stroke-width="1.8" fill="none" marker-end="url(#arg)"/>
-  <text x="436" y="210" font-size="9.5" fill="#4F8A5B">po</text>
+  <path d="M 427 192 L 427 218" stroke="#4F8A5B" stroke-width="2.12" fill="none" marker-end="url(#arg)"/>
+  <text x="436" y="210" font-size="12.5" fill="#4F8A5B">po</text>
 
-  <rect x="332" y="224" width="190" height="54" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="427" y="246" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">D: print(data)</text>
-  <text x="427" y="266" font-size="9.5" fill="#22303C">普通读，必见 42</text>
+  <rect x="332" y="224" width="190" height="54" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="427" y="246" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">D: print(data)</text>
+  <text x="427" y="266" font-size="12.3" fill="#111827">普通读，必见 42</text>
 
-  <path d="M 246 251 L 326 251" stroke="#A8577D" stroke-width="2" fill="none" stroke-dasharray="7 5" marker-end="url(#arr)"/>
-  <text x="286" y="242" font-size="9.5" fill="#A8577D" text-anchor="middle">sw</text>
-  <text x="286" y="270" font-size="8.8" fill="#A8577D" text-anchor="middle">volatile 写→读</text>
+  <path d="M 246 251 L 326 251" stroke="#A8577D" stroke-width="2.36" fill="none" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+  <text x="286" y="242" font-size="12.5" fill="#A8577D" text-anchor="middle">sw</text>
+  <text x="286" y="270" font-size="11.6" fill="#A8577D" text-anchor="middle">volatile 写→读</text>
 
-  <path d="M 62 104 L 62 330 L 320 330 L 500 330 L 500 286" stroke="#3C6E9F" stroke-width="1.5" fill="none" stroke-dasharray="5 5"/>
-  <text x="260" y="346" font-size="9.5" fill="#3C6E9F">传递闭包：A po B sw C po D ⇒ hb(A, D)</text>
-  <text x="60" y="376" font-size="9.5" fill="#6C7A88">若 ready 不是 volatile：没有 B sw C，A 与 D 之间没有 hb 边，</text>
-  <text x="60" y="392" font-size="9.5" fill="#6C7A88">B/C 或 A/D 构成数据竞争。</text>
+  <path d="M 62 104 L 62 330 L 320 330 L 500 330 L 500 286" stroke="#3C6E9F" stroke-width="1.77" fill="none" stroke-dasharray="5 5"/>
+  <text x="260" y="346" font-size="12.5" fill="#3C6E9F">传递闭包：A po B sw C po D ⇒ hb(A, D)</text>
+  <text x="60" y="376" font-size="12.5" fill="#374151">若 ready 不是 volatile：没有 B sw C，A 与 D 之间没有 hb 边，</text>
+  <text x="60" y="392" font-size="12.5" fill="#374151">B/C 或 A/D 构成数据竞争。</text>
 
-  <rect x="560" y="94" width="506" height="310" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="813" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">数据竞争与正确同步</text>
+  <rect x="560" y="94" width="506" height="310" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="813" y="120" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">数据竞争与正确同步</text>
 
-  <rect x="580" y="138" width="466" height="92" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
-  <text x="813" y="160" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">data race：冲突访问之间没有 hb 边</text>
-  <text x="596" y="182" font-size="10" fill="#22303C">写 w 与读 r 访问同一变量，且至少一个是写；</text>
-  <text x="596" y="200" font-size="10" fill="#22303C">若既无 hb(w,r) 也无 hb(r,w)，则 w、r 构成数据竞争。</text>
-  <text x="596" y="220" font-size="9.5" fill="#6C7A88">数据竞争不一定破坏类型安全（数组长度、cast、虚调用仍安全）</text>
+  <rect x="580" y="138" width="466" height="92" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.42"/>
+  <text x="813" y="160" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">data race：冲突访问之间没有 hb 边</text>
+  <text x="596" y="182" font-size="13.2" fill="#111827">写 w 与读 r 访问同一变量，且至少一个是写；</text>
+  <text x="596" y="200" font-size="13.2" fill="#111827">若既无 hb(w,r) 也无 hb(r,w)，则 w、r 构成数据竞争。</text>
+  <text x="596" y="220" font-size="12.5" fill="#374151">数据竞争不一定破坏类型安全（数组长度、cast、虚调用仍安全）</text>
 
-  <rect x="580" y="244" width="466" height="56" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
-  <text x="813" y="266" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">correctly synchronized</text>
-  <text x="596" y="286" font-size="9.8" fill="#22303C">程序的每条 SC 执行都无数据竞争 ⇔ 程序正确同步 ⇒ 所有执行像 SC</text>
+  <rect x="580" y="244" width="466" height="56" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.42"/>
+  <text x="813" y="266" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">correctly synchronized</text>
+  <text x="596" y="286" font-size="12.9" fill="#111827">程序的每条 SC 执行都无数据竞争 ⇔ 程序正确同步 ⇒ 所有执行像 SC</text>
 
-  <rect x="580" y="312" width="466" height="66" rx="8" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.2"/>
-  <text x="813" y="334" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">其它同步边</text>
-  <text x="596" y="354" font-size="9.8" fill="#22303C">unlock → 后续 lock　·　start → 线程首动作　·　线程尾动作 → join/isAlive 检测</text>
-  <text x="596" y="371" font-size="9.8" fill="#22303C">interrupt → 中断检测　·　默认初始化 → 程序动作　·　finalizer 规则</text>
+  <rect x="580" y="312" width="466" height="66" rx="8" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.42"/>
+  <text x="813" y="334" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">其它同步边</text>
+  <text x="596" y="354" font-size="11.2" fill="#111827">unlock → 后续 lock　·　start → 线程首动作　·　线程尾动作 → join/isAlive 检测</text>
+  <text x="596" y="371" font-size="12.9" fill="#111827">interrupt → 中断检测　·　默认初始化 → 程序动作　·　finalizer 规则</text>
 
-  <rect x="34" y="422" width="1032" height="124" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="550" y="448" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">读允许观察到哪个写（JLS §17.4.5）</text>
-  <text x="52" y="474" font-size="10.3" fill="#22303C">变量 v 的读 r 允许看到写 w ⇔ 不存在 hb(r, w)，也不存在中间写 w' 满足 hb(w, w') 且 hb(w', r)</text>
-  <text x="52" y="498" font-size="10.3" fill="#22303C">这只是「允许」：读最终看到哪个写，还要同时满足良构性 ①–⑤、HB 一致性、so 一致性和 §17.4.8 因果性</text>
-  <text x="52" y="522" font-size="9.8" fill="#6C7A88">注意：正确同步不是业务正确；但它让并发行为可以用顺序一致执行来推理，避免依赖重排细节。</text>
+  <rect x="34" y="422" width="1032" height="124" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="550" y="448" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">读允许观察到哪个写（JLS §17.4.5）</text>
+  <text x="52" y="474" font-size="13.6" fill="#111827">变量 v 的读 r 允许看到写 w ⇔ 不存在 hb(r, w)，也不存在中间写 w' 满足 hb(w, w') 且 hb(w', r)</text>
+  <text x="52" y="498" font-size="13.6" fill="#111827">这只是「允许」：读最终看到哪个写，还要同时满足良构性 ①–⑤、HB 一致性、so 一致性和 §17.4.8 因果性</text>
+  <text x="52" y="522" font-size="12.9" fill="#374151">注意：正确同步不是业务正确；但它让并发行为可以用顺序一致执行来推理，避免依赖重排细节。</text>
 </svg>

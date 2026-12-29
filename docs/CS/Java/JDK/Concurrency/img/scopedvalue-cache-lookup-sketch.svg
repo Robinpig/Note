@@ -1,122 +1,122 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="832" viewBox="0 0 960 832" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="832" viewBox="0 0 960 832" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>ScopedValue 的每线程缓存、bitmask 快筛与 slowGet 流程</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="832" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">ScopedValue 查找路径：每线程 Object[] 缓存 → slowGet → Snapshot/Carrier bitmask 快筛</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · ScopedValue.get / slowGet / findBinding / Cache.put / Cache.invalidate</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">ScopedValue 查找路径：每线程 Object[] 缓存 → slowGet → Snapshot/Carrier bitmask 快筛</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · ScopedValue.get / slowGet / findBinding / Cache.put / Cache.invalidate</text>
 
   <!-- 面板1：get 快路径 -->
-  <rect x="20" y="66" width="920" height="238" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① get() 快路径：每线程缓存按 hash 低 4 位 / 次低 4 位查两个候选槽位</text>
+  <rect x="20" y="66" width="920" height="238" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① get() 快路径：每线程缓存按 hash 低 4 位 / 次低 4 位查两个候选槽位</text>
 
-  <rect x="34" y="98" width="448" height="190" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">Thread.scopedValueCache()：Object[CACHE_TABLE_SIZE * 2]</text>
+  <rect x="34" y="98" width="448" height="190" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="11.4" fill="#111827" font-weight="600">Thread.scopedValueCache()：Object[CACHE_TABLE_SIZE * 2]</text>
 
-  <rect x="44" y="126" width="88" height="44" rx="3" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="50" y="142" font-size="6.9" fill="#1f2a3a">slot 0: key</text>
-  <text x="50" y="157" font-size="6.7" fill="#495057">slot 0: value</text>
-  <rect x="138" y="126" width="88" height="44" rx="3" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="144" y="142" font-size="6.9" fill="#1f2a3a">slot 1: key</text>
-  <text x="144" y="157" font-size="6.7" fill="#495057">slot 1: value</text>
-  <rect x="232" y="126" width="88" height="44" rx="3" fill="#fbf7e8" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="238" y="142" font-size="6.9" fill="#1f2a3a">slot n: key</text>
-  <text x="238" y="157" font-size="6.7" fill="#495057">slot n: value</text>
-  <rect x="326" y="126" width="64" height="44" rx="3" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 3" filter="url(#rough)"/>
-  <text x="342" y="151" font-size="8" fill="#1f2a3a">…</text>
-  <text x="400" y="140" font-size="7.1" fill="#1f2a3a">slot 15</text>
-  <text x="400" y="155" font-size="6.8" fill="#495057">key/value</text>
-  <text x="44" y="188" font-size="7.2" fill="#1f2a3a">· 懒分配：Cache.put 首次创建；从未查找过的线程没有该数组</text>
-  <text x="44" y="204" font-size="7.2" fill="#1f2a3a">· n = (hash &amp; SLOT_MASK) * 2：primary 候选槽位</text>
-  <text x="44" y="220" font-size="7.2" fill="#1f2a3a">· n = ((hash &gt;&gt;&gt; 4) &amp; SLOT_MASK) * 2：secondary 候选槽位</text>
-  <text x="44" y="236" font-size="7.2" fill="#1f2a3a">· 命中条件：objects[n] == this（key 身份）；返回 objects[n + 1]</text>
-  <text x="44" y="252" font-size="7.1" fill="#495057">· key 在槽中即代表已绑定：value 为 null 时仍命中并返回 null</text>
-  <text x="44" y="270" font-size="7.1" fill="#495057">· 两次检查都未命中 → slowGet()；get() 不查负缓存</text>
+  <rect x="44" y="126" width="88" height="44" rx="3" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="50" y="142" font-size="11.4" fill="#111827">slot 0: key</text>
+  <text x="50" y="157" font-size="11.4" fill="#1f2937">slot 0: value</text>
+  <rect x="138" y="126" width="88" height="44" rx="3" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="144" y="142" font-size="11.4" fill="#111827">slot 1: key</text>
+  <text x="144" y="157" font-size="11.4" fill="#1f2937">slot 1: value</text>
+  <rect x="232" y="126" width="88" height="44" rx="3" fill="#fbf7e8" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="238" y="142" font-size="11.4" fill="#111827">slot n: key</text>
+  <text x="238" y="157" font-size="11.4" fill="#1f2937">slot n: value</text>
+  <rect x="326" y="126" width="64" height="44" rx="3" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" stroke-dasharray="4 3" filter="url(#rough)"/>
+  <text x="342" y="151" font-size="11.4" fill="#111827">…</text>
+  <text x="400" y="140" font-size="11.4" fill="#111827">slot 15</text>
+  <text x="400" y="155" font-size="11.4" fill="#1f2937">key/value</text>
+  <text x="44" y="188" font-size="11.4" fill="#111827">· 懒分配：Cache.put 首次创建；从未查找过的线程没有该数组</text>
+  <text x="44" y="204" font-size="11.4" fill="#111827">· n = (hash &amp; SLOT_MASK) * 2：primary 候选槽位</text>
+  <text x="44" y="220" font-size="11.4" fill="#111827">· n = ((hash &gt;&gt;&gt; 4) &amp; SLOT_MASK) * 2：secondary 候选槽位</text>
+  <text x="44" y="236" font-size="11.4" fill="#111827">· 命中条件：objects[n] == this（key 身份）；返回 objects[n + 1]</text>
+  <text x="44" y="252" font-size="11.4" fill="#1f2937">· key 在槽中即代表已绑定：value 为 null 时仍命中并返回 null</text>
+  <text x="44" y="270" font-size="11.4" fill="#1f2937">· 两次检查都未命中 → slowGet()；get() 不查负缓存</text>
 
-  <rect x="494" y="98" width="432" height="190" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="504" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">slowGet()：Snapshot.find + Cache.put</text>
-  <text x="504" y="133" font-size="7.2" fill="#1f2a3a">Object value = scopedValueBindings().find(this);</text>
-  <text x="504" y="149" font-size="7.2" fill="#1f2a3a">if (value == Snapshot.NIL)</text>
-  <text x="512" y="165" font-size="7.2" fill="#1f2a3a">throw new NoSuchElementException("ScopedValue not bound");</text>
-  <text x="504" y="181" font-size="7.2" fill="#1f2a3a">Cache.put(this, value);</text>
-  <text x="504" y="197" font-size="7.2" fill="#1f2a3a">return (T) value;</text>
+  <rect x="494" y="98" width="432" height="190" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="504" y="115" font-size="11.4" fill="#111827" font-weight="600">slowGet()：Snapshot.find + Cache.put</text>
+  <text x="504" y="133" font-size="11.4" fill="#111827">Object value = scopedValueBindings().find(this);</text>
+  <text x="504" y="149" font-size="11.4" fill="#111827">if (value == Snapshot.NIL)</text>
+  <text x="512" y="165" font-size="11.4" fill="#111827">throw new NoSuchElementException("ScopedValue not bound");</text>
+  <text x="504" y="181" font-size="11.4" fill="#111827">Cache.put(this, value);</text>
+  <text x="504" y="197" font-size="11.4" fill="#111827">return (T) value;</text>
 
-  <text x="504" y="218" font-size="7.1" fill="#1f2a3a">· 未命中缓存才会扫描 Snapshot 链；找到后（即使值 null）写入缓存</text>
-  <text x="504" y="234" font-size="7.1" fill="#1f2a3a">· 未绑定（NIL）：抛异常且不写入负缓存</text>
-  <text x="504" y="250" font-size="7.1" fill="#495057">· isBound / orElse / orElseThrow 复用 findBinding()：同样先缓存后 Snapshot</text>
-  <text x="504" y="266" font-size="7.1" fill="#495057">· 缓存命中 rate 依赖少量 key；大量循环 key 会退化为频繁慢路径</text>
+  <text x="504" y="218" font-size="11.4" fill="#111827">· 未命中缓存才会扫描 Snapshot 链；找到后（即使值 null）写入缓存</text>
+  <text x="504" y="234" font-size="11.4" fill="#111827">· 未绑定（NIL）：抛异常且不写入负缓存</text>
+  <text x="504" y="250" font-size="10.9" fill="#1f2937">· isBound / orElse / orElseThrow 复用 findBinding()：同样先缓存后 Snapshot</text>
+  <text x="504" y="266" font-size="11.4" fill="#1f2937">· 缓存命中 rate 依赖少量 key；大量循环 key 会退化为频繁慢路径</text>
 
   <!-- 面板2：bitmask 与 Cache.put -->
-  <rect x="20" y="318" width="920" height="256" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="338" font-size="10.2" fill="#1f2a3a" font-weight="600">② 累积 bitmask 快筛与 Cache.put 的 2-way 替换</text>
+  <rect x="20" y="318" width="920" height="256" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="338" font-size="13.5" fill="#111827" font-weight="600">② 累积 bitmask 快筛与 Cache.put 的 2-way 替换</text>
 
-  <rect x="34" y="350" width="448" height="212" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="367" font-size="7.8" fill="#1f2a3a" font-weight="600">bitmask()：一个 key 占两位（低 16 位 / 高 16 位）</text>
-  <rect x="44" y="378" width="200" height="46" rx="3" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="52" y="394" font-size="7" fill="#1f2a3a">低 16 位：primary 候选槽位</text>
-  <text x="52" y="408" font-size="7" fill="#1f2a3a">1 &lt;&lt; (hash &amp; 15)</text>
-  <text x="52" y="420" font-size="6.6" fill="#495057">bit 0..15</text>
-  <rect x="254" y="378" width="216" height="46" rx="3" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="262" y="394" font-size="7" fill="#1f2a3a">高 16 位：secondary 候选槽位</text>
-  <text x="262" y="408" font-size="7" fill="#1f2a3a">1 &lt;&lt; ((hash &gt;&gt;&gt; 4 &amp; 15) + 16)</text>
-  <text x="262" y="420" font-size="6.6" fill="#495057">bit 16..31</text>
+  <rect x="34" y="350" width="448" height="212" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="367" font-size="11.4" fill="#111827" font-weight="600">bitmask()：一个 key 占两位（低 16 位 / 高 16 位）</text>
+  <rect x="44" y="378" width="200" height="46" rx="3" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="52" y="394" font-size="11.4" fill="#111827">低 16 位：primary 候选槽位</text>
+  <text x="52" y="408" font-size="11.4" fill="#111827">1 &lt;&lt; (hash &amp; 15)</text>
+  <text x="52" y="420" font-size="11.4" fill="#1f2937">bit 0..15</text>
+  <rect x="254" y="378" width="216" height="46" rx="3" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="262" y="394" font-size="11.4" fill="#111827">高 16 位：secondary 候选槽位</text>
+  <text x="262" y="408" font-size="11.4" fill="#111827">1 &lt;&lt; ((hash &gt;&gt;&gt; 4 &amp; 15) + 16)</text>
+  <text x="262" y="420" font-size="11.4" fill="#1f2937">bit 16..31</text>
 
-  <text x="44" y="444" font-size="7.2" fill="#1f2a3a">Carrier.bitmask = key.bitmask() | prev.bitmask（逐节点累积）</text>
-  <text x="44" y="460" font-size="7.2" fill="#1f2a3a">Snapshot.bitmask = bindings.bitmask | prevSnapshot.bitmask</text>
-  <text x="44" y="476" font-size="7.2" fill="#1f2a3a">containsAll(mask, bits) := (mask &amp; bits) == bits</text>
+  <text x="44" y="444" font-size="11.4" fill="#111827">Carrier.bitmask = key.bitmask() | prev.bitmask（逐节点累积）</text>
+  <text x="44" y="460" font-size="11.4" fill="#111827">Snapshot.bitmask = bindings.bitmask | prevSnapshot.bitmask</text>
+  <text x="44" y="476" font-size="11.4" fill="#111827">containsAll(mask, bits) := (mask &amp; bits) == bits</text>
 
-  <text x="44" y="496" font-size="7.2" fill="#1f2a3a">find(key)：外层 Snapshot 与内层 Carrier 都按累积 bitmask 跳过</text>
-  <text x="52" y="512" font-size="7.1" fill="#1f2a3a">不满足 containsAll → 该链段以及其 prev 均不可能含此 key → 直接返回 NIL</text>
-  <text x="52" y="528" font-size="7.1" fill="#1f2a3a">匹配到 carrier：carrier.getKey() == key（引用相等），返回 value（可为 null）</text>
-  <text x="44" y="548" font-size="7" fill="#495057">NIL 是私有 new Object() 哨兵：快路径缓存命中不会返回 NIL；未绑定才抛出</text>
+  <text x="44" y="496" font-size="11.4" fill="#111827">find(key)：外层 Snapshot 与内层 Carrier 都按累积 bitmask 跳过</text>
+  <text x="52" y="512" font-size="11.4" fill="#111827">不满足 containsAll → 该链段以及其 prev 均不可能含此 key → 直接返回 NIL</text>
+  <text x="52" y="528" font-size="11.2" fill="#111827">匹配到 carrier：carrier.getKey() == key（引用相等），返回 value（可为 null）</text>
+  <text x="44" y="548" font-size="11.4" fill="#1f2937">NIL 是私有 new Object() 哨兵：快路径缓存命中不会返回 NIL；未绑定才抛出</text>
 
-  <rect x="494" y="350" width="432" height="212" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="504" y="367" font-size="7.8" fill="#1f2a3a" font-weight="600">Cache.put：懒分配 + 偏向 primary 的 victim 选择</text>
-  <text x="504" y="385" font-size="7.2" fill="#1f2a3a">theCache == null → new Object[CACHE_TABLE_SIZE * 2]</text>
-  <text x="504" y="401" font-size="7.2" fill="#1f2a3a">k1 = primarySlot(key) = hash &amp; SLOT_MASK</text>
-  <text x="504" y="417" font-size="7.2" fill="#1f2a3a">k2 = secondarySlot(key) = (hash &gt;&gt;&gt; 4) &amp; SLOT_MASK</text>
-  <text x="504" y="433" font-size="7.2" fill="#1f2a3a">usePrimaryIndex = (r &amp; 15) &gt;= 5  // r = 线程本地随机 seed</text>
-  <text x="504" y="449" font-size="7.2" fill="#1f2a3a">victim = usePrimaryIndex ? k1 : k2；other = 另一槽</text>
-  <text x="504" y="465" font-size="7.2" fill="#1f2a3a">写入 victim；若 other 槽已是同一个 key → 两处同时更新</text>
+  <rect x="494" y="350" width="432" height="212" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="504" y="367" font-size="11.4" fill="#111827" font-weight="600">Cache.put：懒分配 + 偏向 primary 的 victim 选择</text>
+  <text x="504" y="385" font-size="11.4" fill="#111827">theCache == null → new Object[CACHE_TABLE_SIZE * 2]</text>
+  <text x="504" y="401" font-size="11.4" fill="#111827">k1 = primarySlot(key) = hash &amp; SLOT_MASK</text>
+  <text x="504" y="417" font-size="11.4" fill="#111827">k2 = secondarySlot(key) = (hash &gt;&gt;&gt; 4) &amp; SLOT_MASK</text>
+  <text x="504" y="433" font-size="11.4" fill="#111827">usePrimaryIndex = (r &amp; 15) &gt;= 5  // r = 线程本地随机 seed</text>
+  <text x="504" y="449" font-size="11.4" fill="#111827">victim = usePrimaryIndex ? k1 : k2；other = 另一槽</text>
+  <text x="504" y="465" font-size="11.4" fill="#111827">写入 victim；若 other 槽已是同一个 key → 两处同时更新</text>
 
-  <rect x="504" y="478" width="412" height="72" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="514" y="494" font-size="7.2" fill="#1f2a3a">概率：11/16 ≈ 68.75% 选 primary；5/16 ≈ 31.25% 选 secondary</text>
-  <text x="514" y="510" font-size="7.1" fill="#1f2a3a">源码注释：primary 约是 secondary 的两倍（2-way 近似 LRU 近似）</text>
-  <text x="514" y="526" font-size="7.1" fill="#1f2a3a">缓存容量：CACHE_TABLE_SIZE 默认 16（2..16 的 2 的幂）</text>
-  <text x="514" y="541" font-size="6.9" fill="#495057">-Djava.lang.ScopedValue.cacheSize=8；非法值回退 16 并打印到 stderr</text>
+  <rect x="504" y="478" width="412" height="72" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="514" y="494" font-size="11.4" fill="#111827">概率：11/16 ≈ 68.75% 选 primary；5/16 ≈ 31.25% 选 secondary</text>
+  <text x="514" y="510" font-size="11.4" fill="#111827">源码注释：primary 约是 secondary 的两倍（2-way 近似 LRU 近似）</text>
+  <text x="514" y="526" font-size="11.4" fill="#111827">缓存容量：CACHE_TABLE_SIZE 默认 16（2..16 的 2 的幂）</text>
+  <text x="514" y="541" font-size="11.4" fill="#1f2937">-Djava.lang.ScopedValue.cacheSize=8；非法值回退 16 并打印到 stderr</text>
 
   <!-- 面板3：invalidate 与 generateKey -->
-  <rect x="20" y="588" width="920" height="224" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="608" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 失效与性能口径：invalidate 折叠 bitmask；generateKey 避免候选槽位重合</text>
+  <rect x="20" y="588" width="920" height="224" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="608" font-size="13.5" fill="#111827" font-weight="600">③ 失效与性能口径：invalidate 折叠 bitmask；generateKey 避免候选槽位重合</text>
 
-  <rect x="34" y="620" width="446" height="178" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="637" font-size="7.8" fill="#1f2a3a" font-weight="600">Cache.invalidate(toClearBits)</text>
-  <text x="44" y="655" font-size="7.2" fill="#1f2a3a">toClearBits = (toClearBits &gt;&gt;&gt; 16) | (toClearBits &amp; 0xFFFF)</text>
-  <text x="44" y="671" font-size="7.1" fill="#495057">把高 16 位 secondary 位折叠到低 16 位，得到受影响槽位集合</text>
-  <text x="44" y="689" font-size="7.2" fill="#1f2a3a">若线程缓存 objects != null：</text>
-  <text x="52" y="705" font-size="7.2" fill="#1f2a3a">while (bits != 0) {</text>
-  <text x="60" y="721" font-size="7.2" fill="#1f2a3a">index = numberOfTrailingZeros(bits);</text>
-  <text x="60" y="737" font-size="7.2" fill="#1f2a3a">objects[(index &amp; SLOT_MASK)*2] = null; objects[...+1] = null;</text>
-  <text x="60" y="753" font-size="7.2" fill="#1f2a3a">bits &amp;= ~(1 &lt;&lt; index); }</text>
-  <text x="44" y="773" font-size="7.1" fill="#1f2a3a">调用时机：Carrier.run/call 进入前 + finally 退出后各一次</text>
-  <text x="44" y="789" font-size="6.9" fill="#495057">进入前防外层旧值；退出后防内层值在恢复外层后仍命中</text>
+  <rect x="34" y="620" width="446" height="178" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="637" font-size="11.4" fill="#111827" font-weight="600">Cache.invalidate(toClearBits)</text>
+  <text x="44" y="655" font-size="11.4" fill="#111827">toClearBits = (toClearBits &gt;&gt;&gt; 16) | (toClearBits &amp; 0xFFFF)</text>
+  <text x="44" y="671" font-size="11.4" fill="#1f2937">把高 16 位 secondary 位折叠到低 16 位，得到受影响槽位集合</text>
+  <text x="44" y="689" font-size="11.4" fill="#111827">若线程缓存 objects != null：</text>
+  <text x="52" y="705" font-size="11.4" fill="#111827">while (bits != 0) {</text>
+  <text x="60" y="721" font-size="11.4" fill="#111827">index = numberOfTrailingZeros(bits);</text>
+  <text x="60" y="737" font-size="11.4" fill="#111827">objects[(index &amp; SLOT_MASK)*2] = null; objects[...+1] = null;</text>
+  <text x="60" y="753" font-size="11.4" fill="#111827">bits &amp;= ~(1 &lt;&lt; index); }</text>
+  <text x="44" y="773" font-size="11.4" fill="#111827">调用时机：Carrier.run/call 进入前 + finally 退出后各一次</text>
+  <text x="44" y="789" font-size="11.4" fill="#1f2937">进入前防外层旧值；退出后防内层值在恢复外层后仍命中</text>
 
-  <rect x="492" y="620" width="434" height="178" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="502" y="637" font-size="7.8" fill="#1f2a3a" font-weight="600">generateKey 与缓存调优</text>
-  <text x="502" y="655" font-size="7.1" fill="#1f2a3a">nextKey = 0xf0f0_f0f0；xorshift: &gt;&gt;&gt;12, &lt;&lt;9, &gt;&gt;&gt;23</text>
-  <text x="502" y="671" font-size="7.1" fill="#1f2a3a">do ... while (primarySlot(x) == secondarySlot(x));</text>
-  <text x="502" y="687" font-size="7" fill="#495057">满周期 2^32-1；保证两个候选槽位不相等</text>
-  <text x="502" y="705" font-size="7.2" fill="#1f2a3a">· java.lang.ScopedValue.cacheSize：默认 16，范围 2..16</text>
-  <text x="502" y="721" font-size="7.2" fill="#1f2a3a">· jdk.preserveScopedValueCache：默认 true；虚拟线程阻塞保留缓存</text>
-  <text x="502" y="737" font-size="7.2" fill="#1f2a3a">· 多值循环 → 缓存命中率低；用 record 合并成单个 ScopedValue</text>
-  <text x="502" y="753" font-size="7.2" fill="#1f2a3a">· 缓存只加速查找，真相在 Snapshot；不要依赖缓存做语义控制</text>
-  <text x="502" y="769" font-size="7.2" fill="#1f2a3a">· 绑定值可为 null 并在缓存命中返回；NIL 仅代表未绑定</text>
-  <text x="502" y="786" font-size="7.2" fill="#1f2a3a">· ScopedValue 是 per-thread 能力对象；leak key 即可被读写</text>
+  <rect x="492" y="620" width="434" height="178" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="502" y="637" font-size="11.4" fill="#111827" font-weight="600">generateKey 与缓存调优</text>
+  <text x="502" y="655" font-size="11.4" fill="#111827">nextKey = 0xf0f0_f0f0；xorshift: &gt;&gt;&gt;12, &lt;&lt;9, &gt;&gt;&gt;23</text>
+  <text x="502" y="671" font-size="11.4" fill="#111827">do ... while (primarySlot(x) == secondarySlot(x));</text>
+  <text x="502" y="687" font-size="11.4" fill="#1f2937">满周期 2^32-1；保证两个候选槽位不相等</text>
+  <text x="502" y="705" font-size="11.4" fill="#111827">· java.lang.ScopedValue.cacheSize：默认 16，范围 2..16</text>
+  <text x="502" y="721" font-size="11.4" fill="#111827">· jdk.preserveScopedValueCache：默认 true；虚拟线程阻塞保留缓存</text>
+  <text x="502" y="737" font-size="11.4" fill="#111827">· 多值循环 → 缓存命中率低；用 record 合并成单个 ScopedValue</text>
+  <text x="502" y="753" font-size="11.4" fill="#111827">· 缓存只加速查找，真相在 Snapshot；不要依赖缓存做语义控制</text>
+  <text x="502" y="769" font-size="11.4" fill="#111827">· 绑定值可为 null 并在缓存命中返回；NIL 仅代表未绑定</text>
+  <text x="502" y="786" font-size="11.4" fill="#111827">· ScopedValue 是 per-thread 能力对象；leak key 即可被读写</text>
 </svg>

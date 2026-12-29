@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="720" viewBox="0 0 1000 720" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="720" viewBox="0 0 1000 720" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -16,86 +16,86 @@
   </defs>
   <rect width="1000" height="720" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">VirtualThread 状态机：RUNNING 之外的每一组状态都在描述“怎么卸载”</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">状态值直接写在 VirtualThread.java 注释里；SUSPENDED（1&lt;&lt;8）由 getStackTrace 临时叠加，下图标为普通状态</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">VirtualThread 状态机：RUNNING 之外的每一组状态都在描述“怎么卸载”</text>
+  <text x="34" y="70" font-size="19" fill="#374151">状态值直接写在 VirtualThread.java 注释里；SUSPENDED（1&lt;&lt;8）由 getStackTrace 临时叠加，下图标为普通状态</text>
 
-  <rect x="30" y="90" width="940" height="196" rx="10" fill="#f7f9fb" stroke="#33414F" stroke-width="1.6"/>
-  <text x="48" y="116" font-size="13.5" font-weight="700" fill="#22303C">A. 生命周期与 LockSupport.park / parkNanos</text>
+  <rect x="30" y="90" width="940" height="196" rx="10" fill="#f7f9fb" stroke="#33414F" stroke-width="1.89"/>
+  <text x="48" y="116" font-size="15.9" font-weight="700" fill="#111827">A. 生命周期与 LockSupport.park / parkNanos</text>
   <g font-size="10.5" text-anchor="middle">
-    <rect x="48" y="136" width="92" height="42" rx="8" fill="#f2f2f2" stroke="#9AA5B1" stroke-width="1.5"/>
+    <rect x="48" y="136" width="92" height="42" rx="8" fill="#f2f2f2" stroke="#9AA5B1" stroke-width="1.77"/>
     <text x="94" y="156" font-weight="700" fill="#22303C">NEW = 0</text><text x="94" y="170" fill="#6C7A88">未 start</text>
-    <rect x="168" y="136" width="96" height="42" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.5"/>
+    <rect x="168" y="136" width="96" height="42" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.77"/>
     <text x="216" y="156" font-weight="700" fill="#22303C">STARTED = 1</text><text x="216" y="170" fill="#6C7A88">已提交调度</text>
-    <rect x="300" y="136" width="108" height="42" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2"/>
+    <rect x="300" y="136" width="108" height="42" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36"/>
     <text x="354" y="156" font-weight="700" fill="#22303C">RUNNING = 2</text><text x="354" y="170" fill="#4F8A5B">mounted</text>
-    <rect x="440" y="136" width="104" height="42" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5"/>
+    <rect x="440" y="136" width="104" height="42" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77"/>
     <text x="492" y="156" font-weight="700" fill="#22303C">PARKING = 3</text><text x="492" y="170" fill="#6C7A88">尝试 yield</text>
-    <rect x="578" y="136" width="104" height="42" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5"/>
+    <rect x="578" y="136" width="104" height="42" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77"/>
     <text x="630" y="156" font-weight="700" fill="#22303C">PARKED = 4</text><text x="630" y="170" fill="#6C7A88">unmounted</text>
-    <rect x="716" y="136" width="108" height="42" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.5"/>
+    <rect x="716" y="136" width="108" height="42" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.77"/>
     <text x="770" y="156" font-weight="700" fill="#22303C">UNPARKED = 9</text><text x="770" y="170" fill="#6C7A88">可再次调度</text>
-    <rect x="850" y="136" width="102" height="42" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.5"/>
+    <rect x="850" y="136" width="102" height="42" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.77"/>
     <text x="901" y="156" font-weight="700" fill="#22303C">PINNED = 5</text><text x="901" y="170" fill="#A8577D">mounted park</text>
   </g>
-  <path d="M 140 157 L 164 157" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <path d="M 264 157 L 296 157" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <path d="M 408 157 L 436 157" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <path d="M 544 157 L 574 157" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <path d="M 682 157 L 712 157" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <text x="48" y="206" font-size="10.5" fill="#22303C">• 正常路径：NEW → STARTED → RUNNING；完成时 RUNNING → TERMINATED(99)；STARTED 启动失败直接 → TERMINATED</text>
-  <text x="48" y="226" font-size="10.5" fill="#4F8A5B">• 挂起成功：RUNNING → PARKING → PARKED（afterYield 置）；unpark 时 PARKED → UNPARKED → 调度 → RUNNING</text>
-  <text x="48" y="246" font-size="10.5" fill="#A8577D">• 挂起失败（pinned / OOME）：PARKING 回 RUNNING，再 parkOnCarrierThread → PINNED；定时版为 TIMED_PARKING=6 / TIMED_PARKED=7 / TIMED_PINNED=8</text>
-  <text x="48" y="268" font-size="10" fill="#6C7A88">• RUNNING 时直接 parkOnCarrierThread 也进入 PINNED；直到 unpark 或超时才回到 RUNNING，期间 carrier 被占用</text>
+  <path d="M 140 157 L 164 157" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <path d="M 264 157 L 296 157" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <path d="M 408 157 L 436 157" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <path d="M 544 157 L 574 157" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <path d="M 682 157 L 712 157" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <text x="48" y="206" font-size="12.4" fill="#111827">• 正常路径：NEW → STARTED → RUNNING；完成时 RUNNING → TERMINATED(99)；STARTED 启动失败直接 → TERMINATED</text>
+  <text x="48" y="226" font-size="12.4" fill="#4F8A5B">• 挂起成功：RUNNING → PARKING → PARKED（afterYield 置）；unpark 时 PARKED → UNPARKED → 调度 → RUNNING</text>
+  <text x="48" y="246" font-size="11.9" fill="#A8577D">• 挂起失败（pinned / OOME）：PARKING 回 RUNNING，再 parkOnCarrierThread → PINNED；定时版为 TIMED_PARKING=6 / TIMED_PARKED=7 / TIMED_PINNED=8</text>
+  <text x="48" y="268" font-size="13.2" fill="#374151">• RUNNING 时直接 parkOnCarrierThread 也进入 PINNED；直到 unpark 或超时才回到 RUNNING，期间 carrier 被占用</text>
 
-  <rect x="30" y="300" width="940" height="222" rx="10" fill="#fbf8f1" stroke="#B59B4C" stroke-width="1.6"/>
-  <text x="48" y="326" font-size="13.5" font-weight="700" fill="#22303C">B. monitor enter 与 Object.wait：JEP 491 之后走卸载而不是 pinning</text>
+  <rect x="30" y="300" width="940" height="222" rx="10" fill="#fbf8f1" stroke="#B59B4C" stroke-width="1.89"/>
+  <text x="48" y="326" font-size="15.9" font-weight="700" fill="#111827">B. monitor enter 与 Object.wait：JEP 491 之后走卸载而不是 pinning</text>
   <g font-size="10.5" text-anchor="middle">
-    <rect x="48" y="346" width="104" height="40" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.8"/>
+    <rect x="48" y="346" width="104" height="40" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.12"/>
     <text x="100" y="371" font-weight="700" fill="#22303C">RUNNING = 2</text>
-    <rect x="190" y="346" width="110" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5"/>
+    <rect x="190" y="346" width="110" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77"/>
     <text x="245" y="371" font-weight="700" fill="#22303C">BLOCKING = 12</text>
-    <rect x="338" y="346" width="110" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5"/>
+    <rect x="338" y="346" width="110" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77"/>
     <text x="393" y="371" font-weight="700" fill="#22303C">BLOCKED = 13</text>
-    <rect x="486" y="346" width="122" height="40" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.5"/>
+    <rect x="486" y="346" width="122" height="40" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.77"/>
     <text x="547" y="371" font-weight="700" fill="#22303C">UNBLOCKED = 14</text>
-    <rect x="670" y="346" width="108" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5"/>
+    <rect x="670" y="346" width="108" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77"/>
     <text x="724" y="371" font-weight="700" fill="#22303C">WAITING = 15</text>
-    <rect x="814" y="346" width="106" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5"/>
+    <rect x="814" y="346" width="106" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77"/>
     <text x="867" y="371" font-weight="700" fill="#22303C">WAIT = 16</text>
   </g>
-  <path d="M 152 366 L 186 366" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <path d="M 300 366 L 334 366" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <path d="M 448 366 L 482 366" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <path d="M 608 366 L 666 366" stroke="#4B5B6B" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar)"/>
-  <text x="635" y="358" font-size="9.5" fill="#6C7A88">wait</text>
-  <path d="M 778 366 L 810 366" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <text x="48" y="416" font-size="10.5" fill="#22303C">• monitorenter 等锁：RUNNING → BLOCKING（尝试 yield）→ BLOCKED（卸载）；锁释放后 VirtualThread-unblocker 线程把 BLOCKED CAS 成 UNBLOCKED → RUNNING</text>
-  <text x="48" y="438" font-size="10.5" fill="#22303C">• Object.wait：RUNNING → WAITING → WAIT；notify/notifyAll 后不直接 RUNNING，而是 WAIT → BLOCKED（还要重入 monitor）</text>
-  <text x="48" y="460" font-size="10.5" fill="#A8577D">• interrupt：WAIT/TIMED_WAIT → UNBLOCKED（中断异常路径）；Object.wait 的退出也走 UNBLOCKED → RUNNING</text>
-  <text x="48" y="482" font-size="10.5" fill="#6C7A88">• 定时版本：TIMED_WAITING=17 → TIMED_WAIT=18 → BLOCKED 或 UNBLOCKED；timeoutTask 通过 timedWaitSeqNo 防止上一轮超时误唤醒新一轮 wait</text>
-  <text x="48" y="504" font-size="10" fill="#B59B4C">• 关键差别：JEP 491 之前这些阻塞发生在 synchronized/monitor 内部时会直接把 carrier 钉住；现在状态机本身先卸载，等事件到达再重新入队</text>
+  <path d="M 152 366 L 186 366" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <path d="M 300 366 L 334 366" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <path d="M 448 366 L 482 366" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <path d="M 608 366 L 666 366" stroke="#4B5B6B" stroke-width="1.89" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+  <text x="635" y="358" font-size="12.5" fill="#374151">wait</text>
+  <path d="M 778 366 L 810 366" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <text x="48" y="416" font-size="11.4" fill="#111827">• monitorenter 等锁：RUNNING → BLOCKING（尝试 yield）→ BLOCKED（卸载）；锁释放后 VirtualThread-unblocker 线程把 BLOCKED CAS 成 UNBLOCKED → RUNNING</text>
+  <text x="48" y="438" font-size="12.4" fill="#111827">• Object.wait：RUNNING → WAITING → WAIT；notify/notifyAll 后不直接 RUNNING，而是 WAIT → BLOCKED（还要重入 monitor）</text>
+  <text x="48" y="460" font-size="12.4" fill="#A8577D">• interrupt：WAIT/TIMED_WAIT → UNBLOCKED（中断异常路径）；Object.wait 的退出也走 UNBLOCKED → RUNNING</text>
+  <text x="48" y="482" font-size="12.4" fill="#374151">• 定时版本：TIMED_WAITING=17 → TIMED_WAIT=18 → BLOCKED 或 UNBLOCKED；timeoutTask 通过 timedWaitSeqNo 防止上一轮超时误唤醒新一轮 wait</text>
+  <text x="48" y="504" font-size="13.2" fill="#B59B4C">• 关键差别：JEP 491 之前这些阻塞发生在 synchronized/monitor 内部时会直接把 carrier 钉住；现在状态机本身先卸载，等事件到达再重新入队</text>
 
-  <rect x="30" y="540" width="940" height="166" rx="10" fill="#f9f4fa" stroke="#A8577D" stroke-width="1.6"/>
-  <text x="48" y="566" font-size="13.5" font-weight="700" fill="#22303C">C. Thread.yield 与 timed park</text>
-  <text x="500" y="574" font-size="9.5" fill="#D9822B">timed park 版本</text>
+  <rect x="30" y="540" width="940" height="166" rx="10" fill="#f9f4fa" stroke="#A8577D" stroke-width="1.89"/>
+  <text x="48" y="566" font-size="15.9" font-weight="700" fill="#111827">C. Thread.yield 与 timed park</text>
+  <text x="500" y="574" font-size="12.5" fill="#D9822B">timed park 版本</text>
   <g font-size="10.5" text-anchor="middle">
-    <rect x="48" y="590" width="104" height="40" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6"/>
+    <rect x="48" y="590" width="104" height="40" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.89"/>
     <text x="100" y="615" font-weight="700" fill="#22303C">RUNNING = 2</text>
-    <rect x="190" y="590" width="104" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5"/>
+    <rect x="190" y="590" width="104" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77"/>
     <text x="242" y="615" font-weight="700" fill="#22303C">YIELDING = 10</text>
-    <rect x="332" y="590" width="104" height="40" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.5"/>
+    <rect x="332" y="590" width="104" height="40" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.77"/>
     <text x="384" y="615" font-weight="700" fill="#22303C">YIELDED = 11</text>
-    <rect x="500" y="590" width="122" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5"/>
+    <rect x="500" y="590" width="122" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77"/>
     <text x="561" y="615" font-weight="700" fill="#22303C">TIMED_PARKING = 6</text>
-    <rect x="660" y="590" width="122" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5"/>
+    <rect x="660" y="590" width="122" height="40" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77"/>
     <text x="721" y="615" font-weight="700" fill="#22303C">TIMED_PARKED = 7</text>
-    <rect x="820" y="590" width="100" height="40" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.5"/>
+    <rect x="820" y="590" width="100" height="40" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.77"/>
     <text x="870" y="615" font-weight="700" fill="#22303C">UNPARKED = 9</text>
   </g>
-  <path d="M 152 610 L 186 610" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <path d="M 294 610 L 328 610" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <path d="M 622 610 L 656 610" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <path d="M 782 610 L 816 610" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
-  <text x="48" y="656" font-size="10.5" fill="#22303C">• yield：RUNNING → YIELDING → yieldContinuation()；成功后 afterYield 置 YIELDED 并重新入队，失败则回 RUNNING；成功后的 YIELDED → RUNNING 由下一次 runContinuation 完成</text>
-  <text x="48" y="678" font-size="10.5" fill="#22303C">• timed park：TIMED_PARKED 后超时任务 parkTimeoutExpired → unpark(true)；正常 unpark 则与 PARKED 一样回 UNPARKED → runContinuation 时取消 timeoutTask</text>
+  <path d="M 152 610 L 186 610" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <path d="M 294 610 L 328 610" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <path d="M 622 610 L 656 610" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <path d="M 782 610 L 816 610" stroke="#4B5B6B" stroke-width="1.89" marker-end="url(#ar)"/>
+  <text x="48" y="656" font-size="10.5" fill="#111827">• yield：RUNNING → YIELDING → yieldContinuation()；成功后 afterYield 置 YIELDED 并重新入队，失败则回 RUNNING；成功后的 YIELDED → RUNNING 由下一次 runContinuation 完成</text>
+  <text x="48" y="678" font-size="11.4" fill="#111827">• timed park：TIMED_PARKED 后超时任务 parkTimeoutExpired → unpark(true)；正常 unpark 则与 PARKED 一样回 UNPARKED → runContinuation 时取消 timeoutTask</text>
 </svg>

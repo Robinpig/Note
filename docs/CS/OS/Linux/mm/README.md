@@ -127,6 +127,8 @@ slab 解决"省"，但解决不了"绝不能失败"。块设备层做 I/O 时，
 - ✅ **横切**：[memcg.md](/docs/CS/OS/Linux/mm/memcg.md)——记账、限额、三档超限路径、K8s 映射完整。
 - ✅ **对外借出用户页**：[gup.md](/docs/CS/OS/Linux/mm/gup.md)——GUP 的两条路径（慢路径 `follow_page_mask` / `faultin_page`、快路径关中断无锁遍历与"先 pin 再验证 PTE"的双向协议）、`FOLL_*` 完整标志表与 `is_valid_gup_args` 的四条不变量、`GUP_PIN_COUNTING_BIAS` 的 refcount 高位编码与 `folio_maybe_dma_pinned` 的模糊语义、pin 对 fork / 迁移 / 回收 / KSM / COW / soft-dirty 的反作用、`FOLL_LONGTERM` 的落点合规与迁移重试契约。
 - ✅ **大页：THP**：[THP.md](/docs/CS/OS/Linux/mm/THP.md)——anon/file THP、khugepaged 折叠、`defrag` 五档与 `vma_thp_gfp_mask`、mTHP（`hugepages-<size>kB`）、`transparent_hugepage=` / `thp_anon=` 启动参数、与 buddy/Compaction/pagetable/Reclaim 的耦合。
+- ✅ **显式大页：HugeTLB**：[HugeTLB.md](/docs/CS/OS/Linux/mm/HugeTLB.md)——hstate 四个计数、`hugetlb_reserve_pages` 预留、`hugetlb_fault`/`hugetlb_no_page` 缺页兑现、COW、subpool 与 demote、K8s hugepages 与数据库实践。
+- ✅ **用户态缺页控制：userfaultfd**：[userfaultfd.md](/docs/CS/OS/Linux/mm/userfaultfd.md)——UFFDIO API、MISSING/MINOR/WP 三模式、`handle_userfault` 等待与唤醒、`mfill_atomic`、post-copy 迁移与 CRIU。
 - ✅ **去重：KSM**：[KSM.md](/docs/CS/OS/Linux/mm/KSM.md)——stable/unstable 双树、`ksm_rmap_item` 即 unstable 节点、`MADV_MERGEABLE`、与 GUP 经 `PageAnonExclusive` 互斥、sysfs 全量接口。
 - ✅ **压缩换出缓存：zswap**：[zswap.md](/docs/CS/OS/Linux/mm/zswap.md)——xarray 多树索引、`zswap_store/load` 的 folio 化路径、memcg-aware shrinker 回写、`memory.zswap.*` 三接口、与 zram 的区分。
 - ✅ **分层与异构内存：Tiered_Memory**：[Tiered_Memory.md](/docs/CS/OS/Linux/mm/Tiered_Memory.md)——memory tier 抽象（adistance / tier 编号 / `virtual/memory_tiering` sysfs）、demote 路径（`shrink_folio_list` 之后、`no_demotion` 控制、`numa_demotion_enabled` 默认关）、promote 路径（AutoNUMA + `NUMA_BALANCING_MEMORY_TIERING` 位默认未置 + 速率限制）、HMAT/CXL 经 adistance 决定 tier 的完整因果链。
@@ -139,6 +141,8 @@ slab 解决"省"，但解决不了"绝不能失败"。块设备层做 I/O 时，
 
 - [Linux 内核总览](/docs/CS/OS/Linux/Linux.md)
 - [Swap 交换](/docs/CS/OS/Linux/Swap.md)
+- [HugeTLB](/docs/CS/OS/Linux/mm/HugeTLB.md)
+- [userfaultfd](/docs/CS/OS/Linux/mm/userfaultfd.md)
 - [cgroup](/docs/CS/OS/Linux/cgroup.md)
 - [Nginx Memory](/docs/CS/CN/nginx/memory.md) — 用户态自研内存池与共享内存 slab，与内核 slab 的对照
 - [性能排查：Memory](/docs/CS/OS/Linux/Performance/Memory.md) · [性能原理](/docs/CS/OS/Linux/Performance/Principles.md) — 内存指标、分配慢路径与回收链

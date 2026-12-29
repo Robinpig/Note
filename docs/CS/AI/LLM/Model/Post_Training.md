@@ -4,6 +4,8 @@
 
 后训练的全部动机可以压成一句：**预训练买到的是知识与语言能力，后训练买到的是"按你要的格式、守你定的边界做事"**。两者训练的损失函数形式相同（都是下一词预测或它的变体），不同的是数据形状与评判标准——前者是海量无标注文本，后者是人工构造的"什么算好"。
 
+本页展开的是算法族与数据形状；底座的训练过程见 [Pre-Training](/docs/CS/AI/LLM/Model/Pretraining.md)，从业务出发的工程决策——何时该微调、全量还是 LoRA / QLoRA、数据配方、超参与上线评测——见 [Fine-Tuning](/docs/CS/AI/LLM/Model/Fine_Tuning.md)。
+
 ## Supervised Fine-Tuning
 
 SFT 是在精选的 (指令, 回答)  pair 上继续做下一词预测。它教的不是知识，而是**交互格式**：什么时候该直接回答、什么时候该先澄清、工具调用长什么样、代码块怎么围、长什么样算"答完了"。一个只会续写的 base model 经过几万条高质量样本就能学会这套格式。
@@ -87,6 +89,8 @@ RLHF 的隐性成本是让人类标注员大量接触有害内容。Constitution
 ## Links
 
 - [Model Overview：模型总览与选型](/docs/CS/AI/LLM/Model/Overview.md)
+- [Pre-Training：模型底座是怎样训练的](/docs/CS/AI/LLM/Model/Pretraining.md)
+- [Fine-Tuning：模型微调的工程落地](/docs/CS/AI/LLM/Model/Fine_Tuning.md)
 - [Inference：本地部署与推理引擎](/docs/CS/AI/LLM/Model/Inference.md)
 - [LLM：模型总纲](/docs/CS/AI/LLM/LLM.md)
 - [Transformer：架构根因](/docs/CS/AI/Transformer.md)

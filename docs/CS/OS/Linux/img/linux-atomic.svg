@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="202" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">原子操作与内存屏障：单变量原子 ≠ 整体顺序</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜原子性保证“这一步不被拆开”，内存序保证“前后的读写按什么顺序被别人看到”</text>
+<rect x="34" y="96" width="362" height="304" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 两类重排</text>
+<text x="52" y="160" font-size="14.7" fill="#1E2A35" text-anchor="start">编译器：单线程语义不变时移动读写</text>
+<text x="52" y="186" font-size="14.7" fill="#1E2A35" text-anchor="start">CPU：store buffer / 乱序执行 / 弱序架构</text>
+<text x="52" y="212" font-size="14.7" fill="#1E2A35" text-anchor="start">x86：TSO，允许 store 后的 load 提前</text>
+<text x="52" y="238" font-size="14.7" fill="#1E2A35" text-anchor="start">ARM64/RISC-V：load/load、load/store</text>
+<text x="52" y="264" font-size="14.7" fill="#1E2A35" text-anchor="start">  都可能重排，依赖 acquire/release</text>
+<text x="52" y="290" font-size="14.7" fill="#1E2A35" text-anchor="start">barrier()：只挡编译器，不挡 CPU</text>
+<text x="52" y="316" font-size="14.7" fill="#1E2A35" text-anchor="start">READ_ONCE/WRITE_ONCE：单次访问标记，</text>
+<text x="52" y="342" font-size="14.7" fill="#1E2A35" text-anchor="start">  防拆读/合并/寄存器缓存，KCSAN 可见</text>
+<rect x="418" y="96" width="362" height="304" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② x86 原子指令与语义</text>
+<text x="436" y="160" font-size="14.7" fill="#1E2A35" text-anchor="start">atomic_inc 编译为 LOCK_PREFIX incl：</text>
+<text x="436" y="186" font-size="14.7" fill="#1E2A35" text-anchor="start">  LOCK 前缀让 RMW 原子并具有全屏障</text>
+<text x="436" y="212" font-size="14.7" fill="#1E2A35" text-anchor="start">atomic_fetch_add 等带 full ordering：</text>
+<text x="436" y="238" font-size="14.7" fill="#1E2A35" text-anchor="start">  头文件里还会调用 kcsan_mb()</text>
+<text x="436" y="264" font-size="14.7" fill="#1E2A35" text-anchor="start">变体：_acquire / _release / _relaxed</text>
+<text x="436" y="290" font-size="14.7" fill="#1E2A35" text-anchor="start">cmpxchg 循环：读旧值 → 计算新值 →</text>
+<text x="436" y="316" font-size="14.7" fill="#1E2A35" text-anchor="start">  cmpxchg 失败则用返回的旧值重试</text>
+<text x="436" y="342" font-size="14.7" fill="#1E2A35" text-anchor="start">refcount_t 用 cmpxchg_relaxed 做饱和检查</text>
+<rect x="802" y="96" width="364" height="304" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 发布-订阅模板</text>
+<text x="820" y="160" font-size="14.7" fill="#1E2A35" text-anchor="start">writer:</text>
+<text x="820" y="186" font-size="14.7" fill="#1E2A35" text-anchor="start">  obj-&gt;data = 42;</text>
+<text x="820" y="212" font-size="14.7" fill="#1E2A35" text-anchor="start">  smp_store_release(&amp;ptr, obj);</text>
+<text x="820" y="238" font-size="14.7" fill="#1E2A35" text-anchor="start">reader:</text>
+<text x="820" y="264" font-size="14.7" fill="#1E2A35" text-anchor="start">  p = smp_load_acquire(&amp;ptr);</text>
+<text x="820" y="290" font-size="14.7" fill="#1E2A35" text-anchor="start">  if (p) use(p-&gt;data);</text>
+<text x="820" y="316" font-size="14.7" fill="#1E2A35" text-anchor="start">release 保证前面的写先对别人可见，</text>
+<text x="820" y="342" font-size="14.7" fill="#1E2A35" text-anchor="start">acquire 保证后面的读不会提前；</text>
+<text x="820" y="368" font-size="14.7" fill="#1E2A35" text-anchor="start">x86 几乎无额外指令，ARM64 生成</text>
+<text x="820" y="394" font-size="14.7" fill="#1E2A35" text-anchor="start">stlr/ldar</text>
+<rect x="34" y="422" width="1132" height="180" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="458" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">内存序选择速查</text>
+<text x="54" y="490" font-size="15" fill="#1E2A35" text-anchor="start">relaxed：只要原子性，不要顺序（计数器、统计）；acquire：读侧拿指针后访问对象；release：写侧初始化后发布指针。</text>
+<text x="54" y="522" font-size="15" fill="#1E2A35" text-anchor="start">全序（默认 atomic_* / smp_mb）：双向约束，成本最高；只有在“两面都要挡”或作为锁语义一部分时才用。</text>
+<text x="54" y="554" font-size="14.8" fill="#3E4C59" text-anchor="start">smp_mb__before_atomic / after_atomic 只在弱序架构有实际屏障；别用它替代锁或误以为 barrier() 能跨 CPU。</text>
+<text x="54" y="584" font-size="14.8" fill="#3E4C59" text-anchor="start">DMA 场景用 dma_wmb/dma_rmb（只约束设备可见的 DMA 描述符顺序，不保证 CPU cache 顺序）；I/O 提交还需要 mmiowb。</text>
+<rect x="34" y="622" width="1132" height="120" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="658" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">refcount_t：把 use-after-free 变成可警告的异常</text>
+<text x="54" y="690" font-size="14.8" fill="#1E2A35" text-anchor="start">REFCOUNT_MAX = INT_MAX，REFCOUNT_SATURATED = INT_MIN/2；从 0 再增或溢出会 WARN 并饱和，不再被误释放。</text>
+<text x="54" y="716" font-size="14.8" fill="#1E2A35" text-anchor="start">refcount_dec_and_test 释放最后一个引用；kref 再封装 release 回调；atomic_t 没有这些检查，生命周期计数优先用 refcount_t。</text>
+<text x="54" y="736" font-size="14" fill="#3E4C59" text-anchor="start">32 位平台 atomic64 可能退化为 spinlock 实现；高频计数先看 CONFIG_GENERIC_ATOMIC64 与反汇编。</text>
+</svg>

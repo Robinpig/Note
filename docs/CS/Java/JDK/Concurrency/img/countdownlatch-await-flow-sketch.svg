@@ -1,98 +1,98 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>CountDownLatch：await 与 countDown 的 JDK 25 AQS 路径</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="760" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">await / countDown 的 JDK 25 AQS 路径与状态判定</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · acquireSharedInterruptibly / tryAcquireSharedNanos / releaseShared · 旧教程的 PROPAGATE 与 doAcquireShared* 已不在当前源码</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">await / countDown 的 JDK 25 AQS 路径与状态判定</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · acquireSharedInterruptibly / tryAcquireSharedNanos / releaseShared · 旧教程的 PROPAGATE 与 doAcquireShared* 已不在当前源码</text>
 
   <!-- 顶部：await 与 timed await -->
-  <rect x="20" y="66" width="920" height="196" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① await() / await(timeout, unit)：入口先检查中断，再判断 state</text>
+  <rect x="20" y="66" width="920" height="196" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① await() / await(timeout, unit)：入口先检查中断，再判断 state</text>
 
-  <rect x="34" y="98" width="438" height="150" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="115" font-size="7.9" fill="#1f2a3a" font-weight="600">await()  →  sync.acquireSharedInterruptibly(1)</text>
-  <text x="44" y="133" font-size="7.2" fill="#1f2a3a">AQS：if (Thread.interrupted() ||</text>
-  <text x="44" y="149" font-size="7.2" fill="#1f2a3a">        (tryAcquireShared(arg) &lt; 0 &amp;&amp;</text>
-  <text x="44" y="165" font-size="7.2" fill="#1f2a3a">         acquire(null, arg, true, true, false, 0L) &lt; 0))</text>
-  <text x="44" y="181" font-size="7.2" fill="#1f2a3a">    throw new InterruptedException();</text>
-  <text x="44" y="199" font-size="7.1" fill="#1f2a3a">• Thread.interrupted() 最先执行，读取并清除中断标志</text>
-  <text x="44" y="215" font-size="7.1" fill="#1f2a3a">• state == 0 → tryAcquireShared 返回 1，立即成功返回</text>
-  <text x="44" y="231" font-size="7.1" fill="#b23a3a">• 入口中断位已置位时，即使 state == 0 也抛 IE（状态被清除）</text>
+  <rect x="34" y="98" width="438" height="150" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="11.4" fill="#111827" font-weight="600">await()  →  sync.acquireSharedInterruptibly(1)</text>
+  <text x="44" y="133" font-size="11.4" fill="#111827">AQS：if (Thread.interrupted() ||</text>
+  <text x="44" y="149" font-size="11.4" fill="#111827">        (tryAcquireShared(arg) &lt; 0 &amp;&amp;</text>
+  <text x="44" y="165" font-size="11.4" fill="#111827">         acquire(null, arg, true, true, false, 0L) &lt; 0))</text>
+  <text x="44" y="181" font-size="11.4" fill="#111827">    throw new InterruptedException();</text>
+  <text x="44" y="199" font-size="11.4" fill="#111827">• Thread.interrupted() 最先执行，读取并清除中断标志</text>
+  <text x="44" y="215" font-size="11.4" fill="#111827">• state == 0 → tryAcquireShared 返回 1，立即成功返回</text>
+  <text x="44" y="231" font-size="11.4" fill="#b23a3a">• 入口中断位已置位时，即使 state == 0 也抛 IE（状态被清除）</text>
 
-  <rect x="484" y="98" width="442" height="150" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="494" y="115" font-size="7.9" fill="#1f2a3a" font-weight="600">await(timeout, unit)  →  tryAcquireSharedNanos(1, unit.toNanos(timeout))</text>
-  <text x="494" y="133" font-size="7.2" fill="#1f2a3a">if (!Thread.interrupted()) {</text>
-  <text x="494" y="149" font-size="7.2" fill="#1f2a3a">    if (tryAcquireShared(arg) &gt;= 0) return true;   // 已归零</text>
-  <text x="494" y="165" font-size="7.2" fill="#1f2a3a">    if (nanosTimeout &lt;= 0L) return false;          // 不等待</text>
-  <text x="494" y="181" font-size="7.2" fill="#1f2a3a">    int stat = acquire(null, arg, true, true, true,</text>
-  <text x="494" y="197" font-size="7.2" fill="#1f2a3a">                       System.nanoTime() + nanosTimeout);</text>
-  <text x="494" y="213" font-size="7.2" fill="#1f2a3a">    if (stat &gt; 0) return true; if (stat == 0) return false; }</text>
-  <text x="494" y="230" font-size="7.1" fill="#b23a3a">throw new InterruptedException(); // stat &lt; 0 或入口已中断</text>
-  <text x="494" y="244" font-size="7" fill="#495057">检查顺序：中断位 → 已归零 → timeout ≤ 0 → 定时排队</text>
+  <rect x="484" y="98" width="442" height="150" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="494" y="115" font-size="11.4" fill="#111827" font-weight="600">await(timeout, unit)  →  tryAcquireSharedNanos(1, unit.toNanos(timeout))</text>
+  <text x="494" y="133" font-size="11.4" fill="#111827">if (!Thread.interrupted()) {</text>
+  <text x="494" y="149" font-size="11.4" fill="#111827">    if (tryAcquireShared(arg) &gt;= 0) return true;   // 已归零</text>
+  <text x="494" y="165" font-size="11.4" fill="#111827">    if (nanosTimeout &lt;= 0L) return false;          // 不等待</text>
+  <text x="494" y="181" font-size="11.4" fill="#111827">    int stat = acquire(null, arg, true, true, true,</text>
+  <text x="494" y="197" font-size="11.4" fill="#111827">                       System.nanoTime() + nanosTimeout);</text>
+  <text x="494" y="213" font-size="11.4" fill="#111827">    if (stat &gt; 0) return true; if (stat == 0) return false; }</text>
+  <text x="494" y="230" font-size="11.4" fill="#b23a3a">throw new InterruptedException(); // stat &lt; 0 或入口已中断</text>
+  <text x="494" y="244" font-size="11.4" fill="#1f2937">检查顺序：中断位 → 已归零 → timeout ≤ 0 → 定时排队</text>
 
   <!-- 左中：acquire 主循环 -->
-  <rect x="20" y="274" width="450" height="326" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="294" font-size="10.2" fill="#1f2a3a" font-weight="600">② AQS.acquire(node, arg, shared=true, interruptible, timed, time)</text>
+  <rect x="20" y="274" width="450" height="326" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="294" font-size="13.2" fill="#111827" font-weight="600">② AQS.acquire(node, arg, shared=true, interruptible, timed, time)</text>
 
-  <rect x="34" y="306" width="422" height="126" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="323" font-size="7.6" fill="#1f2a3a" font-weight="600">每次循环先尝试；只在队首或尚未入队时尝试获取</text>
-  <text x="44" y="340" font-size="7.1" fill="#1f2a3a">if (first || pred == null) {</text>
-  <text x="44" y="356" font-size="7.1" fill="#1f2a3a">    if (tryAcquireShared(arg) &gt;= 0) {</text>
-  <text x="44" y="372" font-size="7.1" fill="#1f2a3a">        if (first) { node.prev = null; head = node; pred.next = null;</text>
-  <text x="44" y="388" font-size="7.1" fill="#1f2a3a">                   node.waiter = null; signalNextIfShared(node); }</text>
-  <text x="44" y="404" font-size="7.1" fill="#1f2a3a">        return 1;   // 成功</text>
-  <text x="44" y="420" font-size="7.1" fill="#1f2a3a">    } }</text>
+  <rect x="34" y="306" width="422" height="126" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="323" font-size="11.4" fill="#111827" font-weight="600">每次循环先尝试；只在队首或尚未入队时尝试获取</text>
+  <text x="44" y="340" font-size="11.4" fill="#111827">if (first || pred == null) {</text>
+  <text x="44" y="356" font-size="11.4" fill="#111827">    if (tryAcquireShared(arg) &gt;= 0) {</text>
+  <text x="44" y="372" font-size="11.4" fill="#111827">        if (first) { node.prev = null; head = node; pred.next = null;</text>
+  <text x="44" y="388" font-size="11.4" fill="#111827">                   node.waiter = null; signalNextIfShared(node); }</text>
+  <text x="44" y="404" font-size="11.4" fill="#111827">        return 1;   // 成功</text>
+  <text x="44" y="420" font-size="11.4" fill="#111827">    } }</text>
 
-  <rect x="34" y="442" width="422" height="94" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="459" font-size="7.6" fill="#1f2a3a" font-weight="600">未获得时的入队与挂起</text>
-  <text x="44" y="476" font-size="7.1" fill="#1f2a3a">tail == null → tryInitializeHead()（OOM 时 acquireOnOOME 自旋退避）</text>
-  <text x="44" y="492" font-size="7.1" fill="#1f2a3a">node == null → new SharedNode()；pred == null → CAS 入队尾</text>
-  <text x="44" y="508" font-size="7.1" fill="#1f2a3a">唤醒后小自旋；status == 0 → 置 WAITING；否则 park / parkNanos</text>
-  <text x="44" y="524" font-size="7.1" fill="#1f2a3a">线程被中断且 interruptible → break → cancelAcquire(...)</text>
+  <rect x="34" y="442" width="422" height="94" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="459" font-size="11.4" fill="#111827" font-weight="600">未获得时的入队与挂起</text>
+  <text x="44" y="476" font-size="11.4" fill="#111827">tail == null → tryInitializeHead()（OOM 时 acquireOnOOME 自旋退避）</text>
+  <text x="44" y="492" font-size="11.4" fill="#111827">node == null → new SharedNode()；pred == null → CAS 入队尾</text>
+  <text x="44" y="508" font-size="11.4" fill="#111827">唤醒后小自旋；status == 0 → 置 WAITING；否则 park / parkNanos</text>
+  <text x="44" y="524" font-size="11.4" fill="#111827">线程被中断且 interruptible → break → cancelAcquire(...)</text>
 
-  <rect x="34" y="546" width="422" height="42" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="563" font-size="7.3" fill="#1f2a3a">返回值：1 = 已获取 · 0 = 定时超时 · 负值(CANCELLED) = 被中断</text>
-  <text x="44" y="579" font-size="7" fill="#495057">cancelAcquire：node.status = CANCELLED；cleanQueue() 摘除并唤醒后继</text>
+  <rect x="34" y="546" width="422" height="42" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="563" font-size="11.4" fill="#111827">返回值：1 = 已获取 · 0 = 定时超时 · 负值(CANCELLED) = 被中断</text>
+  <text x="44" y="579" font-size="11.4" fill="#1f2937">cancelAcquire：node.status = CANCELLED；cleanQueue() 摘除并唤醒后继</text>
 
   <!-- 右中：countDown 与释放 -->
-  <rect x="482" y="274" width="458" height="326" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="496" y="294" font-size="10.2" fill="#1f2a3a" font-weight="600">③ countDown() 与 releaseShared(1)：只有 1 → 0 才唤醒</text>
+  <rect x="482" y="274" width="458" height="326" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496" y="294" font-size="13.5" fill="#111827" font-weight="600">③ countDown() 与 releaseShared(1)：只有 1 → 0 才唤醒</text>
 
-  <rect x="496" y="306" width="430" height="108" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="323" font-size="7.8" fill="#1f2a3a" font-weight="600">countDown() → sync.releaseShared(1)</text>
-  <text x="506" y="340" font-size="7.2" fill="#1f2a3a">AQS：public final boolean releaseShared(int arg) {</text>
-  <text x="506" y="356" font-size="7.2" fill="#1f2a3a">         if (tryReleaseShared(arg)) { signalNext(head); return true; }</text>
-  <text x="506" y="372" font-size="7.2" fill="#1f2a3a">         return false; }</text>
-  <text x="506" y="390" font-size="7.1" fill="#1f2a3a">tryReleaseShared 的 CAS：c = getState() → nextc = c - 1</text>
-  <text x="506" y="406" font-size="7.1" fill="#b23a3a">返回值 = (nextc == 0)，即仅最后一个递减者触发 signalNext</text>
+  <rect x="496" y="306" width="430" height="108" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="323" font-size="11.4" fill="#111827" font-weight="600">countDown() → sync.releaseShared(1)</text>
+  <text x="506" y="340" font-size="11.4" fill="#111827">AQS：public final boolean releaseShared(int arg) {</text>
+  <text x="506" y="356" font-size="11.4" fill="#111827">         if (tryReleaseShared(arg)) { signalNext(head); return true; }</text>
+  <text x="506" y="372" font-size="11.4" fill="#111827">         return false; }</text>
+  <text x="506" y="390" font-size="11.4" fill="#111827">tryReleaseShared 的 CAS：c = getState() → nextc = c - 1</text>
+  <text x="506" y="406" font-size="11.4" fill="#b23a3a">返回值 = (nextc == 0)，即仅最后一个递减者触发 signalNext</text>
 
-  <rect x="496" y="424" width="430" height="104" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="441" font-size="7.8" fill="#1f2a3a" font-weight="600">countDown 的四种 state 情况</text>
-  <text x="506" y="458" font-size="7.2" fill="#1f2a3a">c = 3 → CAS 3→2，返回 false：不唤醒，等待者继续 park</text>
-  <text x="506" y="474" font-size="7.2" fill="#1f2a3a">c = 2 → CAS 2→1，返回 false：不唤醒</text>
-  <text x="506" y="490" font-size="7.2" fill="#1f2a3a">c = 1 → CAS 1→0，返回 true：signalNext(head) 唤醒队首</text>
-  <text x="506" y="506" font-size="7.2" fill="#495057">c = 0 → 直接 return false：多调 countDown 无副作用，不唤醒</text>
-  <text x="506" y="521" font-size="7.1" fill="#495057">countDown 全程不阻塞；可在 await 之前、之后任何时刻调用</text>
+  <rect x="496" y="424" width="430" height="104" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="441" font-size="11.4" fill="#111827" font-weight="600">countDown 的四种 state 情况</text>
+  <text x="506" y="458" font-size="11.4" fill="#111827">c = 3 → CAS 3→2，返回 false：不唤醒，等待者继续 park</text>
+  <text x="506" y="474" font-size="11.4" fill="#111827">c = 2 → CAS 2→1，返回 false：不唤醒</text>
+  <text x="506" y="490" font-size="11.4" fill="#111827">c = 1 → CAS 1→0，返回 true：signalNext(head) 唤醒队首</text>
+  <text x="506" y="506" font-size="11.4" fill="#1f2937">c = 0 → 直接 return false：多调 countDown 无副作用，不唤醒</text>
+  <text x="506" y="521" font-size="11.4" fill="#1f2937">countDown 全程不阻塞；可在 await 之前、之后任何时刻调用</text>
 
-  <rect x="496" y="538" width="430" height="50" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="555" font-size="7.8" fill="#1f2a3a" font-weight="600">内存语义</text>
-  <text x="506" y="571" font-size="7.1" fill="#1f2a3a">volatile state + CAS：各线程 countDown 前操作 → 写 0 → await 读 0 → 返回</text>
-  <text x="506" y="584" font-size="7" fill="#b23a3a">形成 happens-before 传递链；countDown 之后的写操作不在保证范围内</text>
+  <rect x="496" y="538" width="430" height="50" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="555" font-size="11.4" fill="#111827" font-weight="600">内存语义</text>
+  <text x="506" y="571" font-size="11.4" fill="#111827">volatile state + CAS：各线程 countDown 前操作 → 写 0 → await 读 0 → 返回</text>
+  <text x="506" y="584" font-size="11.4" fill="#b23a3a">形成 happens-before 传递链；countDown 之后的写操作不在保证范围内</text>
 
   <!-- 底部：版本差异 -->
-  <rect x="20" y="612" width="920" height="134" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="632" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 与流传最广的 JDK 8 AQS 教程对照：不要拿旧方法名搜 JDK 25 源码</text>
-  <text x="34" y="652" font-size="7.3" fill="#1f2a3a">旧（JDK 8）：doAcquireSharedInterruptibly · doAcquireSharedNanos · setHeadAndPropagate · doReleaseShared · waitStatus + SIGNAL(-1) + PROPAGATE(-3)</text>
-  <text x="34" y="669" font-size="7.3" fill="#1f2a3a">当前（JDK 25）：统一 acquire(node, arg, shared, interruptible, timed, time)；acquire 的 first 分支调 signalNextIfShared；releaseShared 只调 signalNext(head)</text>
-  <text x="34" y="686" font-size="7.3" fill="#1f2a3a">节点：ExclusiveNode / SharedNode 子类代替状态位；status：WAITING=1、CANCELLED=0x80000000、COND=2；PROPAGATE 已删除</text>
-  <text x="34" y="704" font-size="7.1" fill="#495057">CountDownLatch.java 自身自 JDK 5 起几乎不变，但底层 AQS 的共享获取/释放实现已被重写；理解等待与唤醒必须按当前 acquire 实现读。</text>
-  <text x="34" y="724" font-size="7.1" fill="#b23a3a">旧页把 tryAcquireSharedNanos 写成 tryAcquireShared(arg) &gt;= 0 || doAcquireSharedNanos(...) 已过时：JDK 25 是返回 int stat 的显式分支。</text>
+  <rect x="20" y="612" width="920" height="134" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="632" font-size="13.5" fill="#111827" font-weight="600">④ 与流传最广的 JDK 8 AQS 教程对照：不要拿旧方法名搜 JDK 25 源码</text>
+  <text x="34" y="652" font-size="11.2" fill="#111827">旧（JDK 8）：doAcquireSharedInterruptibly · doAcquireSharedNanos · setHeadAndPropagate · doReleaseShared · waitStatus + SIGNAL(-1) + PROPAGATE(-3)</text>
+  <text x="34" y="669" font-size="11.4" fill="#111827">当前（JDK 25）：统一 acquire(node, arg, shared, interruptible, timed, time)；acquire 的 first 分支调 signalNextIfShared；releaseShared 只调 signalNext(head)</text>
+  <text x="34" y="686" font-size="11.4" fill="#111827">节点：ExclusiveNode / SharedNode 子类代替状态位；status：WAITING=1、CANCELLED=0x80000000、COND=2；PROPAGATE 已删除</text>
+  <text x="34" y="704" font-size="11.4" fill="#1f2937">CountDownLatch.java 自身自 JDK 5 起几乎不变，但底层 AQS 的共享获取/释放实现已被重写；理解等待与唤醒必须按当前 acquire 实现读。</text>
+  <text x="34" y="724" font-size="11.4" fill="#b23a3a">旧页把 tryAcquireSharedNanos 写成 tryAcquireShared(arg) &gt;= 0 || doAcquireSharedNanos(...) 已过时：JDK 25 是返回 int stat 的显式分支。</text>
 </svg>

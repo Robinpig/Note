@@ -1,55 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
     </marker>
   </defs>
   <rect width="960" height="520" fill="#ffffff"/>
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">Future 家族：接口分层与常见实现</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">Future 只定义“取结果 / 取消 / 判完成”；RunnableFuture 补 run()，CompletableFuture 补组合阶段</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">Future 家族：接口分层与常见实现</text>
+  <text x="34" y="70" font-size="19" fill="#374151">Future 只定义“取结果 / 取消 / 判完成”；RunnableFuture 补 run()，CompletableFuture 补组合阶段</text>
 
-  <rect x="360" y="96" width="240" height="76" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="480" y="126" font-size="16" font-weight="700" fill="#22303C" text-anchor="middle">Future&lt;V&gt;</text>
-  <text x="480" y="150" font-size="10.5" fill="#6C7A88" text-anchor="middle">cancel / isCancelled / isDone / get</text>
+  <rect x="360" y="96" width="240" height="76" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="480" y="126" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">Future&lt;V&gt;</text>
+  <text x="480" y="150" font-size="12.4" fill="#374151" text-anchor="middle">cancel / isCancelled / isDone / get</text>
 
-  <rect x="64" y="242" width="224" height="92" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="176" y="270" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">RunnableFuture&lt;V&gt;</text>
-  <text x="176" y="294" font-size="11" fill="#22303C" text-anchor="middle">extends Runnable, Future&lt;V&gt;</text>
-  <text x="176" y="316" font-size="10.5" fill="#6C7A88" text-anchor="middle">有 run() 才交给线程执行</text>
+  <rect x="64" y="242" width="224" height="92" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="176" y="270" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">RunnableFuture&lt;V&gt;</text>
+  <text x="176" y="294" font-size="13" fill="#111827" text-anchor="middle">extends Runnable, Future&lt;V&gt;</text>
+  <text x="176" y="316" font-size="12.4" fill="#374151" text-anchor="middle">有 run() 才交给线程执行</text>
 
-  <rect x="68" y="392" width="216" height="74" rx="9" fill="#ffffff" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="176" y="420" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">FutureTask&lt;V&gt;</text>
-  <text x="176" y="444" font-size="10.5" fill="#6C7A88" text-anchor="middle">state + callable + Treiber 等待栈</text>
+  <rect x="68" y="392" width="216" height="74" rx="9" fill="#ffffff" stroke="#33414F" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="176" y="420" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">FutureTask&lt;V&gt;</text>
+  <text x="176" y="444" font-size="12.4" fill="#374151" text-anchor="middle">state + callable + Treiber 等待栈</text>
 
-  <rect x="360" y="242" width="240" height="92" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="480" y="270" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">CompletableFuture&lt;T&gt;</text>
-  <text x="480" y="294" font-size="11" fill="#22303C" text-anchor="middle">implements Future&lt;T&gt;, CompletionStage&lt;T&gt;</text>
-  <text x="480" y="316" font-size="10.5" fill="#6C7A88" text-anchor="middle">可手动 complete，也能链式组合</text>
+  <rect x="360" y="242" width="240" height="92" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="480" y="270" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">CompletableFuture&lt;T&gt;</text>
+  <text x="480" y="294" font-size="13" fill="#111827" text-anchor="middle">implements Future&lt;T&gt;, CompletionStage&lt;T&gt;</text>
+  <text x="480" y="316" font-size="12.4" fill="#374151" text-anchor="middle">可手动 complete，也能链式组合</text>
 
-  <rect x="692" y="242" width="212" height="92" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="798" y="270" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">ScheduledFuture&lt;V&gt;</text>
-  <text x="798" y="294" font-size="11" fill="#22303C" text-anchor="middle">extends Delayed, Future&lt;V&gt;</text>
-  <text x="798" y="316" font-size="10.5" fill="#6C7A88" text-anchor="middle">用于延迟 / 周期任务</text>
+  <rect x="692" y="242" width="212" height="92" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="798" y="270" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">ScheduledFuture&lt;V&gt;</text>
+  <text x="798" y="294" font-size="13" fill="#111827" text-anchor="middle">extends Delayed, Future&lt;V&gt;</text>
+  <text x="798" y="316" font-size="12.4" fill="#374151" text-anchor="middle">用于延迟 / 周期任务</text>
 
-  <rect x="692" y="392" width="212" height="74" rx="9" fill="#ffffff" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="798" y="420" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">ScheduledFutureTask</text>
-  <text x="798" y="444" font-size="10.5" fill="#6C7A88" text-anchor="middle">ScheduledThreadPoolExecutor 内部实现</text>
+  <rect x="692" y="392" width="212" height="74" rx="9" fill="#ffffff" stroke="#33414F" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="798" y="420" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">ScheduledFutureTask</text>
+  <text x="798" y="444" font-size="10.6" fill="#374151" text-anchor="middle">ScheduledThreadPoolExecutor 内部实现</text>
 
-  <rect x="360" y="392" width="240" height="74" rx="9" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="480" y="420" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">ForkJoinTask&lt;V&gt;</text>
-  <text x="480" y="444" font-size="10.5" fill="#6C7A88" text-anchor="middle">ForkJoinPool 调度，join() 汇合</text>
+  <rect x="360" y="392" width="240" height="74" rx="9" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="480" y="420" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">ForkJoinTask&lt;V&gt;</text>
+  <text x="480" y="444" font-size="12.4" fill="#374151" text-anchor="middle">ForkJoinPool 调度，join() 汇合</text>
 
-  <path d="M 288 288 L 336 250 L 352 236" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
-  <path d="M 480 242 L 480 176" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
-  <path d="M 692 288 L 640 250 L 612 226" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
-  <path d="M 176 334 L 176 388" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
-  <path d="M 800 334 L 800 388" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
-  <path d="M 360 420 L 312 420 L 312 134 L 354 134" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 288 288 L 336 250 L 352 236" stroke="#4B5B6B" stroke-width="2.36" fill="none" marker-end="url(#ar)"/>
+  <path d="M 480 242 L 480 176" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
+  <path d="M 692 288 L 640 250 L 612 226" stroke="#4B5B6B" stroke-width="2.36" fill="none" marker-end="url(#ar)"/>
+  <path d="M 176 334 L 176 388" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
+  <path d="M 800 334 L 800 388" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
+  <path d="M 360 420 L 312 420 L 312 134 L 354 134" stroke="#4B5B6B" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
 
   <rect x="42" y="484" width="876" height="0" fill="none"/>
-  <text x="34" y="488" font-size="10.5" fill="#6C7A88">注：图中只列常用关系；ExecutorService.submit 返回的也是 Future，底层可由 FutureTask 或 CompletableFuture 承载</text>
+  <text x="34" y="488" font-size="12.4" fill="#374151">注：图中只列常用关系；ExecutorService.submit 返回的也是 Future，底层可由 FutureTask 或 CompletableFuture 承载</text>
 </svg>

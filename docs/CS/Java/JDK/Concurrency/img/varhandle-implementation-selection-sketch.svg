@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="690" viewBox="0 0 1100 690" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="690" viewBox="0 0 1100 690" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="23" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -19,87 +19,87 @@
   </defs>
   <rect width="1100" height="690" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">工厂到实现：同一套 API 下的六种落地形态</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">选择发生在构造 VarHandle 时：偏移/基址、只读性、字节序、对齐、布局与 session 决定具体子类与访问路径</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">工厂到实现：同一套 API 下的六种落地形态</text>
+  <text x="34" y="70" font-size="19" fill="#374151">选择发生在构造 VarHandle 时：偏移/基址、只读性、字节序、对齐、布局与 session 决定具体子类与访问路径</text>
 
-  <rect x="34" y="94" width="1032" height="74" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="550" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">入口：MethodHandles / Lookup / VarHandles</text>
-  <text x="50" y="146" font-size="10.5" fill="#22303C">findVarHandle · findStaticVarHandle · arrayElementVarHandle · byteArrayViewVarHandle · byteBufferViewVarHandle · memorySegmentViewHandle · filterValue / filterCoordinates / insert / permute / collect / drop</text>
+  <rect x="34" y="94" width="1032" height="74" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="550" y="120" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">入口：MethodHandles / Lookup / VarHandles</text>
+  <text x="50" y="146" font-size="10.5" fill="#111827">findVarHandle · findStaticVarHandle · arrayElementVarHandle · byteArrayViewVarHandle · byteBufferViewVarHandle · memorySegmentViewHandle · filterValue / filterCoordinates / insert / permute / collect / drop</text>
 
-  <path d="M 150 168 L 150 196" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#arg)"/>
-  <path d="M 390 168 L 390 196" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#arg)"/>
-  <path d="M 640 168 L 640 196" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#arg)"/>
-  <path d="M 920 168 L 920 196" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#arg)"/>
+  <path d="M 150 168 L 150 196" stroke="#4F8A5B" stroke-width="2.36" fill="none" marker-end="url(#arg)"/>
+  <path d="M 390 168 L 390 196" stroke="#4F8A5B" stroke-width="2.36" fill="none" marker-end="url(#arg)"/>
+  <path d="M 640 168 L 640 196" stroke="#4F8A5B" stroke-width="2.36" fill="none" marker-end="url(#arg)"/>
+  <path d="M 920 168 L 920 196" stroke="#4F8A5B" stroke-width="2.36" fill="none" marker-end="url(#arg)"/>
 
-  <rect x="34" y="202" width="238" height="320" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
-  <text x="153" y="228" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">字段：makeFieldHandle</text>
-  <text x="48" y="252" font-size="10" fill="#22303C">instance：objectFieldOffset(f)</text>
-  <text x="48" y="272" font-size="10" fill="#22303C">static：staticFieldBase + Offset</text>
-  <text x="48" y="294" font-size="10" fill="#A8577D">final / 只读 Lookup：</text>
-  <text x="48" y="312" font-size="10" fill="#22303C">  FieldInstanceReadOnly</text>
-  <text x="48" y="330" font-size="10" fill="#22303C">  FieldStaticReadOnly</text>
-  <text x="48" y="352" font-size="10" fill="#22303C">可写：FieldInstanceReadWrite</text>
-  <text x="48" y="370" font-size="10" fill="#22303C">  FieldStaticReadWrite</text>
-  <text x="48" y="394" font-size="10" fill="#6C7A88">static 且未初始化 / CDS 屏障：</text>
-  <text x="48" y="412" font-size="10" fill="#B59B4C">  LazyInitializingVarHandle</text>
-  <text x="48" y="436" font-size="9.5" fill="#6C7A88">受保护字段：receiver 收窄到 lookupClass</text>
-  <text x="48" y="454" font-size="9.5" fill="#6C7A88">读写入口 cast + requireNonNull</text>
-  <text x="48" y="480" font-size="10" fill="#A8577D">Backend：Unsafe.get/put* / CAS</text>
+  <rect x="34" y="202" width="238" height="320" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="153" y="228" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">字段：makeFieldHandle</text>
+  <text x="48" y="252" font-size="13.2" fill="#111827">instance：objectFieldOffset(f)</text>
+  <text x="48" y="272" font-size="13.2" fill="#111827">static：staticFieldBase + Offset</text>
+  <text x="48" y="294" font-size="13.2" fill="#A8577D">final / 只读 Lookup：</text>
+  <text x="48" y="312" font-size="13.2" fill="#111827">  FieldInstanceReadOnly</text>
+  <text x="48" y="330" font-size="13.2" fill="#111827">  FieldStaticReadOnly</text>
+  <text x="48" y="352" font-size="13.2" fill="#111827">可写：FieldInstanceReadWrite</text>
+  <text x="48" y="370" font-size="13.2" fill="#111827">  FieldStaticReadWrite</text>
+  <text x="48" y="394" font-size="13.2" fill="#374151">static 且未初始化 / CDS 屏障：</text>
+  <text x="48" y="412" font-size="13.2" fill="#B59B4C">  LazyInitializingVarHandle</text>
+  <text x="48" y="436" font-size="11" fill="#374151">受保护字段：receiver 收窄到 lookupClass</text>
+  <text x="48" y="454" font-size="12.5" fill="#374151">读写入口 cast + requireNonNull</text>
+  <text x="48" y="480" font-size="13.2" fill="#A8577D">Backend：Unsafe.get/put* / CAS</text>
 
-  <rect x="284" y="202" width="232" height="320" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="400" y="228" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">数组：makeArrayElementHandle</text>
-  <text x="298" y="252" font-size="10" fill="#22303C">aoffset = arrayBaseOffset</text>
-  <text x="298" y="272" font-size="10" fill="#22303C">ascale = arrayIndexScale</text>
-  <text x="298" y="292" font-size="10" fill="#22303C">ashift = 31 - nlz(ascale)</text>
-  <text x="298" y="316" font-size="10" fill="#3C6E9F">VarHandle&lt;Type&gt;s.Array</text>
-  <text x="298" y="340" font-size="10" fill="#22303C">offset = (index &lt;&lt; ashift) + abase</text>
-  <text x="298" y="364" font-size="10" fill="#22303C">checkIndex(index, array.length,</text>
-  <text x="312" y="382" font-size="10" fill="#22303C">  AIOOBE_FORMATTER)</text>
-  <text x="298" y="406" font-size="10" fill="#6C7A88">引用写入：runtimeTypeCheck</text>
-  <text x="298" y="424" font-size="10" fill="#6C7A88">→ ArrayStoreException</text>
-  <text x="298" y="448" font-size="10" fill="#6C7A88">所有支持类型均生成 Array 子类</text>
-  <text x="298" y="480" font-size="10" fill="#A8577D">Backend：Unsafe + 边界检查</text>
+  <rect x="284" y="202" width="232" height="320" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="400" y="228" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">数组：makeArrayElementHandle</text>
+  <text x="298" y="252" font-size="13.2" fill="#111827">aoffset = arrayBaseOffset</text>
+  <text x="298" y="272" font-size="13.2" fill="#111827">ascale = arrayIndexScale</text>
+  <text x="298" y="292" font-size="13.2" fill="#111827">ashift = 31 - nlz(ascale)</text>
+  <text x="298" y="316" font-size="13.2" fill="#3C6E9F">VarHandle&lt;Type&gt;s.Array</text>
+  <text x="298" y="340" font-size="12.5" fill="#111827">offset = (index &lt;&lt; ashift) + abase</text>
+  <text x="298" y="364" font-size="13.2" fill="#111827">checkIndex(index, array.length,</text>
+  <text x="312" y="382" font-size="13.2" fill="#111827">  AIOOBE_FORMATTER)</text>
+  <text x="298" y="406" font-size="13.2" fill="#374151">引用写入：runtimeTypeCheck</text>
+  <text x="298" y="424" font-size="13.2" fill="#374151">→ ArrayStoreException</text>
+  <text x="298" y="448" font-size="13.2" fill="#374151">所有支持类型均生成 Array 子类</text>
+  <text x="298" y="480" font-size="13.2" fill="#A8577D">Backend：Unsafe + 边界检查</text>
 
-  <rect x="528" y="202" width="250" height="320" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="653" y="228" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">字节视图：byte[] / ByteBuffer</text>
-  <text x="542" y="252" font-size="10" fill="#22303C">ArrayHandle(byte[])：</text>
-  <text x="542" y="270" font-size="10" fill="#22303C">  checkIndex(index, length - ALIGN)</text>
-  <text x="542" y="288" font-size="10" fill="#22303C">  UNSAFE.get/putUnaligned</text>
-  <text x="542" y="306" font-size="10" fill="#A8577D">  仅 plain get/set</text>
-  <text x="542" y="330" font-size="10" fill="#22303C">ByteBufferHandle：</text>
-  <text x="542" y="348" font-size="10" fill="#22303C">  limit - ALIGN 边界 · 绝对索引</text>
-  <text x="542" y="366" font-size="10" fill="#22303C">  hb != null → 堆内，仅 plain</text>
-  <text x="542" y="384" font-size="10" fill="#22303C">  直接缓冲区：address &amp; ALIGN 对齐</text>
-  <text x="542" y="402" font-size="10" fill="#22303C">  只读：ReadOnlyBufferException</text>
-  <text x="542" y="422" font-size="10" fill="#6C7A88">非本地字节序 int/long 更新：</text>
-  <text x="542" y="440" font-size="10" fill="#6C7A88">  weakCompareAndSet 自旋</text>
-  <text x="542" y="458" font-size="10" fill="#6C7A88">session(bb) → ScopedMemoryAccess</text>
-  <text x="542" y="480" font-size="10" fill="#D9822B">Backend：ScopedMemoryAccess / Unsafe</text>
+  <rect x="528" y="202" width="250" height="320" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="653" y="228" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">字节视图：byte[] / ByteBuffer</text>
+  <text x="542" y="252" font-size="13.2" fill="#111827">ArrayHandle(byte[])：</text>
+  <text x="542" y="270" font-size="13.2" fill="#111827">  checkIndex(index, length - ALIGN)</text>
+  <text x="542" y="288" font-size="13.2" fill="#111827">  UNSAFE.get/putUnaligned</text>
+  <text x="542" y="306" font-size="13.2" fill="#A8577D">  仅 plain get/set</text>
+  <text x="542" y="330" font-size="13.2" fill="#111827">ByteBufferHandle：</text>
+  <text x="542" y="348" font-size="13.2" fill="#111827">  limit - ALIGN 边界 · 绝对索引</text>
+  <text x="542" y="366" font-size="13.2" fill="#111827">  hb != null → 堆内，仅 plain</text>
+  <text x="542" y="384" font-size="13.2" fill="#111827">  直接缓冲区：address &amp; ALIGN 对齐</text>
+  <text x="542" y="402" font-size="13.2" fill="#111827">  只读：ReadOnlyBufferException</text>
+  <text x="542" y="422" font-size="13.2" fill="#374151">非本地字节序 int/long 更新：</text>
+  <text x="542" y="440" font-size="13.2" fill="#374151">  weakCompareAndSet 自旋</text>
+  <text x="542" y="458" font-size="13" fill="#374151">session(bb) → ScopedMemoryAccess</text>
+  <text x="542" y="480" font-size="11.5" fill="#D9822B">Backend：ScopedMemoryAccess / Unsafe</text>
 
-  <rect x="790" y="202" width="276" height="320" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="928" y="228" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">内存段与适配器</text>
-  <text x="804" y="252" font-size="10" fill="#22303C">SegmentVarHandle：</text>
-  <text x="804" y="270" font-size="10" fill="#22303C">  carrier 8 种基本类型</text>
-  <text x="804" y="288" font-size="10" fill="#22303C">  selectForm(alignmentMask, constantOffset)</text>
-  <text x="804" y="306" font-size="10" fill="#22303C">  坐标 (MemorySegment, long[, long])</text>
-  <text x="804" y="324" font-size="10" fill="#22303C">  checkEnclosingLayout / session</text>
-  <text x="804" y="348" font-size="10" fill="#B59B4C">IndirectVarHandle：</text>
-  <text x="804" y="366" font-size="10" fill="#22303C">  filterValue / filterCoordinates / insert /</text>
-  <text x="804" y="384" font-size="10" fill="#22303C">  permute / collect / dropCoordinates（since 22）</text>
-  <text x="804" y="404" font-size="10" fill="#A8577D">  checkAccessModeThenIsDirect 永远 false</text>
-  <text x="804" y="422" font-size="10" fill="#A8577D">  handleFactory 按 mode 懒构造 MethodHandle</text>
-  <text x="804" y="446" font-size="9.5" fill="#6C7A88">默认 VAR_HANDLE_IDENTITY_ADAPT=false，</text>
-  <text x="804" y="462" font-size="9.5" fill="#6C7A88">直接句柄不包 Indirect，保留 guard 快路径</text>
-  <text x="804" y="484" font-size="10" fill="#B59B4C">Backend：ScopedMemoryAccess / MethodHandle</text>
+  <rect x="790" y="202" width="276" height="320" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="928" y="228" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">内存段与适配器</text>
+  <text x="804" y="252" font-size="13.2" fill="#111827">SegmentVarHandle：</text>
+  <text x="804" y="270" font-size="13.2" fill="#111827">  carrier 8 种基本类型</text>
+  <text x="804" y="288" font-size="11.7" fill="#111827">  selectForm(alignmentMask, constantOffset)</text>
+  <text x="804" y="306" font-size="13.2" fill="#111827">  坐标 (MemorySegment, long[, long])</text>
+  <text x="804" y="324" font-size="13.2" fill="#111827">  checkEnclosingLayout / session</text>
+  <text x="804" y="348" font-size="13.2" fill="#B59B4C">IndirectVarHandle：</text>
+  <text x="804" y="366" font-size="12.5" fill="#111827">  filterValue / filterCoordinates / insert /</text>
+  <text x="804" y="384" font-size="10.7" fill="#111827">  permute / collect / dropCoordinates（since 22）</text>
+  <text x="804" y="404" font-size="12.7" fill="#A8577D">  checkAccessModeThenIsDirect 永远 false</text>
+  <text x="804" y="422" font-size="12" fill="#A8577D">  handleFactory 按 mode 懒构造 MethodHandle</text>
+  <text x="804" y="446" font-size="11.8" fill="#374151">默认 VAR_HANDLE_IDENTITY_ADAPT=false，</text>
+  <text x="804" y="462" font-size="12.5" fill="#374151">直接句柄不包 Indirect，保留 guard 快路径</text>
+  <text x="804" y="484" font-size="11" fill="#B59B4C">Backend：ScopedMemoryAccess / MethodHandle</text>
 
-  <path d="M 153 522 L 153 548" stroke="#A8577D" stroke-width="2" fill="none" marker-end="url(#arr)"/>
-  <path d="M 400 522 L 400 548" stroke="#3C6E9F" stroke-width="2" fill="none" marker-end="url(#arb)"/>
-  <path d="M 653 522 L 653 548" stroke="#D9822B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
-  <path d="M 928 522 L 928 548" stroke="#B59B4C" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <path d="M 153 522 L 153 548" stroke="#A8577D" stroke-width="2.36" fill="none" marker-end="url(#arr)"/>
+  <path d="M 400 522 L 400 548" stroke="#3C6E9F" stroke-width="2.36" fill="none" marker-end="url(#arb)"/>
+  <path d="M 653 522 L 653 548" stroke="#D9822B" stroke-width="2.36" fill="none" marker-end="url(#ar)"/>
+  <path d="M 928 522 L 928 548" stroke="#B59B4C" stroke-width="2.36" fill="none" marker-end="url(#ar)"/>
 
-  <rect x="34" y="554" width="1032" height="104" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="550" y="580" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">所有实现的共同点：不可变字段 + 懒解析缓存 + 统一失败语义</text>
-  <text x="52" y="604" font-size="10.3" fill="#22303C">VarHandle 构造后字段（offset/base/be/enclosing/coordinateTypes）不再变化；methodTypeTable / methodHandleTable 只是按需填充的方法类型与 MethodHandle 缓存</text>
-  <text x="52" y="626" font-size="10.3" fill="#22303C">失败语义：WrongMethodTypeException（调用点类型不符）· UnsupportedOperationException（模式未实现）· ClassCastException / NullPointerException（坐标）· 越界 / 只读 / 对齐异常（具体实现）</text>
-  <text x="52" y="646" font-size="10" fill="#6C7A88">withInvokeExactBehavior / withInvokeBehavior 只改变 exact 标志并返回同家族的新实例（已初始化/已同行为时返回 this）</text>
+  <rect x="34" y="554" width="1032" height="104" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="550" y="580" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">所有实现的共同点：不可变字段 + 懒解析缓存 + 统一失败语义</text>
+  <text x="52" y="604" font-size="12.6" fill="#111827">VarHandle 构造后字段（offset/base/be/enclosing/coordinateTypes）不再变化；methodTypeTable / methodHandleTable 只是按需填充的方法类型与 MethodHandle 缓存</text>
+  <text x="52" y="626" font-size="10.3" fill="#111827">失败语义：WrongMethodTypeException（调用点类型不符）· UnsupportedOperationException（模式未实现）· ClassCastException / NullPointerException（坐标）· 越界 / 只读 / 对齐异常（具体实现）</text>
+  <text x="52" y="646" font-size="13.2" fill="#374151">withInvokeExactBehavior / withInvokeBehavior 只改变 exact 标志并返回同家族的新实例（已初始化/已同行为时返回 this）</text>
 </svg>

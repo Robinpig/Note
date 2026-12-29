@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="720" viewBox="0 0 1100 720" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="720" viewBox="0 0 1100 720" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="23" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -22,77 +22,77 @@
   </defs>
   <rect width="1100" height="720" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">final 字段的 freeze、发布与完全初始化保证</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">构造函数退出时的 freeze 动作，把 final 字段的写与通过引用读取连接起来；this 提前逃逸会绕过 freeze</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">final 字段的 freeze、发布与完全初始化保证</text>
+  <text x="34" y="70" font-size="19" fill="#374151">构造函数退出时的 freeze 动作，把 final 字段的写与通过引用读取连接起来；this 提前逃逸会绕过 freeze</text>
 
-  <rect x="34" y="94" width="470" height="300" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="269" y="118" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">构造与 freeze</text>
-  <text x="52" y="140" font-size="9.8" fill="#22303C">writer 线程：</text>
-  <rect x="52" y="148" width="434" height="48" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="68" y="167" font-size="10.2" fill="#22303C">FinalFieldExample() {</text>
-  <text x="68" y="185" font-size="10.2" fill="#22303C">  x = 3;  y = 4;   // x final，y 非 final</text>
+  <rect x="34" y="94" width="470" height="300" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="269" y="118" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">构造与 freeze</text>
+  <text x="52" y="140" font-size="12.9" fill="#111827">writer 线程：</text>
+  <rect x="52" y="148" width="434" height="48" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="68" y="167" font-size="13.5" fill="#111827">FinalFieldExample() {</text>
+  <text x="68" y="185" font-size="13.5" fill="#111827">  x = 3;  y = 4;   // x final，y 非 final</text>
 
-  <path d="M 269 196 L 269 220" stroke="#4F8A5B" stroke-width="1.8" fill="none" marker-end="url(#arg)"/>
-  <text x="278" y="212" font-size="9.3" fill="#4F8A5B">构造函数退出</text>
+  <path d="M 269 196 L 269 220" stroke="#4F8A5B" stroke-width="2.12" fill="none" marker-end="url(#arg)"/>
+  <text x="278" y="212" font-size="12.3" fill="#4F8A5B">构造函数退出</text>
 
-  <rect x="52" y="226" width="434" height="56" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6"/>
-  <text x="269" y="246" font-size="11.2" font-weight="700" fill="#22303C" text-anchor="middle">freeze(x) —— JLS §17.5.1</text>
-  <text x="269" y="264" font-size="9.4" fill="#A8577D" text-anchor="middle">对 final 字段 x 的 freeze 在构造函数 c 退出时发生</text>
-  <text x="269" y="277" font-size="9.4" fill="#A8577D" text-anchor="middle">（正常返回或异常抛出都算退出）</text>
+  <rect x="52" y="226" width="434" height="56" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.89"/>
+  <text x="269" y="246" font-size="13.2" font-weight="700" fill="#111827" text-anchor="middle">freeze(x) —— JLS §17.5.1</text>
+  <text x="269" y="264" font-size="12.4" fill="#A8577D" text-anchor="middle">对 final 字段 x 的 freeze 在构造函数 c 退出时发生</text>
+  <text x="269" y="277" font-size="12.4" fill="#A8577D" text-anchor="middle">（正常返回或异常抛出都算退出）</text>
 
-  <path d="M 269 282 L 269 304" stroke="#4F8A5B" stroke-width="1.8" fill="none" marker-end="url(#arg)"/>
+  <path d="M 269 282 L 269 304" stroke="#4F8A5B" stroke-width="2.12" fill="none" marker-end="url(#arg)"/>
 
-  <rect x="52" y="310" width="434" height="36" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
-  <text x="269" y="333" font-size="10.2" fill="#22303C" text-anchor="middle">然后：f = new FinalFieldExample()  // 发布引用</text>
+  <rect x="52" y="310" width="434" height="36" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.42"/>
+  <text x="269" y="333" font-size="13.5" fill="#111827" text-anchor="middle">然后：f = new FinalFieldExample()  // 发布引用</text>
 
-  <text x="52" y="372" font-size="9.2" fill="#6C7A88">构造完成后再发布，引用本身非 volatile 也只影响引用可见性，</text>
-  <text x="52" y="386" font-size="9.2" fill="#6C7A88">不破坏已经冻结的 final 字段。</text>
+  <text x="52" y="372" font-size="12.1" fill="#374151">构造完成后再发布，引用本身非 volatile 也只影响引用可见性，</text>
+  <text x="52" y="386" font-size="12.1" fill="#374151">不破坏已经冻结的 final 字段。</text>
 
-  <rect x="528" y="94" width="538" height="300" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="797" y="118" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">reader 线程看到什么</text>
+  <rect x="528" y="94" width="538" height="300" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="797" y="118" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">reader 线程看到什么</text>
 
-  <rect x="548" y="134" width="498" height="52" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
-  <text x="797" y="154" font-size="10.8" font-weight="700" fill="#22303C" text-anchor="middle">if (f != null) { ... }</text>
-  <text x="797" y="173" font-size="9.4" fill="#6C7A88" text-anchor="middle">发布引用本身非 volatile：可能看到 null 或旧引用，这是数据竞争</text>
+  <rect x="548" y="134" width="498" height="52" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.42"/>
+  <text x="797" y="154" font-size="12.7" font-weight="700" fill="#111827" text-anchor="middle">if (f != null) { ... }</text>
+  <text x="797" y="173" font-size="12.4" fill="#374151" text-anchor="middle">发布引用本身非 volatile：可能看到 null 或旧引用，这是数据竞争</text>
 
-  <path d="M 797 186 L 797 210" stroke="#3C6E9F" stroke-width="1.8" fill="none" marker-end="url(#arb)"/>
+  <path d="M 797 186 L 797 210" stroke="#3C6E9F" stroke-width="2.12" fill="none" marker-end="url(#arb)"/>
 
-  <rect x="548" y="216" width="240" height="100" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6"/>
-  <text x="668" y="240" font-size="11.2" font-weight="700" fill="#22303C" text-anchor="middle">读 final 字段 f.x</text>
-  <text x="668" y="262" font-size="10.4" fill="#4F8A5B" text-anchor="middle">保证看到 3</text>
-  <text x="562" y="284" font-size="9.2" fill="#6C7A88">完全初始化 + 构造完成后发布</text>
-  <text x="562" y="302" font-size="9.2" fill="#4F8A5B">freeze 建立 x 的写 → 读 hb 链</text>
+  <rect x="548" y="216" width="240" height="100" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.89"/>
+  <text x="668" y="240" font-size="13.2" font-weight="700" fill="#111827" text-anchor="middle">读 final 字段 f.x</text>
+  <text x="668" y="262" font-size="13.7" fill="#4F8A5B" text-anchor="middle">保证看到 3</text>
+  <text x="562" y="284" font-size="12.1" fill="#374151">完全初始化 + 构造完成后发布</text>
+  <text x="562" y="302" font-size="12.1" fill="#4F8A5B">freeze 建立 x 的写 → 读 hb 链</text>
 
-  <rect x="806" y="216" width="240" height="100" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.6"/>
-  <text x="926" y="240" font-size="11.2" font-weight="700" fill="#22303C" text-anchor="middle">读非 final 字段 f.y</text>
-  <text x="926" y="262" font-size="10.4" fill="#D9822B" text-anchor="middle">可能看到 0</text>
-  <text x="820" y="284" font-size="9.2" fill="#6C7A88">没有 freeze 语义保护</text>
-  <text x="820" y="302" font-size="9.2" fill="#D9822B">除非用 volatile / 锁 / 其它同步</text>
+  <rect x="806" y="216" width="240" height="100" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.89"/>
+  <text x="926" y="240" font-size="13.2" font-weight="700" fill="#111827" text-anchor="middle">读非 final 字段 f.y</text>
+  <text x="926" y="262" font-size="13.7" fill="#D9822B" text-anchor="middle">可能看到 0</text>
+  <text x="820" y="284" font-size="12.1" fill="#374151">没有 freeze 语义保护</text>
+  <text x="820" y="302" font-size="12.1" fill="#D9822B">除非用 volatile / 锁 / 其它同步</text>
 
-  <rect x="548" y="334" width="498" height="46" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
-  <text x="797" y="353" font-size="9.8" fill="#22303C" text-anchor="middle">final 保证只在对象「完全初始化之后」被看到时生效；</text>
-  <text x="797" y="369" font-size="9.8" fill="#22303C" text-anchor="middle">不保证发布引用的时机，也不冻结 final 数组的元素内容。</text>
+  <rect x="548" y="334" width="498" height="46" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.42"/>
+  <text x="797" y="353" font-size="12.9" fill="#111827" text-anchor="middle">final 保证只在对象「完全初始化之后」被看到时生效；</text>
+  <text x="797" y="369" font-size="12.9" fill="#111827" text-anchor="middle">不保证发布引用的时机，也不冻结 final 数组的元素内容。</text>
 
-  <path d="M 486 254 L 512 254 L 512 414 L 668 414 L 668 320" stroke="#A8577D" stroke-width="1.6" fill="none" stroke-dasharray="6 4" marker-end="url(#arr)"/>
-  <text x="360" y="432" font-size="9.5" fill="#A8577D" text-anchor="middle">freeze 保证 x=3 对 reader 可见；y 不在保证内</text>
+  <path d="M 486 254 L 512 254 L 512 414 L 668 414 L 668 320" stroke="#A8577D" stroke-width="1.89" fill="none" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  <text x="360" y="432" font-size="12.5" fill="#A8577D" text-anchor="middle">freeze 保证 x=3 对 reader 可见；y 不在保证内</text>
 
-  <rect x="34" y="450" width="1032" height="138" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="550" y="476" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">反例：this 在构造完成前逃逸</text>
-  <rect x="52" y="490" width="470" height="82" rx="8" fill="#ffffff" stroke="#D9822B" stroke-width="1.2"/>
-  <text x="68" y="510" font-size="10" fill="#22303C">Broken(int i) {</text>
-  <text x="68" y="528" font-size="10" fill="#22303C">  new Thread(this::print).start();  // this 逃逸</text>
-  <text x="68" y="546" font-size="10" fill="#22303C">  id = i;                         // final，但可能被读到 0</text>
-  <text x="68" y="564" font-size="10" fill="#22303C">}</text>
+  <rect x="34" y="450" width="1032" height="138" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="550" y="476" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">反例：this 在构造完成前逃逸</text>
+  <rect x="52" y="490" width="470" height="82" rx="8" fill="#ffffff" stroke="#D9822B" stroke-width="1.42"/>
+  <text x="68" y="510" font-size="13.2" fill="#111827">Broken(int i) {</text>
+  <text x="68" y="528" font-size="13.2" fill="#111827">  new Thread(this::print).start();  // this 逃逸</text>
+  <text x="68" y="546" font-size="13.2" fill="#111827">  id = i;                         // final，但可能被读到 0</text>
+  <text x="68" y="564" font-size="13.2" fill="#111827">}</text>
 
-  <rect x="548" y="490" width="498" height="82" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="564" y="510" font-size="10.2" fill="#22303C">正确做法：</text>
-  <text x="564" y="530" font-size="9.8" fill="#22303C">· 构造期间不发布 this（线程、静态字段、集合、事件总线）</text>
-  <text x="564" y="548" font-size="9.8" fill="#22303C">· 通过静态工厂在构造完成后再发布</text>
-  <text x="564" y="566" font-size="9.5" fill="#4F8A5B">· 静态工厂/不可变对象 + final 字段是安全发布的常用模式</text>
+  <rect x="548" y="490" width="498" height="82" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="564" y="510" font-size="13.5" fill="#111827">正确做法：</text>
+  <text x="564" y="530" font-size="12.9" fill="#111827">· 构造期间不发布 this（线程、静态字段、集合、事件总线）</text>
+  <text x="564" y="548" font-size="12.9" fill="#111827">· 通过静态工厂在构造完成后再发布</text>
+  <text x="564" y="566" font-size="12.5" fill="#4F8A5B">· 静态工厂/不可变对象 + final 字段是安全发布的常用模式</text>
 
-  <rect x="34" y="610" width="1032" height="94" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="550" y="636" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">JDK 25 HotSpot 的落地：C2 初始化末尾 MemBarStoreStore</text>
-  <text x="52" y="660" font-size="10" fill="#22303C">UseStoreStoreForCtor=true（默认）：对象逃逸时，在初始化字段的 store 之后、发布引用的 store 之前插入 StoreStore 屏障</text>
-  <text x="52" y="682" font-size="10" fill="#22303C">若对象不逃逸，expand_initialize_membar 可省略该屏障；它防止初始化写被重排到发布写之后，对应 JLS freeze</text>
-  <text x="52" y="698" font-size="9.3" fill="#6C7A88">final 数组只冻结引用本身，不冻结元素内容；反射修改 final 字段需遵守 JLS §17.5.3 的受限模式</text>
+  <rect x="34" y="610" width="1032" height="94" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="550" y="636" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">JDK 25 HotSpot 的落地：C2 初始化末尾 MemBarStoreStore</text>
+  <text x="52" y="660" font-size="13.2" fill="#111827">UseStoreStoreForCtor=true（默认）：对象逃逸时，在初始化字段的 store 之后、发布引用的 store 之前插入 StoreStore 屏障</text>
+  <text x="52" y="682" font-size="13.2" fill="#111827">若对象不逃逸，expand_initialize_membar 可省略该屏障；它防止初始化写被重排到发布写之后，对应 JLS freeze</text>
+  <text x="52" y="698" font-size="12.3" fill="#374151">final 数组只冻结引用本身，不冻结元素内容；反射修改 final 字段需遵守 JLS §17.5.3 的受限模式</text>
 </svg>

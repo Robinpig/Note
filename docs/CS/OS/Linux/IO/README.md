@@ -73,9 +73,13 @@ epoll 高性能靠三个内核结构支撑，完整字段与流程见 [epoll](/d
 
 ## From epoll to Reactor
 
-多路复用本身只是"等事件"，把它组织成事件循环就是 **Reactor 模式**：一个或少量线程跑 `epoll_wait`，事件到达后分派给预先注册的处理器（accept / read / decode / write），从而用少量线程承载海量连接。这正是 Nginx、Redis（LT）、Netty（ET）共同的骨架。上层线程模型的结构与 Netty 落地见 [Reactor 线程模型](/docs/CS/Framework/Netty/EventLoop.md?id=reactor-thread-model)。
+多路复用本身只是"等事件"，把它组织成事件循环就是 **Reactor 模式**：一个或少量线程跑 `epoll_wait`，事件到达后分派给预先注册的处理器（accept / read / decode / write），从而用少量线程承载海量连接。这正是 Nginx、Redis（LT）、Netty（ET）共同的骨架。上层线程模型的结构与 Netty 落地见 [Reactor 线程模型](/docs/CS/Framework/Netty/EventLoop.md?id=reactor-model)。
 
 注意 epoll 仍是**同步**模型：它只通知"数据已在内核就绪"，之后应用仍要自己调 `read` 把数据拷出来（阶段②由用户线程做）。要真正连拷贝都交给内核，需要异步 I/O。
+
+## Bypassing the Page Cache: Direct I/O
+
+Buffered 读写先经过 [PageCache](/docs/CS/OS/Linux/mm/PageCache.md) 再拷一次到用户缓冲区；**O_DIRECT** 让数据直接进出用户页，代价是偏移/长度/缓冲区必须按块对齐、写前要失效旧页缓存、完成可能异步返回 `-EIOCBQUEUED`。现代文件系统走 iomap（`fs/iomap/direct-io.c`），块设备走 `blkdev_direct_IO()`；它常与 `RWF_NOWAIT`、io_uring 搭配用于数据库与自带缓存的存储引擎。完整路径、对齐规则与排障见 [Direct I/O](/docs/CS/OS/Linux/IO/DirectIO.md)。
 
 ## True Asynchronous: io_uring
 
@@ -113,6 +117,7 @@ DPDK 与内核栈是两条取向相反的路：内核栈胜在通用、完整、
 - [IO 总览（五种模型）](/docs/CS/OS/Linux/IO/IO.md)
 - [multiplexing（select/poll/epoll）](/docs/CS/OS/Linux/IO/multiplexing.md)
 - [epoll 详解](/docs/CS/OS/Linux/IO/epoll.md)
+- [Direct I/O](/docs/CS/OS/Linux/IO/DirectIO.md)
 - [io_uring](/docs/CS/OS/Linux/IO/io_uring.md)
 - [aio（内核 libaio）](/docs/CS/OS/Linux/IO/aio.md)
 - [inotify（文件事件通知）](/docs/CS/OS/Linux/IO/inotify.md)

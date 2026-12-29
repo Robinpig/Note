@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="540" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">NIO.2 文件拷贝：从 Files.copy 到 copy_file_range</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">LinuxFileSystemProvider 很薄，真正的工作在 UnixFileSystemProvider、LinuxNativeDispatcher 与 VFS</text>
+  <rect x="50" y="96" width="220" height="56" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="160.0" y="122.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Files.copy / Path</text>
+  <text x="160.0" y="139.0" font-size="11.5" fill="#1f2937" text-anchor="middle">跨平台 API</text>
+  <path d="M 270 124 L 296 124" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="300" y="96" width="250" height="56" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="425.0" y="122.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">LinuxFileSystemProvider</text>
+  <text x="425.0" y="139.0" font-size="11.4" fill="#1f2937" text-anchor="middle">只覆写 Linux 特有视图与挂载</text>
+  <path d="M 550 124 L 576 124" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="580" y="96" width="300" height="56" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="730.0" y="122.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">UnixFileSystemProvider.copy</text>
+  <text x="730.0" y="139.0" font-size="11.4" fill="#1f2937" text-anchor="middle">选择直接拷贝或用户态读写回退</text>
+  <path d="M 730 152 L 730 190" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="580" y="194" width="360" height="74" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="760.0" y="229.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">LinuxFileSystem.directCopy</text>
+  <text x="760.0" y="246.0" font-size="10.4" fill="#1f2937" text-anchor="middle">posix_fadvise(SEQUENTIAL|NOREUSE|WILLNEED) 后进入 directCopy0</text>
+  <path d="M 730 268 L 730 304" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="580" y="308" width="360" height="64" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="760.0" y="338.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">LinuxNativeDispatcher</text>
+  <text x="760.0" y="355.0" font-size="11.4" fill="#1f2937" text-anchor="middle">JNI 入口：copy_file_range(2) 循环搬运</text>
+  <path d="M 730 372 L 730 406" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="580" y="410" width="360" height="62" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="760.0" y="439.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="700">内核 VFS → 底层文件系统</text>
+  <text x="760.0" y="456.0" font-size="11.4" fill="#1f2937" text-anchor="middle">同文件系统内零拷贝；跨设备/不支持时回退</text>
+  <rect x="50" y="226" width="470" height="72" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="285.0" y="260.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">回退：用户态 ByteBuffer 循环</text>
+  <text x="285.0" y="277.0" font-size="11.4" fill="#1f2937" text-anchor="middle">copy_file_range 返回 EXDEV / EINVAL / ENOSYS 等，改为 read/write 搬运</text>
+  <path d="M 300 226 C 300 180 520 178 610 192" stroke="#A8577D" stroke-width="1.89" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="50" y="328" font-size="13.5" fill="#1f2937" text-anchor="start">注意：copy_file_range 只在同一个内核文件系统内部保证零拷贝；</text>
+  <text x="50" y="350" font-size="13.5" fill="#1f2937" text-anchor="start">不同挂载点或文件系统可能退化为跨设备拷贝失败。</text>
+  <text x="50" y="382" font-size="13.5" fill="#374151" text-anchor="start">Linux 上 Files.probeContentType 还会读取 /etc/mime.types，</text>
+  <text x="50" y="404" font-size="13.5" fill="#374151" text-anchor="start">而不是靠魔数识别。</text>
+  <text x="34" y="522" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

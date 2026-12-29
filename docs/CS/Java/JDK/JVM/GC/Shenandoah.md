@@ -1,29 +1,44 @@
 ## Introduction
 
-Shenandoah 是一个开源的、**基于 Region 的低暂停并发**垃圾回收算法，面向大堆应用。
+Shenandoah 是一个**基于 Region 的低暂停并发**垃圾回收器：标记用 SATB 快照，疏散在并发阶段完成，引用修复用 LRB（Load Reference Barrier）按需解析。它和 ZGC 一样把「暂停」与「堆大小、存活对象数量」解耦，但走的是另一条路线——**不改进指针，而是把转发地址编码进对象自己的 mark word**。
 
-借助 SATB（Snapshot-At-The-Beginning）并发标记与 Brooks 风格的间接指针（indirection pointer）并发压缩，Shenandoah 实现了**暂停与存活数据量解耦**。GC 线程把对象拷贝到新位置后，只需原子 CAS 更新对象前置的 Brooks pointer word；所有后续访问通过 LRB（Load Reference Barrier）自动被导向新位置。
+在 **JDK 25 LTS** 里，需要记住两条模式事实：
 
-Shenandoah 与 ZGC 的核心差异：
+- `ShenandoahGCMode` 默认是 `satb`（单代）；`generational` 在 JDK 24 作为 JEP 404 实验性引入，**JDK 25 由 JEP 521 转正为 product feature**，默认仍不变
+- 选择分代模式不再需要 `-XX:+UnlockExperimentalVMOptions`：
+
+```shell
+# 单代 SATB（默认）
+java -XX:+UseShenandoahGC ...
+
+# 分代模式（JDK 25 起无需 UnlockExperimentalVMOptions）
+java -XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational ...
+```
+
+Shenandoah 与 ZGC 的核心差异（JDK 25 口径）：
 
 | 维度 | Shenandoah | ZGC |
 | --- | --- | --- |
-| 并发重定位机制 | **Brooks pointer + speculative copy**（mutator 主动参与） | **Colored pointer + self-healing**（mutator 被动修复） |
-| 读屏障复杂度 | LRB 1 条 movptr（无 slow path） | shift + test + self-healing CAS |
-| 压缩指针 | ✅ 支持 32-bit LRB | ❌ 不支持（pointer metadata 占 bit） |
-| per-object 开销 | 1 word（或 mark word 编码） | 无 |
-| 并发标记算法 | SATB | 非 SATB（非分代 incremental-update，分代也 SATB） |
-| GC 周期 | Initial Mark + Concurrent Mark/Remap + Final Mark + Concurrent Compaction | 三次 STW + 三阶段并发 |
+| 转发信息放哪 | **对象 mark word**（`ShenandoahForwarding`，无额外对象头 word） | 指针元数据位（`zpointer`） |
+| 读屏障 | LRB：检查 `gc_state`/是否 forwarded，必要时解析或触发疏散 | 检查 load-good 掩码，必要时 remap / relocate + CAS 自愈 |
+| 压缩指针 | 支持 CompressedOops（堆 < 32 GB 可受益） | 不支持 |
+| per-object 开销 | JDK 25 无独立 Brooks pointer word | 无 |
+| 并发标记 | SATB | 分代 ZGC 也采用 SATB 风格的写屏障标记 |
+| 周期阶段 | Init Mark / Concurrent Mark / Final Mark / **Concurrent Evacuate** / **Concurrent Update Refs** / Final Update Refs | young/old 各自完成 mark、select、relocate |
+| STW 暂停次数 | Init Mark、Final Mark、Final Update Refs（约 3 次；pacing/verify 时还有 Init Update Refs） | 每代 Mark Start / Mark End / Relocate Start |
+| 默认模式 | JDK 25 默认 `satb` | JDK 25 只有分代 |
 
-代价是：Shenandoah 比其他算法需要更多堆空间。
+> [!WARNING]
+> 旧文章里的「LRB 只要一条 `movptr`」「Shenandoah 每个对象多 8 字节 Brooks pointer」「Update References 合并在标记阶段」「有独立疏散写屏障」都已不适用于 JDK 25：转发在 mark word，引用更新是独立并发阶段，写屏障在 JDK 25 是 **SATB pre-barrier + 分代 card post-barrier**。
 
 ### Heap Layout
 
-堆被切分为等大 Region：
+堆被切分为大小相等的 Region：
 
-- 非分代模式：Region 无 young/old 固定划分，默认不追踪跨 Region 引用
-- 分代模式（JEP 404）：Region 专属于 young 或 old 代
-- 默认启发式：挑选垃圾占比 ≥ 60% 的 Region 回收，已分配 Region 达 75% 时启动并发标记
+- **非分代（satb）**：Region 不区分 young/old，靠 SATB + LRB 完成一次并发回收
+- **分代（generational）**：Region 有 `ShenandoahAffiliation`（`YOUNG_GENERATION` / `OLD_GENERATION` / `FREE`），由 `ShenandoahGenerationalHeap` 管理跨代引用与年龄统计
+- Region 大小可动态确定：`ShenandoahMinRegionSize`（默认 256 KB）、`ShenandoahMaxRegionSize`（默认 32 MB）、`ShenandoahTargetNumRegions`（默认 2048）都是 EXPERIMENTAL 参数，需要 `-XX:+UnlockExperimentalVMOptions` 才能调
+- 默认启发式 `adaptive`：已分配 Region 达到阈值触发并发周期，CSet 优先选择垃圾比例高的 Region
 
 ### Generational Transition Timeline
 
@@ -31,92 +46,94 @@ Shenandoah 与 ZGC 的核心差异：
 | --- | --- |
 | JDK 12 | 实验特性（[JEP 189](https://openjdk.org/jeps/189)） |
 | JDK 15 | 生产特性（[JEP 379](https://openjdk.org/jeps/379)），非分代默认 |
-| JDK 24 | 分代模式可选（[JEP 404](https://openjdk.org/jeps/404)，实验性，需 `-XX:ShenandoahGCMode=generational`） |
-| **JDK 25（基线）** | **非分代（`satb`）仍是默认**（`ShenandoahGCMode` 默认 `"satb"`） |
-| JDK 27 | 非分代（`satb`）仍是默认 |
+| JDK 24 | 分代模式实验性引入（[JEP 404](https://openjdk.org/jeps/404)，需 `UnlockExperimentalVMOptions`） |
+| **JDK 25（基线）** | 分代模式转为 product feature（[JEP 521](https://openjdk.org/jeps/521)），不再需要 unlock；**默认仍是 `satb`** |
 | JDK 28 目标 | 分代成为默认（[JEP 535](https://openjdk.org/jeps/535)，Targeted） |
 
 ### GC Cycle Phases
 
-Shenandoah 的 GC 周期有四个顶层阶段、两个 STW：
+JDK 25 的并发周期把「标记」「疏散」「引用更新」拆成独立阶段：
 
 ```
-Initial Mark (STW, ~1-5 ms)
-    │  根集扫 + 武装 SATB + 初步 CSet
-Concurrent Marking + Update References（并发）
-    │  SATB 遍历对象图 + 顺带 remap 上一轮 from-region 引用
-Final Mark (STW, ~2-12 ms)
-    │  SATB 排空 + 弱引用 + Final CSet + 触发疏散
-Concurrent Compaction（并发）
-    │  speculative copy 搬运 CSet 对象 + CAS 更新 Brooks pointer
+Init Mark (STW)           根集扫描 + 激活 SATB 写屏障 + 初步记录修改
+  │
+Concurrent Mark            并发 SR 根/ remembered set / 对象图遍历（SATB 队列持续排空）
+  │
+Final Mark (STW)           排空 SATB、处理弱引用/软引用/虚引用、敲定 CSet
+  │
+Concurrent Evacuate        拷贝 CSet 中存活对象到 to-region，CAS 安装 forwardee
+  │
+Concurrent Update Refs     并发遍历并更新根/对象图里的旧引用（独立阶段，不再塞进标记里）
+  │
+Final Update Refs (STW)    收尾引用更新（开启 Verify/Pacing 时前面还会有 Init Update Refs）
+  │
+Cleanup                    回收 CSet 的 Region，准备下一轮
 ```
 
-**Update References 合在标记阶段**是 Shenandoah 独有的设计——不需要独立 remap 阶段。
+![Shenandoah 一个并发周期：三个 STW 暂停与两段并发重定位收尾](./img/shenandoah-cycle-sketch.svg)
+
+<p style="text-align: center;">图 1. Shenandoah 一个并发周期：三个 STW 暂停与两段并发重定位收尾：Init Mark / Final Mark / Final Update Refs 是 STW 暂停，中间依次是 Concurrent Mark、Concurrent Evacuate、Concurrent Update Refs；JDK 25 中引用更新是独立阶段</p>
 
 ## Knowledge Map
 
-Shenandoah 已拆分为 5 篇独立笔记，下表给出每篇的覆盖范围。阅读顺序建议：**BrooksPointer → Barriers → ConcurrentMarking → Evacuation → Generational**。
+Shenandoah 拆成 5 篇子册，建议按 **BrooksPointer → Barriers → ConcurrentMarking → Evacuation → Generational** 顺序阅读：先理解转发指针与内存布局，再看三类屏障、标记、疏散与引用更新，最后是分代模式。
 
 ### Brooks Pointer
 
-**对象前置字、LRB、speculative copy、mark word 编码演进——Shenandoah 实现并发重定位的核心机制。**
+**转发指针在 JDK 25 中如何编码进 mark word、CAS 安装 forwardee、为什么不再有独立 object word。**
 
-- 对象布局：前置 word（Brooks pointer）→ 后置优化进 mark word
-- Brooks pointer 语义：未重定位时指向自身、重定位后指向 to-region 副本的 Brooks pointer word
-- Speculative copy CAS 协议：GC 线程和 mutator 竞争拷贝 + CAS 更新 forwarding 指针
-- Load Reference Barrier（LRB）：1 条 movptr（`dst = *(dst - 8)`），fast path 无 slow path
-- 与 ZGC colored pointer 对比表
+- `ShenandoahForwarding::get_forwardee` / `is_forwarded` / `try_update_forwardee`
+- `markWord::encode_pointer_as_mark` 与 `cas_set_mark` 竞争
+- LRB 读到 forwarded 对象时返回新地址，并原子更新读到的字段
+- 历史名称「Brooks pointer」与当前实现的差异
 
 👉 [**跳转 → Shenandoah/BrooksPointer.md**](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)
 
 ### Barriers
 
-**三重屏障体系：LRB（读）+ SATB 写屏障 + 并发疏散写屏障；fast path / slow path 分流。**
+**JDK 25 实际存在的三类屏障：LRB、SATB pre-barrier、分代 card post-barrier；不存在独立的疏散写屏障。**
 
-- LRB 原理 + C2 伪代码
-- SATB 写屏障：旧值入队、flag 检查 + GC 安全点动态 patch
-- 疏散写屏障：from-region 不变式维持、speculation copy 触发、flag 可见性
-- 双屏障顺序 + evacuation_in_progress 保守检查
-- Shenandoah vs Generational ZGC barrier 体系对比
+- LRB 汇编：`testb(gc_state, HAS_FORWARDED)` 快速路径 + runtime slow path
+- `load_reference_barrier_mutator`：发现对象在 CSet 且未转发时主动触发 `evacuate_object`
+- SATB pre-barrier：写前把旧值 `enqueue` 进 SATB 队列
+- 分代 card barrier：只在 old→young 写入时置脏卡
+- 与 ZGC load/store/mark 屏障体系对比
 
 👉 [**跳转 → Shenandoah/Barriers.md**](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Barriers.md)
 
 ### Concurrent Marking
 
-**SATB 三着色、Initial Mark / Final Mark STW、Immediate Garbage Region、Update References 合入标记。**
+**SATB 标记的完整阶段：根扫描、SATB 队列、Final Mark 的弱引用处理、Immediate Garbage Region。**
 
-- 三色抽象：White / Gray / Black 编码
-- Initial Mark STW：根集染黑 + 武装 SATB + 初步 CSet
-- SATB 原理：快照 + 旧值入队 → 保证"标记开始时存活的对象都能被标记"
-- **Update References 合在标记里**：Initial / Concurrent / Final 三轮 remap
-- Immediate Garbage Region（IGR）：标记阶段就能回收全垃圾 Region
-- Final Mark STW 时间分布：SATB 排空 + 弱引用（两大瓶颈）
+- `ShenandoahConcurrentGC::collect` 的阶段编排
+- 三色抽象与 marking bitmap、`ShenandoahMarkBitMap`
+- 并发标记期间的 `entry_mark_roots` / `entry_mark` / SATB 队列
+- Final Mark：排空队列、处理 weak/soft/phantom、确定 CSet
+- Immediate Garbage Region 在 Final Mark 阶段的回收
 
 👉 [**跳转 → Shenandoah/ConcurrentMarking.md**](/docs/CS/Java/JDK/JVM/GC/Shenandoah/ConcurrentMarking.md)
 
 ### Evacuation
 
-**Speculative copy 协议、CSet 选择、read storms vs write storms、Degenerated GC / Full GC。**
+**CSet 选择、并发疏散与 mark word 转发、mutator 触发的按需疏散、Degenerated / Full GC。**
 
-- CSet 选择：效率优先（垃圾占比最高的 Region）+ 跟上分配速度
-- Speculative copy 完整 CAS 循环伪代码（GC 线程 + mutator 线程版本）
-- 疏散两个不变式：from-region 无写入、to-region 不被移动
-- 转发成本从读路径转移到写路径（read storms → write storms）
-- Remap 合在下一轮标记里，不单独做
-- Degenerated GC（STW 部分 evacuation）与 Full GC
+- CSet 选择与 `ShenandoahEvacReserve` / `ShenandoahEvacWaste`
+- `try_evacuate_object`：拷贝 → 发布前处理 → `try_update_forwardee` → 失败回退
+- OOM during evacuation 协议与 `ShenandoahEvacOOMScope`
+- 并发 Update Refs 与 Final Update Refs 收尾
+- Degenerated GC（STW 续跑当前阶段）与 Full GC
 
 👉 [**跳转 → Shenandoah/Evacuation.md**](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Evacuation.md)
 
 ### Generational Shenandoah
 
-**JEP 404 分代设计、双代 Region 布局、Card Marking RSet、与 ZGC Generational 完整对比。**
+**JEP 521（JDK 25 product）分代模式：Region affiliation、young/old 两代、card table、年龄普查与收集类型。**
 
-- 版本时间线：JDK 24 实验 → JDK 28 默认目标
-- 双代 Region 布局 + 配额 + 越界借用
-- RSet 来源：card marking（借 Parallel/CMS）+ 并发扫描（Shenandoah 独有）
-- Young / Mixed / Old 三种收集模式，**young 和 mixed 都并发**
-- 最大程度复用非分代机制（LRB / SATB / Evacuator）
-- Shenandoah vs ZGC Generational 六维度对比表
+- `ShenandoahGCMode=generational` 的启用方式与参数门槛
+- `ShenandoahGenerationType`：NON_GEN / GLOBAL / YOUNG / OLD
+- 对象从 young 晋升到 old 的年龄策略（`ShenandoahAgeCensus` / tenuring）
+- old→young 卡表记录与并发 RSet 扫描
+- young / mixed evacuations / global 周期与 ZGC Generational 对比
 
 👉 [**跳转 → Shenandoah/Generational.md**](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Generational.md)
 
@@ -124,29 +141,27 @@ Shenandoah 已拆分为 5 篇独立笔记，下表给出每篇的覆盖范围。
 
 | 维度 | 说明 |
 | --- | --- |
-| 主要优势 | 暂停与堆大小基本无关（并发重定位）；支持压缩指针（堆 < 32 GB 有优势）；主动把空闲内存归还 OS |
-| 主要缺点 | Brooks pointer 带来 per-object 8 bytes 开销（可选 mark word 编码消除）；并发屏障 CPU 开销略高；吞吐相比 G1/ZGC 略降 |
-| 最佳场景 | 堆较大、要求稳定低延迟（与堆大小解耦）、且 heap < 32 GB 希望用 CompressedOops 的服务端应用 |
-| 关键限制 | 不在默认收集器之列；JDK 25 默认仍是非分代 `satb` 模式；分代 JEP 404（JDK 24 实验）/ JEP 535（JDK 28 默认目标）仍在演进 |
-| 启用方式 | `-XX:+UseShenandoahGC`（JDK 15+ 为 product）；分代需 `-XX:+UnlockExperimentalVMOptions -XX:ShenandoahGCMode=generational` |
+| 主要优势 | 暂停与堆大小基本解耦；支持 CompressedOops（32 GB 以下堆比 ZGC 省内存）；JDK 25 无独立 Brooks pointer word；generation 模式已转正 |
+| 主要缺点 | LRB 在每次引用加载上都有 `gc_state` 检查与转发解析开销；并发疏散和引用更新消耗 CPU；吞吐通常低于 G1 |
+| 最佳场景 | 大堆且要求稳定低延迟，同时希望保留 CompressedOops；或希望从 G1 平滑切换到低延迟收集器 |
+| 关键限制 | 默认不是 GC 选项，需要 `-XX:+UseShenandoahGC`；JDK 25 默认仍是单代 `satb`，分代模式要显式 `ShenandoahGCMode=generational` |
+| 启用方式 | `-XX:+UseShenandoahGC`；分代加 `-XX:ShenandoahGCMode=generational`（JDK 25 起无需 unlock） |
 
 ## Links
 
 - [Garbage Collection](/docs/CS/Java/JDK/JVM/GC/GC.md)
 - [ZGC（同为低延迟 GC，对比屏障体系）](/docs/CS/Java/JDK/JVM/GC/ZGC.md)
-- [ZGC Brooks Pointer vs Colored Pointer](/docs/CS/Java/JDK/JVM/GC/ZGC/ColoredPointers.md)
-- [Card Table（RSet 的基础实现）](/docs/CS/Java/JDK/JVM/GC/CardTable.md)
+- [Card Table（分代模式 RSet 的基础）](/docs/CS/Java/JDK/JVM/GC/CardTable.md)
 - [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)
 
 ## References
 
 1. [Shenandoah Proposal PDF (OpenJDK)](https://mail.openjdk.org/pipermail/hotspot-gc-dev/attachments/20160513/cde124dd/ShenandoahProposal.pdf) — Shenandoah 原始设计论文
 2. [PPPJ 2016: Shenandoah](https://tech-notes.accel.dk/programming/java/java12/docs/PPPJ2016.pdf) — concurrent compacting GC 学术论文
-3. [Shenandoah GC September 2017](https://shipilev.net/talks/vmm-Sep2017-shenandoah.pdf) — Aleksey Shipilev 讲解
-4. [JEP 189: Shenandoah (Experimental)](https://openjdk.org/jeps/189)
-5. [JEP 379: Shenandoah (Production)](https://openjdk.org/jeps/379)
-6. [JEP 404: Generational Shenandoah](https://openjdk.org/jeps/404)
+3. [JEP 189: Shenandoah (Experimental)](https://openjdk.org/jeps/189)
+4. [JEP 379: Shenandoah (Production)](https://openjdk.org/jeps/379)
+5. [JEP 404: Generational Shenandoah (Experimental)](https://openjdk.org/jeps/404)
+6. [JEP 521: Generational Shenandoah (Product)](https://openjdk.org/jeps/521)
 7. [JEP 535: Shenandoah GC: Generational Mode by Default](https://openjdk.org/jeps/535)
-8. [Shenandoah GC in JDK 13, Part I: Load Reference Barriers](https://rkennke.wordpress.com/2019/05/15/shenandoah-gc-in-jdk13-part-i-load-reference-barriers/)
-9. [RFR JDK-8224584: Eliminate forwarding pointer word](https://mail.openjdk.org/archives/list/shenandoah-dev@openjdk.org/thread/ZMS7UZTPHHAWLNK35N6JT4WODB7YDORC/)
-10. [Shenandoah GC - by RednaxelaFX / R 大](https://www.zhihu.com/question/287945354/answer/458761494)
+8. [Shenandoah source: shenandoahForwarding.inline.hpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoahForwarding.inline.hpp)
+9. [Shenandoah source: shenandoahConcurrentGC.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoahConcurrentGC.cpp)

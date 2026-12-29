@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -12,52 +12,52 @@
     </marker>
   </defs>
   <rect width="960" height="560" fill="#ffffff"/>
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">FutureTask 的状态机：NEW 出发，只能落在一个终态</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">state 由 CAS 推进；COMPLETING / INTERRUPTING 是中间态，最后用 ordered/lazy 写落终态</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">FutureTask 的状态机：NEW 出发，只能落在一个终态</text>
+  <text x="34" y="70" font-size="19" fill="#374151">state 由 CAS 推进；COMPLETING / INTERRUPTING 是中间态，最后用 ordered/lazy 写落终态</text>
 
-  <rect x="46" y="180" width="150" height="76" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="121" y="212" font-size="16" font-weight="700" fill="#22303C" text-anchor="middle">NEW (0)</text>
-  <text x="121" y="236" font-size="10.5" fill="#6C7A88" text-anchor="middle">任务尚未完成</text>
+  <rect x="46" y="180" width="150" height="76" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="121" y="212" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">NEW (0)</text>
+  <text x="121" y="236" font-size="12.4" fill="#374151" text-anchor="middle">任务尚未完成</text>
 
-  <rect x="286" y="104" width="176" height="70" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="374" y="134" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">COMPLETING (1)</text>
-  <text x="374" y="156" font-size="10.5" fill="#6C7A88" text-anchor="middle">正在写 outcome</text>
+  <rect x="286" y="104" width="176" height="70" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="374" y="134" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">COMPLETING (1)</text>
+  <text x="374" y="156" font-size="12.4" fill="#374151" text-anchor="middle">正在写 outcome</text>
 
-  <rect x="570" y="84" width="170" height="66" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="655" y="112" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">NORMAL (2)</text>
-  <text x="655" y="134" font-size="10.5" fill="#6C7A88" text-anchor="middle">正常返回</text>
+  <rect x="570" y="84" width="170" height="66" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="655" y="112" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">NORMAL (2)</text>
+  <text x="655" y="134" font-size="12.4" fill="#374151" text-anchor="middle">正常返回</text>
 
-  <rect x="570" y="190" width="170" height="66" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
-  <text x="655" y="218" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">EXCEPTIONAL (3)</text>
-  <text x="655" y="240" font-size="10.5" fill="#6C7A88" text-anchor="middle">抛出异常</text>
+  <rect x="570" y="190" width="170" height="66" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="655" y="218" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">EXCEPTIONAL (3)</text>
+  <text x="655" y="240" font-size="12.4" fill="#374151" text-anchor="middle">抛出异常</text>
 
-  <rect x="286" y="320" width="176" height="66" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="374" y="348" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">CANCELLED (4)</text>
-  <text x="374" y="370" font-size="10.5" fill="#6C7A88" text-anchor="middle">cancel(false)</text>
+  <rect x="286" y="320" width="176" height="66" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="374" y="348" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">CANCELLED (4)</text>
+  <text x="374" y="370" font-size="12.4" fill="#374151" text-anchor="middle">cancel(false)</text>
 
-  <rect x="570" y="320" width="170" height="66" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="655" y="348" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">INTERRUPTING (5)</text>
-  <text x="655" y="370" font-size="10.5" fill="#6C7A88" text-anchor="middle">cancel(true)：中断 runner</text>
+  <rect x="570" y="320" width="170" height="66" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="655" y="348" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">INTERRUPTING (5)</text>
+  <text x="655" y="370" font-size="12.4" fill="#374151" text-anchor="middle">cancel(true)：中断 runner</text>
 
-  <rect x="810" y="320" width="126" height="66" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="873" y="348" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">INTERRUPTED (6)</text>
-  <text x="873" y="370" font-size="10.5" fill="#6C7A88" text-anchor="middle">终态</text>
+  <rect x="810" y="320" width="126" height="66" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="873" y="348" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">INTERRUPTED (6)</text>
+  <text x="873" y="370" font-size="12.4" fill="#374151" text-anchor="middle">终态</text>
 
-  <path d="M 134 180 L 310 176" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
-  <text x="222" y="164" font-size="10.5" fill="#6C7A88" text-anchor="middle">set() / setException()</text>
-  <path d="M 462 122 L 566 114" stroke="#4F8A5B" stroke-width="2" marker-end="url(#ar)"/>
-  <path d="M 462 158 L 566 212" stroke="#A8577D" stroke-width="2" marker-end="url(#ar)"/>
-  <text x="512" y="192" font-size="10.5" fill="#6C7A88" text-anchor="middle">setException()</text>
+  <path d="M 134 180 L 310 176" stroke="#4B5B6B" stroke-width="2.36" fill="none" marker-end="url(#ar)"/>
+  <text x="222" y="164" font-size="12.4" fill="#374151" text-anchor="middle">set() / setException()</text>
+  <path d="M 462 122 L 566 114" stroke="#4F8A5B" stroke-width="2.36" marker-end="url(#ar)"/>
+  <path d="M 462 158 L 566 212" stroke="#A8577D" stroke-width="2.36" marker-end="url(#ar)"/>
+  <text x="512" y="192" font-size="12.4" fill="#374151" text-anchor="middle">setException()</text>
 
-  <path d="M 170 256 L 338 318" stroke="#D9822B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
-  <text x="244" y="300" font-size="10.5" fill="#6C7A88" text-anchor="middle">cancel(false)</text>
-  <path d="M 196 234 L 570 350" stroke="#D9822B" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#ar)"/>
-  <text x="388" y="300" font-size="10.5" fill="#D9822B" text-anchor="middle">cancel(true)</text>
-  <path d="M 740 353 L 806 353" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
-  <text x="773" y="341" font-size="10" fill="#6C7A88" text-anchor="middle">中断完成</text>
+  <path d="M 170 256 L 338 318" stroke="#D9822B" stroke-width="2.36" fill="none" marker-end="url(#ar)"/>
+  <text x="244" y="300" font-size="12.4" fill="#374151" text-anchor="middle">cancel(false)</text>
+  <path d="M 196 234 L 570 350" stroke="#D9822B" stroke-width="2.36" fill="none" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+  <text x="388" y="300" font-size="12.4" fill="#D9822B" text-anchor="middle">cancel(true)</text>
+  <path d="M 740 353 L 806 353" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
+  <text x="773" y="341" font-size="9.2" fill="#374151" text-anchor="middle">中断完成</text>
 
-  <rect x="42" y="432" width="876" height="90" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="480" y="458" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">终态之后不可逆</text>
-  <text x="58" y="482" font-size="11.5" fill="#22303C">NORMAL / EXCEPTIONAL / CANCELLED / INTERRUPTED 都通过 CAS 从 NEW 抢占；只有一个线程能写入 outcome，其他竞争者只负责唤醒等待者</text>
-  <text x="58" y="504" font-size="11.5" fill="#22303C">get() 在 NEW 时入 Treiber 等待栈；finishCompletion() 统一 unpark 栈上的 WaitNode，并执行 done() 钩子</text>
+  <rect x="42" y="432" width="876" height="90" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="480" y="458" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">终态之后不可逆</text>
+  <text x="58" y="482" font-size="12.8" fill="#111827">NORMAL / EXCEPTIONAL / CANCELLED / INTERRUPTED 都通过 CAS 从 NEW 抢占；只有一个线程能写入 outcome，其他竞争者只负责唤醒等待者</text>
+  <text x="58" y="504" font-size="13.6" fill="#111827">get() 在 NEW 时入 Treiber 等待栈；finishCompletion() 统一 unpark 栈上的 WaitNode，并执行 done() 钩子</text>
 </svg>

@@ -122,7 +122,8 @@ VFS 把所有能读写的东西统一成文件接口，用户拿到的是一个�
 
 - **起点与分配器**：[memory](/docs/CS/OS/Linux/mm/memory.md) 只讲 boot 阶段的内存初始化，[物理内存 pm](/docs/CS/OS/Linux/mm/pm.md) 讲 node / zone / buddy / alloc / free，[slab](/docs/CS/OS/Linux/mm/slab.md) 与 [mempool](/docs/CS/OS/Linux/mm/mempool.md) 分别管小对象与紧急内存池；
 - **地址空间与页表**：[vm](/docs/CS/OS/Linux/mm/vm.md)（`mm_struct` / VMA / 缺页）、[mmap](/docs/CS/OS/Linux/mm/mmap.md)、[页表 pagetable](/docs/CS/OS/Linux/mm/pagetable.md)（多级布局、惰性生长、批量 TLB 失效）、[maple tree](/docs/CS/OS/Linux/mm/maple_tree.md)（替代 VMA 红黑树）；
-- **大页、固定与去重**：[THP](/docs/CS/OS/Linux/mm/THP.md)（透明大页）、[GUP 与 pin 页](/docs/CS/OS/Linux/mm/gup.md)、[KSM](/docs/CS/OS/Linux/mm/KSM.md)、[页迁移](/docs/CS/OS/Linux/mm/Page_Migration.md)；
+- **大页、固定与去重**：[THP](/docs/CS/OS/Linux/mm/THP.md)（透明大页）、[HugeTLB](/docs/CS/OS/Linux/mm/HugeTLB.md)（显式预留大页池）、[GUP 与 pin 页](/docs/CS/OS/Linux/mm/gup.md)、[KSM](/docs/CS/OS/Linux/mm/KSM.md)、[页迁移](/docs/CS/OS/Linux/mm/Page_Migration.md)；
+- **缺页控制**：[userfaultfd](/docs/CS/OS/Linux/mm/userfaultfd.md)——把缺页交给用户态（MISSING / MINOR / WP），支撑热迁移、CRIU 与运行时惰性提交；
 - **页缓存与回收**：[PageCache](/docs/CS/OS/Linux/mm/PageCache.md)、[回收 Reclaim](/docs/CS/OS/Linux/mm/Reclaim.md)、[MGLRU](/docs/CS/OS/Linux/mm/MGLRU.md)、[zswap](/docs/CS/OS/Linux/mm/zswap.md)、[Swap](/docs/CS/OS/Linux/Swap.md)（匿名页换出）、[PSI 压力失速](/docs/CS/OS/Linux/mm/PSI.md)、[DAMON](/docs/CS/OS/Linux/mm/DAMON.md)；
 - **整理、本地性与配额**：[Compaction](/docs/CS/OS/Linux/mm/Compaction.md)、[CMA](/docs/CS/OS/Linux/mm/CMA.md)、[NUMA 平衡](/docs/CS/OS/Linux/mm/Numa.md)、[分层与异构内存](/docs/CS/OS/Linux/mm/Tiered_Memory.md)、[OOM killer](/docs/CS/OS/Linux/mm/oom.md)、[memcg](/docs/CS/OS/Linux/mm/memcg.md)。
 
@@ -141,6 +142,7 @@ VFS 把所有能读写的东西统一成文件接口，用户拿到的是一个�
 - **设备模型**：[device](/docs/CS/OS/Linux/dev/device.md)（kobject / kset / ktype、cdev、设备树）、[总线族](/docs/CS/OS/Linux/dev/bus.md)（PCI / USB / I2C / SPI 与 regmap、pinctrl / GPIO、时钟）；
 - **三类接口**：[字符设备驱动](/docs/CS/OS/Linux/dev/char.md)（设备号 → chrdevs → fops → miscdevice）、[块设备驱动](/docs/CS/OS/Linux/dev/block.md)（gendisk / request_queue、bio → request、blk-mq 多队列）、[input](/docs/CS/OS/Linux/dev/input.md)；
 - **存储与块层**：[storage](/docs/CS/OS/Linux/dev/storage.md) 把 writeback、bio/request、blk-mq、NVMe、dm/MD、fscrypt/fs-verity 与 tmpfs/memfd 串成一条落盘链；
+- **DMA 与地址翻译**：[DMA API](/docs/CS/OS/Linux/dev/DMA.md)（coherent / streaming、swiotlb、dma-buf）与 [IOMMU](/docs/CS/OS/Linux/dev/IOMMU.md)（group / domain / IOVA、VFIO/vDPA）；
 - **用户态出口**：[udev](/docs/CS/OS/Linux/dev/udev.md) 接收 uevent，做稳定命名与模块自动加载。
 
 ### I/O and Multiplexing
@@ -149,6 +151,7 @@ VFS 把所有能读写的东西统一成文件接口，用户拿到的是一个�
 
 - **多路复用**：[multiplexing](/docs/CS/OS/Linux/IO/multiplexing.md) 的演进与 [epoll](/docs/CS/OS/Linux/IO/epoll.md) 的就绪队列、ET / LT 与惊群问题；
 - **异步 I/O**：[aio](/docs/CS/OS/Linux/IO/aio.md) 讲 Native AIO 的历史与局限，[io_uring](/docs/CS/OS/Linux/IO/io_uring.md) 是它的现代替代——共享内存环形队列加提交 / 完成事件；
+- **绕过页缓存**：[Direct I/O](/docs/CS/OS/Linux/IO/DirectIO.md) 的对齐、页缓存失效与 iomap / blkdev 完成路径；
 - **少拷贝与旁路**：[零拷贝](/docs/CS/OS/Linux/ZeroCopy.md)（sendfile / mmap / splice）、[DPDK](/docs/CS/OS/Linux/IO/DPDK.md) 把收发包整个搬到用户态；
 - **事件通知**：[inotify](/docs/CS/OS/Linux/IO/inotify.md) 把"文件变了"做成可读的事件队列。
 
@@ -179,6 +182,7 @@ VFS 把所有能读写的东西统一成文件接口，用户拿到的是一个�
 - **基石**：[原子操作与内存屏障](/docs/CS/OS/Linux/Lock/atomic.md)；
 - **忙等与睡眠锁**：[spinlock](/docs/CS/OS/Linux/Lock/spinlock.md)、[mutex](/docs/CS/OS/Linux/Lock/mutex.md)、[rwlock / rwsem / seqlock](/docs/CS/OS/Linux/Lock/rwsem.md)、[semaphore / completion](/docs/CS/OS/Linux/Lock/semaphore.md)；
 - **无锁与每核**：[RCU](/docs/CS/OS/Linux/Lock/RCU.md)、[per-CPU 变量](/docs/CS/OS/Linux/Lock/percpu.md)、[futex](/docs/CS/OS/Linux/Lock/futex.md)、[跨进程同步](/docs/CS/OS/Linux/Lock/ipc-sync.md)；
+- **条件等待**：[等待队列](/docs/CS/OS/Linux/Lock/waitqueue.md)（入队、睡眠、唤醒与独占规则，epoll / futex / 块层 / NAPI 的底座）；
 - **边角与运行时检查**：[小原语](/docs/CS/OS/Linux/Lock/SmallPrimitives.md)（seqlock、bit spinlock 等）与 [lockdep](/docs/CS/OS/Linux/Lock/lockdep.md) 死锁检测。
 
 ### Boot, Build and Modules
@@ -216,7 +220,8 @@ KVM 把 Linux 自身变成一台裸机型 Hypervisor：它为每台虚拟机保�
 传统 DAC（用户 / 组 / 其他位）之外，内核安全是分层叠加的：seccomp 在入口筛系统调用，capability 判当前凭证有没有这项权限，LSM 框架把 SELinux / AppArmor / Landlock / BPF LSM 等模块挂到每一次对象访问检查上，KASLR / kCFI / IMA / 模块签名再守内核自身。
 
 - [Security 总览](/docs/CS/OS/Linux/Security/README.md) — 一次系统调用经过的检查链与阅读顺序；
-- [capabilities-seccomp](/docs/CS/OS/Linux/Security/capabilities-seccomp.md) — `cred` 五组能力集、user_ns 下判权规则、seccomp 过滤链与返回动作；
+- [capabilities-seccomp](/docs/CS/OS/Linux/Security/capabilities-seccomp.md) — `cred` 五组能力集、user_ns 下判权规则；
+- [seccomp](/docs/CS/OS/Linux/Security/seccomp.md) — cBPF 过滤链、动作返回值、TSYNC 与 user notification；
 - [LSM](/docs/CS/OS/Linux/Security/LSM.md) — 7.2.7 的 static call 钩子框架，SELinux / AppArmor / Landlock / BPF LSM 的差异与组合；
 - [hardening](/docs/CS/OS/Linux/Security/hardening.md) — KASLR、kCFI、IMA、模块签名、lockdown 与 keyring；
 - [SELinux](/docs/CS/OS/Linux/SELinux.md) — 标签、域转换、AVC 与策略语言，单独成册。
@@ -235,7 +240,7 @@ eBPF 不是单纯工具，它是一套内核内的受限虚拟机：verifier 证
 
 ### Distributions
 
-发行版 = 内核 + 用户态工具 + 包管理的完整打包。谱系、版本速查、包管理对比、x86-64 微架构等级与内核配置取向都在 [发行版知识地图](/docs/CS/OS/Linux/Distribution/README.md)。
+发行版 = 内核 + 用户态工具 + 包管理的完整打包。[发行版知识地图](/docs/CS/OS/Linux/Distribution/README.md) 先用四轴模型（包管理、libc/init、发布模型、支持期）拆开差异，再给出谱系与地图、包管理对比、生命周期、2026-12 版本速查、x86-64 微架构基线与内核配置取向。
 
 - **通用与服务器**：[Debian](/docs/CS/OS/Linux/Distribution/Debian.md)、[Ubuntu](/docs/CS/OS/Linux/Distribution/Ubuntu.md)、[Raspberry Pi OS](/docs/CS/OS/Linux/Distribution/Rasp.md)、[Kali](/docs/CS/OS/Linux/Distribution/Kali.md)；
 - **企业系**：[RHEL](/docs/CS/OS/Linux/Distribution/RHEL.md)、[CentOS](/docs/CS/OS/Linux/Distribution/CentOS.md)、[Rocky](/docs/CS/OS/Linux/Distribution/Rocky.md)、[Fedora](/docs/CS/OS/Linux/Distribution/Fedora.md)、[Anolis](/docs/CS/OS/Linux/Distribution/Anolis.md)、[openEuler](/docs/CS/OS/Linux/Distribution/openEuler.md)；

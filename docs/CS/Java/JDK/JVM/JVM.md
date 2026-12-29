@@ -15,7 +15,7 @@
 | [JEP 439](https://openjdk.org/jeps/439) | 21 | **分代 ZGC**；后续非分代模式在 24 移除 |
 | JDK-8256425 | 18 | **偏向锁彻底移除**（`UseBiasedLocking` 连 obsolete 表条目都不剩）；弃用与默认禁用见 [JEP 374](https://openjdk.org/jeps/374)（15）。旧书里的 `[threadId\|epoch\|1\|01]` 位布局在 27 已无处可寻 |
 
-其他跨版本易错点：**JEP 214**（9）移除了 CMS 的年轻代组合，`ParNew` 与 CMS 的搭配从此不再可选；`-XX:+PrintGCDetails` 自 **JEP 271**（9）起被统一的 `-Xlog:gc*` 取代；**永久代（PermGen）自 JDK 8 起移除**，代之以 [Metaspace](/docs/CS/Java/JDK/JVM/Metaspace.md)（`-XX:MaxPermSize` / `-XX:PermSize` 会报 Unrecognized VM option）。
+其他跨版本易错点：**JEP 214**（9）移除了 CMS 的年轻代组合，`ParNew` 与 CMS 的搭配从此不再可选；`-XX:+PrintGCDetails` 自 **JEP 271**（9）起被统一的 `-Xlog:gc*` 取代；**永久代（PermGen）自 JDK 8 起移除**，代之以 [Metaspace](/docs/CS/Java/JDK/JVM/Metaspace.md)；`-XX:MaxPermSize` / `-XX:PermSize` 在 JDK 8 是「ignoring option ... support was removed in 8.0」告警，后续版本才作为未识别选项报错。
 
 ⚠️ **已弃用的旧建议**：`UseCompressedClassPointers` 在 JDK 25 仍默认 `true`，但已弃用（deprecated=25、obsolete 计划=26；`runtime/arguments.cpp`），网上"关掉 `-XX:-UseCompressedClassPointers` 可以怎样怎样"的说法在 JDK 25 上会触发弃用告警、在 JDK 26 起成为无效开关；JDK 27 已进 obsolete 表。同理已 obsolete 的还有 `MetaspaceReclaimPolicy`（21）。紧凑对象头的三个真实代价（堆超上限被自动关闭、与 `-UseObjectMonitorTable` 不兼容、identity hash 与 klass 抢位）见 [Object Header](/docs/CS/Java/JDK/JVM/Object_Header.md)。
 
@@ -23,234 +23,181 @@
 >
 > **诊断命令名不存在 `VM.` → `GC.` 迁移**。JDK 25 的 metaspace / NMT 命令仍是 `VM.metaspace`、`VM.classloaders`、`VM.classloader_stats`、`VM.native_memory`；`GC.` 前缀只属于本来就管堆的 `GC.heap_info` / `GC.run` 等。踩坑根因：dcmd 的**名字**定义在 `.hpp` 的 `static const char* name()` 里，而 `.cpp` 构造函数开头那串字符串是**参数名**（`metaspaceDCmd.cpp` 的 `basic` / `show-loaders` / `by-spacetype` / `by-chunktype` / `vslist`），把后者当命令名会造出 `GC.metaspace_dump` 这类根本不存在的条目。详见 [Serviceability](/docs/CS/Java/JDK/JVM/Serviceability.md)。
 
+
 ## Introduction
 
-JVM is the core of the [Java ecosystem](/docs/CS/Java/JDK/JDK.md), and makes it possible for Java-based software programs to follow the "write once, run anywhere" approach.
-JVM was initially designed to support only Java.
-However, over the time, many other languages such as Scala, Kotlin and Groovy were adopted on the Java platform.
-All of these languages are collectively known as JVM languages.
+JVM 是 Java 平台的运行时底座：`.java` 先由 [Javac](/docs/CS/Java/JDK/JVM/Javac.md) 编译成平台无关的 `.class`，再由 JVM 负责把类装载进内存、为对象分配空间、把字节码变成机器码并管理内存生命周期。它把「一次编写，到处运行」拆成了两层：**规范层**由 JVMS 定义 class 文件格式、指令集与运行时抽象；**实现层**由具体虚拟机（HotSpot、GraalVM、OpenJ9 等）决定解释器、JIT、GC 与线程模型如何落地。
 
-Before we jump into the JVM, let's revisit the concept of a [Virtual Machine (VM)](/docs/CS/OS/Virtualization/VM.md).
-Similar to virtual machines, the JVM creates an isolated space on a host machine.
-This space can be used to execute Java programs irrespective of the platform or operating system of the machine.
+本文是 `JVM/` 子树的枢纽页，按「架构分区 → 字节码与分派 → 运行时 → 对象分配 → 垃圾回收 → 线程与内存模型 → 原生接口 → 实现生态 → 调优与版本差异」组织。初读建议先抓住三条主线：
 
-JVM具备如下特性：
-
-1. 平台独立性：Java代码可以在任何安装了JVM的机器上运行，不用为每种平台编写不同的版本。
-2. 自动内存管理 ：JVM提供了垃圾收集机制，自动回收不再使用的内存，降低内存泄漏的风险。
-3. 高效的即时编译：JVM运行时即时编译对热点代码进行优化，提升程序执行效率。
-4. 强大的监控和调试工具：JVM为开发者提供了详细的性能数据和调试工具，帮助开发者提升程序性能，解决问题
-
-
-
-JVM的构成主要包括如下几点： 
-
-- 一个抽象规范：其中定义了JVM到底是什么，由哪些组成部分。这些抽象的规范在Java虚拟机规范（The Java Virtual Machine Specification，JVMS）中进行了详细描述。 
-- 一个具体的实现：具体的实现过程不仅需要不同的厂商要遵循Java虚拟机规范，而且还要根据每个平台的不同特性以软件或软硬结合的方式去实现设定的功能 也有许多开发者自己用不同语言实现 JVM功能 比如 [haidnorJVM](https://github.com/FranzHaidnor/haidnorJVM)
-- 一个运行的实例：当用JVM运行一个Java程序时，这个Java程序就是一个运行中的实例，每个运行中的Java程序都是一个JVM实例
-
-
+1. **一个类怎么进来**：类文件格式见 [ClassFile](/docs/CS/Java/JDK/JVM/ClassFile.md)，加载/链接/初始化见 [ClassLoader](/docs/CS/Java/JDK/JVM/ClassLoader.md)，方法元数据见 [Method](/docs/CS/Java/JDK/JVM/Method.md)。
+2. **一个对象怎么活**：对象头与 oop/klass 二分见 [Object_Header](/docs/CS/Java/JDK/JVM/Object_Header.md) 与 [Oop-Klass](/docs/CS/Java/JDK/JVM/Oop-Klass.md)，分配快慢路径见本文「Object Allocation」与 [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)。
+3. **一段代码怎么跑**：类文件与字节码模型见 [ClassFile](/docs/CS/Java/JDK/JVM/ClassFile.md) 与本文「Bytecode and Method Dispatch」，字节码分派见 [interpreter](/docs/CS/Java/JDK/JVM/interpreter.md)，分层编译见 [JIT](/docs/CS/Java/JDK/JVM/JIT.md)、[c1](/docs/CS/Java/JDK/JVM/c1.md) 与 [c2](/docs/CS/Java/JDK/JVM/c2.md)，回退见 [Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)。
 
 > [!TIP]
 >
-> 在学习 JVM 之前, 需要先了解 [Java Class](/docs/CS/Java/JDK/JVM/ClassFile.md) 文件 和 [Javac](/docs/CS/Java/JDK/JVM/Javac.md) 编译相关的知识
-
-log:
-
-```
--Xlog:
-    codecache+sweep*=trace,
-    class+unload,
-    class+load,
-    os+thread,
-    safepoint,
-    gc*,
-    gc+stringdedup=debug,
-    gc+ergo=trace,
-    gc+age=trace,
-    gc+phases=trace,
-    gc+humongous=trace,
-    jit+compilation=debug
-:file=/path_to_logs/app.log
-:level,tags,time,uptime,pid
-:filesize=104857600,filecount=5
-```
-
-### heap object
-
-CHeapObj
-
-- 0xAB around obj to check if the memory been broken
-
-AllStatic
-
-```hpp
-// os.hpp
-class os: AllStatic {
-  friend class VMStructs;
-  friend class JVMCIVMStructs;
-  friend class MallocTracker;
-
-static char*  reserve_memory(size_t bytes, char* addr = 0,
-                               size_t alignment_hint = 0, int file_desc = -1);
-}
-```
+> 读本篇前最好先有 [ClassFile](/docs/CS/Java/JDK/JVM/ClassFile.md) 与 [Javac](/docs/CS/Java/JDK/JVM/Javac.md) 的上下文；遇到集中出现的类名，可在 [This Directory Navigation](#this-directory-navigation) 里按主题跳到对应子册。
 
 ## Architecture
 
 ![JVM 架构：类加载、运行时数据区与执行引擎](./img/jvm-architecture-sketch.svg)
 
-<p style="text-align: center;">图 1. JVM 架构：类加载、运行时数据区与执行引擎：左侧 ClassLoader 子系统完成 Loading/Linking/Initialization；中间运行时数据区包含共享的 Metaspace/Heap 与线程私有的 JVM Stack/Native Stack/PC；右侧执行引擎列出解释器、JIT、GC 与 JNI/JavaCalls</p>
+<p style="text-align: center;">图 1. JVM 架构：读法是左侧 ClassLoader 子系统完成 Loading/Linking/Initialization；中间运行时数据区包含共享的 Metaspace/Heap 与线程私有的 JVM Stack/Native Stack/PC；右侧执行引擎列出解释器、JIT、GC 与 JNI/JavaCalls</p>
 
-As shown in the above architecture diagram, the JVM is divided into three main subsystems:
+从 HotSpot 的实现看，JVM 可以分成七块互相咬合的部分：
 
-1. ClassLoader Subsystem
-2. Runtime Data Area
-3. Execution Engine
+| 子系统 | 核心职责 | 主要入口 / 关键数据结构 | 深入阅读 |
+| :-- | :-- | :-- | :-- |
+| ClassLoader Subsystem | 读取 `.class`、解析常量池、定义 Klass、链接与初始化 | `ClassFileParser`、`SystemDictionary`、`InstanceKlass` | [ClassLoader](/docs/CS/Java/JDK/JVM/ClassLoader.md) |
+| Runtime Data Area | 管理堆、元空间、代码缓存、线程栈、PC、TLAB | `Universe`、`JavaThread`、`ThreadLocalAllocBuffer` | [Runtime_Data_Area](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md) |
+| Execution Engine | 解释执行、分层编译、OSR 与反优化 | `TemplateInterpreter`、`CompileBroker`、`nmethod` | [ExecutionEngine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md) |
+| Memory Management | 分配对象、触发并执行 GC、回收类元数据 | `CollectedHeap`、`MemAllocator`、各收集器 | [GC](/docs/CS/Java/JDK/JVM/GC/GC.md) |
+| Threading & Safepoint | Java 线程生命周期、状态切换、安全点与栈遍历 | `JavaThread`、`SafepointSynchronize`、`VMThread` | [Thread](/docs/CS/Java/JDK/JVM/Thread.md)、[Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md) |
+| Native Interface | Java 与 C/C++ 双向调用、句柄与引用管理 | `JNIEnv`、`JavaCalls`、`JavaCallWrapper` | [JNI](/docs/CS/Java/JDK/Basic/JNI.md)、[JavaCall](/docs/CS/Java/JDK/JVM/JavaCall.md) |
+| Runtime Support | 内存原语、TOS 缓存、平台抽象与诊断基础设施 | `os`、`CHeapObj`、`LogTag`、`AttachListener` | [RuntimeSupport](/docs/CS/Java/JDK/JVM/RuntimeSupport.md)、[Serviceability](/docs/CS/Java/JDK/JVM/Serviceability.md) |
 
 ### Class Loader Subsystem
 
-Java's dynamic class loading functionality is handled by the [ClassLoader subsystem](/docs/CS/Java/JDK/JVM/ClassLoader.md).
-It loads, links. and initializes the class file when it refers to a class for the first time at runtime, not compile time.
+Java 的动态类加载器在运行期「首次主动使用时」才加载类，而不是编译期一次性链接。完整的委托模型、`BuiltinClassLoader` 体系与验证/准备/解析细节见 [ClassLoader](/docs/CS/Java/JDK/JVM/ClassLoader.md)，这里只保留与架构图对应的三级关系：
 
-<div style="text-align: center;">
+![JDK 17 及以后内置类加载器：Boot → Platform → App 三级委派](./img/classloader-hierarchy-sketch.svg)
 
-![Fig.2. ClassLoader](./img/ClassLoader.svg)
+<p style="text-align: center;">图 2. JDK 17+ 内置类加载器三级关系：读法是 Bootstrap（以 null 表示）加载核心模块，PlatformClassLoader 承接原 JDK 8 的 ExtClassLoader，AppClassLoader 加载 classpath/module path，自定义加载器默认把请求向上委派</p>
 
-</div>
-
-<p style="text-align: center;">
-Fig.2. ClassLoader.
-</p>
+JDK 9 引入 JPMS 后，`ExtClassLoader` 与 `sun.misc.Launcher` 已从 JDK 源码树移除，三个内置加载器统一继承 `jdk.internal.loader.BuiltinClassLoader`。类加载的产物不是「一段字节码」，而是 Metaspace 中的 `InstanceKlass` 及其方法、常量池和字段元数据，这部分与 [Metaspace](/docs/CS/Java/JDK/JVM/Metaspace.md)、[Method](/docs/CS/Java/JDK/JVM/Method.md) 直接衔接。
 
 ### Runtime Data Area
 
-The Java Virtual Machine defines various [run-time data areas](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md) that are used during execution of a program.
-Some of these data areas are created on Java Virtual Machine start-up and are destroyed only when the Java Virtual Machine exits.
+![运行时数据区：共享区与线程私有区](./img/jvm-runtime-areas-sketch.svg)
 
-Other data areas are per thread. Per-thread data areas are created when a thread is created and destroyed when the thread exits.
+<p style="text-align: center;">图 3. 运行时数据区：读法是左侧为进程共享的 Heap、Metaspace、CodeCache 与其他表，右侧为每个线程私有的 JVM Stack、Native Stack、PC 与 TLAB；排查时先分清共享还是线程私有，再决定用堆转储、元空间命令还是线程栈分析</p>
 
-[CodeCache](/docs/CS/Java/JDK/JVM/CodeCache.md)
+按 JVMS 的抽象定义，运行时数据区包含方法区、堆、Java 虚拟机栈、本地方法栈、程序计数器；HotSpot 的落地方式如下：
 
-The Runtime Data Area is divided into five major components:
+| 区域 | 共享性 | 存放什么 | 生命周期 / 限制 | 常见排查 |
+| :-- | :-- | :-- | :-- | :-- |
+| Heap（堆） | 所有线程共享 | 对象实例（oop）、数组、JDK 7 起的字符串常量池、JDK 8 起的静态字段镜像 | JVM 启动创建；`-Xms/-Xmx` 控制上限 | `jcmd <pid> GC.heap_info`、堆转储 |
+| Metaspace（元空间） | 所有线程共享 | `InstanceKlass`、方法字节码、常量池、注解等类元数据 | 默认不设硬上限，由 `-XX:MaxMetaspaceSize` 限制 | `jcmd <pid> VM.metaspace` |
+| CodeCache（代码缓存） | 所有线程共享 | C1/C2 生成的 `nmethod`、解释器桩、i2c/c2i 适配器、OSR 代码 | `-XX:ReservedCodeCacheSize`，满后停止编译并告警 | `jcmd <pid> Compiler.codecache` |
+| JVM Stack（Java 栈） | 每个 Java 线程私有 | 栈帧：局部变量表、操作数栈、动态链接、返回地址 | 线程创建时分配，`-Xss` 控制单线程栈大小 | 线程转储 `jstack` / `jcmd Thread.print` |
+| Native Stack（本地栈） | 每个线程私有 | JNI / native 方法进入 C/C++ 后的平台栈帧 | 随 native 调用增长 | 原生崩溃日志、`pstack`/`lldb` |
+| PC 寄存器 | 每个线程私有 | 当前执行字节码或机器码的地址 | 随线程创建/销毁 | 线程转储中的当前帧 |
+| TLAB | 每个 Java 线程私有 | 年轻代分配区（G1 为 Eden region）中的线程私有分配缓冲区 | 随线程分配/退役，详见 [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md) | `-Xlog:gc+tlab=debug`、JFR |
 
-1. **Method Area** – All the class level data such as the run-time constant pool, field, and method data, and the code for methods and constructors, are stored here. There is only one method area per JVM, and it is a shared resource.
-2. **Heap Area** – All the Objects and their corresponding instance variables and arrays will be stored here. There is also one Heap Area per JVM. Since the Method and Heap areas share memory for multiple threads, the data stored is not thread-safe.
-3. **Stack Area** – For every thread, a separate runtime stack will be created. For every method call, one entry will be made in the stack memory which is called Stack Frame. All local variables will be created in the stack memory. The stack area is thread-safe since it is not a shared resource. The Stack Frame is divided into three subentities:
-   1. **Local Variable Array** – Related to the method how many local variables are involved and the corresponding values will be stored here.
-   2. **Operand stack** – If any intermediate operation is required to perform, operand stack acts as runtime workspace to perform the operation.
-   3. **Frame data** – All symbols corresponding to the method is stored here. In the case of any  **exception** , the catch block information will be maintained in the frame data.
-4. **PC Registers** – Each thread will have separate PC Registers, to hold the address of current executing instruction once the instruction is executed the PC register will be updated with the next instruction.
-5. **Native Method stacks** – Native Method Stack holds native method information. For every thread, a separate native method stack will be created.
+几个容易踩的口径：
+
+- **方法区是逻辑概念**：规范只要求有方法区，不规定实现；HotSpot 在 JDK 8 起把方法区元数据放进 Metaspace（本地内存），而字符串常量池与静态字段存放在堆中。
+- **CodeCache 不在 JVMS 定义里**：它是 HotSpot 为 JIT 代码准备的区域，但排查「CodeCache is full」或「compilation disabled」时必须看它。
+- **直接内存（Direct Memory）**不属于运行时数据区：`ByteBuffer.allocateDirect` 走 `Unsafe.allocateMemory`，FFM 的 `MemorySegment` 走 FFM 内部 native 分配与 `Arena` 生命周期管理，二者都在堆外，计入 NMT 的 `Other`/`Internal` 等堆外分类。
+- **线程栈大小不是堆参数**：`-Xss` 过小会 `StackOverflowError`，过大则大量线程时可能耗尽进程地址空间或容器内存。
 
 ### Execution Engine
 
-The bytecode, which is assigned to the **Runtime Data Area,** will be executed by the [Execution Engine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md).
-The Execution Engine reads the bytecode and executes it piece by piece.
+![执行分派链路：解释器、热度事件、C1/C2 与 Deopt](./img/execution-engine-dispatch-sketch.svg)
 
-1. **Interpreter** – The interpreter interprets the bytecode faster but executes slowly.
-   The disadvantage of the interpreter is that when one method is called multiple times, every time a new interpretation is required.
-2. **JIT Compiler** – The JIT Compiler neutralizes the disadvantage of the interpreter. 
-   The Execution Engine will be using the help of the interpreter in converting byte code, but when it finds repeated code it uses the JIT compiler, 
-   which compiles the entire bytecode and changes it to native code. 
-   This native code will be used directly for repeated method calls, which improve the performance of the system.
-   1. **Intermediate Code Generator** – Produces intermediate code
-   2. **Code Optimizer** – Responsible for optimizing the intermediate code generated above
-   3. **Target Code Generator** – Responsible for Generating Machine Code or Native Code
-   4. **Profiler** – A special component, responsible for finding hotspots, i.e. whether the method is called multiple times or not.
-3. [**Garbage Collector**](/docs/CS/Java/JDK/JVM/GC/GC.md) - Collects and removes unreferenced objects. 
-   Garbage Collection can be triggered by calling `System.gc()`, but the execution is not guaranteed. Garbage collection of the JVM collects the objects that are created.
+<p style="text-align: center;">图 4. 执行引擎分派：读法是字节码先由模板解释器分派并累计方法入口/回边计数，越过阈值后提交 C1/C2 编译，生成的 nmethod 安装到 Method 上；推测失败时经 uncommon trap 反优化回解释器</p>
 
-Early VM’s were interpreter−only. Later VM’s were interpreter plus template generated code, and finally interpreter plus optimized code.
+HotSpot 的执行引擎不是「只有解释器」或「全是 JIT」，而是三层协作：
 
-These optimizations include class−hierarchy aware inlining, fast−path/slow−path idioms, global value−numbering, optimistic constant propagation, optimal instruction selection, graph−coloring register allocation, and peephole optimization.
+1. **模板解释器**：启动时用宏汇编模板为每条字节码生成入口，再通过分派循环执行。每条指令在 `TemplateTable` 中对应一个模板，解释器真正执行的是模板生成的机器码，因此比纯 C++ switch 解释器快得多，并且能在方法入口与向后分支处收集计数。
+2. **分层编译**：方法入口计数与回边计数共同驱动热度决策；默认 Tier 0（解释器）→ Tier 1/2/3（C1，带不同 profiling 级别）→ Tier 4（C2，做激进优化）。OSR 用于在长循环中把解释栈帧替换为编译栈帧；完整队列与阈值见 [JIT](/docs/CS/Java/JDK/JVM/JIT.md)。
+3. **GC 与 Safepoint**：执行引擎在方法入口、回边、native 返回等安全点轮询，主动挂起线程；GC 需要停止世界时由 `VMThread` 发起 safepoint 操作，见 [Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)。
+4. **反优化**：类加载改变 CHA 假设、字段/方法依赖失效、uncommon trap 触发时，编译帧在 safepoint 被改回解释帧，见 [Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)。
 
-Several of the most significant features are: a single native stack per running thread for interpreting and executing compiled or native code,
-accurate garbage collection using card−marks, exception handling, efficient synchronization using a meta−lock, class−hierarchy analysis, compilation events,
-on−stack replacement of interpreter frames with compiled−code frames, deoptimization from compiled code back to the interpreter, a compiler interface that supports compilations in parallel with garbage collection,
-and runtime support routines which may be generated at system startup.
-
-The runtime generates the interpreter at startup using macro assembler templates for each bytecode and an interpreter dispatch loop.
-This provides assembly level instrumentation that collects counts at method entry and backward branches, type−profiles at call sites, and never−null object pointers for instanceof or checkcast bytecodes.
-Additional instrumentation has been implemented, e.g., branch frequencies, but is not turned on by default.
-
-The runtime environment uses adaptive optimization to focus compilation efforts on performance critical methods.
-These methods are identified using method−entry and backward−branch counters with additional heuristics that investigate the caller of a triggering method.
-When the combined method−entry and backward−branch counters for a method exceed the CompileThreshold, the runtime system determines which method to make the root of a compilation by examining the call stack.
-If the caller frequently invokes the callee, the recompilation policy may decide to start compiling at the caller.
-This upwards traversal may continue multiple times relying upon the compiler to inline the path to the triggering method.
-Compiled code for the standard entry point is registered with the method object (methodOop) in a reserved field.
-At method invocation, the interpreter transfers control to compiled code when this field is not null.
-A different transition, on stack replacement, occurs when a method’s combined counter exceeds the OnStackReplaceThreshold at a backward branch.
-The method is compiled with an entry point at the target of the backwards branch.
-The resulting code is registered with the methodOop, which contains a linked list of target bytecode index and compiled−code pairs.
-The runtime transfers execution from the interpreted frame to an on−stack−replacement frame and compiled code.
-The methodOop is used to cache other information as well, including the possibility that the compiler has refused to generate code for a method.
-**A non−compilable method will always be run within the interpreter.** This is used to support porting and debugging.
-
-The server compiler proceeds through the following traditional phases: parser, machine−independent optimization, instruction selection, global code motion and scheduling, register allocation, peephole optimization, and code generation.
-
-In HotSpot, we compile methods that have crossed a threshold.
-In most cases any necessary class initialization or class loading has already been done by the interpreter which handles all initialization semantics.
-We investigated having the generated code handle class initialization properly and discovered that it is too rare.
-Instead the compiler generates an uncommon trap, a trampoline back to interpreted mode, when it compiles a reference to an uninitialized class.
-The compiled code is then deoptimized and it is flagged as being unusable.
-Threads entering the method are interpreted until its recompilation is finished. As a side effect, field offsets are always known so short−form addressing modes can be used without backpatching.
+早期论文里的「server compiler 阶段」「methodOop」等叫法只适合理解历史；JDK 25 中应分别读 [C2](/docs/CS/Java/JDK/JVM/c2.md) 的 Ideal 图管线、[CodeCache](/docs/CS/Java/JDK/JVM/CodeCache.md) 的分段管理，以及 `Method` 上的 `nmethod` 安装逻辑。
 
 ### Java Native Interface
 
-At times, it is necessary to use native (non-Java) code (for example, C/C++).
-This can be in cases where we need to interact with hardware, or to overcome the memory management and performance constraints in Java.
-Java supports the execution of native code via the Java Native Interface (JNI).
-
-JNI acts as a bridge for permitting the supporting packages for other programming languages such as C, C++, and so on.
-This is especially helpful in cases where you need to write code that is not entirely supported by Java, like some platform specific features that can only be written in C.
-
-You can use the native keyword to indicate that the method implementation will be provided by a native library.
-You will also need to invoke System.loadLibrary() to load the shared native library into memory, and make its functions available to Java.
+有时必须调用 native 代码：访问被 Java 还未覆盖的硬件/系统能力，复用已有 C/C++ 库，或者实现 JVM TI agent。JNI 是 Java 与本地代码互操作的官方标准，入口与引用语义见 [JNI](/docs/CS/Java/JDK/Basic/JNI.md)，HotSpot 侧调用链见 [JavaCall](/docs/CS/Java/JDK/JVM/JavaCall.md)；JDK 22 起新代码优先考虑 [FFM](/docs/CS/Java/JDK/Basic/FFM.md)（JEP 454）。
 
 ### Native Method Libraries
 
-Native Method Libraries are libraries that are written in other programming languages, such as C, C++, and assembly. 
-These libraries are usually present in the form of .dll or .so files. These native libraries can be loaded through JNI.
+Native Method Libraries 是用 C/C++/汇编编写的 `.so` / `.dll` / `.dylib` 动态库，通过 `System.loadLibrary` 或 `System.load` 显式加载；`native` 方法声明本身不会自动链接库，方法首次调用时由 `NativeLookup::lookup` 走 `os::dll_lookup`（Linux `dlsym`）解析符号并绑定到 `Method::native_function`。声明 `native` 方法本身只是符号约定；JDK 24+ 上在未授予 native access 时首次调用 JNI（绑定 native 方法或加载本地库等受限操作）会触发 [JEP 472](https://openjdk.org/jeps/472) 的告警，显式授权用 `--enable-native-access`。
+
+## Bytecode and Method Dispatch
+
+![字节码与方法分派：.class 结构、指令与五类 invoke](./img/jvm-bytecode-dispatch-sketch.svg)
+
+<p style="text-align: center;">图 5. 字节码与方法分派：读法是左侧 .class 的常量池、字段、方法与属性，右侧 Code 属性保存指令与异常表；下方五类 invoke 区分静态解析与动态分派，invokedynamic 通过引导方法链接 CallSite</p>
+
+[ClassFile](/docs/CS/Java/JDK/JVM/ClassFile.md) 给出完整格式，这里补上从「文件格式」到「执行分派」的桥：
+
+- **常量池是符号引用中心**：`CONSTANT_Class`、`Fieldref`、`Methodref`、`InterfaceMethodref` 保存名字与描述符索引，类加载解析后把槽位替换为运行时元数据指针；`InvokeDynamic` 额外指向 `BootstrapMethods` 中的引导方法。
+- **方法表与属性**：每个 `method_info` 带访问标志、名称、描述符和属性表；可执行代码放在 `Code` 属性中，包含 `max_stack`、`max_locals`、字节码数组、异常表和 `StackMapTable`。
+- **验证不是可选项**：类加载验证通过 `StackMapTable` 检查类型状态，保证字节码不会越界访问局部变量/操作数栈或破坏类型安全；详情见 [ClassLoader](/docs/CS/Java/JDK/JVM/ClassLoader.md)。
+
+### Instruction Set and Operand Stack
+
+Java 字节码是**基于栈**的指令集：JVM 栈帧里有局部变量表和操作数栈，大多数指令从栈顶弹出操作数、把结果压回栈顶；`long`/`double` 在局部变量表和操作数栈都按两个 32 位槽计，验证时按值类型类别区分。指令大致分为：
+
+| 类别 | 代表指令 | 说明 |
+| :-- | :-- | :-- |
+| 常量加载 | `aconst_null`、`ldc`、`bipush` | 把常量池条目或立即数压栈 |
+| 局部变量 | `iload`/`istore`、`aload`/`astore` | 读写当前栈帧局部变量槽 |
+| 栈操作 | `dup`、`swap`、`pop` | 调整操作数栈；`new` 后编译器用 `dup` 保留一份引用给 `<init>` |
+| 字段访问 | `getfield`/`putfield`、`getstatic`/`putstatic` | 实例字段需对象引用；静态字段按类解析 |
+| 方法调用 | 五类 `invoke*` | 见下节，差异在解析时机与目标选择 |
+| 控制转移 | `ifeq`、`goto`、`tableswitch` | 条件分支、无条件跳转、`switch` 跳转表 |
+| 对象与数组 | `new`、`newarray`、`anewarray`、`arraylength` | 创建对象/数组与访问数组元素 |
+| 监视器 | `monitorenter`、`monitorexit` | 进入/退出对象 monitor，实现 `synchronized` |
+| 异常处理 | `athrow` | 显式抛出异常，触发异常表查找与栈展开 |
+| 返回 | `ireturn`、`areturn`、`return` | 把返回值交给调用者并弹出当前帧 |
+
+### Method Invocation
+
+五类调用指令的关键区别在于「**何时选目标**」与「**按什么选目标**」：
+
+| 指令 | 典型场景 | 目标选择 |
+| :-- | :-- | :-- |
+| `invokestatic` | 静态方法与静态工具方法 | 链接期解析目标，直接调用 |
+| `invokespecial` | 构造方法 `<init>`、`private` 方法、`super` 调用 | 按符号引用静态解析到具体方法，不参与虚分派 |
+| `invokevirtual` | 普通实例方法（含被重写的方法） | 按接收者实际类型查 vtable 动态分派 |
+| `invokeinterface` | 接口方法调用 | 按接收者类对接口的实现查 itable 分派 |
+| `invokedynamic` | Lambda、字符串拼接策略、脚本语言运行器 | 首次执行运行引导方法，返回 `CallSite` / `MethodHandle`，之后按调用点链接结果执行 |
+
+几点值得记清楚：
+
+- **符号引用到直接引用**：常量池里的 `Methodref` / `InterfaceMethodref` 先解析、做访问检查，再得到方法元数据；`invokevirtual` / `invokeinterface` 的分派发生在解析之后。
+- **动态分派与内联**：`invokevirtual` 依赖 vtable，`invokeinterface` 依赖 itable；JIT 通过类层次分析（CHA）和单态/双态内联缓存把动态分派优化成直接调用或守卫内联，假设失效时触发去优化，见 [Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)。
+- **`invokedynamic` 与 Lambda**：Lambda 表达式在 javac 中通常编译为 `invokedynamic`，引导方法 `LambdaMetafactory` 返回一个 `CallSite`，调用点只链接一次；方法句柄语义见 [MethodHandle](/docs/CS/Java/JDK/Basic/MethodHandle.md)，Lambda 细节见 [Lambda](/docs/CS/Java/JDK/Basic/Lambda.md)。
+
+### Exception Handling
+
+方法级异常表由若干 `(start_pc, end_pc, handler_pc, catch_type)` 条目组成：字节码抛出异常时，当前帧先按程序计数器匹配区间与异常类型，命中则跳到 `handler_pc`；否则弹出当前帧、回到调用者继续查找，直到栈空或到达未捕获处理器。`finally` 在 javac 中通常被展开成正常路径与异常路径上的重复清理代码；`synchronized` 块由 `monitorenter`/`monitorexit` 与隐式异常处理器成对保证解锁。语言层语义见 [Throwable](/docs/CS/Java/JDK/Basic/Throwable.md)。
 
 ## Runtime
 
-- [start](/docs/CS/Java/JDK/JVM/start.md) and [destroy](/docs/CS/Java/JDK/JVM/destroy.md)
-- [Thread](/docs/CS/Java/JDK/JVM/Thread.md)
+运行时基础设施围绕「启动 → 线程 → 退出」三件事展开：
 
-虚拟机和Java沟通的两座桥梁是JNI和JavaCalls，Java层使用JNI进入JVM层，而JVM层使用JavaCalls进入Java层。JavaCalls可以在HotSpot VM中调用Java方法，main方法执行也是使用这种JavaCalls实现的
+- 启动路径：`java` 启动器 → `JNI_CreateJavaVM` → `Threads::create_vm` → 初始化栈/堆/编译器，见 [start](/docs/CS/Java/JDK/JVM/start.md)；JDK 25 的高频启动加速机制（CDS、动态归档、AOT）见 [Startup_Acceleration](/docs/CS/Java/JDK/JVM/Startup_Acceleration.md)。
+- 线程模型：每个 Java 线程对应 `JavaThread` 与 OS 线程，状态机、生命周期与锁/唤醒见 [Thread](/docs/CS/Java/JDK/JVM/Thread.md)；虚拟线程的载体线程与挂载/卸载见 [Loom](/docs/CS/Java/JDK/Loom.md)。
+- 退出路径：有序销毁（`DestroyJavaVM`）、`halt` 与崩溃终止见 [destroy](/docs/CS/Java/JDK/JVM/destroy.md)。
 
-[JavaCalls](/docs/CS/Java/JDK/JVM/JavaCall.md?id=javacalls) and [JNI](/docs/CS/Java/JDK/Basic/JNI.md)
+虚拟机和 Java 层之间有两条相反方向的桥：**JNI 下行**由 Java 调 native 走 JNI，**JavaCalls 上行**由 HotSpot 主动调用 Java 方法（如 `main` 启动、类初始化 `<clinit>`、反射调用）走 `JavaCalls`。两者最终都会落在栈帧适配与线程状态切换上：
 
 ![Java 与 VM 的双向桥：JNI 下行，JavaCalls 上行](./img/jvm-jni-javacalls-sketch.svg)
 
-<p style="text-align: center;">图 3. Java 与 VM 的双向桥：JNI 下行，JavaCalls 上行：Java 方法调用本地代码走 JNI（JNIEnv/jobject/native 注册）；HotSpot 内部主动调用 Java 方法走 JavaCalls（call_static/call_virtual/main 启动），栈帧通过 i2c/c2i 与 native wrapper 适配</p>
+<p style="text-align: center;">图 6. Java 与 VM 的双向桥：读法是 Java 调 native 通过 JNIEnv 进入本地栈，HotSpot 调 Java 通过 JavaCalls 进入解释器/编译代码；i2c/c2i 适配器与 native wrapper 负责栈帧转换</p>
 
-### Class
+## Object Allocation
 
-### Representation of Objects
+Java 里 `new` 一个对象表面只有一行代码，底层却横跨模板解释器、运行时入口、Klass、堆分配器、TLAB 与 GC。完整流程可以压缩成五步，但每一步的「快/慢」分叉才是有意思的地方：
 
-The Java Virtual Machine does not mandate any particular internal structure for objects.
+1. **解析并检查类**：常量池索引必须已解析为 `JVM_CONSTANT_Class`；类已初始化则走快路径，未初始化或抽象类/接口等非法目标则走慢路径触发 `<clinit>` 或抛出异常。
+2. **确定对象大小**：从 `Klass::layout_helper` 取实例大小，检查慢路径标记位（畸形或特殊类）。
+3. **分配内存**：优先在线程私有 TLAB 内做指针加法；失败则走 `MemAllocator` 的慢路径，再退到堆的 `CollectedHeap::mem_allocate`。
+4. **初始化内存**：字段清零、设置对象头（mark word 与 klass / 紧凑头）。
+5. **执行构造方法**：`new` 只分配并初始化到「零值 + 对象头」，随后字节码中的 `invokespecial` 调用 `<init>` 才执行字段赋值与父类构造。
 
-In some of Oracle’s implementations of the Java Virtual Machine, a reference to a class instance is a pointer to a handle that is itself a pair of pointers(see [OOP-Klass](/docs/CS/Java/JDK/JVM/Oop-Klass.md)):
+![对象创建全链路：new → 分配 → 零值 → 头初始化 → <init>](./img/jvm-object-alloc-flow-sketch.svg)
 
-- one to a table containing the methods of the object and a pointer to the Class object that represents the type of the object
-- and the other to the memory allocated from the heap for the object data.
+<p style="text-align: center;">图 7. 对象创建全链路：读法是先看模板解释器内的 TLAB 快路径，再看类未初始化或 TLAB 失败时进入的 InterpreterRuntime / MemAllocator 慢路径，最后看对象头初始化与 &lt;init&gt; 的分界</p>
 
+### Bytecode Entry: TemplateTable::_new
 
-## new object
+解释执行 `new` 时执行的是 `TemplateTable::_new` 生成的机器码。JDK 25 的快路径先用 `clinit_barrier` 判断类是否已初始化，再从 `layout_helper` 取大小并尝试 `tlab_allocate`：
 
-Java对象创建的流程大概如下：
-
-（1）检查对象所属类是否已经被加载解析。
-（2）为对象分配内存空间。
-（3）将分配给对象的内存初始化为零值。
-（4）执行对象的<init>方法进行初始化
-
-使用new关键字创建Java对象实例 如果是解释执行，那么对应生成的new字节码指令会执行 TemplateTable::_new()函数生成的一段机器码
 ```cpp
-// templateTable_x86.cpp
 void TemplateTable::_new() {
   transition(vtos, atos);
   __ get_unsigned_2_byte_index_at_bcp(rdx, 1);
@@ -272,108 +219,19 @@ void TemplateTable::_new() {
   __ load_resolved_klass_at_index(rcx, rcx, rdx);
   __ push(rcx);  // save the contexts of klass for initializing the header
 
-  // make sure klass is initialized & doesn't have finalizer
-  // make sure klass is fully initialized
-  __ cmpb(Address(rcx, InstanceKlass::init_state_offset()), InstanceKlass::fully_initialized);
-  __ jcc(Assembler::notEqual, slow_case);
+  // make sure klass is initialized
+  // init_state needs acquire, but x86 is TSO, and so we are already good.
+  assert(VM_Version::supports_fast_class_init_checks(), "must support fast class initialization checks");
+  __ clinit_barrier(rcx, nullptr /*L_fast_path*/, &slow_case);
 
   // get instance_size in InstanceKlass (scaled to a count of bytes)
   __ movl(rdx, Address(rcx, Klass::layout_helper_offset()));
-  // test to see if it has a finalizer or is malformed in some way
+  // test to see if it is malformed in some way
   __ testl(rdx, Klass::_lh_instance_slow_path_bit);
   __ jcc(Assembler::notZero, slow_case);
-
-  // Allocate the instance:
-  //  If TLAB is enabled:
-  //    Try to allocate in the TLAB.
-  //    If fails, go to the slow path.
-  //    Initialize the allocation.
-  //    Exit.
-  //
-  //  Go to slow path.
-
-  const Register thread = LP64_ONLY(r15_thread) NOT_LP64(rcx);
-
-  if (UseTLAB) {
-    NOT_LP64(__ get_thread(thread);)
-    __ tlab_allocate(thread, rax, rdx, 0, rcx, rbx, slow_case);
-    if (ZeroTLAB) {
-      // the fields have been already cleared
-      __ jmp(initialize_header);
-    }
-
-    // The object is initialized before the header.  If the object size is
-    // zero, go directly to the header initialization.
-    __ decrement(rdx, sizeof(oopDesc));
-    __ jcc(Assembler::zero, initialize_header);
-
-    // Initialize topmost object field, divide rdx by 8, check if odd and
-    // test if zero.
-    __ xorl(rcx, rcx);    // use zero reg to clear memory (shorter code)
-    __ shrl(rdx, LogBytesPerLong); // divide by 2*oopSize and set carry flag if odd
-
-    // rdx must have been multiple of 8
-#ifdef ASSERT
-    // make sure rdx was multiple of 8
-    Label L;
-    // Ignore partial flag stall after shrl() since it is debug VM
-    __ jcc(Assembler::carryClear, L);
-    __ stop("object size is not multiple of 2 - adjust this code");
-    __ bind(L);
-    // rdx must be > 0, no extra check needed here
-#endif
-
-    // initialize remaining object fields: rdx was a multiple of 8
-    { Label loop;
-    __ bind(loop);
-    __ movptr(Address(rax, rdx, Address::times_8, sizeof(oopDesc) - 1*oopSize), rcx);
-    NOT_LP64(__ movptr(Address(rax, rdx, Address::times_8, sizeof(oopDesc) - 2*oopSize), rcx));
-    __ decrement(rdx);
-    __ jcc(Assembler::notZero, loop);
-    }
-
-    // initialize object header only.
-    __ bind(initialize_header);
-    __ movptr(Address(rax, oopDesc::mark_offset_in_bytes()),
-              (intptr_t)markWord::prototype().value()); // header
-    __ pop(rcx);   // get saved klass back in the register.
-#ifdef _LP64
-    __ xorl(rsi, rsi); // use zero reg to clear memory (shorter code)
-    __ store_klass_gap(rax, rsi);  // zero klass gap for compressed oops
-#endif
-    __ store_klass(rax, rcx, rscratch1);  // klass
-
-    {
-      SkipIfEqual skip_if(_masm, &DTraceAllocProbes, 0, rscratch1);
-      // Trigger dtrace event for fastpath
-      __ push(atos);
-      __ call_VM_leaf(
-           CAST_FROM_FN_PTR(address, static_cast<int (*)(oopDesc*)>(SharedRuntime::dtrace_object_alloc)), rax);
-      __ pop(atos);
-    }
-
-    __ jmp(done);
-  }
-
-  // slow case
-  __ bind(slow_case);
-  __ pop(rcx);   // restore stack pointer to what it was when we came in.
-  __ bind(slow_case_no_pop);
-
-  Register rarg1 = LP64_ONLY(c_rarg1) NOT_LP64(rax);
-  Register rarg2 = LP64_ONLY(c_rarg2) NOT_LP64(rdx);
-
-  __ get_constant_pool(rarg1);
-  __ get_unsigned_2_byte_index_at_bcp(rarg2, 1);
-  call_VM(rax, CAST_FROM_FN_PTR(address, InterpreterRuntime::_new), rarg1, rarg2);
-   __ verify_oop(rax);
-
-  // continue
-  __ bind(done);
-}
-
 ```
 
+快路径继续做 `__ tlab_allocate`、按对象大小清零字段（`ZeroTLAB` 时跳过）、写对象头；只要任一检查失败就跳到 `slow_case`，调用 `InterpreterRuntime::_new`：
 
 ```cpp
 JRT_ENTRY(void, InterpreterRuntime::_new(JavaThread* current, ConstantPool* pool, int index))
@@ -386,54 +244,35 @@ JRT_ENTRY(void, InterpreterRuntime::_new(JavaThread* current, ConstantPool* pool
   // Make sure klass is initialized
   klass->initialize(CHECK);
 
-  // At this point the class may not be fully initialized
-  // because of recursive initialization. If it is fully
-  // initialized & has_finalized is not set, we rewrite
-  // it into its fast version (Note: no locking is needed
-  // here since this is an atomic byte write and can be
-  // done more than once).
-  //
-  // Note: In case of classes with has_finalized we don't
-  //       rewrite since that saves us an extra check in
-  //       the fast version which then would call the
-  //       slow version anyway (and do a call back into
-  //       Java).
-  //       If we have a breakpoint, then we don't rewrite
-  //       because the _breakpoint bytecode would be lost.
   oop obj = klass->allocate_instance(CHECK);
-  current->set_vm_result(obj);
+  current->set_vm_result_oop(obj);
 JRT_END
 ```
-InstanceKlass了解对象所有信息，包括字段个数、大小、是否为数组、是否有父类，它能根据这些信息调用InstanceKlass::allocate_instance创建对应的instanceOop/arrayOop
 
-虚拟机首先获知对象大小，然后申请一片内存（mem_allocate），返回这片内存的首地址（HeapWord，完全等价于char*指针）
-接着初始化（initialize）这片内存最前面的一个机器字，将它设置为对象头的数据。然后将这片内存地址强制类型转换为oop
-
-called by `java.lang.reflect.Constructor` or `new Klass(args ...)` or etc.
-
+`InterpreterRuntime::_new` 做三件快路径不做的事：`check_valid_for_instantiation` 拒绝抽象类/接口等非法实例化，`klass->initialize` 触发 `<clinit>`，最后通过 `InstanceKlass::allocate_instance` 进入通用分配器：
 
 ```cpp
 instanceOop InstanceKlass::allocate_instance(TRAPS) {
-  bool has_finalizer_flag = has_finalizer(); // Query before possible GC
+  assert(!is_abstract() && !is_interface(), "Should not create this object");
   size_t size = size_helper();  // Query before forming handle.
-
-  instanceOop i;
-
-  i = (instanceOop)Universe::heap()->obj_allocate(this, size, CHECK_NULL);
-  if (has_finalizer_flag && !RegisterFinalizersAtInit) {
-    i = register_finalizer(i, CHECK_NULL);
-  }
-  return i;
+  return (instanceOop)Universe::heap()->obj_allocate(this, size, CHECK_NULL);
 }
 ```
 
+### Allocation Core: MemAllocator
+
+`InstanceKlass::allocate_instance` 调用 `Universe::heap()->obj_allocate`；`CollectedHeap::obj_allocate` 构造 `ObjAllocator`（`MemAllocator` 的子类）并调用 `allocate()`：
+
 ```cpp
-// collectedHeap.cpp
-oop CollectedHeap::obj_allocate(Klass* klass, int size, TRAPS) {
+inline oop CollectedHeap::obj_allocate(Klass* klass, size_t size, TRAPS) {
   ObjAllocator allocator(klass, size, THREAD);
   return allocator.allocate();
 }
+```
 
+`MemAllocator::allocate` 把「拿内存」与「初始化内存」拆开：先在 `mem_allocate(allocation)` 中拿到一块 `HeapWord*`，再调用多态的 `initialize(mem)`（普通对象是 `ObjAllocator::initialize`，数组是 `ObjArrayAllocator::initialize`）：
+
+```cpp
 oop MemAllocator::allocate() const {
   oop obj = nullptr;
   {
@@ -451,1740 +290,345 @@ oop MemAllocator::allocate() const {
 }
 ```
 
+`mem_allocate` 的分层很清晰：先试已有 TLAB 的快路径，再试 TLAB 慢路径（补齐/更换新 TLAB），最后才落到堆共享区 `mem_allocate_outside_tlab`：
 
 ```cpp
 HeapWord* MemAllocator::mem_allocate(Allocation& allocation) const {
   if (UseTLAB) {
-    HeapWord* result = allocate_inside_tlab(allocation);
-    if (result != NULL) {
-      return result;
-    }
-  }
-
-  return allocate_outside_tlab(allocation);
-}
-
-
-HeapWord* MemAllocator::allocate_outside_tlab(Allocation& allocation) const {
-  allocation._allocated_outside_tlab = true;
-  HeapWord* mem = _heap->mem_allocate(_word_size, &allocation._overhead_limit_exceeded);
-  if (mem == NULL) {
-    return mem;
-  }
-```
-
-#### inside tlab
-
-Try refilling the TLAB and allocating the object in it.
-
-```cpp
-
-HeapWord* MemAllocator::allocate_inside_tlab(Allocation& allocation) const {
-  assert(UseTLAB, "should use UseTLAB");
-
-  // Try allocating from an existing TLAB.
-  HeapWord* mem = _thread->tlab().allocate(_word_size);
-  if (mem != NULL) {
-    return mem;
-  }
-
-  // Try refilling the TLAB and allocating the object in it.
-  return allocate_inside_tlab_slow(allocation);
-}
-```
-
-填充dummy对象的目的是为了遍历HR时，不再需要一个字节一个字节的遍历，dummy对象是一个int[]。
-
-
-
-##### slow
-
-```cpp
-HeapWord* MemAllocator::allocate_inside_tlab_slow(Allocation& allocation) const {
-  HeapWord* mem = NULL;
-  ThreadLocalAllocBuffer& tlab = _thread->tlab();
-
-  if (JvmtiExport::should_post_sampled_object_alloc()) {
-    tlab.set_back_allocation_end();
-    mem = tlab.allocate(_word_size);
-
-    // We set back the allocation sample point to try to allocate this, reset it
-    // when done.
-    allocation._tlab_end_reset_for_sample = true;
-
-    if (mem != NULL) {
+    // Try allocating from an existing TLAB.
+    HeapWord* mem = mem_allocate_inside_tlab_fast();
+    if (mem != nullptr) {
       return mem;
     }
   }
 
-  // Retain tlab and allocate object in shared space if the amount free in the tlab is too large to discard.
+  // Allocation of an oop can always invoke a safepoint.
+  DEBUG_ONLY(allocation._thread->check_for_valid_safepoint_state());
+
+  if (UseTLAB) {
+    // Try refilling the TLAB and allocating the object in it.
+    HeapWord* mem = mem_allocate_inside_tlab_slow(allocation);
+    if (mem != nullptr) {
+      return mem;
+    }
+  }
+
+  return mem_allocate_outside_tlab(allocation);
+}
+```
+
+### TLAB Refill and Retire
+
+当 TLAB 剩余空间不足以容纳当前对象时，`mem_allocate_inside_tlab_slow` 先判断剩余空间是否「大到不该浪费」：若 `tlab.free() > tlab.refill_waste_limit()`，记录本次慢分配并返回 `nullptr`，让本次对象直接从共享区分配，旧 TLAB 继续留给后续小对象使用；否则退役旧 TLAB（尾部填充 filler 对象，通常是 `int[]` 数组，保证 Eden 线性遍历可直接跳过空洞），计算新 TLAB 大小并向堆申请：
+
+```cpp
+HeapWord* MemAllocator::mem_allocate_inside_tlab_slow(Allocation& allocation) const {
+  HeapWord* mem = nullptr;
+  ThreadLocalAllocBuffer& tlab = _thread->tlab();
+
+  if (JvmtiExport::should_post_sampled_object_alloc()) {
+    // When sampling we artificially set the TLAB end to the sample point.
+    // When we hit that point it looks like the TLAB is full, but it's
+    // not necessarily the case. Set the real end and retry the allocation.
+
+    // Undo previous adjustment of end.
+    // Note that notify_allocation_jvmti_sampler will set a new sample point.
+    tlab.set_back_allocation_end();
+
+    // Retry the TLAB allocation with the proper end
+    mem = tlab.allocate(_word_size);
+
+    if (mem != nullptr) {
+      return mem;
+    }
+  }
+
+  // Retain tlab and allocate object in shared space if
+  // the amount free in the tlab is too large to discard.
   if (tlab.free() > tlab.refill_waste_limit()) {
     tlab.record_slow_allocation(_word_size);
-    return NULL;
+    return nullptr;
   }
 
   // Discard tlab and allocate a new one.
+
+  // Record the amount wasted
+  tlab.record_refill_waste();
+
+  // Retire the current TLAB
+  _thread->retire_tlab();
+
   // To minimize fragmentation, the last TLAB may be smaller than the rest.
   size_t new_tlab_size = tlab.compute_size(_word_size);
 
-  // fill with dummy object(GC friendly)
-  tlab.retire_before_allocation();
-
   if (new_tlab_size == 0) {
-    return NULL;
+    return nullptr;
   }
 
-  // Allocate a new TLAB requesting new_tlab_size. Any size between minimal and new_tlab_size is accepted.
+  // Allocate a new TLAB requesting new_tlab_size. Any size
+  // between minimal and new_tlab_size is accepted.
   size_t min_tlab_size = ThreadLocalAllocBuffer::compute_min_size(_word_size);
   mem = Universe::heap()->allocate_new_tlab(min_tlab_size, new_tlab_size, &allocation._allocated_tlab_size);
-  if (mem == NULL) {
+  if (mem == nullptr) {
     assert(allocation._allocated_tlab_size == 0,
-           "Allocation failed, but actual size was updated. min: " SIZE_FORMAT
-           ", desired: " SIZE_FORMAT ", actual: " SIZE_FORMAT,
+           "Allocation failed, but actual size was updated. min: %zu"
+           ", desired: %zu, actual: %zu",
            min_tlab_size, new_tlab_size, allocation._allocated_tlab_size);
-    return NULL;
+    return nullptr;
   }
   assert(allocation._allocated_tlab_size != 0, "Allocation succeeded but actual size not updated. mem at: "
-         PTR_FORMAT " min: " SIZE_FORMAT ", desired: " SIZE_FORMAT,
+         PTR_FORMAT " min: %zu, desired: %zu",
          p2i(mem), min_tlab_size, new_tlab_size);
 
+  // ...and clear or zap just allocated TLAB, if needed.
   if (ZeroTLAB) {
-    // ..and clear it.
     Copy::zero_to_words(mem, allocation._allocated_tlab_size);
-  } else {
-    // ...and zap just allocated object.
-#ifdef ASSERT
+  } else if (ZapTLAB) {
     // Skip mangling the space corresponding to the object header to
     // ensure that the returned space is not considered parsable by
     // any concurrent GC thread.
     size_t hdr_size = oopDesc::header_size();
     Copy::fill_to_words(mem + hdr_size, allocation._allocated_tlab_size - hdr_size, badHeapWordVal);
-#endif // ASSERT
   }
 
-  tlab.fill(mem, mem + _word_size, allocation._allocated_tlab_size);
-  return mem;
-}
-```
-
-#### outside tlab
-
-implement by different collectors
-
-```cpp
-
-HeapWord* MemAllocator::allocate_outside_tlab(Allocation& allocation) const {
-  allocation._allocated_outside_tlab = true;
-  HeapWord* mem = Universe::heap()->mem_allocate(_word_size, &allocation._overhead_limit_exceeded);
-  if (mem == NULL) {
-    return mem;
-  }
-
-  NOT_PRODUCT(Universe::heap()->check_for_non_bad_heap_word_value(mem, _word_size));
-  size_t size_in_bytes = _word_size * HeapWordSize;
-  _thread->incr_allocated_bytes(size_in_bytes);
+  _thread->fill_tlab(mem, _word_size, allocation._allocated_tlab_size);
 
   return mem;
 }
 ```
 
-gen
+这里的 `refill_waste_limit`、`compute_size` 都来自 [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md) 中 `ThreadLocalAllocBuffer` 的历史分配统计：年轻线程分配快，TLAB 可以大一些；分配慢或突然出现大对象时，避免每次都为小对象换一整块 TLAB。`retire_tlab` 调用 `ThreadLocalAllocBuffer::retire` → `insert_filler` 填 filler 对象，原因是 GC 在 Eden 中按地址顺序线性扫描对象，不能遇到未使用的空洞就停下来逐字节猜。
 
-在for循环中尝试通过无锁和全局锁方式完成内存分配，
-如果分配失败，则会触发垃圾回收，根据垃圾回收的结果可能会再循环一次，尝试再次分配，也可能会直接返回，表示无法分配
+![TLAB 分配慢路径：refill_waste_limit 与 retire 决策](./img/jvm-tlab-lifecycle-sketch.svg)
 
-```cpp
-HeapWord* GenCollectedHeap::mem_allocate(size_t size,
-                                         bool* gc_overhead_limit_was_exceeded) {
-  return mem_allocate_work(size,
-                           false /* is_tlab */);
-}
+<p style="text-align: center;">图 8. TLAB 慢路径决策：读法是先比较剩余空间与 refill_waste_limit；超过阈值只记慢分配并从共享区分配，不超过则退役旧 TLAB、填 filler 对象、计算并申请新 TLAB</p>
 
+### Outside TLAB and G1 Allocation
 
-HeapWord* GenCollectedHeap::mem_allocate_work(size_t size,
-                                              bool is_tlab) {
-
-  HeapWord* result = nullptr;
-
-  // Loop until the allocation is satisfied, or unsatisfied after GC.
-  for (uint try_count = 1, gclocker_stalled_count = 0; /* return or throw */; try_count += 1) {
-
-    // First allocation attempt is lock-free.
-    Generation *young = _young_gen;
-    if (young->should_allocate(size, is_tlab)) {
-      result = young->par_allocate(size, is_tlab);
-      if (result != nullptr) {
-        assert(is_in_reserved(result), "result not in heap");
-        return result;
-      }
-    }
-    uint gc_count_before;  // Read inside the Heap_lock locked region.
-    {
-      MutexLocker ml(Heap_lock);
-      log_trace(gc, alloc)("GenCollectedHeap::mem_allocate_work: attempting locked slow path allocation");
-      // Note that only large objects get a shot at being
-      // allocated in later generations.
-      bool first_only = !should_try_older_generation_allocation(size);
-
-      result = attempt_allocation(size, is_tlab, first_only);
-      if (result != nullptr) {
-        assert(is_in_reserved(result), "result not in heap");
-        return result;
-      }
-
-      if (GCLocker::is_active_and_needs_gc()) {
-        if (is_tlab) {
-          return nullptr;  // Caller will retry allocating individual object.
-        }
-        if (!is_maximal_no_gc()) {
-          // Try and expand heap to satisfy request.
-          result = expand_heap_and_allocate(size, is_tlab);
-          // Result could be null if we are out of space.
-          if (result != nullptr) {
-            return result;
-          }
-        }
-
-        if (gclocker_stalled_count > GCLockerRetryAllocationCount) {
-          return nullptr; // We didn't get to do a GC and we didn't get any memory.
-        }
-
-        // If this thread is not in a jni critical section, we stall
-        // the requestor until the critical section has cleared and
-        // GC allowed. When the critical section clears, a GC is
-        // initiated by the last thread exiting the critical section; so
-        // we retry the allocation sequence from the beginning of the loop,
-        // rather than causing more, now probably unnecessary, GC attempts.
-        JavaThread* jthr = JavaThread::current();
-        if (!jthr->in_critical()) {
-          MutexUnlocker mul(Heap_lock);
-          // Wait for JNI critical section to be exited
-          GCLocker::stall_until_clear();
-          gclocker_stalled_count += 1;
-          continue;
-        } else {
-          if (CheckJNICalls) {
-            fatal("Possible deadlock due to allocating while"
-                  " in jni critical section");
-          }
-          return nullptr;
-        }
-      }
-
-      // Read the gc count while the heap lock is held.
-      gc_count_before = total_collections();
-    }
-
-    VM_GenCollectForAllocation op(size, is_tlab, gc_count_before);
-    VMThread::execute(&op);
-    if (op.prologue_succeeded()) {
-      result = op.result();
-      if (op.gc_locked()) {
-         assert(result == nullptr, "must be null if gc_locked() is true");
-         continue;  // Retry and/or stall as necessary.
-      }
-
-      assert(result == nullptr || is_in_reserved(result),
-             "result not in heap");
-      return result;
-    }
-
-    // Give a warning if we seem to be looping forever.
-    if ((QueuedAllocationWarningCount > 0) &&
-        (try_count % QueuedAllocationWarningCount == 0)) {
-          log_warning(gc, ergo)("GenCollectedHeap::mem_allocate_work retries %d times,"
-                                " size=" SIZE_FORMAT " %s", try_count, size, is_tlab ? "(TLAB)" : "");
-    }
-  }
-}
-
-```
-
+TLAB 分配失败后进入 `Universe::heap()->mem_allocate`。当前默认收集器 G1 的实现把大对象与普通对象分开处理：普通对象先走 `G1Allocator` 的 `MutatorAllocRegion` 无锁/低锁开销切分；失败后在 `Heap_lock` 下重试，仍失败则触发一次 Young GC 后循环重试：
 
 ```cpp
-HeapWord* DefNewGeneration::par_allocate(size_t word_size,
-                                         bool is_tlab) {
-  return eden()->par_allocate(word_size);
-}
-```
+inline HeapWord* G1CollectedHeap::attempt_allocation(size_t min_word_size,
+                                                     size_t desired_word_size,
+                                                     size_t* actual_word_size,
+                                                     bool allow_gc) {
+  assert_heap_not_locked_and_not_at_safepoint();
+  assert(!is_humongous(desired_word_size), "attempt_allocation() should not "
+         "be called for humongous allocation requests");
 
-Lock-free
-```cpp
-inline HeapWord* ContiguousSpace::par_allocate_impl(size_t size) {
-  do {
-    HeapWord* obj = top();
-    if (pointer_delta(end(), obj) >= size) {
-      HeapWord* new_top = obj + size;
-      HeapWord* result = Atomic::cmpxchg(top_addr(), obj, new_top);
-      // result can be one of two:
-      //  the old top value: the exchange succeeded
-      //  otherwise: the new value of the top is returned.
-      if (result == obj) {
-        assert(is_aligned(obj) && is_aligned(new_top), "checking alignment");
-        return obj;
-      }
-    } else {
-      return nullptr;
-    }
-  } while (true);
-}
-```
+  // Fix NUMA node association for the duration of this allocation
+  const uint node_index = _allocator->current_node_index();
 
+  HeapWord* result = _allocator->attempt_allocation(node_index, min_word_size, desired_word_size, actual_word_size);
 
-
-Return true if any of the following is true:
-- the allocation won't fit into the current young gen heap
-- gc locker is occupied (jni critical section)
-- heap memory is tight -- the most recent previous collection was a full collection because a partial collection (would have) failed and is likely to fail again
-
-```cpp
-bool GenCollectedHeap::should_try_older_generation_allocation(size_t word_size) const {
-  size_t young_capacity = _young_gen->capacity_before_gc();
-  return    (word_size > heap_word_size(young_capacity))
-         || GCLocker::is_active_and_needs_gc()
-         || incremental_collection_failed();
-}
-```
-
-
-
-
-当在年轻代的Eden区中分配内存失败后，会通过加全局锁的方式实现，可能尝试在From Survivor或老年代中分配
-```cpp
-HeapWord* GenCollectedHeap::attempt_allocation(size_t size,
-                                               bool is_tlab,
-                                               bool first_only) {
-  HeapWord* res = nullptr;
-
-  if (_young_gen->should_allocate(size, is_tlab)) {
-    res = _young_gen->allocate(size, is_tlab);
-    if (res != nullptr || first_only) {
-      return res;
-    }
-  }
-
-  if (_old_gen->should_allocate(size, is_tlab)) {
-    res = _old_gen->allocate(size, is_tlab);
-  }
-
-  return res;
-}
-```
-
-
-```cpp
-// defNewGeneration.cpp
-HeapWord* DefNewGeneration::allocate(size_t word_size, bool is_tlab) {
-  // This is the slow-path allocation for the DefNewGeneration.
-  // Most allocations are fast-path in compiled code.
-  // We try to allocate from the eden.  If that works, we are happy.
-  // Note that since DefNewGeneration supports lock-free allocation, we
-  // have to use it here, as well.
-  HeapWord* result = eden()->par_allocate(word_size);
   if (result == nullptr) {
-    // If the eden is full and the last collection bailed out, we are running
-    // out of heap space, and we try to allocate the from-space, too.
-    // allocate_from_space can't be inlined because that would introduce a
-    // circular dependency at compile time.
-    result = allocate_from_space(word_size);
+    *actual_word_size = desired_word_size;
+    result = attempt_allocation_slow(node_index, desired_word_size, allow_gc);
   }
-  return result;
-}
-```
 
-
-
-The last collection bailed out, we are running out of heap space,
-so we try to allocate the from-space, too.
-
-```cpp
-HeapWord* DefNewGeneration::allocate_from_space(size_t size) {
-  bool should_try_alloc = should_allocate_from_space() || GCLocker::is_active_and_needs_gc();
-
-  // If the Heap_lock is not locked by this thread, this will be called
-  // again later with the Heap_lock held.
-  bool do_alloc = should_try_alloc && (Heap_lock->owned_by_self() || (SafepointSynchronize::is_at_safepoint() && Thread::current()->is_VM_thread()));
-
-  HeapWord* result = nullptr;
-  if (do_alloc) {
-    result = from()->allocate(size);
+  assert_heap_not_locked();
+  if (result != nullptr) {
+    assert(*actual_word_size != 0, "Actual size must have been set here");
+    dirty_young_block(result, *actual_word_size);
+  } else {
+    *actual_word_size = 0;
   }
 
   return result;
 }
 ```
-这里的flag should_allocate_from_space 的设置是在 DefNewGeneration::gc_epilogue 中设置的 
 
-Check if the heap is approaching full after a collection has been done. 
-Generally the young generation is empty at a minimum at the end of a collection.
-If it is not, then the heap is approaching full.
+G1 的分配路径有三个值得记住的分界点：
 
-```cpp
+- **Humongous 对象**：大小达到 Region 一半及以上的对象走 `attempt_allocation_humongous`，不经过普通 TLAB 路径；分配前会按策略检查是否需要启动并发标记周期。
+- **`allocate_new_tlab` 不允许触发 GC**：内部调用 `attempt_allocation(..., false /* allow_gc */)`，避免 TLAB 申请过程中吞掉超过 GC 开销上限的信号；TLAB 申请失败会回到 `mem_allocate_outside_tlab`，由真正分配对象时决定是否 GC。
+- **失败后循环**：`attempt_allocation_slow` 在锁内重试 → `do_collection_pause` → 若另一个线程已经完成 GC 则直接重试；直到成功、达到 `gc_overhead_limit_exceeded` 返回 `nullptr`，最终抛 `OutOfMemoryError`。
 
-void DefNewGeneration::gc_epilogue(bool full) {
-  DEBUG_ONLY(static bool seen_incremental_collection_failed = false;)
+### Object Initialization
 
-  assert(!GCLocker::is_active(), "We should not be executing here");
-  GenCollectedHeap* gch = GenCollectedHeap::heap();
-  if (full) {
-    DEBUG_ONLY(seen_incremental_collection_failed = false;)
-    if (!collection_attempt_is_safe() && !_eden_space->is_empty()) {
-      gch->set_incremental_collection_failed(); // Slight lie: a full gc left us in that state
-      set_should_allocate_from_space(); // we seem to be running out of space
-    } else {
-      gch->clear_incremental_collection_failed(); // We just did a full collection
-      clear_should_allocate_from_space(); // if set
-    }
-  }
-
-  if (ZapUnusedHeapArea) {
-    eden()->check_mangled_unused_area_complete();
-    from()->check_mangled_unused_area_complete();
-    to()->check_mangled_unused_area_complete();
-  }
-
-  // update the generation and space performance counters
-  update_counters();
-  gch->counters()->update_counters();
-}
-```
-
-
-
-尝试old gen 分配
+拿到内存后由 `ObjAllocator::initialize` 完成「清零 + 对象头」：
 
 ```cpp
-// tenuredGeneration.inline.hpp
-HeapWord* TenuredGeneration::allocate(size_t word_size,
-                                                 bool is_tlab) {
-  assert(!is_tlab, "TenuredGeneration does not support TLAB allocation");
-  return _the_space->allocate(word_size);
-}
-
-// space.inline.hpp
-inline HeapWord* TenuredSpace::allocate(size_t size) {
-  HeapWord* res = ContiguousSpace::allocate(size);
-  if (res != nullptr) {
-    _offsets.alloc_block(res, size);
+void MemAllocator::mem_clear(HeapWord* mem) const {
+  assert(mem != nullptr, "cannot initialize null object");
+  const size_t hs = oopDesc::header_size();
+  assert(_word_size >= hs, "unexpected object size");
+  if (oopDesc::has_klass_gap()) {
+    oopDesc::set_klass_gap(mem, 0);
   }
-  return res;
+  Copy::fill_to_aligned_words(mem + hs, _word_size - hs);
 }
-```
 
+oop MemAllocator::finish(HeapWord* mem) const {
+  assert(mem != nullptr, "null object pointer");
+  // Need a release store to ensure array/class length, mark word, and
+  // object zeroing are visible before setting the klass non-null, for
+  // concurrent collectors.
+  if (UseCompactObjectHeaders) {
+    oopDesc::release_set_mark(mem, _klass->prototype_header());
+  } else {
+    oopDesc::set_mark(mem, markWord::prototype());
+    oopDesc::release_set_klass(mem, _klass);
+  }
+  return cast_to_oop(mem);
+}
 
-
-### initialize
-
-clear_mem & set [markWord](/docs/CS/Java/JDK/JVM/Oop-Klass.md?id=markword)
-
-```cpp
-// share/gc/shared/memAllocator.cpp
 oop ObjAllocator::initialize(HeapWord* mem) const {
   mem_clear(mem);
   return finish(mem);
 }
-
-oop MemAllocator::finish(HeapWord* mem) const {
-  // May be bootstrapping
-  oopDesc::set_mark(mem, markWord::prototype()); // no_hash_in_place | no_lock_in_place
-  
-  // Need a release store to ensure array/class length, mark word, and
-  // object zeroing are visible before setting the klass non-NULL, for
-  // concurrent collectors.
-  oopDesc::release_set_klass(mem, _klass);
-  return cast_to_oop(mem);
-}
 ```
 
+两个关键点：
+
+1. **清零范围**：`mem_clear` 保留对象头区域（`hs`）不直接写，先把 klass gap 清零（压缩指针下用于对齐），再清零实例字段；随后 `finish` 写对象头。若使用 `UseCompactObjectHeaders`（JDK 24 引入、JDK 25 转产品但默认关闭），对象头压缩为 64 位，`finish` 直接通过 `release_set_mark(mem, _klass->prototype_header())` 一次性写入 mark 与 klass 信息。
+2. **发布顺序**：`release_set_klass` 使用 release 语义，确保对象清零、数组长度等写入在 klass 变为非空之前对所有并发 GC 线程可见；否则并发标记线程可能看到半初始化对象。
+
+`<init>` 是分配之后由字节码解释执行的独立步骤；构造方法抛出异常或调用 `this`/`super` 链失败时，已分配的对象不会回滚为「未分配」，只是引用不会从栈帧发布出去，最终由 GC 回收。
+
+### Allocation Path Summary
+
+| 场景 | 路径 | 关键条件 / 源码入口 |
+| :-- | :-- | :-- |
+| 普通对象 + TLAB 有空间 | 模板解释器内联快路径 | `TemplateTable::_new` → `tlab_allocate` |
+| TLAB 不足 / 类未初始化 | C++ 慢路径 → `MemAllocator` | `InterpreterRuntime::_new` → `MemAllocator::allocate` |
+| TLAB 剩余可用但不足 | 直接从共享区分配，保留旧 TLAB | `free > refill_waste_limit` |
+| TLAB 需要更换 | 退役 + 申请新 TLAB | `retire_tlab` → `allocate_new_tlab` |
+| 大对象（G1） | Humongous 分配 | `G1CollectedHeap::attempt_allocation_humongous` |
+| 堆空间不足 | 加锁重试 → Young GC → 再次尝试 | `G1CollectedHeap::attempt_allocation_slow` |
 
 ## GC
 
-- [GC](/docs/CS/Java/JDK/JVM/GC/GC.md)
-- [SafePoint](/docs/CS/Java/JDK/JVM/Safepoint.md)
+自动内存管理由 [GC](/docs/CS/Java/JDK/JVM/GC/GC.md) 统一展开；从 JVM 枢纽视角记住各收集器的定位即可：
+
+| 收集器 | 回收范围 | 特点与典型场景 | 基线口径 |
+| :-- | :-- | :-- | :-- |
+| Serial / Serial Old | 新生代 + 老年代，单线程 | 小堆、容器受限、启动阶段；实现简单，停顿随堆大小线性增长，适合小堆而不是吞吐瓶颈场景 | JDK 25 仍在，受限环境可能回退 Serial |
+| Parallel / Parallel Old | 新生代 + 老年代，多线程 | 吞吐优先、批量离线任务 | JDK 25 可用 |
+| G1 | 全堆 Region 化，分代收集 | 默认收集器，停顿可控、混合回收 | JDK 25 默认：`gc/g1` |
+| ZGC | 全堆并发标记/并发重定位 | 大堆、低延迟；JDK 21 引入分代（JEP 439）、JDK 23 默认分代（JEP 474）、JDK 24 移除无分代模式（JEP 490） | JDK 25 产品特性 |
+| Shenandoah | 全堆并发压缩 | 低延迟、低暂停；分代模式在 JDK 25 转正（JEP 521），仍可选非分代 | JDK 25 产品特性 |
+| Epsilon | 不做回收 | 性能测试、短生命周期无 GC 场景 | 实验特性 |
+
+- GC 根包括线程栈帧中的局部变量/操作数栈引用、静态字段、JNI 全局/局部引用、类元数据里的镜像引用与 monitor 等。
+- `System.gc()` 在规范层面没有强制回收保证，只是建议；HotSpot 默认会触发一次 Full GC，但可用 `-XX:+DisableExplicitGC` 禁用，收集器实现也可能调整其行为，生产代码不要依赖它做内存管理。
+- 对象分配失败是 GC 的主要触发源；G1 会把分配失败、Humongous 分配、并发标记周期与停顿预测模型联动，细节见 [G1](/docs/CS/Java/JDK/JVM/GC/G1.md)。
 
 ### Deoptimization
 
-If class loading invalidates inlining or other optimization decisions, the dependent methods are deoptimized.
-Threads currently executing in the method are rolled forward to a safepoint, at which point the native frame is converted into an interpreter frame.
-The invalidating class load is not visible to the executing thread until it has been brought to a safepoint.
-Execution of the method continues in the interpreter.
+当类加载使内联假设失效或编译代码触发 uncommon trap 时，依赖该优化的方法会被标记为不可用；当前正在执行的线程在下一个 safepoint「滚动」到安全位置，把编译栈帧转成解释器栈帧，再从解释器继续执行。无效类加载在该线程到达 safepoint 之前对它不可见。完整状态迁移与重编译策略见 [Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)。
 
-- [JIT](/docs/CS/Java/JDK/JVM/JIT.md)
-- [interpreter](/docs/CS/Java/JDK/JVM/interpreter.md)
+## Threading, Locks and Memory Model
+
+![线程、锁与 Java 内存模型：从 JavaThread 到 happens-before](./img/jvm-thread-memory-model-sketch.svg)
+
+<p style="text-align: center;">图 9. 线程、锁与内存模型：读法是左侧平台线程经 JavaThread 映射到 OS 线程，虚拟线程靠 Continuation/StackChunk 在载体线程上挂载/卸载；右侧对象头与 ObjectMonitor 构成锁膨胀链；下方 happens-before 规则约束跨线程可见性与重排序</p>
+
+### Java Thread and Virtual Thread
+
+在 HotSpot 中，Java 平台线程由 Java 层 `Thread` 对象、VM 层 `JavaThread` 和操作系统线程三者组成，三者状态并不等同：`Thread.State` 是 Java API 视角，`JavaThreadState` 是 VM 视角，线程状态切换还要配合 safepoint。线程状态机、生命周期与锁/唤醒见 [Thread](/docs/CS/Java/JDK/JVM/Thread.md) 与 [Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)。
+
+虚拟线程由 [Loom](/docs/CS/Java/JDK/Loom.md) 引入，多个虚拟线程复用少量载体线程（默认 `ForkJoinPool` 调度）。阻塞时虚拟线程把栈帧冻到堆上的 `StackChunk`（[Continuation](/docs/CS/Java/JDK/JVM/Continuation.md) / [StackChunk](/docs/CS/Java/JDK/JVM/StackChunk.md)）并从载体线程卸载，恢复时再 thaw 回来；因此**不要用线程本地变量、线程池大小或栈深度直觉去套虚拟线程**。JDK 24 的 [JEP 491](https://openjdk.org/jeps/491) 让 `synchronized` 内阻塞不再 pin 住载体线程；但 JNI 调用、部分本地阻塞仍可能造成 pinning。
+
+### Object Monitor and Locking
+
+`monitorenter`/`monitorexit` 操作的是对象头 mark word 关联的 monitor。HotSpot 的锁状态沿「无锁 → 轻量级锁 → 重量级 `ObjectMonitor`」膨胀：JDK 25 默认 `LockingMode=LM_LIGHTWEIGHT`，轻量级 fast-locking 通过对象头 lock 位与栈上 `BasicLock` 记录持有者，竞争失败则膨胀成重量级锁；竞争线程进入入口队列，调用 `wait()` 的线程进入等待集，`notify()` 后回到入口队列重新竞争。偏向锁在 JDK 15 默认禁用、JDK 18 移除（JDK-8256425），旧资料里的「对象头前 23 位装 threadId」不能再作为 JDK 25 口径；mark word 位布局与紧凑对象头见 [Object_Header](/docs/CS/Java/JDK/JVM/Object_Header.md)。
+
+Java 层还有一条不依赖 monitor 的同步路线：`AbstractQueuedSynchronizer`（[AQS](/docs/CS/Java/JDK/Concurrency/AQS.md)）之上的 `ReentrantLock`、`ReadWriteLock`、`Semaphore`，以及无锁的 `Atomic`/`VarHandle`/`StampedLock`。二者的可见性保证都落在 JMM 的 happens-before 上，但调度公平性、条件队列、可中断性与虚拟线程适配不同，详见 [Lock](/docs/CS/Java/JDK/Concurrency/Lock.md)、[synchronized](/docs/CS/Java/JDK/Concurrency/synchronized.md)、[ReentrantLock](/docs/CS/Java/JDK/Concurrency/ReentrantLock.md)。
+
+### Java Memory Model
+
+JMM 由 Java 语言规范（JLS 第 17 章）定义、由 JVM 实现落地，约定**可见性、原子性与有序性**，核心是 happens-before 偏序：同一线程内的程序次序、监视器解锁先于后续加锁、`volatile` 写先于后续读、线程 `start()`/`join()` 建立的跨线程边界、`final` 字段构造结束的冻结规则，以及传递性。未建立 happens-before 的读写可以重排，也不保证另一线程立刻可见。
+
+- `volatile` 保证可见性与有序性，但对 `i++` 这类「读-改-写」复合操作不保证原子性；需要 CAS 用 `Atomic*` 或 [VarHandle](/docs/CS/Java/JDK/Concurrency/VarHandle.md)。
+- 安全发布要求对象引用在构造完成前不逸出 `this`，`final` 字段的初始化安全依赖构造结束的冻结与引用的正确发布；单例、延迟初始化与双重检查锁要配 `volatile` 或 `final` 语义。
+- 底层内存屏障、acquire/release 与硬件内存模型的关系见 [JMM](/docs/CS/Java/JDK/Concurrency/JMM.md)、[volatile](/docs/CS/Java/JDK/Concurrency/volatile.md)；`Unsafe` 的裸内存访问绕开这些保证，见 [unsafe](/docs/CS/Java/JDK/Basic/unsafe.md)。
 
 ## Native Method Interface
 
-### Native Method Library
+Java 调用本地方法的完整链路（`JavaCalls` → `JavaCallWrapper` → `call_stub` → 本地函数 → 返回并处理栈帧）见 [JavaCall](/docs/CS/Java/JDK/JVM/JavaCall.md)；JNI API 语义、`JNIEnv` 与引用生命周期见 [JNI](/docs/CS/Java/JDK/Basic/JNI.md)；新代码的现代替代方案见 [FFM](/docs/CS/Java/JDK/Basic/FFM.md)。
 
-![CollectedHeap 与分配 / GC 策略的接口关系](./img/collectedheap-policy-sketch.svg)
+底层支撑内容已按主题拆出，不在本页展开：
 
-<p style="text-align: center;">图 4. CollectedHeap 与分配 / GC 策略的接口关系：CollectedHeap 是 GC 无关的堆接口，具体 Heap 实现负责分配路径；Allocate Request 与 Active GC Request 经 Manager interface 进入堆；CollectPolicy 观察堆占用并触发 GC，由 VMThread 在安全点执行回收</p>
+- 堆创建与 `Universe::initialize_heap` → [Heap Initialization](/docs/CS/Java/JDK/JVM/GC/HeapInitialization.md)
+- TOS 缓存、`os` 抽象与 C 堆分配基类 → [RuntimeSupport](/docs/CS/Java/JDK/JVM/RuntimeSupport.md)
 
-Top-of-Stack Cashing
-based on stack VM need more instrument dispatch
+## JVM Implementations and Language Ecosystem
 
-cached in CPU registers and reduce accessing memory
+JVM 规范定义的是**类文件格式、指令集、验证规则与运行时抽象**，不是某一份实现；读源码时必须先确认自己读的是哪家虚拟机、哪个版本。常见实现与生态边界如下：
 
-```cpp
-// globalDefinitions.hpp
+| 实现 | 定位 | 核心特征 | 读源码注意 |
+| :-- | :-- | :-- | :-- |
+| HotSpot（OpenJDK） | 默认参考实现 | 模板解释器 + C1/C2 分层编译，GC 齐全（Serial/Parallel/G1/ZGC/Shenandoah/Epsilon） | 本子树除特别说明外均以 HotSpot JDK 25 为准 |
+| GraalVM | Oracle 高性能 JDK 发行版 | 可用 Graal 替代 C2 作为 JIT（经 JVMCI），或用 Native Image 做关闭世界（closed-world）AOT 编译 | [Graal](/docs/CS/Java/JDK/JVM/Graal.md)；Native Image 无动态类加载且需反射/资源/JNI 配置 |
+| Eclipse OpenJ9 | 另一套 JVM 实现 | 共享类、专有 GC 与线程实现，强调低内存占用 | HotSpot 内部类名/路径不适用，不能混读 |
+| ART（Android Runtime） | Android 运行时 | 执行 DEX 字节码，支持 AOT、JIT 与混合编译；不是 HotSpot，也不直接加载标准 `.class` | 与 JVM 共享 Java 语言语义，但类文件格式/运行时不同 |
 
-// TosState describes the top-of-stack state before and after the execution of
-// a bytecode or method. The top-of-stack value may be cached in one or more CPU
-// registers. The TosState corresponds to the 'machine representation' of this cached
-// value. There's 4 states corresponding to the JAVA types int, long, float & double
-// as well as a 5th state in case the top-of-stack value is actually on the top
-// of stack (in memory) and thus not cached. The atos state corresponds to the itos
-// state when it comes to machine representation but is used separately for (oop)
-// type specific operations (e.g. verification code).
+**JVM 语言与 Java 语言解耦**：Kotlin、Scala、Groovy、Clojure 等都能编译为 `.class` 运行在 JVM 上，依赖 `invokedynamic`、`MethodHandle`、注解处理与运行时库；它们引入自己的元数据属性与标准库，排查类加载/反射/代理问题时需区分语言层与 JVM 层，参见 [ModernLanguage](/docs/CS/Java/JDK/Basic/ModernLanguage.md)。
 
-enum TosState {         // describes the tos cache contents
-  btos = 0,             // byte, bool tos cached
-  ztos = 1,             // byte, bool tos cached
-  ctos = 2,             // char tos cached
-  stos = 3,             // short tos cached
-  itos = 4,             // int tos cached
-  ltos = 5,             // long tos cached
-  ftos = 6,             // float tos cached
-  dtos = 7,             // double tos cached
-  atos = 8,             // object cached
-  vtos = 9,             // tos not cached
-  number_of_states,
-  ilgl                  // illegal state: should not occur
-};
-```
-
-check previous and after TosState in transition,
-
-```cpp
-// templateTable_x86.cpp
-
-void TemplateTable::iop2(Operation op) {
-  transition(itos, itos);
-  switch (op) {
-  case add  :                    __ pop_i(rdx); __ addl (rax, rdx); break;
-  case sub  : __ movl(rdx, rax); __ pop_i(rax); __ subl (rax, rdx); break;
-  case mul  :                    __ pop_i(rdx); __ imull(rax, rdx); break;
-  case _and :                    __ pop_i(rdx); __ andl (rax, rdx); break;
-  case _or  :                    __ pop_i(rdx); __ orl  (rax, rdx); break;
-  case _xor :                    __ pop_i(rdx); __ xorl (rax, rdx); break;
-  case shl  : __ movl(rcx, rax); __ pop_i(rax); __ shll (rax);      break;
-  case shr  : __ movl(rcx, rax); __ pop_i(rax); __ sarl (rax);      break;
-  case ushr : __ movl(rcx, rax); __ pop_i(rax); __ shrl (rax);      break;
-  default   : ShouldNotReachHere();
-  }
-}
-```
-
-All classes in adlc may be derived from one of the following allocation classes:
-For objects allocated in the C-heap (managed by: malloc & free).
-
-- CHeapObj
-  For classes used as name spaces.
-- AllStatic
-
-```cpp
-// share/adlc/arena.hpp
-class CHeapObj {
- public:
-  void* operator new(size_t size) throw();
-  void  operator delete(void* p);
-  void* new_array(size_t size);
-};
-```
-
-Base class for classes that constitute name spaces.
-
-```
-class AllStatic {
- public:
-  void* operator new(size_t size) throw();
-  void operator delete(void* p);
-};
-```
-
-AllStatic
-
-```cpp
-// share/runtime/os.hpp
-class os: AllStatic {
-  friend class VMStructs;
-  friend class JVMCIVMStructs;
-  friend class MallocTracker;
-
-#ifdef ASSERT
- private:
-  static bool _mutex_init_done;
- public:
-  static void set_mutex_init_done() { _mutex_init_done = true; }
-  static bool mutex_init_done() { return _mutex_init_done; }
-#endif
-
- public:
-  enum { page_sizes_max = 9 }; // Size of _page_sizes array (8 plus a sentinel)
-
- private:
-  static OSThread*          _starting_thread;
-  static address            _polling_page;
- public:
-  static size_t             _page_sizes[page_sizes_max];
-
- private:
-  static void init_page_sizes(size_t default_page_size) {
-    _page_sizes[0] = default_page_size;
-    _page_sizes[1] = 0; // sentinel
-  }
-
-  static char*  pd_reserve_memory(size_t bytes, char* addr = 0,
-                                  size_t alignment_hint = 0);
-  static char*  pd_attempt_reserve_memory_at(size_t bytes, char* addr);
-  static char*  pd_attempt_reserve_memory_at(size_t bytes, char* addr, int file_desc);
-  static void   pd_split_reserved_memory(char *base, size_t size,
-                                      size_t split, bool realloc);
-  static bool   pd_commit_memory(char* addr, size_t bytes, bool executable);
-  static bool   pd_commit_memory(char* addr, size_t size, size_t alignment_hint,
-                                 bool executable);
-  // Same as pd_commit_memory() that either succeeds or calls
-  // vm_exit_out_of_memory() with the specified mesg.
-  static void   pd_commit_memory_or_exit(char* addr, size_t bytes,
-                                         bool executable, const char* mesg);
-  static void   pd_commit_memory_or_exit(char* addr, size_t size,
-                                         size_t alignment_hint,
-                                         bool executable, const char* mesg);
-  static bool   pd_uncommit_memory(char* addr, size_t bytes);
-  static bool   pd_release_memory(char* addr, size_t bytes);
-
-  static char*  pd_map_memory(int fd, const char* file_name, size_t file_offset,
-                           char *addr, size_t bytes, bool read_only = false,
-                           bool allow_exec = false);
-  static char*  pd_remap_memory(int fd, const char* file_name, size_t file_offset,
-                             char *addr, size_t bytes, bool read_only,
-                             bool allow_exec);
-  static bool   pd_unmap_memory(char *addr, size_t bytes);
-  static void   pd_free_memory(char *addr, size_t bytes, size_t alignment_hint);
-  static void   pd_realign_memory(char *addr, size_t bytes, size_t alignment_hint);
-
-  static size_t page_size_for_region(size_t region_size, size_t min_pages, bool must_be_aligned);
-
-  // Get summary strings for system information in buffer provided
-  static void  get_summary_cpu_info(char* buf, size_t buflen);
-  static void  get_summary_os_info(char* buf, size_t buflen);
-
-  static void initialize_initial_active_processor_count();
-
-  LINUX_ONLY(static void pd_init_container_support();)
-
- public:
-  static void init(void);                      // Called before command line parsing
-
-  static void init_container_support() {       // Called during command line parsing.
-     LINUX_ONLY(pd_init_container_support();)
-  }
-
-  static void init_before_ergo(void);          // Called after command line parsing
-                                               // before VM ergonomics processing.
-  static jint init_2(void);                    // Called after command line parsing
-                                               // and VM ergonomics processing
-  static void init_globals(void) {             // Called from init_globals() in init.cpp
-    init_globals_ext();
-  }
-
-  // File names are case-insensitive on windows only
-  // Override me as needed
-  static int    file_name_strncmp(const char* s1, const char* s2, size_t num);
-
-  // unset environment variable
-  static bool unsetenv(const char* name);
-
-  static bool have_special_privileges();
-
-  static jlong  javaTimeMillis();
-  static jlong  javaTimeNanos();
-  static void   javaTimeNanos_info(jvmtiTimerInfo *info_ptr);
-  static void   javaTimeSystemUTC(jlong &seconds, jlong &nanos);
-  static void   run_periodic_checks();
-  static bool   supports_monotonic_clock();
-
-  // Returns the elapsed time in seconds since the vm started.
-  static double elapsedTime();
-
-  // Returns real time in seconds since an arbitrary point
-  // in the past.
-  static bool getTimesSecs(double* process_real_time,
-                           double* process_user_time,
-                           double* process_system_time);
-
-  // Interface to the performance counter
-  static jlong elapsed_counter();
-  static jlong elapsed_frequency();
-
-  // The "virtual time" of a thread is the amount of time a thread has
-  // actually run.  The first function indicates whether the OS supports
-  // this functionality for the current thread, and if so:
-  //   * the second enables vtime tracking (if that is required).
-  //   * the third tells whether vtime is enabled.
-  //   * the fourth returns the elapsed virtual time for the current
-  //     thread.
-  static bool supports_vtime();
-  static bool enable_vtime();
-  static bool vtime_enabled();
-  static double elapsedVTime();
-
-  // Return current local time in a string (YYYY-MM-DD HH:MM:SS).
-  // It is MT safe, but not async-safe, as reading time zone
-  // information may require a lock on some platforms.
-  static char*      local_time_string(char *buf, size_t buflen);
-  static struct tm* localtime_pd     (const time_t* clock, struct tm*  res);
-  static struct tm* gmtime_pd        (const time_t* clock, struct tm*  res);
-  // Fill in buffer with current local time as an ISO-8601 string.
-  // E.g., YYYY-MM-DDThh:mm:ss.mmm+zzzz.
-  // Returns buffer, or NULL if it failed.
-  static char* iso8601_time(char* buffer, size_t buffer_length, bool utc = false);
-
-  // Interface for detecting multiprocessor system
-  static inline bool is_MP() {
-    // During bootstrap if _processor_count is not yet initialized
-    // we claim to be MP as that is safest. If any platform has a
-    // stub generator that might be triggered in this phase and for
-    // which being declared MP when in fact not, is a problem - then
-    // the bootstrap routine for the stub generator needs to check
-    // the processor count directly and leave the bootstrap routine
-    // in place until called after initialization has ocurred.
-    return (_processor_count != 1);
-  }
-
-  static julong available_memory();
-  static julong physical_memory();
-  static bool has_allocatable_memory_limit(julong* limit);
-  static bool is_server_class_machine();
-
-  // Returns the id of the processor on which the calling thread is currently executing.
-  // The returned value is guaranteed to be between 0 and (os::processor_count() - 1).
-  static uint processor_id();
-
-  // number of CPUs
-  static int processor_count() {
-    return _processor_count;
-  }
-  static void set_processor_count(int count) { _processor_count = count; }
-
-  // Returns the number of CPUs this process is currently allowed to run on.
-  // Note that on some OSes this can change dynamically.
-  static int active_processor_count();
-
-  // At startup the number of active CPUs this process is allowed to run on.
-  // This value does not change dynamically. May be different from active_processor_count().
-  static int initial_active_processor_count() {
-    assert(_initial_active_processor_count > 0, "Initial active processor count not set yet.");
-    return _initial_active_processor_count;
-  }
-
-  // Bind processes to processors.
-  //     This is a two step procedure:
-  //     first you generate a distribution of processes to processors,
-  //     then you bind processes according to that distribution.
-  // Compute a distribution for number of processes to processors.
-  //    Stores the processor id's into the distribution array argument.
-  //    Returns true if it worked, false if it didn't.
-  static bool distribute_processes(uint length, uint* distribution);
-  // Binds the current process to a processor.
-  //    Returns true if it worked, false if it didn't.
-  static bool bind_to_processor(uint processor_id);
-
-  // Give a name to the current thread.
-  static void set_native_thread_name(const char *name);
-
-  // Interface for stack banging (predetect possible stack overflow for
-  // exception processing)  There are guard pages, and above that shadow
-  // pages for stack overflow checking.
-  static bool uses_stack_guard_pages();
-  static bool must_commit_stack_guard_pages();
-  static void map_stack_shadow_pages(address sp);
-  static bool stack_shadow_pages_available(Thread *thread, const methodHandle& method, address sp);
-
-  // Find committed memory region within specified range (start, start + size),
-  // return true if found any
-  static bool committed_in_range(address start, size_t size, address& committed_start, size_t& committed_size);
-
-  // OS interface to Virtual Memory
-
-  // Return the default page size.
-  static int    vm_page_size();
-
-  // Returns the page size to use for a region of memory.
-  // region_size / min_pages will always be greater than or equal to the
-  // returned value. The returned value will divide region_size.
-  static size_t page_size_for_region_aligned(size_t region_size, size_t min_pages);
-
-  // Returns the page size to use for a region of memory.
-  // region_size / min_pages will always be greater than or equal to the
-  // returned value. The returned value might not divide region_size.
-  static size_t page_size_for_region_unaligned(size_t region_size, size_t min_pages);
-
-  // Return the largest page size that can be used
-  static size_t max_page_size() {
-    // The _page_sizes array is sorted in descending order.
-    return _page_sizes[0];
-  }
-
-  // Return a lower bound for page sizes. Also works before os::init completed.
-  static size_t min_page_size() { return 4 * K; }
-
-  // Methods for tracing page sizes returned by the above method.
-  // The region_{min,max}_size parameters should be the values
-  // passed to page_size_for_region() and page_size should be the result of that
-  // call.  The (optional) base and size parameters should come from the
-  // ReservedSpace base() and size() methods.
-  static void trace_page_sizes(const char* str, const size_t* page_sizes, int count);
-  static void trace_page_sizes(const char* str,
-                               const size_t region_min_size,
-                               const size_t region_max_size,
-                               const size_t page_size,
-                               const char* base,
-                               const size_t size);
-  static void trace_page_sizes_for_requested_size(const char* str,
-                                                  const size_t requested_size,
-                                                  const size_t page_size,
-                                                  const size_t alignment,
-                                                  const char* base,
-                                                  const size_t size);
-
-  static int    vm_allocation_granularity();
-```
-
-reserve_memory
-
-```cpp
-
-  static char*  reserve_memory(size_t bytes, char* addr = 0,
-                               size_t alignment_hint = 0, int file_desc = -1);
-  static char*  reserve_memory(size_t bytes, char* addr,
-                               size_t alignment_hint, MEMFLAGS flags);
-  static char*  reserve_memory_aligned(size_t size, size_t alignment, int file_desc = -1);
-  static char*  attempt_reserve_memory_at(size_t bytes, char* addr, int file_desc = -1);
-  static void   split_reserved_memory(char *base, size_t size,
-                                      size_t split, bool realloc);
-  static bool   commit_memory(char* addr, size_t bytes, bool executable);
-  static bool   commit_memory(char* addr, size_t size, size_t alignment_hint,
-                              bool executable);
-  // Same as commit_memory() that either succeeds or calls
-  // vm_exit_out_of_memory() with the specified mesg.
-  static void   commit_memory_or_exit(char* addr, size_t bytes,
-                                      bool executable, const char* mesg);
-  static void   commit_memory_or_exit(char* addr, size_t size,
-                                      size_t alignment_hint,
-                                      bool executable, const char* mesg);
-  static bool   uncommit_memory(char* addr, size_t bytes);
-  static bool   release_memory(char* addr, size_t bytes);
-
-  // Touch memory pages that cover the memory range from start to end (exclusive)
-  // to make the OS back the memory range with actual memory.
-  // Current implementation may not touch the last page if unaligned addresses
-  // are passed.
-  static void   pretouch_memory(void* start, void* end, size_t page_size = vm_page_size());
-
-  enum ProtType { MEM_PROT_NONE, MEM_PROT_READ, MEM_PROT_RW, MEM_PROT_RWX };
-  static bool   protect_memory(char* addr, size_t bytes, ProtType prot,
-                               bool is_committed = true);
-
-  static bool   guard_memory(char* addr, size_t bytes);
-  static bool   unguard_memory(char* addr, size_t bytes);
-  static bool   create_stack_guard_pages(char* addr, size_t bytes);
-  static bool   pd_create_stack_guard_pages(char* addr, size_t bytes);
-  static bool   remove_stack_guard_pages(char* addr, size_t bytes);
-  // Helper function to create a new file with template jvmheap.XXXXXX.
-  // Returns a valid fd on success or else returns -1
-  static int create_file_for_heap(const char* dir);
-  // Map memory to the file referred by fd. This function is slightly different from map_memory()
-  // and is added to be used for implementation of -XX:AllocateHeapAt
-  static char* map_memory_to_file(char* base, size_t size, int fd);
-  // Replace existing reserved memory with file mapping
-  static char* replace_existing_mapping_with_file_mapping(char* base, size_t size, int fd);
-
-  static char*  map_memory(int fd, const char* file_name, size_t file_offset,
-                           char *addr, size_t bytes, bool read_only = false,
-                           bool allow_exec = false);
-  static char*  remap_memory(int fd, const char* file_name, size_t file_offset,
-                             char *addr, size_t bytes, bool read_only,
-                             bool allow_exec);
-  static bool   unmap_memory(char *addr, size_t bytes);
-  static void   free_memory(char *addr, size_t bytes, size_t alignment_hint);
-  static void   realign_memory(char *addr, size_t bytes, size_t alignment_hint);
-
-  // NUMA-specific interface
-  static bool   numa_has_static_binding();
-  static bool   numa_has_group_homing();
-  static void   numa_make_local(char *addr, size_t bytes, int lgrp_hint);
-  static void   numa_make_global(char *addr, size_t bytes);
-  static size_t numa_get_groups_num();
-  static size_t numa_get_leaf_groups(int *ids, size_t size);
-  static bool   numa_topology_changed();
-  static int    numa_get_group_id();
-
-  // Page manipulation
-  struct page_info {
-    size_t size;
-    int lgrp_id;
-  };
-  static bool   get_page_info(char *start, page_info* info);
-  static char*  scan_pages(char *start, char* end, page_info* page_expected, page_info* page_found);
-
-  static char*  non_memory_address_word();
-  // reserve, commit and pin the entire memory region
-  static char*  reserve_memory_special(size_t size, size_t alignment,
-                                       char* addr, bool executable);
-  static bool   release_memory_special(char* addr, size_t bytes);
-  static void   large_page_init();
-  static size_t large_page_size();
-  static bool   can_commit_large_page_memory();
-  static bool   can_execute_large_page_memory();
-
-  // OS interface to polling page
-  static address get_polling_page()             { return _polling_page; }
-  static void    set_polling_page(address page) { _polling_page = page; }
-  static bool    is_poll_address(address addr)  { return addr >= _polling_page && addr < (_polling_page + os::vm_page_size()); }
-  static void    make_polling_page_unreadable();
-  static void    make_polling_page_readable();
-
-  // Check if pointer points to readable memory (by 4-byte read access)
-  static bool    is_readable_pointer(const void* p);
-  static bool    is_readable_range(const void* from, const void* to);
-
-  // threads
-
-  enum ThreadType {
-    vm_thread,
-    cgc_thread,        // Concurrent GC thread
-    pgc_thread,        // Parallel GC thread
-    java_thread,       // Java, CodeCacheSweeper, JVMTIAgent and Service threads.
-    compiler_thread,
-    watcher_thread,
-    os_thread
-  };
-
-  static bool create_thread(Thread* thread,
-                            ThreadType thr_type,
-                            size_t req_stack_size = 0);
-
-  // The "main thread", also known as "starting thread", is the thread
-  // that loads/creates the JVM via JNI_CreateJavaVM.
-  static bool create_main_thread(JavaThread* thread);
-
-  // The primordial thread is the initial process thread. The java
-  // launcher never uses the primordial thread as the main thread, but
-  // applications that host the JVM directly may do so. Some platforms
-  // need special-case handling of the primordial thread if it attaches
-  // to the VM.
-  static bool is_primordial_thread(void)
-#if defined(_WINDOWS) || defined(BSD)
-    // No way to identify the primordial thread.
-    { return false; }
-#else
-  ;
-#endif
-
-  static bool create_attached_thread(JavaThread* thread);
-  static void pd_start_thread(Thread* thread);
-  static void start_thread(Thread* thread);
-
-  static void free_thread(OSThread* osthread);
-
-  // thread id on Linux/64bit is 64bit, on Windows and Solaris, it's 32bit
-  static intx current_thread_id();
-  static int current_process_id();
-  static int sleep(Thread* thread, jlong ms, bool interruptable);
-  // Short standalone OS sleep suitable for slow path spin loop.
-  // Ignores Thread.interrupt() (so keep it short).
-  // ms = 0, will sleep for the least amount of time allowed by the OS.
-  static void naked_short_sleep(jlong ms);
-  static void infinite_sleep(); // never returns, use with CAUTION
-  static void naked_yield () ;
-  static OSReturn set_priority(Thread* thread, ThreadPriority priority);
-  static OSReturn get_priority(const Thread* const thread, ThreadPriority& priority);
-
-  static void interrupt(Thread* thread);
-  static bool is_interrupted(Thread* thread, bool clear_interrupted);
-
-  static int pd_self_suspend_thread(Thread* thread);
-
-  static ExtendedPC fetch_frame_from_context(const void* ucVoid, intptr_t** sp, intptr_t** fp);
-  static frame      fetch_frame_from_context(const void* ucVoid);
-  static frame      fetch_frame_from_ucontext(Thread* thread, void* ucVoid);
-
-  static void breakpoint();
-  static bool start_debugging(char *buf, int buflen);
-
-  static address current_stack_pointer();
-  static address current_stack_base();
-  static size_t current_stack_size();
-
-  static void verify_stack_alignment() PRODUCT_RETURN;
-
-  static bool message_box(const char* title, const char* message);
-  static char* do_you_want_to_debug(const char* message);
-
-  // run cmd in a separate process and return its exit code; or -1 on failures
-  static int fork_and_exec(char *cmd, bool use_vfork_if_available = false);
-
-  // Call ::exit() on all platforms but Windows
-  static void exit(int num);
-
-  // Terminate the VM, but don't exit the process
-  static void shutdown();
-
-  // Terminate with an error.  Default is to generate a core file on platforms
-  // that support such things.  This calls shutdown() and then aborts.
-  static void abort(bool dump_core, void *siginfo, const void *context);
-  static void abort(bool dump_core = true);
-
-  // Die immediately, no exit hook, no abort hook, no cleanup.
-  static void die();
-
-  // File i/o operations
-  static const int default_file_open_flags();
-  static int open(const char *path, int oflag, int mode);
-  static FILE* open(int fd, const char* mode);
-  static FILE* fopen(const char* path, const char* mode);
-  static int close(int fd);
-  static jlong lseek(int fd, jlong offset, int whence);
-  // This function, on Windows, canonicalizes a given path (see os_windows.cpp for details).
-  // On Posix, this function is a noop: it does not change anything and just returns
-  // the input pointer.
-  static char* native_path(char *path);
-  static int ftruncate(int fd, jlong length);
-  static int fsync(int fd);
-  static int available(int fd, jlong *bytes);
-  static int get_fileno(FILE* fp);
-  static void flockfile(FILE* fp);
-  static void funlockfile(FILE* fp);
-
-  static int compare_file_modified_times(const char* file1, const char* file2);
-
-  //File i/o operations
-
-  static size_t read(int fd, void *buf, unsigned int nBytes);
-  static size_t read_at(int fd, void *buf, unsigned int nBytes, jlong offset);
-  static size_t restartable_read(int fd, void *buf, unsigned int nBytes);
-  static size_t write(int fd, const void *buf, unsigned int nBytes);
-
-  // Reading directories.
-  static DIR*           opendir(const char* dirname);
-  static struct dirent* readdir(DIR* dirp);
-  static int            closedir(DIR* dirp);
-
-  // Dynamic library extension
-  static const char*    dll_file_extension();
-
-  static const char*    get_temp_directory();
-  static const char*    get_current_directory(char *buf, size_t buflen);
-
-  // Builds the platform-specific name of a library.
-  // Returns false if the buffer is too small.
-  static bool           dll_build_name(char* buffer, size_t size,
-                                       const char* fname);
-
-  // Builds a platform-specific full library path given an ld path and
-  // unadorned library name. Returns true if the buffer contains a full
-  // path to an existing file, false otherwise. If pathname is empty,
-  // uses the path to the current directory.
-  static bool           dll_locate_lib(char* buffer, size_t size,
-                                       const char* pathname, const char* fname);
-
-  // Symbol lookup, find nearest function name; basically it implements
-  // dladdr() for all platforms. Name of the nearest function is copied
-  // to buf. Distance from its base address is optionally returned as offset.
-  // If function name is not found, buf[0] is set to '\0' and offset is
-  // set to -1 (if offset is non-NULL).
-  static bool dll_address_to_function_name(address addr, char* buf,
-                                           int buflen, int* offset,
-                                           bool demangle = true);
-
-  // Locate DLL/DSO. On success, full path of the library is copied to
-  // buf, and offset is optionally set to be the distance between addr
-  // and the library's base address. On failure, buf[0] is set to '\0'
-  // and offset is set to -1 (if offset is non-NULL).
-  static bool dll_address_to_library_name(address addr, char* buf,
-                                          int buflen, int* offset);
-
-  // Find out whether the pc is in the static code for jvm.dll/libjvm.so.
-  static bool address_is_in_vm(address addr);
-
-  // Loads .dll/.so and
-  // in case of error it checks if .dll/.so was built for the
-  // same architecture as HotSpot is running on
-  static void* dll_load(const char *name, char *ebuf, int ebuflen);
-
-  // lookup symbol in a shared library
-  static void* dll_lookup(void* handle, const char* name);
-
-  // Unload library
-  static void  dll_unload(void *lib);
-
-  // Callback for loaded module information
-  // Input parameters:
-  //    char*     module_file_name,
-  //    address   module_base_addr,
-  //    address   module_top_addr,
-  //    void*     param
-  typedef int (*LoadedModulesCallbackFunc)(const char *, address, address, void *);
-
-  static int get_loaded_modules_info(LoadedModulesCallbackFunc callback, void *param);
-
-  // Return the handle of this process
-  static void* get_default_process_handle();
-
-  // Check for static linked agent library
-  static bool find_builtin_agent(AgentLibrary *agent_lib, const char *syms[],
-                                 size_t syms_len);
-
-  // Find agent entry point
-  static void *find_agent_function(AgentLibrary *agent_lib, bool check_lib,
-                                   const char *syms[], size_t syms_len);
-
-  // Provide C99 compliant versions of these functions, since some versions
-  // of some platforms don't.
-  static int vsnprintf(char* buf, size_t len, const char* fmt, va_list args) ATTRIBUTE_PRINTF(3, 0);
-  static int snprintf(char* buf, size_t len, const char* fmt, ...) ATTRIBUTE_PRINTF(3, 4);
-
-  // Get host name in buffer provided
-  static bool get_host_name(char* buf, size_t buflen);
-
-  // Print out system information; they are called by fatal error handler.
-  // Output format may be different on different platforms.
-  static void print_os_info(outputStream* st);
-  static void print_os_info_brief(outputStream* st);
-  static void print_cpu_info(outputStream* st, char* buf, size_t buflen);
-  static void pd_print_cpu_info(outputStream* st, char* buf, size_t buflen);
-  static void print_summary_info(outputStream* st, char* buf, size_t buflen);
-  static void print_memory_info(outputStream* st);
-  static void print_dll_info(outputStream* st);
-  static void print_environment_variables(outputStream* st, const char** env_list);
-  static void print_context(outputStream* st, const void* context);
-  static void print_register_info(outputStream* st, const void* context);
-  static void print_siginfo(outputStream* st, const void* siginfo);
-  static void print_signal_handlers(outputStream* st, char* buf, size_t buflen);
-  static void print_date_and_time(outputStream* st, char* buf, size_t buflen);
-
-  static void print_location(outputStream* st, intptr_t x, bool verbose = false);
-  static size_t lasterror(char *buf, size_t len);
-  static int get_last_error();
-
-  // Replacement for strerror().
-  // Will return the english description of the error (e.g. "File not found", as
-  //  suggested in the POSIX standard.
-  // Will return "Unknown error" for an unknown errno value.
-  // Will not attempt to localize the returned string.
-  // Will always return a valid string which is a static constant.
-  // Will not change the value of errno.
-  static const char* strerror(int e);
-
-  // Will return the literalized version of the given errno (e.g. "EINVAL"
-  //  for EINVAL).
-  // Will return "Unknown error" for an unknown errno value.
-  // Will always return a valid string which is a static constant.
-  // Will not change the value of errno.
-  static const char* errno_name(int e);
-
-  // Determines whether the calling process is being debugged by a user-mode debugger.
-  static bool is_debugger_attached();
-
-  // wait for a key press if PauseAtExit is set
-  static void wait_for_keypress_at_exit(void);
-
-  // The following two functions are used by fatal error handler to trace
-  // native (C) frames. They are not part of frame.hpp/frame.cpp because
-  // frame.hpp/cpp assume thread is JavaThread, and also because different
-  // OS/compiler may have different convention or provide different API to
-  // walk C frames.
-  //
-  // We don't attempt to become a debugger, so we only follow frames if that
-  // does not require a lookup in the unwind table, which is part of the binary
-  // file but may be unsafe to read after a fatal error. So on x86, we can
-  // only walk stack if %ebp is used as frame pointer; on ia64, it's not
-  // possible to walk C stack without having the unwind table.
-  static bool is_first_C_frame(frame *fr);
-  static frame get_sender_for_C_frame(frame *fr);
-
-  // return current frame. pc() and sp() are set to NULL on failure.
-  static frame      current_frame();
-
-  static void print_hex_dump(outputStream* st, address start, address end, int unitsize);
-
-  // returns a string to describe the exception/signal;
-  // returns NULL if exception_code is not an OS exception/signal.
-  static const char* exception_name(int exception_code, char* buf, size_t buflen);
-
-  // Returns the signal number (e.g. 11) for a given signal name (SIGSEGV).
-  static int get_signal_number(const char* signal_name);
-
-  // Returns native Java library, loads if necessary
-  static void*    native_java_library();
-
-  // Fills in path to jvm.dll/libjvm.so (used by the Disassembler)
-  static void     jvm_path(char *buf, jint buflen);
-
-  // JNI names
-  static void     print_jni_name_prefix_on(outputStream* st, int args_size);
-  static void     print_jni_name_suffix_on(outputStream* st, int args_size);
-
-  // Init os specific system properties values
-  static void init_system_properties_values();
-
-  // IO operations, non-JVM_ version.
-  static int stat(const char* path, struct stat* sbuf);
-  static bool dir_is_empty(const char* path);
-
-  // IO operations on binary files
-  static int create_binary_file(const char* path, bool rewrite_existing);
-  static jlong current_file_offset(int fd);
-  static jlong seek_to_file_offset(int fd, jlong offset);
-
-  // Retrieve native stack frames.
-  // Parameter:
-  //   stack:  an array to storage stack pointers.
-  //   frames: size of above array.
-  //   toSkip: number of stack frames to skip at the beginning.
-  // Return: number of stack frames captured.
-  static int get_native_stack(address* stack, int size, int toSkip = 0);
-
-  // General allocation (must be MT-safe)
-  static void* malloc  (size_t size, MEMFLAGS flags, const NativeCallStack& stack);
-  static void* malloc  (size_t size, MEMFLAGS flags);
-  static void* realloc (void *memblock, size_t size, MEMFLAGS flag, const NativeCallStack& stack);
-  static void* realloc (void *memblock, size_t size, MEMFLAGS flag);
-
-  static void  free    (void *memblock);
-  static char* strdup(const char *, MEMFLAGS flags = mtInternal);  // Like strdup
-  // Like strdup, but exit VM when strdup() returns NULL
-  static char* strdup_check_oom(const char*, MEMFLAGS flags = mtInternal);
-
-#ifndef PRODUCT
-  static julong num_mallocs;         // # of calls to malloc/realloc
-  static julong alloc_bytes;         // # of bytes allocated
-  static julong num_frees;           // # of calls to free
-  static julong free_bytes;          // # of bytes freed
-#endif
-
-  // SocketInterface (ex HPI SocketInterface )
-  static int socket(int domain, int type, int protocol);
-  static int socket_close(int fd);
-  static int recv(int fd, char* buf, size_t nBytes, uint flags);
-  static int send(int fd, char* buf, size_t nBytes, uint flags);
-  static int raw_send(int fd, char* buf, size_t nBytes, uint flags);
-  static int connect(int fd, struct sockaddr* him, socklen_t len);
-  static struct hostent* get_host_by_name(char* name);
-
-  // Support for signals (see JVM_RaiseSignal, JVM_RegisterSignal)
-  static void  initialize_jdk_signal_support(TRAPS);
-  static void  signal_notify(int signal_number);
-  static void* signal(int signal_number, void* handler);
-  static void  signal_raise(int signal_number);
-  static int   signal_wait();
-  static void* user_handler();
-  static void  terminate_signal_thread();
-  static int   sigexitnum_pd();
-
-  // random number generation
-  static int random();                     // return 32bit pseudorandom number
-  static void init_random(unsigned int initval);    // initialize random sequence
-
-  // Structured OS Exception support
-  static void os_exception_wrapper(java_call_t f, JavaValue* value, const methodHandle& method, JavaCallArguments* args, Thread* thread);
-
-  // On Posix compatible OS it will simply check core dump limits while on Windows
-  // it will check if dump file can be created. Check or prepare a core dump to be
-  // taken at a later point in the same thread in os::abort(). Use the caller
-  // provided buffer as a scratch buffer. The status message which will be written
-  // into the error log either is file location or a short error message, depending
-  // on the checking result.
-  static void check_dump_limit(char* buffer, size_t bufferSize);
-
-  // Get the default path to the core file
-  // Returns the length of the string
-  static int get_core_path(char* buffer, size_t bufferSize);
-
-  // JVMTI & JVM monitoring and management support
-  // The thread_cpu_time() and current_thread_cpu_time() are only
-  // supported if is_thread_cpu_time_supported() returns true.
-  // They are not supported on Solaris T1.
-
-  // Thread CPU Time - return the fast estimate on a platform
-  // On Solaris - call gethrvtime (fast) - user time only
-  // On Linux   - fast clock_gettime where available - user+sys
-  //            - otherwise: very slow /proc fs - user+sys
-  // On Windows - GetThreadTimes - user+sys
-  static jlong current_thread_cpu_time();
-  static jlong thread_cpu_time(Thread* t);
-
-  // Thread CPU Time with user_sys_cpu_time parameter.
-  //
-  // If user_sys_cpu_time is true, user+sys time is returned.
-  // Otherwise, only user time is returned
-  static jlong current_thread_cpu_time(bool user_sys_cpu_time);
-  static jlong thread_cpu_time(Thread* t, bool user_sys_cpu_time);
-
-  // Return a bunch of info about the timers.
-  // Note that the returned info for these two functions may be different
-  // on some platforms
-  static void current_thread_cpu_time_info(jvmtiTimerInfo *info_ptr);
-  static void thread_cpu_time_info(jvmtiTimerInfo *info_ptr);
-
-  static bool is_thread_cpu_time_supported();
-
-  // System loadavg support.  Returns -1 if load average cannot be obtained.
-  static int loadavg(double loadavg[], int nelem);
-
-  // Amount beyond the callee frame size that we bang the stack.
-  static int extra_bang_size_in_bytes();
-
-  static char** split_path(const char* path, int* n);
-
-  // Extensions
-#include "runtime/os_ext.hpp"
-
- public:
-  class CrashProtectionCallback : public StackObj {
-  public:
-    virtual void call() = 0;
-  };
-
-  // Platform dependent stuff
-#ifndef _WINDOWS
-# include "os_posix.hpp"
-#endif
-#include OS_CPU_HEADER(os)
-#include OS_HEADER(os)
-
-#ifndef OS_NATIVE_THREAD_CREATION_FAILED_MSG
-#define OS_NATIVE_THREAD_CREATION_FAILED_MSG "unable to create native thread: possibly out of memory or process/resource limits reached"
-#endif
-
- public:
-#ifndef PLATFORM_PRINT_NATIVE_STACK
-  // No platform-specific code for printing the native stack.
-  static bool platform_print_native_stack(outputStream* st, const void* context,
-                                          char *buf, int buf_size) {
-    return false;
-  }
-#endif
-
-  // debugging support (mostly used by debug.cpp but also fatal error handler)
-  static bool find(address pc, outputStream* st = tty); // OS specific function to make sense out of an address
-
-  static bool dont_yield();                     // when true, JVM_Yield() is nop
-  static void print_statistics();
-
-  // Thread priority helpers (implemented in OS-specific part)
-  static OSReturn set_native_priority(Thread* thread, int native_prio);
-  static OSReturn get_native_priority(const Thread* const thread, int* priority_ptr);
-  static int java_to_os_priority[CriticalPriority + 1];
-  // Hint to the underlying OS that a task switch would not be good.
-  // Void return because it's a hint and can fail.
-  static const char* native_thread_creation_failed_msg() {
-    return OS_NATIVE_THREAD_CREATION_FAILED_MSG;
-  }
-
-  // Used at creation if requested by the diagnostic flag PauseAtStartup.
-  // Causes the VM to wait until an external stimulus has been applied
-  // (for Unix, that stimulus is a signal, for Windows, an external
-  // ResumeThread call)
-  static void pause();
-
-  // Builds a platform dependent Agent_OnLoad_<libname> function name
-  // which is used to find statically linked in agents.
-  static char*  build_agent_function_name(const char *sym, const char *cname,
-                                          bool is_absolute_path);
-
-  class SuspendedThreadTaskContext {
-  public:
-    SuspendedThreadTaskContext(Thread* thread, void *ucontext) : _thread(thread), _ucontext(ucontext) {}
-    Thread* thread() const { return _thread; }
-    void* ucontext() const { return _ucontext; }
-  private:
-    Thread* _thread;
-    void* _ucontext;
-  };
-
-  class SuspendedThreadTask {
-  public:
-    SuspendedThreadTask(Thread* thread) : _thread(thread), _done(false) {}
-    void run();
-    bool is_done() { return _done; }
-    virtual void do_task(const SuspendedThreadTaskContext& context) = 0;
-  protected:
-    ~SuspendedThreadTask() {}
-  private:
-    void internal_do_task();
-    Thread* _thread;
-    bool _done;
-  };
-
-#ifndef _WINDOWS
-  // Suspend/resume support
-  // Protocol:
-  //
-  // a thread starts in SR_RUNNING
-  //
-  // SR_RUNNING can go to
-  //   * SR_SUSPEND_REQUEST when the WatcherThread wants to suspend it
-  // SR_SUSPEND_REQUEST can go to
-  //   * SR_RUNNING if WatcherThread decides it waited for SR_SUSPENDED too long (timeout)
-  //   * SR_SUSPENDED if the stopped thread receives the signal and switches state
-  // SR_SUSPENDED can go to
-  //   * SR_WAKEUP_REQUEST when the WatcherThread has done the work and wants to resume
-  // SR_WAKEUP_REQUEST can go to
-  //   * SR_RUNNING when the stopped thread receives the signal
-  //   * SR_WAKEUP_REQUEST on timeout (resend the signal and try again)
-  class SuspendResume {
-   public:
-    enum State {
-      SR_RUNNING,
-      SR_SUSPEND_REQUEST,
-      SR_SUSPENDED,
-      SR_WAKEUP_REQUEST
-    };
-
-  private:
-    volatile State _state;
-
-  private:
-    /* try to switch state from state "from" to state "to"
-     * returns the state set after the method is complete
-     */
-    State switch_state(State from, State to);
-
-  public:
-    SuspendResume() : _state(SR_RUNNING) { }
-
-    State state() const { return _state; }
-
-    State request_suspend() {
-      return switch_state(SR_RUNNING, SR_SUSPEND_REQUEST);
-    }
-
-    State cancel_suspend() {
-      return switch_state(SR_SUSPEND_REQUEST, SR_RUNNING);
-    }
-
-    State suspended() {
-      return switch_state(SR_SUSPEND_REQUEST, SR_SUSPENDED);
-    }
-
-    State request_wakeup() {
-      return switch_state(SR_SUSPENDED, SR_WAKEUP_REQUEST);
-    }
-
-    State running() {
-      return switch_state(SR_WAKEUP_REQUEST, SR_RUNNING);
-    }
-
-    bool is_running() const {
-      return _state == SR_RUNNING;
-    }
-
-    bool is_suspend_request() const {
-      return _state == SR_SUSPEND_REQUEST;
-    }
-
-    bool is_suspended() const {
-      return _state == SR_SUSPENDED;
-    }
-  };
-#endif // !WINDOWS
-
-
- protected:
-  static volatile unsigned int _rand_seed;    // seed for random number generator
-  static int _processor_count;                // number of processors
-  static int _initial_active_processor_count; // number of active processors during initialization.
-
-  static char* format_boot_path(const char* format_string,
-                                const char* home,
-                                int home_len,
-                                char fileSep,
-                                char pathSep);
-  static bool set_boot_path(char fileSep, char pathSep);
-
-};
-```
-
-```cpp
-// share/adlc/arena.cpp
-void* AllocateHeap(size_t size) {
-  unsigned char* ptr = (unsigned char*) malloc(size);
-  if (ptr == NULL && size != 0) {
-    fprintf(stderr, "Error: Out of memory in ADLC\n"); // logging can cause crash!
-    fflush(stderr);
-    exit(1);
-  }
-  return ptr;
-}
-
-```
-
-### CollectedHeap
-
-![](../Collection/img/CollectedHeap.svg)
-
-```cpp
-class CollectedHeap : public CHeapObj<mtInternal> {
-  virtual oop obj_allocate(Klass* klass, int size, TRAPS);
-  virtual oop array_allocate(Klass* klass, int size, int length, bool do_zero, TRAPS);
-  virtual oop class_allocate(Klass* klass, int size, TRAPS);
-}
-```
-
-```cpp
-class Universe: AllStatic {
-
-  // The particular choice of collected heap.
-  static CollectedHeap* _collectedHeap;
-  
-  static CollectedHeap* create_heap();
-  
-  // The particular choice of collected heap.
-  static CollectedHeap* heap() { return _collectedHeap; }
-}  
-```
-
-### CollectorPolicy
-
-![](img/CollectorPolicy.svg)
-
-```cpp
-span
-```
-
-### universe_init
-
-```cpp
-// share/memory/universe.cpp
-jint universe_init() {
-  assert(!Universe::_fully_initialized, "called after initialize_vtables");
-  guarantee(1 << LogHeapWordSize == sizeof(HeapWord),
-         "LogHeapWordSize is incorrect.");
-  guarantee(sizeof(oop) >= sizeof(HeapWord), "HeapWord larger than oop?");
-  guarantee(sizeof(oop) % sizeof(HeapWord) == 0,
-            "oop size is not not a multiple of HeapWord size");
-
-  TraceTime timer("Genesis", TRACETIME_LOG(Info, startuptime));
-
-  JavaClasses::compute_hard_coded_offsets();
-
-  initialize_global_behaviours();
-```
-
-initialize_heap
-
-```cpp
-  jint status = Universe::initialize_heap();
-  if (status != JNI_OK) {
-    return status;
-  }
-
-  SystemDictionary::initialize_oop_storage();
-
-  Metaspace::global_initialize();
-
-  // Initialize performance counters for metaspaces
-  MetaspaceCounters::initialize_performance_counters();
-  CompressedClassSpaceCounters::initialize_performance_counters();
-
-  AOTLoader::universe_init();
-
-  // Checks 'AfterMemoryInit' constraints.
-  if (!JVMFlagConstraintList::check_constraints(JVMFlagConstraint::AfterMemoryInit)) {
-    return JNI_EINVAL;
-  }
-
-  // Create memory for metadata.  Must be after initializing heap for
-  // DumpSharedSpaces.
-  ClassLoaderData::init_null_class_loader_data();
-
-  // We have a heap so create the Method* caches before
-  // Metaspace::initialize_shared_spaces() tries to populate them.
-  Universe::_finalizer_register_cache = new LatestMethodCache();
-  Universe::_loader_addClass_cache    = new LatestMethodCache();
-  Universe::_throw_illegal_access_error_cache = new LatestMethodCache();
-  Universe::_do_stack_walk_cache = new LatestMethodCache();
-
-#if INCLUDE_CDS
-  if (UseSharedSpaces) {
-    // Read the data structures supporting the shared spaces (shared
-    // system dictionary, symbol table, etc.).  After that, access to
-    // the file (other than the mapped regions) is no longer needed, and
-    // the file is closed. Closing the file does not affect the
-    // currently mapped regions.
-    MetaspaceShared::initialize_shared_spaces();
-    StringTable::create_table();
-  } else
-#endif
-  {
-    SymbolTable::create_table();
-    StringTable::create_table();
-
-#if INCLUDE_CDS
-    if (DumpSharedSpaces) {
-      MetaspaceShared::prepare_for_dumping();
-    }
-#endif
-  }
-  if (strlen(VerifySubSet) > 0) {
-    Universe::initialize_verify_flags();
-  }
-
-  ResolvedMethodTable::create_table();
-
-  return JNI_OK;
-}
-```
-
-### initialize_heap
-
-Choose the heap base address and oop encoding mode when compressed oops are used:
-
-- Unscaled  - Use 32-bits oops without encoding when NarrowOopHeapBaseMin + heap_size < 4Gb
-- ZeroBased - Use zero based compressed oops with encoding when NarrowOopHeapBaseMin + heap_size < 32Gb
-- HeapBased - Use compressed oops with heap base + encoding.
-
-```cpp
-// share/memory/universe.cpp
-jint Universe::initialize_heap() {
-  _collectedHeap = create_heap();
-  jint status = _collectedHeap->initialize();
-  if (status != JNI_OK) {
-    return status;
-  }
-  log_info(gc)("Using %s", _collectedHeap->name());
-
-  ThreadLocalAllocBuffer::set_max_size(Universe::heap()->max_tlab_size());
-
-#ifdef _LP64
-  if (UseCompressedOops) {
-    // Subtract a page because something can get allocated at heap base.
-    // This also makes implicit null checking work, because the
-    // memory+1 page below heap_base needs to cause a signal.
-    // See needs_explicit_null_check.
-    // Only set the heap base for compressed oops because it indicates
-    // compressed oops for pstack code.
-    if ((uint64_t)Universe::heap()->reserved_region().end() > UnscaledOopHeapMax) {
-      // Didn't reserve heap below 4Gb.  Must shift.
-      Universe::set_narrow_oop_shift(LogMinObjAlignmentInBytes);
-    }
-    if ((uint64_t)Universe::heap()->reserved_region().end() <= OopEncodingHeapMax) {
-      // Did reserve heap below 32Gb. Can use base == 0;
-      Universe::set_narrow_oop_base(0);
-    }
-    AOTLoader::set_narrow_oop_shift();
-
-    Universe::set_narrow_ptrs_base(Universe::narrow_oop_base());
-
-    LogTarget(Info, gc, heap, coops) lt;
-    if (lt.is_enabled()) {
-      ResourceMark rm;
-      LogStream ls(lt);
-      Universe::print_compressed_oops_mode(&ls);
-    }
-
-    // Tell tests in which mode we run.
-    Arguments::PropertyList_add(new SystemProperty("java.vm.compressedOopsMode",
-                                                   narrow_oop_mode_to_string(narrow_oop_mode()),
-                                                   false));
-  }
-  // Universe::narrow_oop_base() is one page below the heap.
-  assert((intptr_t)Universe::narrow_oop_base() <= (intptr_t)(Universe::heap()->base() -
-         os::vm_page_size()) ||
-         Universe::narrow_oop_base() == NULL, "invalid value");
-  assert(Universe::narrow_oop_shift() == LogMinObjAlignmentInBytes ||
-         Universe::narrow_oop_shift() == 0, "invalid value");
-#endif
-
-  // We will never reach the CATCH below since Exceptions::_throw will cause
-  // the VM to exit if an exception is thrown during initialization
-
-  if (UseTLAB) {
-    assert(Universe::heap()->supports_tlab_allocation(),
-           "Should support thread-local allocation buffers");
-    ThreadLocalAllocBuffer::startup_initialization();
-  }
-  return JNI_OK;
-}
-```
-
-```cpp
-CollectedHeap* Universe::create_heap() {
-  assert(_collectedHeap == NULL, "Heap already created");
-  return GCConfig::arguments()->create_heap();
-}
-```
-
-create_heap() implemented by different collector Arguments
-
-Such as g1Arguments
-
-```cpp
-// share/gc/g1/g1Arguments.cpp
-CollectedHeap* G1Arguments::create_heap() {
-  if (AllocateOldGenAt != NULL) {
-    return create_heap_with_policy<G1CollectedHeap, G1HeterogeneousCollectorPolicy>();
-  } else {
-    return create_heap_with_policy<G1CollectedHeap, G1CollectorPolicy>();
-  }
-}
-```
+**规范与实现的边界**：class 文件版本（major 52/55/61/65/69）、字节码语义、验证规则、`ClassLoader` 委派与异常语义由 JVMS 约束；而 GC 算法、JIT 何时编译、对象头布局、TLAB、safepoint、线程调度、元空间/代码缓存实现均属实现细节。排查问题时前者按规范推理，后者以对应版本源码为准。
 
 ## Tuning
 
+### Cloud-Native Pressure
 
-云原生下 JVM 的窘境
+云原生环境把 JVM 的四个历史包袱放大了：
 
-- Java的启动时间一直为人所诟病 启动类加载耗时较长
-- Java的刚开始启动多是解释执行+编译执行，性能并不理想 通常是运行一段时间后性能才能达到巅峰
-- 相较于在运行态只包含机器码和垃圾回收器的Go语言，JVM的运行态即使只进行简单的加减乘除运算，也需要包含一个完整的解释器、一个即时编译器、一个垃圾回收器，在这个以快著称的云时代，显得有点太重了
-- Java面向对象的模式 个32位的Integer对象在运行时会占用12字节的内存空间。在实际情况中，JVM为了对齐内存访问会把结构体的大小向上取整到8的倍数，所以通常会占用16字节的内存空间。这还不包括内存分配、垃圾回收、并发调用等耗费的其他资源成本
+- **启动慢**：类加载、解释执行、C1/C2 预热都需要时间；无服务器与弹性扩缩容要求秒级启动，因此需要 CDS/动态归档/AOT 等启动加速（见 [Startup_Acceleration](/docs/CS/Java/JDK/JVM/Startup_Acceleration.md)）。
+- **预热期性能低**：刚启动时解释执行 + C1 为主，峰值吞吐往往要运行数分钟才达到；把流量直接压到刚启动实例会被慢启动拖垮。
+- **运行时自重**：即使只做加减法，JVM 也要携带解释器、JIT、GC 与运行时元数据；与静态编译语言相比，基础内存开销更高。
+- **对象头与分配开销**：32 位 `Integer` 在 64 位压缩指针下通常占 16 字节（12 字节对象头 + 4 字节 int，对齐到 8 字节），还不算分配器、GC 与并发结构成本；该问题由紧凑对象头（JEP 519/534）缓解。
 
+![云原生 JVM：容器约束、观测面与调优顺序](./img/jvm-container-tuning-sketch.svg)
 
-JVM的发展方向主要包括3个方面。
-1. 首先是性能优化，通过提高性能和资源利用率来适应云原生时代的需求。其中最主要的技术是AOT编译器和JIT编译器的结合，以及JVM的内存管理和垃圾回收机制的优化。
-2. 其次是对容器化的支持，通过支持容器化和新的微服务架构以适应云原生时代的需求。其中最主要的技术是JVM的镜像化和容器化以及对容器化环境的适配。
-3. 最后是安全性和可靠性的提升，通过持续提高安全性和可靠性来适应新时代的要求
+<p style="text-align: center;">图 10. 云原生 JVM 调优地图：读法是先确认容器内存/CPU 配额与默认堆计算，再用 GC 日志、JFR、NMT 取证据，最后才调堆大小、收集器与 OOM 留证参数</p>
 
+### Container Awareness
 
-```shell
-java -XX:+PrintFlagsFinal -XX:+UnlockDiagnosticVMOptions -version
+HotSpot 通过 `UseContainerSupport`（JDK 25 默认 `true`）读取 cgroup 的 CPU/内存限制并参与默认值计算：
+
+- 内存：未显式设置 `-Xmx` 时，默认最大堆按物理内存或容器 `Memory.max`/`limit_in_bytes` 的 `1/4` 估算（`-XX:MaxRAMPercentage=25`，默认值）；`-Xms` 初始为 `1/64`。若容器限制 1GB，默认最大堆约 256MB，容易「看起来没超但频繁 GC」。
+- CPU：容器 CPU 配额（`cpu.max` / `cpuset`）影响 `ActiveProcessorCount`，进而影响 `ParallelGCThreads`、`ConcGCThreads`、ForkJoinPool 并行度等默认值；需要显式覆盖时用 `-XX:ActiveProcessorCount=N`。
+- 容器里的大坑：`-Xmx` 设得接近甚至超过容器内存限制时，堆实际使用叠加 Metaspace、直接内存、线程栈与 CodeCache 会触发 cgroup OOMKiller 直接杀进程，表现不是 Java 堆 OOM，而是退出码 137；应给堆以外部分留出余量（通常堆占容器内存 60%–75%）。
+
+### Observability First
+
+先测量再调参，常用命令与开关如下：
+
+| 目的 | 命令 / 开关 |
+| :-- | :-- |
+| 查看最终生效的 VM flag | `java -XX:+PrintFlagsFinal -version`（可配合 `grep`）或 `jcmd <pid> VM.flags -all` |
+| 查看实际堆配置与使用 | `jcmd <pid> GC.heap_info`；旧脚本里的 `jmap -heap <pid>` 已逐步被 `jcmd` 取代 |
+| 持续 GC 日志 | `-Xlog:gc*,gc+phases=debug:file=/var/log/app/gc.log:time,uptime,level,tags:filecount=5,filesize=50m` |
+| 运行时采样 | `-XX:StartFlightRecording=filename=app.jfr,duration=60s` 或 `jcmd <pid> JFR.start duration=60s` |
+| 堆外内存追踪 | `-XX:NativeMemoryTracking=summary`，运行中 `jcmd <pid> VM.native_memory summary` |
+| 元空间与类加载 | `jcmd <pid> VM.metaspace`、`jcmd <pid> VM.classloader_stats` |
+| 线程栈 | `jstack <pid>` 或 `jcmd <pid> Thread.print -l` |
+
+`-Xlog` 的统一日志语法按 `tag-set:output:decorators` 组织，例如完整的调试日志可写成：
+
+```text
+-Xlog:codecache+sweep*=trace,class+unload,class+load,os+thread,safepoint,gc*,gc+stringdedup=debug,gc+ergo=trace,gc+age=trace,gc+phases=trace,gc+humongous=trace,jit+compilation=debug:file=/path_to_logs/app.log:level,tags,time,uptime,pid:filesize=104857600,filecount=5
 ```
 
-GC的行为与并发(负载)是正相关的，不管负载去制定JVM优化目标是不合理的 当并发比较高时，不管如何调优，Young GC总会很频繁，总会有不该晋升的对象晋升触发 Full GC
+日志标签的具体含义与 dcmd 列表见 [Serviceability](/docs/CS/Java/JDK/JVM/Serviceability.md)。
 
+### OOM and Heap Dump
 
-
-
-### OOM
-
-
-The -XX:HeapDumpOnOutOfMemoryError Option
-
-This option tells the Java HotSpot VM to generate a heap dump when an allocation from the Java heap or the permanent generation cannot be satisfied. 
-There is no overhead in running with this option, so it can be useful for production systems where the OutOfMemoryError exception takes a long time to surface.
-You can also specify this option at runtime with the MBeans tab in the JConsole utility.
-
-
-容器环境下
-- 无法生成dump文件
-  - 中间层目录没创建 FileNotFoundException
-  - 对外内存不足 
-
-
+生产环境建议默认开启 OOM 时自动转储，方便事后用 Eclipse MAT / JProfiler 分析：
 
 ```shell
-jmap -heap <pid>
+java -XX:+HeapDumpOnOutOfMemoryError \
+  -XX:HeapDumpPath=/var/log/app/heapdump.hprof \
+  -jar app.jar
 ```
 
-dumpfile
-```shell
-jmap -dump:format=b
-```
-with jvisualvm
+注意事项：
 
+- `HeapDumpPath` 指向的目录必须存在且 JVM 进程有写权限，否则 OOM 时还会叠一个 `FileNotFoundException` 导致没有堆转储；容器里要挂载可写卷并预留磁盘空间。
+- 写 hprof 会暂停应用并占用与堆大小相当的磁盘与 IO；长停顿可能触发健康检查失败与重启，建议按需手工 `jcmd <pid> GC.heap_dump /path/dump.hprof`。
+- 容器中还需区分「Java 堆 OOM」与「容器内存超限被 Kill」：前者通常有 `OutOfMemoryError` 与 heap dump，后者只在 `dmesg`/Kubernetes event 里看到 OOMKilled，堆内一切正常。
+- 常见 OOM 文案定位：`Java heap space`（堆不足/泄漏）、`Metaspace`（类加载泄漏或上限过小）、`Direct buffer memory`（直接内存/Netty 池泄漏）、`unable to create native thread`（线程数或栈空间耗尽）、`GC overhead limit exceeded`（回收效率过低）。
 
 ## LTS Differences
 
@@ -2192,7 +636,7 @@ JVM 层跨 LTS 的差异集中在 class 文件版本、默认 GC 与默认关闭
 
 | LTS | class major | 默认与结构性变化 | 已移除 / 失效的开关与选项 |
 | :-- | :-- | :-- | :-- |
-| 8 | 52 | 永久代（PermGen）移除，改为元空间 Metaspace（JEP 122）；Server 级机器默认 GC 为 Parallel（Parallel Scavenge + Parallel Old）；分层编译 `TieredCompilation` 默认开启；压缩指针 `UseCompressedOops` / `UseCompressedClassPointers` 在堆小于 32 GB 时默认开启 | `-XX:MaxPermSize` / `-XX:PermSize` 变为不识别选项（Unrecognized VM option） |
+| 8 | 52 | 永久代（PermGen）移除，改为元空间 Metaspace（JEP 122）；Server 级机器默认 GC 为 Parallel（Parallel Scavenge + Parallel Old）；分层编译 `TieredCompilation` 默认开启；压缩指针 `UseCompressedOops` / `UseCompressedClassPointers` 在堆小于 32 GB 时默认开启 | `-XX:MaxPermSize` / `-XX:PermSize` 在 JDK 8 告警忽略（support was removed in 8.0），高版本变为不识别选项（Unrecognized VM option） |
 | 11 | 55 | 9 起 G1 成为默认 GC（JEP 248），单核或极小堆的受限环境仍回退 Serial（这条回退规则到 JDK 27 才被 JEP 523 废止）；9 统一日志 `-Xlog:gc*` 取代旧的 GC 打印（JEP 271）；11 起 ZGC（JEP 333）与 Epsilon（JEP 318）为实验特性 | 9 起 CMS 被弃用（JEP 291）；`-XX:+PrintGCDetails` 等旧 GC 日志开关按 JEP 271 迁移到 `-Xlog` |
 | 17 | 61 | 14 移除 CMS（JEP 363）；15 ZGC、Shenandoah 由实验转产品（JEP 377 / JEP 379）；15 偏向锁废弃并默认禁用（JEP 374）；16 默认强封装 JDK 内部 API（JEP 396），17 强封装（JEP 403，`--illegal-access` 被移除） | `-XX:+UseConcMarkSweepGC` 等 CMS 相关开关在 14 起不再可用；`-XX:+UseBiasedLocking` 自 15 起废弃、默认关闭 |
 | 21 | 65 | 18 彻底移除偏向锁（JDK-8256425，`UseBiasedLocking` 连 obsolete 表条目都不剩）；18–21 默认 GC 仍是 G1 + 受限环境回退规则；21 分代 ZGC（JEP 439，非分代模式在 24 移除）；21 虚拟线程（JEP 444）上线，JVM 侧引入载体线程与挂载/卸载 | 17→21 区间没有新的「必删」JVM 主开关；老文档里的偏向锁 `-XX:+UseBiasedLocking` 已失效 |
@@ -2207,13 +651,12 @@ JVM 层跨 LTS 的差异集中在 class 文件版本、默认 GC 与默认关闭
 
 ## This Directory Navigation
 
-JVM 笔记沿「类加载 → 运行时数据区 → 执行引擎 → 运行时支撑」展开，垃圾回收单独成页（见末条）。
-本子树页面已按 **`jdk-25.0.5-ga`** 回核过一轮（清单与剩余 P2 项见 [Known Drift](/docs/CS/Java/JDK/JDK.md?id=known-drift-and-follow-up)），新增各篇都源于原来「概念被反复引用却没有承载页」的空白：
+JVM 笔记沿「类加载 → 运行时数据区 → 执行引擎 → 对象分配 → 运行时支撑 → 垃圾回收」展开，本子树页面已按 **`jdk-25.0.5-ga`** 回核过一轮（清单与剩余 P2 项见 [Known Drift](/docs/CS/Java/JDK/JDK.md?id=known-drift-and-follow-up)）：
 
 - 类加载与元数据：[ClassFile](/docs/CS/Java/JDK/JVM/ClassFile.md)（class 文件格式、常量池与属性表全集）、[ClassLoader](/docs/CS/Java/JDK/JVM/ClassLoader.md)、[Method](/docs/CS/Java/JDK/JVM/Method.md)、[Oop-Klass](/docs/CS/Java/JDK/JVM/Oop-Klass.md)（oop / klass 二分）、[Metaspace](/docs/CS/Java/JDK/JVM/Metaspace.md)（弹性 Metaspace 的 chunk 树）、[SymbolTable](/docs/CS/Java/JDK/JVM/SymbolTable.md)（interned 符号与 StringTable 的分界）
 - 对象与栈的内存布局：[Runtime Data Area](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md)、[Object_Header](/docs/CS/Java/JDK/JVM/Object_Header.md)（`markWord` 位布局、压缩指针与 JEP 534 紧凑对象头）、[Stack](/docs/CS/Java/JDK/JVM/Stack.md)（线程栈这块内存本身）、[frame](/docs/CS/Java/JDK/JVM/frame.md)（如何解读其中一段）、[TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)（分配 fast path，写下去的第一个字就是对象头）
-- 执行引擎与编译：[ExecutionEngine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md)（入口分派与四条执行路径的导览）、[interpreter](/docs/CS/Java/JDK/JVM/interpreter.md)（模板解释器）、[c1](/docs/CS/Java/JDK/JVM/c1.md)、[c2](/docs/CS/Java/JDK/JVM/c2.md)（server 层优化编译器：Ideal 图、各优化阶段与 Chaitin-Briggs 寄存器分配的完整管线）、[JIT](/docs/CS/Java/JDK/JVM/JIT.md)（分层编译）、[Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)（推测破产时把编译帧退回解释帧）、[CodeCache](/docs/CS/Java/JDK/JVM/CodeCache.md)、[Javac](/docs/CS/Java/JDK/JVM/Javac.md)
-- 线程与运行时支撑：[Thread](/docs/CS/Java/JDK/JVM/Thread.md)、[Handles](/docs/CS/Java/JDK/JVM/Handles.md)（GC 会移动对象，所以热路径上拿的是句柄而非裸 `oop`；含 JNI 引用表的内部实现）、[Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)、[JavaCall](/docs/CS/Java/JDK/JVM/JavaCall.md)
+- 执行引擎与编译：[ExecutionEngine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md)（入口分派与四条执行路径的导览）、[ClassFile](/docs/CS/Java/JDK/JVM/ClassFile.md)（class 文件格式）、[MethodHandle](/docs/CS/Java/JDK/Basic/MethodHandle.md)（`invokedynamic` 的目标抽象）、[interpreter](/docs/CS/Java/JDK/JVM/interpreter.md)（模板解释器）、[c1](/docs/CS/Java/JDK/JVM/c1.md)、[c2](/docs/CS/Java/JDK/JVM/c2.md)（server 层优化编译器：Ideal 图、各优化阶段与 Chaitin-Briggs 寄存器分配的完整管线）、[JIT](/docs/CS/Java/JDK/JVM/JIT.md)（分层编译）、[Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)（推测破产时把编译帧退回解释帧）、[CodeCache](/docs/CS/Java/JDK/JVM/CodeCache.md)、[Javac](/docs/CS/Java/JDK/JVM/Javac.md)
+- 线程、锁与内存模型：[Thread](/docs/CS/Java/JDK/JVM/Thread.md)、[Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)、[JMM](/docs/CS/Java/JDK/Concurrency/JMM.md)、[volatile](/docs/CS/Java/JDK/Concurrency/volatile.md)、[synchronized](/docs/CS/Java/JDK/Concurrency/synchronized.md)、[AQS](/docs/CS/Java/JDK/Concurrency/AQS.md)；运行时支撑见 [Handles](/docs/CS/Java/JDK/JVM/Handles.md)（GC 会移动对象，所以热路径上拿的是句柄而非裸 `oop`；含 JNI 引用表的内部实现）、[JavaCall](/docs/CS/Java/JDK/JVM/JavaCall.md)、[RuntimeSupport](/docs/CS/Java/JDK/JVM/RuntimeSupport.md)、[Heap Initialization](/docs/CS/Java/JDK/JVM/GC/HeapInitialization.md)
 - 虚拟线程的机制层：[Loom](/docs/CS/Java/JDK/Loom.md) 是枢纽；[Continuation](/docs/CS/Java/JDK/JVM/Continuation.md)（一次性续延：三个对象、两段汇编桩、freeze / thaw 快慢路径与抢占）、[StackChunk](/docs/CS/Java/JDK/JVM/StackChunk.md)（堆上栈段：字段与字尺、帧读取器、flags 与 GC 协议）
 - native 互操作实现层：[FFM 实现层](/docs/CS/Java/JDK/JVM/FFM.md)（`Linker` 入口校验 → `CallArranger` 的 `CallingSequence` / `Binding` 配方 → `DowncallLinker` / `UpcallLinker` → HotSpot `nep_invoker_blob` 与 `upcall_stub` 的生成、线程状态切换和 `critical` 的真实代价）
 - 生命周期与启动加速：[start](/docs/CS/Java/JDK/JVM/start.md)（构建与 `create_vm`）、[Startup_Acceleration](/docs/CS/Java/JDK/JVM/Startup_Acceleration.md)（CDS / 动态归档 / AOT class linking / AOT method / final image）、[destroy](/docs/CS/Java/JDK/JVM/destroy.md)（有序、`halt` 与崩溃三条终止路径）
@@ -2223,30 +666,23 @@ JVM 笔记沿「类加载 → 运行时数据区 → 执行引擎 → 运行时�
 ## Links
 
 - [JDK](/docs/CS/Java/JDK/JDK.md)
+- [GC](/docs/CS/Java/JDK/JVM/GC/GC.md)
+- [ExecutionEngine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md)
+- [RuntimeSupport](/docs/CS/Java/JDK/JVM/RuntimeSupport.md)
+- [Heap Initialization](/docs/CS/Java/JDK/JVM/GC/HeapInitialization.md)
+- [ClassLoader](/docs/CS/Java/JDK/JVM/ClassLoader.md)
 
 ## References
 
-1. [Java T point](https://www.javatpoint.com/jvm-java-virtual-machine)
-2. [The Java® Virtual Machine Specification Java SE 17 Edition](https://docs.oracle.com/javase/specs/jvms/se17/html/)
-3. [深入理解Java虚拟机（第3版）- 周志明](https://book.douban.com/subject/34907497/)
-4. Java虚拟机精讲
-5. 实战JAVA虚拟机 JVM故障诊断与性能优化
-6. 自己动手写Java虚拟机
-7. 深入浅出：Java虚拟机设计与实现
-8. 揭秘Java虚拟机：JVM设计原理与实现
-9. 虚拟机设计与实现：以JVM为例
-10. 深入解析Java虚拟机HotSpot
-11. HotSpot实战
-12. 深入Java虚拟机：JVM G1 GC的算法与实现
-13. 深入探索JVM垃圾回收
-14. JVM G1源码分析和调优
-15. 新一代垃圾回收器-ZGC设计与实现
-16. 深入剖析Java虚拟机 : 源码剖析与实例详解（基础卷）
-17. [HotSpot Glossary of Terms](https://openjdk.org/groups/hotspot/docs/HotSpotGlossary.html)
-18. JRockit权威指南：深入理解JVM
-19. 垃圾回收算法与实现
-20. 深入理解Android：Java虚拟机ART
-21. 垃圾回收算法手册-自动内存管理的艺术
-22. GraalVM与Java静态编译
-23. [JVM ,Java paper](https://www.cnblogs.com/WCFGROUP/p/6373416.html)
-24. [文章导航 - 深入剖析Java虚拟机HotSpot](https://mp.weixin.qq.com/s/uG9CNGypYtJptoDMUtZwMg)
+1. [The Java Virtual Machine Specification, Java SE 25 Edition](https://docs.oracle.com/javase/specs/jvms/se25/html/)
+2. [OpenJDK 25: templateTable_x86.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/cpu/x86/templateTable_x86.cpp)
+3. [OpenJDK 25: interpreterRuntime.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/interpreter/interpreterRuntime.cpp)
+4. [OpenJDK 25: instanceKlass.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/oops/instanceKlass.cpp)
+5. [OpenJDK 25: memAllocator.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/memAllocator.cpp)
+6. [OpenJDK 25: collectedHeap.inline.hpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/collectedHeap.inline.hpp)
+7. [OpenJDK 25: g1CollectedHeap.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/g1/g1CollectedHeap.cpp)
+8. [HotSpot Glossary of Terms](https://openjdk.org/groups/hotspot/docs/HotSpotGlossary.html)
+9. [JEP 454: Foreign Function & Memory API](https://openjdk.org/jeps/454)
+10. [深入理解 Java 虚拟机（第3版）- 周志明](https://book.douban.com/subject/34907497/)
+11. [深入解析 Java 虚拟机 HotSpot](https://book.douban.com/subject/30335188/)
+12. [深入探索 JVM 垃圾回收](https://book.douban.com/subject/35727672/)

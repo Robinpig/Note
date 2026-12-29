@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="620" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">JVM 启动：从 launcher 到 Java main 的关键阶段</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">启动不是一步到位：参数解析、OS/线程初始化、核心类加载、JNI/Compiler/GC 初始化后，才反射调用 main</text>
+  <rect x="50" y="94" width="900" height="48" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500.0" y="116.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">1. launcher</text>
+  <text x="500.0" y="133.0" font-size="11.5" fill="#1f2937" text-anchor="middle">java 可执行文件解析命令行，dlopen libjvm.so，调用 JNI_CreateJavaVM</text>
+  <path d="M 500 142 L 500 152" stroke="#4B5B6B" stroke-width="1.65" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="156" width="900" height="48" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500.0" y="178.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">2. JLI_CreateJavaVM</text>
+  <text x="500.0" y="195.0" font-size="11.5" fill="#1f2937" text-anchor="middle">创建 JavaVM 与主线程；进入 Threads::create_vm</text>
+  <path d="M 500 204 L 500 214" stroke="#4B5B6B" stroke-width="1.65" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="218" width="900" height="48" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500.0" y="240.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">3. Arguments / OS</text>
+  <text x="500.0" y="257.0" font-size="11.5" fill="#1f2937" text-anchor="middle">解析 -XX、堆/栈/GC 参数，初始化 OS、信号、时间与文件</text>
+  <path d="M 500 266 L 500 276" stroke="#4B5B6B" stroke-width="1.65" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="280" width="900" height="48" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500.0" y="302.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">4. Universe / Metadata</text>
+  <text x="500.0" y="319.0" font-size="11.5" fill="#1f2937" text-anchor="middle">建立 oop-Klass 模型、SymbolTable、系统字典</text>
+  <path d="M 500 328 L 500 338" stroke="#4B5B6B" stroke-width="1.65" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="342" width="900" height="48" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500.0" y="364.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">5. GC / Compiler / JNI</text>
+  <text x="500.0" y="381.0" font-size="11.5" fill="#1f2937" text-anchor="middle">选择 GC 并 init；CompilationPolicy::initialize；创建编译线程</text>
+  <path d="M 500 390 L 500 400" stroke="#4B5B6B" stroke-width="1.65" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="404" width="900" height="48" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500.0" y="426.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">6. Threads::create_vm 收尾</text>
+  <text x="500.0" y="443.0" font-size="11.5" fill="#1f2937" text-anchor="middle">初始化 Java 线程、JVMCI/Service/VMThread，进入 safepoint</text>
+  <path d="M 500 452 L 500 462" stroke="#4B5B6B" stroke-width="1.65" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="466" width="900" height="48" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500.0" y="488.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">7. System 初始化</text>
+  <text x="500.0" y="505.0" font-size="11.5" fill="#1f2937" text-anchor="middle">加载核心类，调用 System.initializeSystemClass、JNI_OnLoad</text>
+  <path d="M 500 514 L 500 524" stroke="#4B5B6B" stroke-width="1.65" fill="none" marker-end="url(#ar)"/>
+  <rect x="50" y="528" width="900" height="48" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500.0" y="550.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">8. main</text>
+  <text x="500.0" y="567.0" font-size="11.5" fill="#1f2937" text-anchor="middle">反射调用主类 main；启动完成，JIT 开始接管热点</text>
+  <text x="34" y="602" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准（CMS 为历史参考）。</text>
+</svg>

@@ -1,125 +1,125 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>ThreadLocalRandom 架构：Random 继承链与 Thread 内字段</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="720" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">ThreadLocalRandom 架构：Random 继承链 + Thread 上的每线程 seed / probe</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · ThreadLocalRandom.java / Thread.java / Random.java · 静态单例 + 当前线程字段，不走 ThreadLocalMap、没有共享 AtomicLong 竞争</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">ThreadLocalRandom 架构：Random 继承链 + Thread 上的每线程 seed / probe</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · ThreadLocalRandom.java / Thread.java / Random.java · 静态单例 + 当前线程字段，不走 ThreadLocalMap、没有共享 AtomicLong 竞争</text>
 
   <!-- 左上：继承链 -->
-  <rect x="20" y="66" width="450" height="316" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 继承链与职责：同一套 API，三种随机源</text>
+  <rect x="20" y="66" width="450" height="316" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① 继承链与职责：同一套 API，三种随机源</text>
 
-  <rect x="34" y="98" width="422" height="46" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="115" font-size="7.6" fill="#1f2a3a" font-weight="600">interface RandomGenerator（JDK 17+）</text>
-  <text x="44" y="132" font-size="7.1" fill="#495057">nextInt / nextLong / nextDouble / nextGaussian / ints(longs, doubles) 流 …</text>
+  <rect x="34" y="98" width="422" height="46" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="11.4" fill="#111827" font-weight="600">interface RandomGenerator（JDK 17+）</text>
+  <text x="44" y="132" font-size="10.7" fill="#1f2937">nextInt / nextLong / nextDouble / nextGaussian / ints(longs, doubles) 流 …</text>
 
-  <rect x="34" y="154" width="200" height="92" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="171" font-size="7.6" fill="#1f2a3a" font-weight="600">class Random</text>
-  <text x="44" y="188" font-size="7.1" fill="#1f2a3a">48-bit LCG：seed 为 final</text>
-  <text x="44" y="204" font-size="7.1" fill="#1f2a3a">AtomicLong；next() CAS 更新</text>
-  <text x="44" y="220" font-size="7.1" fill="#1f2a3a">周期 2^48，可 setSeed(long)</text>
-  <text x="44" y="236" font-size="7.1" fill="#495057">线程安全但多线程争用同一 seed</text>
+  <rect x="34" y="154" width="200" height="92" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="171" font-size="11.4" fill="#111827" font-weight="600">class Random</text>
+  <text x="44" y="188" font-size="11.4" fill="#111827">48-bit LCG：seed 为 final</text>
+  <text x="44" y="204" font-size="11.4" fill="#111827">AtomicLong；next() CAS 更新</text>
+  <text x="44" y="220" font-size="11.4" fill="#111827">周期 2^48，可 setSeed(long)</text>
+  <text x="44" y="236" font-size="11.4" fill="#1f2937">线程安全但多线程争用同一 seed</text>
 
-  <rect x="248" y="154" width="208" height="92" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="258" y="171" font-size="7.6" fill="#1f2a3a" font-weight="600">final class ThreadLocalRandom</text>
-  <text x="258" y="188" font-size="7.1" fill="#1f2a3a">extends Random（JDK 25）</text>
-  <text x="258" y="204" font-size="7.1" fill="#1f2a3a">静态单例 instance；方法直接用</text>
-  <text x="258" y="220" font-size="7.1" fill="#1f2a3a">当前线程的 seed 字段（64-bit）</text>
-  <text x="258" y="236" font-size="7.1" fill="#1f2a3a">setSeed 永远 UOE；无 split 方法</text>
+  <rect x="248" y="154" width="208" height="92" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="258" y="171" font-size="11.4" fill="#111827" font-weight="600">final class ThreadLocalRandom</text>
+  <text x="258" y="188" font-size="11.4" fill="#111827">extends Random（JDK 25）</text>
+  <text x="258" y="204" font-size="11.4" fill="#111827">静态单例 instance；方法直接用</text>
+  <text x="258" y="220" font-size="11.4" fill="#111827">当前线程的 seed 字段（64-bit）</text>
+  <text x="258" y="236" font-size="11.4" fill="#111827">setSeed 永远 UOE；无 split 方法</text>
 
-  <rect x="34" y="258" width="200" height="76" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="275" font-size="7.6" fill="#1f2a3a" font-weight="600">class SecureRandom</text>
-  <text x="44" y="292" font-size="7.1" fill="#1f2a3a">extends Random；委托 Provider</text>
-  <text x="44" y="308" font-size="7.1" fill="#1f2a3a">的 SecureRandomSpi 实现</text>
-  <text x="44" y="324" font-size="7.1" fill="#495057">密码学安全；不可预测，通常更慢</text>
+  <rect x="34" y="258" width="200" height="76" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="275" font-size="11.4" fill="#111827" font-weight="600">class SecureRandom</text>
+  <text x="44" y="292" font-size="11.4" fill="#111827">extends Random；委托 Provider</text>
+  <text x="44" y="308" font-size="11.4" fill="#111827">的 SecureRandomSpi 实现</text>
+  <text x="44" y="324" font-size="11.4" fill="#1f2937">密码学安全；不可预测，通常更慢</text>
 
-  <rect x="248" y="258" width="208" height="76" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="258" y="275" font-size="7.6" fill="#1f2a3a" font-weight="600">ThreadLocalRandomProxy extends Random</text>
-  <text x="258" y="292" font-size="7.1" fill="#1f2a3a">内部静态 PROXY，仅覆写 nextInt /</text>
-  <text x="258" y="308" font-size="7.1" fill="#1f2a3a">nextLong / nextDouble，每次委托</text>
-  <text x="258" y="324" font-size="7.1" fill="#1f2a3a">ThreadLocalRandom.current()</text>
+  <rect x="248" y="258" width="208" height="76" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="258" y="275" font-size="9.4" fill="#111827" font-weight="600">ThreadLocalRandomProxy extends Random</text>
+  <text x="258" y="292" font-size="11.4" fill="#111827">内部静态 PROXY，仅覆写 nextInt /</text>
+  <text x="258" y="308" font-size="11.4" fill="#111827">nextLong / nextDouble，每次委托</text>
+  <text x="258" y="324" font-size="11.4" fill="#111827">ThreadLocalRandom.current()</text>
 
-  <line x1="134" y1="144" x2="134" y2="154" stroke="#1e1e1e" stroke-width="1.1" marker-end="url(#ah)"/>
-  <line x1="352" y1="144" x2="352" y2="154" stroke="#1e1e1e" stroke-width="1.1" marker-end="url(#ah)"/>
-  <line x1="134" y1="246" x2="134" y2="258" stroke="#1e1e1e" stroke-width="1.1" marker-end="url(#ah)"/>
-  <line x1="352" y1="246" x2="352" y2="258" stroke="#1e1e1e" stroke-width="1.1" marker-end="url(#ah)"/>
-  <text x="34" y="354" font-size="7.1" fill="#495057">注意：JDK 25 中 ThreadLocalRandom 通过继承 Random 间接实现 RandomGenerator，不是直接 implements；</text>
-  <text x="34" y="371" font-size="7.1" fill="#495057">Random 的 48-bit 算法契约只约束 Random 本身，子类可换算法，TLRA 用 64-bit SplittableRandom 风格算法。</text>
+  <line x1="134" y1="144" x2="134" y2="154" stroke="#1e1e1e" stroke-width="1.35" marker-end="url(#ah)"/>
+  <line x1="352" y1="144" x2="352" y2="154" stroke="#1e1e1e" stroke-width="1.35" marker-end="url(#ah)"/>
+  <line x1="134" y1="246" x2="134" y2="258" stroke="#1e1e1e" stroke-width="1.35" marker-end="url(#ah)"/>
+  <line x1="352" y1="246" x2="352" y2="258" stroke="#1e1e1e" stroke-width="1.35" marker-end="url(#ah)"/>
+  <text x="34" y="354" font-size="8.4" fill="#1f2937">注意：JDK 25 中 ThreadLocalRandom 通过继承 Random 间接实现 RandomGenerator，不是直接 implements；</text>
+  <text x="34" y="371" font-size="8.4" fill="#1f2937">Random 的 48-bit 算法契约只约束 Random 本身，子类可换算法，TLRA 用 64-bit SplittableRandom 风格算法。</text>
 
   <!-- 右上：Thread 字段 -->
-  <rect x="482" y="66" width="458" height="316" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="496" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② 状态放在 Thread 实例里：三个包私有普通字段</text>
+  <rect x="482" y="66" width="458" height="316" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496" y="86" font-size="13.5" fill="#111827" font-weight="600">② 状态放在 Thread 实例里：三个包私有普通字段</text>
 
-  <rect x="496" y="98" width="430" height="122" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="115" font-size="7.7" fill="#1f2a3a" font-weight="600">java.lang.Thread（字段声明）</text>
-  <text x="506" y="133" font-size="7.2" fill="#1f2a3a">long threadLocalRandomSeed;        // 64 位主种子</text>
-  <text x="506" y="149" font-size="7.2" fill="#1f2a3a">int  threadLocalRandomProbe;       // 非 0 表示已初始化 + 哈希 probe</text>
-  <text x="506" y="165" font-size="7.2" fill="#1f2a3a">int  threadLocalRandomSecondarySeed; // 内部次级种子</text>
-  <text x="506" y="183" font-size="7.1" fill="#495057">JDK 25 源码：包私有、非 volatile、非 AtomicLong；没有 @Contended 注解。</text>
-  <text x="506" y="200" font-size="7.1" fill="#495057">三个字段各属一个 Thread 对象，公开序列只由当前线程改自己的 seed；</text>
-  <text x="506" y="214" font-size="7.1" fill="#b23a3a">跨线程读/改同一线程字段只能通过 Unsafe 偏移（仅 JDK 内部代码）。</text>
+  <rect x="496" y="98" width="430" height="122" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="115" font-size="11.4" fill="#111827" font-weight="600">java.lang.Thread（字段声明）</text>
+  <text x="506" y="133" font-size="11.4" fill="#111827">long threadLocalRandomSeed;        // 64 位主种子</text>
+  <text x="506" y="149" font-size="11.4" fill="#111827">int  threadLocalRandomProbe;       // 非 0 表示已初始化 + 哈希 probe</text>
+  <text x="506" y="165" font-size="11.4" fill="#111827">int  threadLocalRandomSecondarySeed; // 内部次级种子</text>
+  <text x="506" y="183" font-size="11.4" fill="#1f2937">JDK 25 源码：包私有、非 volatile、非 AtomicLong；没有 @Contended 注解。</text>
+  <text x="506" y="200" font-size="11.4" fill="#1f2937">三个字段各属一个 Thread 对象，公开序列只由当前线程改自己的 seed；</text>
+  <text x="506" y="214" font-size="11.4" fill="#b23a3a">跨线程读/改同一线程字段只能通过 Unsafe 偏移（仅 JDK 内部代码）。</text>
 
-  <rect x="496" y="230" width="430" height="102" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="247" font-size="7.7" fill="#1f2a3a" font-weight="600">ThreadLocalRandom 静态区：只负责“发号”和偏移量</text>
-  <text x="506" y="264" font-size="7.1" fill="#1f2a3a">private static final ThreadLocalRandom instance = new ThreadLocalRandom();</text>
-  <text x="506" y="280" font-size="7.1" fill="#1f2a3a">private static final AtomicLong seeder = mixMurmur64(currentTimeMillis) ^ …</text>
-  <text x="506" y="296" font-size="7.1" fill="#1f2a3a">private static final AtomicInteger probeGenerator = new AtomicInteger();</text>
-  <text x="506" y="312" font-size="7.1" fill="#1f2a3a">private static final Unsafe U；SEED / PROBE / SECONDARY 为字段偏移量</text>
-  <text x="506" y="327" font-size="7.1" fill="#495057">GOLDEN_GAMMA = 0x9e3779b97f4a7c15L；PROBE_INCREMENT = 0x9e3779b9；</text>
+  <rect x="496" y="230" width="430" height="102" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="247" font-size="11.4" fill="#111827" font-weight="600">ThreadLocalRandom 静态区：只负责“发号”和偏移量</text>
+  <text x="506" y="264" font-size="10.7" fill="#111827">private static final ThreadLocalRandom instance = new ThreadLocalRandom();</text>
+  <text x="506" y="280" font-size="10.7" fill="#111827">private static final AtomicLong seeder = mixMurmur64(currentTimeMillis) ^ …</text>
+  <text x="506" y="296" font-size="11.2" fill="#111827">private static final AtomicInteger probeGenerator = new AtomicInteger();</text>
+  <text x="506" y="312" font-size="11.4" fill="#111827">private static final Unsafe U；SEED / PROBE / SECONDARY 为字段偏移量</text>
+  <text x="506" y="327" font-size="10.9" fill="#1f2937">GOLDEN_GAMMA = 0x9e3779b97f4a7c15L；PROBE_INCREMENT = 0x9e3779b9；</text>
 
-  <text x="496" y="352" font-size="7.1" fill="#495057">只在线程首次 localInit 时触碰 seeder / probeGenerator；之后每次 nextX 只读写</text>
-  <text x="496" y="369" font-size="7.1" fill="#495057">当前线程自己的字段，无 CAS、无锁、无 ThreadLocalMap 探测，故扩展性好。</text>
+  <text x="496" y="352" font-size="11.4" fill="#1f2937">只在线程首次 localInit 时触碰 seeder / probeGenerator；之后每次 nextX 只读写</text>
+  <text x="496" y="369" font-size="11.4" fill="#1f2937">当前线程自己的字段，无 CAS、无锁、无 ThreadLocalMap 探测，故扩展性好。</text>
 
   <!-- 底部：对比表 -->
-  <rect x="20" y="394" width="920" height="288" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="414" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 三者对比：随机源、状态位置、并发开销与安全属性</text>
+  <rect x="20" y="394" width="920" height="288" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="414" font-size="13.5" fill="#111827" font-weight="600">③ 三者对比：随机源、状态位置、并发开销与安全属性</text>
 
-  <rect x="34" y="426" width="892" height="142" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="443" font-size="7.5" fill="#1f2a3a" font-weight="600">维度</text>
-  <text x="190" y="443" font-size="7.5" fill="#1f2a3a" font-weight="600">Random</text>
-  <text x="430" y="443" font-size="7.5" fill="#1f2a3a" font-weight="600">ThreadLocalRandom</text>
-  <text x="712" y="443" font-size="7.5" fill="#1f2a3a" font-weight="600">SecureRandom</text>
-  <line x1="46" y1="450" x2="914" y2="450" stroke="#1e1e1e" stroke-width="0.7"/>
+  <rect x="34" y="426" width="892" height="142" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="443" font-size="11.4" fill="#111827" font-weight="600">维度</text>
+  <text x="190" y="443" font-size="11.4" fill="#111827" font-weight="600">Random</text>
+  <text x="430" y="443" font-size="11.4" fill="#111827" font-weight="600">ThreadLocalRandom</text>
+  <text x="712" y="443" font-size="11.4" fill="#111827" font-weight="600">SecureRandom</text>
+  <line x1="46" y1="450" x2="914" y2="450" stroke="#1e1e1e" stroke-width="0.83"/>
 
-  <text x="46" y="466" font-size="7.1" fill="#1f2a3a">算法 / 周期</text>
-  <text x="190" y="466" font-size="7.1" fill="#1f2a3a">48-bit LCG，周期 2^48</text>
-  <text x="430" y="466" font-size="7.1" fill="#1f2a3a">SplittableRandom 风格，周期 2^64</text>
-  <text x="712" y="466" font-size="7.1" fill="#1f2a3a">Provider SPI，周期随算法而定</text>
-  <text x="46" y="482" font-size="7.1" fill="#1f2a3a">状态位置</text>
-  <text x="190" y="482" font-size="7.1" fill="#1f2a3a">每个 Random 对象一个 AtomicLong</text>
-  <text x="430" y="482" font-size="7.1" fill="#1f2a3a">每个 Thread 对象三个字段</text>
-  <text x="712" y="482" font-size="7.1" fill="#1f2a3a">每个 SecureRandom 对象持有 spi 状态</text>
-  <text x="46" y="498" font-size="7.1" fill="#1f2a3a">热路径开销</text>
-  <text x="190" y="498" font-size="7.1" fill="#1f2a3a">CAS 更新共享 seed，多线程争用缓存行</text>
-  <text x="430" y="498" font-size="7.1" fill="#1f2a3a">普通读写当前线程字段 + 乘移混合</text>
-  <text x="712" y="498" font-size="7.1" fill="#1f2a3a">可能系统调用/熵池/加锁，开销大</text>
-  <text x="46" y="514" font-size="7.1" fill="#1f2a3a">种子控制</text>
-  <text x="190" y="514" font-size="7.1" fill="#1f2a3a">new Random(seed) 可复现</text>
-  <text x="430" y="514" font-size="7.1" fill="#1f2a3a">不可 setSeed；种子内部生成不可复现</text>
-  <text x="712" y="514" font-size="7.1" fill="#1f2a3a">setSeed 追加种子，不重置已收集熵</text>
-  <text x="46" y="530" font-size="7.1" fill="#1f2a3a">是否密码学安全</text>
-  <text x="190" y="530" font-size="7.1" fill="#1f2a3a">否</text>
-  <text x="430" y="530" font-size="7.1" fill="#1f2a3a">否</text>
-  <text x="712" y="530" font-size="7.1" fill="#1f2a3a">是（设计目标）</text>
-  <text x="46" y="546" font-size="7.1" fill="#1f2a3a">适用场景</text>
-  <text x="190" y="546" font-size="7.1" fill="#1f2a3a">兼容旧 API、可复现测试</text>
-  <text x="430" y="546" font-size="7.1" fill="#1f2a3a">线程内/线程池任务随机数、负载均衡抖动</text>
-  <text x="712" y="546" font-size="7.1" fill="#1f2a3a">令牌、密钥、会话 ID、盐值</text>
+  <text x="46" y="466" font-size="11.4" fill="#111827">算法 / 周期</text>
+  <text x="190" y="466" font-size="11.4" fill="#111827">48-bit LCG，周期 2^48</text>
+  <text x="430" y="466" font-size="11.4" fill="#111827">SplittableRandom 风格，周期 2^64</text>
+  <text x="712" y="466" font-size="11.4" fill="#111827">Provider SPI，周期随算法而定</text>
+  <text x="46" y="482" font-size="11.4" fill="#111827">状态位置</text>
+  <text x="190" y="482" font-size="11.4" fill="#111827">每个 Random 对象一个 AtomicLong</text>
+  <text x="430" y="482" font-size="11.4" fill="#111827">每个 Thread 对象三个字段</text>
+  <text x="712" y="482" font-size="11.4" fill="#111827">每个 SecureRandom 对象持有 spi 状态</text>
+  <text x="46" y="498" font-size="11.4" fill="#111827">热路径开销</text>
+  <text x="190" y="498" font-size="11.4" fill="#111827">CAS 更新共享 seed，多线程争用缓存行</text>
+  <text x="430" y="498" font-size="11.4" fill="#111827">普通读写当前线程字段 + 乘移混合</text>
+  <text x="712" y="498" font-size="11.4" fill="#111827">可能系统调用/熵池/加锁，开销大</text>
+  <text x="46" y="514" font-size="11.4" fill="#111827">种子控制</text>
+  <text x="190" y="514" font-size="11.4" fill="#111827">new Random(seed) 可复现</text>
+  <text x="430" y="514" font-size="11.4" fill="#111827">不可 setSeed；种子内部生成不可复现</text>
+  <text x="712" y="514" font-size="11.4" fill="#111827">setSeed 追加种子，不重置已收集熵</text>
+  <text x="46" y="530" font-size="11.4" fill="#111827">是否密码学安全</text>
+  <text x="190" y="530" font-size="11.4" fill="#111827">否</text>
+  <text x="430" y="530" font-size="11.4" fill="#111827">否</text>
+  <text x="712" y="530" font-size="11.4" fill="#111827">是（设计目标）</text>
+  <text x="46" y="546" font-size="11.4" fill="#111827">适用场景</text>
+  <text x="190" y="546" font-size="11.4" fill="#111827">兼容旧 API、可复现测试</text>
+  <text x="430" y="546" font-size="11.4" fill="#111827">线程内/线程池任务随机数、负载均衡抖动</text>
+  <text x="712" y="546" font-size="11.4" fill="#111827">令牌、密钥、会话 ID、盐值</text>
 
-  <text x="34" y="590" font-size="7.5" fill="#1f2a3a" font-weight="600">使用边界（四条）</text>
-  <text x="34" y="607" font-size="7.2" fill="#1f2a3a">1. 永远写 ThreadLocalRandom.current().nextX(...)：拿到的是静态单例，但实际状态是“当前线程”的字段；</text>
-  <text x="34" y="624" font-size="7.2" fill="#1f2a3a">   把 current() 返回值缓存到其他线程调用并不共享序列，也违反 Javadoc 的“仅当前线程调用”约束。</text>
-  <text x="34" y="641" font-size="7.2" fill="#1f2a3a">2. 不能 setSeed、不能复现序列；测试需要固定序列时请注入 Random 或 SplittableRandom。</text>
-  <text x="34" y="658" font-size="7.2" fill="#b23a3a">3. 非密码学安全：java.util.secureRandomSeed=true 只影响静态 seeder 的初始值（SecureRandom.getSeed(8)），</text>
-  <text x="34" y="674" font-size="7.2" fill="#495057">   不把每次 nextX 变成 CSPRNG；安全敏感用 SecureRandom。</text>
+  <text x="34" y="590" font-size="11.4" fill="#111827" font-weight="600">使用边界（四条）</text>
+  <text x="34" y="607" font-size="11.4" fill="#111827">1. 永远写 ThreadLocalRandom.current().nextX(...)：拿到的是静态单例，但实际状态是“当前线程”的字段；</text>
+  <text x="34" y="624" font-size="11.4" fill="#111827">   把 current() 返回值缓存到其他线程调用并不共享序列，也违反 Javadoc 的“仅当前线程调用”约束。</text>
+  <text x="34" y="641" font-size="11.4" fill="#111827">2. 不能 setSeed、不能复现序列；测试需要固定序列时请注入 Random 或 SplittableRandom。</text>
+  <text x="34" y="658" font-size="11.4" fill="#b23a3a">3. 非密码学安全：java.util.secureRandomSeed=true 只影响静态 seeder 的初始值（SecureRandom.getSeed(8)），</text>
+  <text x="34" y="674" font-size="11.4" fill="#1f2937">   不把每次 nextX 变成 CSPRNG；安全敏感用 SecureRandom。</text>
 
-  <text x="24" y="710" font-size="7.1" fill="#495057">读法：Random 把种子放在对象里（多线程共享一个对象就要争 AtomicLong）；ThreadLocalRandom 把种子放进每个 Thread 对象，静态单例只是“操作入口”。</text>
+  <text x="24" y="710" font-size="11.4" fill="#1f2937">读法：Random 把种子放在对象里（多线程共享一个对象就要争 AtomicLong）；ThreadLocalRandom 把种子放进每个 Thread 对象，静态单例只是“操作入口”。</text>
 </svg>

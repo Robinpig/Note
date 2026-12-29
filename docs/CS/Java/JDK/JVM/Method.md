@@ -5,13 +5,13 @@
 > [!NOTE]
 > **版本口径**：`Method` 是 HotSpot 内部的「元数据 + 执行入口」合一结构，`ConstMethod`（常量池、方法计数器、字节码）自 **HotSpot 21（JDK 21 前后）拆分**出来后独立演进，JDK 24/25 的紧凑对象头改动也牵动 `Method*` 的隐式偏移计算。读旧文章时注意区分「有 `Method` 但无独立 `ConstMethod`」的旧结构。详见 [JVM 版本基线](/docs/CS/Java/JDK/JVM/JVM.md?id=version-baseline)。
 
-HotSpot VM通过Method类保存方法的元信息。Method用来保存方法中的一些常见信息，如运行时的解释入口和编译入口
-Method实例表示一个Java方法，因为一个应用有成千上万个方法，所以保证Method类在内存中的布局紧凑非常重要。为了方便回收垃圾，Method把所有的指针变量和方法都放在了Method内存布局的前面
-Java方法本身的不可变数据如字节码等用ConstMethod表示，可变数据如Profile统计的性能数据等用MethodData表示，它们都可以在Method中通过指针访问。
-如果是本地方法，Method实例的内存布局的最后是native_function和signature_handler属性，按照解释器的要求，这两个属性必须在固定的偏移处
+HotSpot VM 通过 Method 类保存方法的元信息。Method 用来保存方法中的一些常见信息，如运行时的解释入口和编译入口
+Method 实例表示一个 Java 方法，因为一个应用有成千上万个方法，所以保证 Method 类在内存中的布局紧凑非常重要。为了方便回收垃圾，Method 把所有的指针变量和方法都放在了 Method 内存布局的前面
+Java 方法本身的不可变数据如字节码等用 ConstMethod 表示，可变数据如 Profile 统计的性能数据等用 MethodData 表示，它们都可以在 Method 中通过指针访问。
+如果是本地方法，Method 实例的内存布局的最后是 native_function 和 signature_handler 属性，按照解释器的要求，这两个属性必须在固定的偏移处
 
 
-ConstMethod实例用于保存方法中不可变部分的信息，如方法的字节码和方法参数的大小等
+ConstMethod 实例用于保存方法中不可变部分的信息，如方法的字节码和方法参数的大小等
 
 
 
@@ -121,13 +121,13 @@ private:
 ```
 
 
-通过_constants和_method_idnum这两个参数可以找到对应的Method实例，因为Method有ConstMethod指针，但ConstMethod没有Method指针，需要通过以下步骤查找：
-ConstantPool → InstanceKlass → Method数组，通过_method_idnum获取对应的Method实例的指针
+通过_constants 和_method_idnum 这两个参数可以找到对应的 Method 实例，因为 Method 有 ConstMethod 指针，但 ConstMethod 没有 Method 指针，需要通过以下步骤查找：
+ConstantPool → InstanceKlass → Method 数组，通过_method_idnum 获取对应的 Method 实例的指针
 
 
-ClassFileParser::parse_method()函数解析完方法的各个属性后，接着会创建Method与ConstMethod实例保存这些属性信息
+ClassFileParser::parse_method()函数解析完方法的各个属性后，接着会创建 Method 与 ConstMethod 实例保存这些属性信息
 
-InlineTableSizes类中定义了保存方法中相关属性的字段
+InlineTableSizes 类中定义了保存方法中相关属性的字段
 
 
 ```cpp
@@ -172,32 +172,38 @@ class InlineTableSizes : StackObj {
 };
 ```
 
-在创建ConstMethod实例时，上面的一些属性值会保存到ConstMethod实例中，因此需要开辟相应的存储空间
+在创建 ConstMethod 实例时，上面的一些属性值会保存到 ConstMethod 实例中，因此需要开辟相应的存储空间
 
 
-在Method::allocate()函数中调用ConstMethod::allocate()函数
+在 Method::allocate()函数中调用 ConstMethod::allocate()函数
 
 
-klassVtable与klassItable类用来实现Java方法的多态，也可以称为动态绑定，是指在应用执行期间通过判断接收对象的实际类型，然后调用对应的方法。C++为了实现多态，在对象中嵌入了虚函数表vtable，通过虚函数表来实现运行期的方法分派，Java也通过类似的虚函数表实现Java方法的动态分发
+klassVtable 与 klassItable 类用来实现 Java 方法的多态，也可以称为动态绑定，是指在应用执行期间通过判断接收对象的实际类型，然后调用对应的方法。C++为了实现多态，在对象中嵌入了虚函数表 vtable，通过虚函数表来实现运行期的方法分派，Java 也通过类似的虚函数表实现 Java 方法的动态分发
 
-C++中的vtable只包含虚函数，非虚函数在编译期就已经解析出正确的方法调用了。Java的vtable除了虚方法之外还包含其他的非虚方法。
-访问vtable需要通过klassVtable类
+C++中的 vtable 只包含虚函数，非虚函数在编译期就已经解析出正确的方法调用了。Java 的 vtable 除了虚方法之外还包含其他的非虚方法。
+访问 vtable 需要通过 klassVtable 类
 
-vtable表示由一组变长（前面会有一个字段描述该表的长度）连续的vtableEntry元素构成的数组。其中，每个vtableEntry封装了一个Method实例
+vtable 表示由一组变长（前面会有一个字段描述该表的长度）连续的 vtableEntry 元素构成的数组。其中，每个 vtableEntry 封装了一个 Method 实例
 
 
 
 
 方法链接需要用到的数据
 - _i2i_entry：定点解释器入口。方法调用会通过它进入解释器的世界，该字段一经设置后面不再改变。通过它一定能进入解释器。
--  _from_interpreter_entry：解释器入口。最开始与_i2i_entry指向同一个地方，在字节码经过JIT编译成机器代码后会改变，指向i2c适配器入口。
-- _from_compiled_entry：编译器入口。最开始指向c2i适配器入口，在字节码经过编译后会改变地址，指向编译好的代码
+-  _from_interpreter_entry：解释器入口。最开始与_i2i_entry 指向同一个地方，在字节码经过 JIT 编译成机器代码后会改变，指向 i2c 适配器入口。
+- _from_compiled_entry：编译器入口。最开始指向 c2i 适配器入口，在字节码经过编译后会改变地址，指向编译好的代码
 - _code：代码入口。当编译器完成编译后会指向编译后的本地代码
 
-链接阶段会将i2i_entry和_from_interpreter_entry都指向解释器入口，另外还会生成c2i适配器，将_from_compiled_entry也适配到解释器
+链接阶段会将 i2i_entry 和_from_interpreter_entry 都指向解释器入口，另外还会生成 c2i 适配器，将_from_compiled_entry 也适配到解释器
 
-各种入口的地址不会是一成不变的，当编译/解释模式切换时，入口地址也会相应切换，如从解释器切换到编译器，编译完成后会设置新的_code、_from_compiled_entry和_from_interpreter_entry入口；如果发生退优化（Deoptimization），从编译模式回退到解释模式，又会重置这些入口
+各种入口的地址不会是一成不变的，当编译/解释模式切换时，入口地址也会相应切换，如从解释器切换到编译器，编译完成后会设置新的_code、_from_compiled_entry 和_from_interpreter_entry 入口；如果发生退优化（Deoptimization），从编译模式回退到解释模式，又会重置这些入口
 
+
+阅读具体源码前，先把 Method 的元数据组成、运行时字段与解释器/编译代码入口放在一张图里：
+
+![Method 与 ConstMethod 布局](./img/method-layout-sketch.svg)
+
+图 1. Method 对象布局：读法是从左到右看 Method 指针字段、ConstMethod 只读数据与 Klass 中的 vtable/itable。
 
 ## Method Handle
 
@@ -266,7 +272,7 @@ static MethodKind method_kind(const methodHandle& m);
 static address    entry_for_kind(MethodKind k)                { assert(0 <= k && k < number_of_method_entries, "illegal kind"); return _entry_table[k]; }
 static address    entry_for_method(const methodHandle& m)     { return entry_for_kind(method_kind(m)); }
 ```
-Java方法的类型MethodKind
+Java 方法的类型 MethodKind
 
 ```c
  enum MethodKind {
@@ -716,12 +722,12 @@ static void gen_c2i_adapter(MacroAssembler *masm,
 ## vtable
 
 
-klassVtable与klassItable类用来实现Java方法的多态，也可以称为动态绑定，是指在应用执行期间通过判断接收对象的实际类型，然后调用对应的方法。C++为了实现多态，在对象中嵌入了虚函数表vtable，通过虚函数表来实现运行期的方法分派，Java也通过类似的虚函数表实现Java方法的动态分发
+klassVtable 与 klassItable 类用来实现 Java 方法的多态，也可以称为动态绑定，是指在应用执行期间通过判断接收对象的实际类型，然后调用对应的方法。C++为了实现多态，在对象中嵌入了虚函数表 vtable，通过虚函数表来实现运行期的方法分派，Java 也通过类似的虚函数表实现 Java 方法的动态分发
 
-C++中的vtable只包含虚函数，非虚函数在编译期就已经解析出正确的方法调用了。Java的vtable除了虚方法之外还包含其他的非虚方法。
-访问vtable需要通过klassVtable类
+C++中的 vtable 只包含虚函数，非虚函数在编译期就已经解析出正确的方法调用了。Java 的 vtable 除了虚方法之外还包含其他的非虚方法。
+访问 vtable 需要通过 klassVtable 类
 
-vtable表示由一组变长（前面会有一个字段描述该表的长度）连续的vtableEntry元素构成的数组。其中，每个vtableEntry封装了一个Method实例
+vtable 表示由一组变长（前面会有一个字段描述该表的长度）连续的 vtableEntry 元素构成的数组。其中，每个 vtableEntry 封装了一个 Method 实例
 
 ```c
 class klassVtable {
@@ -734,7 +740,7 @@ class klassVtable {
 };
 ```
 
-vtable中的一条记录用vtableEntry表示 vtableEntry类只定义了一个_method属性，只是对Method*做了简单包装
+vtable 中的一条记录用 vtableEntry 表示 vtableEntry 类只定义了一个_method 属性，只是对 Method*做了简单包装
 
 ```cpp
 class vtableEntry {
@@ -762,12 +768,12 @@ class vtableEntry {
 ```
 
 
-可以开启VM参数`-Xlog:vtables=trace`查看所有类的虚表的创建过程(非production)
-在调用虚方法时虚拟机会在运行时常量池中查找n的静态类型Node的print方法，获取它在Node虚表中的index，接着用index定位动态类型AddNode虚表中的虚方法进行调用
+可以开启 VM 参数`-Xlog:vtables=trace`查看所有类的虚表的创建过程(非 production)
+在调用虚方法时虚拟机会在运行时常量池中查找 n 的静态类型 Node 的 print 方法，获取它在 Node 虚表中的 index，接着用 index 定位动态类型 AddNode 虚表中的虚方法进行调用
 
 > [!TIP]
 >
-> gcc使用-fdump-class-hierarchy输出虚表，clang使用-Xclang -fdump-vtable-layouts输出虚表，msvc使用/d1reportAllClassLayout输出虚表
+> gcc 使用-fdump-class-hierarchy 输出虚表，clang 使用-Xclang -fdump-vtable-layouts 输出虚表，msvc 使用/d1reportAllClassLayout 输出虚表
 
 
 update_inherited_vtable
@@ -1062,8 +1068,8 @@ bool klassVtable::update_inherited_vtable(Thread* current,
 ```
 
 ## itable
-Java的itable是Java接口函数表，可以方便查找某个接口对应的实现方法。itable的结构比vtable复杂，除了记录方法地址之外还要记录该方法所属的接口类Klass
-增加itable而不用vtable解决所有方法分派问题，是因为一个类可以实现多个接口，而每个接口的函数编号是和其自身相关的，vtable无法解决多个对应接口的函数编号问题
+Java 的 itable 是 Java 接口函数表，可以方便查找某个接口对应的实现方法。itable 的结构比 vtable 复杂，除了记录方法地址之外还要记录该方法所属的接口类 Klass
+增加 itable 而不用 vtable 解决所有方法分派问题，是因为一个类可以实现多个接口，而每个接口的函数编号是和其自身相关的，vtable 无法解决多个对应接口的函数编号问题
 
 
 A klassVtable abstracts the variable-length vtable that is embedded in InstanceKlass and ArrayKlass.  klassVtable objects are used just as convenient transient accessors to the vtable, not to actually hold the vtable data.
@@ -1086,21 +1092,21 @@ class klassItable {
 };
 ```
 
-klassItable类包含4个属性：
+klassItable 类包含4个属性：
 
-- _klass：itable所属的Klass；
-- _table_offset：itable在所属Klass中的内存偏移量；
-- _size_offset_table：itable中itableOffsetEntry的大小；
-- _size_method_table：itable中itableMethodEntry的大小
-
-
+- _klass：itable 所属的 Klass；
+- _table_offset：itable 在所属 Klass 中的内存偏移量；
+- _size_offset_table：itable 中 itableOffsetEntry 的大小；
+- _size_method_table：itable 中 itableMethodEntry 的大小
 
 
 
 
-itable表由偏移表itableOffset和方法表itableMethod两个表组成，这两个表的长度是不固定的，即长度不一样。
-每个偏移表itableOffset保存的是类实现的一个接口Klass和该接口方法表所在的偏移位置；方法表itableMethod保存的是实现的接口方法
-在初始化itable时，HotSpot VM将类实现的接口及实现的方法填写在上述两张表中。接口中的非public方法和abstract方法（在vtable中占一个槽位）不放入itable
+
+
+itable 表由偏移表 itableOffset 和方法表 itableMethod 两个表组成，这两个表的长度是不固定的，即长度不一样。
+每个偏移表 itableOffset 保存的是类实现的一个接口 Klass 和该接口方法表所在的偏移位置；方法表 itableMethod 保存的是实现的接口方法
+在初始化 itable 时，HotSpot VM 将类实现的接口及实现的方法填写在上述两张表中。接口中的非 public 方法和 abstract 方法（在 vtable 中占一个槽位）不放入 itable
 
 ```
 //
@@ -1123,7 +1129,7 @@ itable表由偏移表itableOffset和方法表itableMethod两个表组成，这�
 //
 ```
 
-在接口表itableOffset中含有的项为itableOffsetEntry，类及属性的定义如下
+在接口表 itableOffset 中含有的项为 itableOffsetEntry，类及属性的定义如下
 ```cpp
 class itableOffsetEntry {
  private:
@@ -1133,7 +1139,7 @@ class itableOffsetEntry {
 };
 ```
 
-方法表itableMethod中含有的项为itableMethodEntry，类及属性的定义如下
+方法表 itableMethod 中含有的项为 itableMethodEntry，类及属性的定义如下
 ```cpp
 class itableMethodEntry {
  private:
@@ -1143,7 +1149,7 @@ class itableMethodEntry {
 ```
 
 
-itable的itableOffset偏移表在类解析时完成初始化
+itable 的 itableOffset 偏移表在类解析时完成初始化
 
 ```cpp
 void ClassFileParser::fill_instance_klass(InstanceKlass* ik,
@@ -1194,8 +1200,8 @@ void klassItable::setup_itable_offset_table(InstanceKlass* klass) {
 ### initialize_itable
 
 
-而itable的方法表itableMethod需要等到方法连接时才会初始化 
-在[InstanceKlass::link_class_impl()](/docs/CS/Java/JDK/JVM/ClassLoader.md?id=linking)函数中完成方法连接后会初始化vtable与itable
+而 itable 的方法表 itableMethod 需要等到方法连接时才会初始化 
+在[InstanceKlass::link_class_impl()](/docs/CS/Java/JDK/JVM/ClassLoader.md?id=linking)函数中完成方法连接后会初始化 vtable 与 itable
 
 
 

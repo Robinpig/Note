@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="580" viewBox="0 0 1000 580" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4721" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4738" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="580" fill="#FDFCF8"/>
+  <rect width="1000" height="580" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">软件质量：一组可度量的属性，而不是一句口号</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">内部质量决定外部质量；度量用于发现问题与验证改进，不用于排名惩罚</text>
+
+  <!-- Left card: internal -->
+  <rect x="40" y="98" width="260" height="256" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="98" width="260" height="8" rx="4" fill="#2F5F8F"/>
+  <text x="58" y="140" font-size="16" fill="#16232E" font-weight="700">内部质量</text>
+  <text x="58" y="162" font-size="12" fill="#284F77">代码与结构（团队可控）</text>
+  <text x="58" y="194" font-size="12.5" fill="#2B3A47">· 圈复杂度 / 认知复杂度</text>
+  <text x="58" y="220" font-size="12.5" fill="#2B3A47">· 代码重复率</text>
+  <text x="58" y="246" font-size="12.5" fill="#2B3A47">· 耦合与内聚</text>
+  <text x="58" y="272" font-size="12.5" fill="#2B3A47">· 变更热点 × 复杂度</text>
+  <text x="58" y="298" font-size="12.5" fill="#2B3A47">· 静态分析告警趋势</text>
+  <text x="58" y="324" font-size="12.5" fill="#2B3A47">· 测试可维护性</text>
+
+  <!-- Arrow -->
+  <line x1="306" y1="226" x2="350" y2="226" stroke="#2B3A47" stroke-width="2"/>
+  <polygon points="362,226 350,220 350,232" fill="#2B3A47"/>
+
+  <!-- Middle card: external -->
+  <rect x="370" y="98" width="260" height="256" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="370" y="98" width="260" height="8" rx="4" fill="#B0661A"/>
+  <text x="388" y="140" font-size="16" fill="#16232E" font-weight="700">外部质量</text>
+  <text x="388" y="162" font-size="12" fill="#8A5114">ISO/IEC 25010 质量特性</text>
+  <text x="388" y="192" font-size="12.5" fill="#2B3A47">· 功能适合性</text>
+  <text x="388" y="217" font-size="12.5" fill="#2B3A47">· 性能效率</text>
+  <text x="388" y="242" font-size="12.5" fill="#2B3A47">· 兼容性</text>
+  <text x="388" y="267" font-size="12.5" fill="#2B3A47">· 易用性</text>
+  <text x="388" y="292" font-size="12.5" fill="#2B3A47">· 可靠性</text>
+  <text x="388" y="317" font-size="12.5" fill="#2B3A47">· 安全性</text>
+  <text x="388" y="342" font-size="12.5" fill="#2B3A47">· 可维护性 · 可移植性</text>
+
+  <!-- Arrow -->
+  <line x1="636" y1="226" x2="680" y2="226" stroke="#2B3A47" stroke-width="2"/>
+  <polygon points="692,226 680,220 680,232" fill="#2B3A47"/>
+
+  <!-- Right card: quality in use -->
+  <rect x="700" y="98" width="260" height="256" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="700" y="98" width="260" height="8" rx="4" fill="#2A7354"/>
+  <text x="718" y="140" font-size="16" fill="#16232E" font-weight="700">使用质量</text>
+  <text x="718" y="162" font-size="12" fill="#225D45">用户与业务感知（结果）</text>
+  <text x="718" y="194" font-size="12.5" fill="#2B3A47">· 任务完成率</text>
+  <text x="718" y="220" font-size="12.5" fill="#2B3A47">· 缺陷逃逸率</text>
+  <text x="718" y="246" font-size="12.5" fill="#2B3A47">· 线上可用性与延迟</text>
+  <text x="718" y="272" font-size="12.5" fill="#2B3A47">· MTTR 与变更失败率</text>
+  <text x="718" y="298" font-size="12.5" fill="#2B3A47">· 用户满意度 / NPS</text>
+
+  <!-- Gates -->
+  <rect x="40" y="380" width="446" height="92" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="380" width="446" height="8" rx="4" fill="#6B4FA3"/>
+  <text x="60" y="416" font-size="15" fill="#16232E" font-weight="700">合并前门禁（每个 PR 自动触发）</text>
+  <text x="60" y="444" font-size="12.5" fill="#2B3A47">格式 · 单测 · 静态扫描 · 契约测试 · 安全扫描</text>
+
+  <rect x="514" y="380" width="446" height="92" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="380" width="446" height="8" rx="4" fill="#A83226"/>
+  <text x="534" y="416" font-size="15" fill="#16232E" font-weight="700">发布前门禁（每次上线前）</text>
+  <text x="534" y="444" font-size="12.5" fill="#2B3A47">集成测试通过 · 性能基线不退化 · 无 Blocker · 可回滚</text>
+
+  <text x="500" y="526" font-size="13" fill="#44515E" text-anchor="middle">趋势比绝对值重要，组合比单指标可靠；警惕古德哈特定律——指标一旦被考核就会被博弈</text>
+</svg>

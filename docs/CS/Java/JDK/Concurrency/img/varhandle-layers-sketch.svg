@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="704" viewBox="0 0 1100 704" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="704" viewBox="0 0 1100 704" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="23" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -19,87 +19,87 @@
   </defs>
   <rect width="1100" height="704" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">VarHandle 的三层结构：API 门面、VarForm 描述表、模板实现</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">VarHandle 本身只持有 vform、exact 与懒缓存；访问模式实现是包级私有静态方法，最终落到 Unsafe 或 ScopedMemoryAccess</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">VarHandle 的三层结构：API 门面、VarForm 描述表、模板实现</text>
+  <text x="34" y="70" font-size="19" fill="#374151">VarHandle 本身只持有 vform、exact 与懒缓存；访问模式实现是包级私有静态方法，最终落到 Unsafe 或 ScopedMemoryAccess</text>
 
-  <rect x="36" y="98" width="500" height="176" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="286" y="124" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">公开门面：VarHandle（abstract sealed）</text>
-  <text x="52" y="148" font-size="10.5" fill="#22303C">varType T + coordinateTypes CT1..CTn</text>
-  <text x="52" y="168" font-size="10.5" fill="#22303C">31 个访问模式方法：final native + @PolymorphicSignature</text>
-  <text x="52" y="188" font-size="10.5" fill="#22303C">get / set / getVolatile / compareAndSet / getAndAdd ...</text>
-  <text x="52" y="208" font-size="10.5" fill="#3C6E9F">final VarForm vform · final boolean exact</text>
-  <text x="52" y="228" font-size="10.5" fill="#3C6E9F">@Stable methodTypeTable / methodHandleTable</text>
-  <text x="52" y="252" font-size="10" fill="#6C7A88">sealed permits 36 个包级私有实现；用户不能继承</text>
+  <rect x="36" y="98" width="500" height="176" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="286" y="124" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">公开门面：VarHandle（abstract sealed）</text>
+  <text x="52" y="148" font-size="12.4" fill="#111827">varType T + coordinateTypes CT1..CTn</text>
+  <text x="52" y="168" font-size="12.4" fill="#111827">31 个访问模式方法：final native + @PolymorphicSignature</text>
+  <text x="52" y="188" font-size="12.4" fill="#111827">get / set / getVolatile / compareAndSet / getAndAdd ...</text>
+  <text x="52" y="208" font-size="12.4" fill="#3C6E9F">final VarForm vform · final boolean exact</text>
+  <text x="52" y="228" font-size="12.4" fill="#3C6E9F">@Stable methodTypeTable / methodHandleTable</text>
+  <text x="52" y="252" font-size="13.2" fill="#374151">sealed permits 36 个包级私有实现；用户不能继承</text>
 
-  <rect x="564" y="98" width="500" height="176" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="814" y="124" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">工厂与适配入口</text>
-  <text x="580" y="148" font-size="10.5" fill="#22303C">Lookup.findVarHandle / findStaticVarHandle</text>
-  <text x="580" y="168" font-size="10.5" fill="#22303C">MethodHandles.arrayElementVarHandle</text>
-  <text x="580" y="188" font-size="10.5" fill="#22303C">byteArrayViewVarHandle / byteBufferViewVarHandle</text>
-  <text x="580" y="208" font-size="10.5" fill="#22303C">VarHandles.memorySegmentViewHandle（FFM）</text>
-  <text x="580" y="228" font-size="10.5" fill="#B59B4C">MethodHandles.filterValue / filterCoordinates ...（since 22）</text>
-  <text x="580" y="252" font-size="10" fill="#6C7A88">返回直接实现，或包成 IndirectVarHandle / LazyInitializingVarHandle</text>
+  <rect x="564" y="98" width="500" height="176" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="814" y="124" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">工厂与适配入口</text>
+  <text x="580" y="148" font-size="12.4" fill="#111827">Lookup.findVarHandle / findStaticVarHandle</text>
+  <text x="580" y="168" font-size="12.4" fill="#111827">MethodHandles.arrayElementVarHandle</text>
+  <text x="580" y="188" font-size="12.4" fill="#111827">byteArrayViewVarHandle / byteBufferViewVarHandle</text>
+  <text x="580" y="208" font-size="12.4" fill="#111827">VarHandles.memorySegmentViewHandle（FFM）</text>
+  <text x="580" y="228" font-size="12.4" fill="#B59B4C">MethodHandles.filterValue / filterCoordinates ...（since 22）</text>
+  <text x="580" y="252" font-size="13.2" fill="#374151">返回直接实现，或包成 IndirectVarHandle / LazyInitializingVarHandle</text>
 
-  <path d="M 286 274 L 286 300" stroke="#3C6E9F" stroke-width="2" fill="none" marker-end="url(#arb)"/>
-  <path d="M 814 274 L 814 300" stroke="#B59B4C" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <path d="M 286 274 L 286 300" stroke="#3C6E9F" stroke-width="2.36" fill="none" marker-end="url(#arb)"/>
+  <path d="M 814 274 L 814 300" stroke="#B59B4C" stroke-width="2.36" fill="none" marker-end="url(#ar)"/>
 
-  <rect x="36" y="304" width="1028" height="196" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="550" y="330" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">描述表：VarForm + AccessDescriptor + VarHandleGuards</text>
-  <rect x="54" y="346" width="310" height="134" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="209" y="368" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">VarForm（每个实现类一份）</text>
-  <text x="66" y="390" font-size="10.2" fill="#22303C">methodType_table[5]  AccessType → 擦除后的 MethodType</text>
-  <text x="66" y="410" font-size="10.2" fill="#22303C">memberName_table[31]  AccessMode → 静态 MemberName</text>
-  <text x="66" y="430" font-size="10.2" fill="#22303C">resolveMemberName: IMPL_LOOKUP.resolveOrNull(</text>
-  <text x="80" y="448" font-size="10.2" fill="#22303C">REF_invokeStatic, implClass, methodName, type)</text>
-  <text x="66" y="470" font-size="10" fill="#4F8A5B">缺失成员 → UOE；isAccessModeSupported → false</text>
+  <rect x="36" y="304" width="1028" height="196" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="550" y="330" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">描述表：VarForm + AccessDescriptor + VarHandleGuards</text>
+  <rect x="54" y="346" width="310" height="134" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="209" y="368" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">VarForm（每个实现类一份）</text>
+  <text x="66" y="390" font-size="10.2" fill="#111827">methodType_table[5]  AccessType → 擦除后的 MethodType</text>
+  <text x="66" y="410" font-size="10.7" fill="#111827">memberName_table[31]  AccessMode → 静态 MemberName</text>
+  <text x="66" y="430" font-size="12" fill="#111827">resolveMemberName: IMPL_LOOKUP.resolveOrNull(</text>
+  <text x="80" y="448" font-size="11.7" fill="#111827">REF_invokeStatic, implClass, methodName, type)</text>
+  <text x="66" y="470" font-size="12" fill="#4F8A5B">缺失成员 → UOE；isAccessModeSupported → false</text>
 
-  <rect x="388" y="346" width="320" height="134" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="548" y="368" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">AccessDescriptor（每个调用点一份）</text>
-  <text x="400" y="390" font-size="10.2" fill="#22303C">symbolicMethodTypeExact / Erased</text>
-  <text x="400" y="410" font-size="10.2" fill="#22303C">symbolicMethodTypeInvoker（首参插 VarHandle）</text>
-  <text x="400" y="430" font-size="10.2" fill="#22303C">returnType · type = AccessType.ordinal()</text>
-  <text x="400" y="450" font-size="10.2" fill="#22303C">mode = AccessMode.ordinal()</text>
-  <text x="400" y="470" font-size="10" fill="#6C7A88">链接时由 varHandleOperationLinkerMethod 创建</text>
+  <rect x="388" y="346" width="320" height="134" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="548" y="368" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">AccessDescriptor（每个调用点一份）</text>
+  <text x="400" y="390" font-size="13.5" fill="#111827">symbolicMethodTypeExact / Erased</text>
+  <text x="400" y="410" font-size="12.7" fill="#111827">symbolicMethodTypeInvoker（首参插 VarHandle）</text>
+  <text x="400" y="430" font-size="13.5" fill="#111827">returnType · type = AccessType.ordinal()</text>
+  <text x="400" y="450" font-size="13.5" fill="#111827">mode = AccessMode.ordinal()</text>
+  <text x="400" y="470" font-size="13.2" fill="#374151">链接时由 varHandleOperationLinkerMethod 创建</text>
 
-  <rect x="732" y="346" width="314" height="134" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="889" y="368" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">VarHandleGuards.guard_*（117 个）</text>
-  <text x="744" y="390" font-size="10.2" fill="#22303C">direct 快路径：checkAccessModeThenIsDirect</text>
-  <text x="744" y="410" font-size="10.2" fill="#22303C">且 erased methodType 与 vform 表相同</text>
-  <text x="744" y="430" font-size="10.2" fill="#22303C">→ MethodHandle.linkToStatic(handle, args,</text>
-  <text x="758" y="448" font-size="10.2" fill="#22303C">vform.getMemberName(ad.mode))</text>
-  <text x="744" y="470" font-size="10" fill="#A8577D">否则 getMethodHandle(mode).asType(...).invokeBasic</text>
+  <rect x="732" y="346" width="314" height="134" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="889" y="368" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">VarHandleGuards.guard_*（117 个）</text>
+  <text x="744" y="390" font-size="13.2" fill="#111827">direct 快路径：checkAccessModeThenIsDirect</text>
+  <text x="744" y="410" font-size="13.5" fill="#111827">且 erased methodType 与 vform 表相同</text>
+  <text x="744" y="430" font-size="13.5" fill="#111827">→ MethodHandle.linkToStatic(handle, args,</text>
+  <text x="758" y="448" font-size="13.5" fill="#111827">vform.getMemberName(ad.mode))</text>
+  <text x="744" y="470" font-size="11.5" fill="#A8577D">否则 getMethodHandle(mode).asType(...).invokeBasic</text>
 
-  <path d="M 550 500 L 550 524" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#arg)"/>
+  <path d="M 550 500 L 550 524" stroke="#4F8A5B" stroke-width="2.36" fill="none" marker-end="url(#arg)"/>
 
-  <rect x="36" y="528" width="232" height="146" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
-  <text x="152" y="554" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">字段/数组实现（27）</text>
-  <text x="50" y="576" font-size="10" fill="#22303C">VarHandle&lt;Type&gt;s.Array</text>
-  <text x="50" y="596" font-size="10" fill="#22303C">FieldInstanceReadOnly/Write</text>
-  <text x="50" y="616" font-size="10" fill="#22303C">FieldStaticReadOnly/Write</text>
-  <text x="50" y="638" font-size="10" fill="#6C7A88">offset / base / abase / ashift</text>
-  <text x="50" y="658" font-size="10" fill="#A8577D">模板静态方法 → Unsafe</text>
+  <rect x="36" y="528" width="232" height="146" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="152" y="554" font-size="14.2" font-weight="700" fill="#111827" text-anchor="middle">字段/数组实现（27）</text>
+  <text x="50" y="576" font-size="13.2" fill="#111827">VarHandle&lt;Type&gt;s.Array</text>
+  <text x="50" y="596" font-size="13.2" fill="#111827">FieldInstanceReadOnly/Write</text>
+  <text x="50" y="616" font-size="13.2" fill="#111827">FieldStaticReadOnly/Write</text>
+  <text x="50" y="638" font-size="13.2" fill="#374151">offset / base / abase / ashift</text>
+  <text x="50" y="658" font-size="13.2" fill="#A8577D">模板静态方法 → Unsafe</text>
 
-  <rect x="286" y="528" width="232" height="146" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="402" y="554" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">字节视图（6）</text>
-  <text x="300" y="576" font-size="10" fill="#22303C">VarHandleByteArrayAs&lt;T&gt;s</text>
-  <text x="300" y="596" font-size="10" fill="#22303C">ArrayHandle(byte[]) 仅 plain</text>
-  <text x="300" y="616" font-size="10" fill="#22303C">ByteBufferHandle：堆/直接/对齐/字节序</text>
-  <text x="300" y="638" font-size="10" fill="#6C7A88">hb / address / limit / isReadOnly</text>
+  <rect x="286" y="528" width="232" height="146" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="402" y="554" font-size="14.2" font-weight="700" fill="#111827" text-anchor="middle">字节视图（6）</text>
+  <text x="300" y="576" font-size="13.2" fill="#111827">VarHandleByteArrayAs&lt;T&gt;s</text>
+  <text x="300" y="596" font-size="13.2" fill="#111827">ArrayHandle(byte[]) 仅 plain</text>
+  <text x="300" y="616" font-size="10.7" fill="#111827">ByteBufferHandle：堆/直接/对齐/字节序</text>
+  <text x="300" y="638" font-size="13.2" fill="#374151">hb / address / limit / isReadOnly</text>
   <text x="300" y="658" font-size="10" fill="#A8577D">ScopedMemoryAccess + 非本地字节序 CAS 循环</text>
 
-  <rect x="536" y="528" width="248" height="146" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="660" y="554" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">FFM 内存段（1）</text>
-  <text x="550" y="576" font-size="10" fill="#22303C">SegmentVarHandle + VarHandleSegmentAs&lt;T&gt;s</text>
-  <text x="550" y="596" font-size="10" fill="#22303C">MemoryLayout enclosing / alignmentMask</text>
-  <text x="550" y="616" font-size="10" fill="#22303C">坐标 (MemorySegment, long[, long])</text>
-  <text x="550" y="638" font-size="10" fill="#6C7A88">checkEnclosingLayout / session 存活检查</text>
-  <text x="550" y="658" font-size="10" fill="#3C6E9F">ScopedMemoryAccess</text>
+  <rect x="536" y="528" width="248" height="146" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="660" y="554" font-size="14.2" font-weight="700" fill="#111827" text-anchor="middle">FFM 内存段（1）</text>
+  <text x="550" y="576" font-size="11" fill="#111827">SegmentVarHandle + VarHandleSegmentAs&lt;T&gt;s</text>
+  <text x="550" y="596" font-size="11.5" fill="#111827">MemoryLayout enclosing / alignmentMask</text>
+  <text x="550" y="616" font-size="13.2" fill="#111827">坐标 (MemorySegment, long[, long])</text>
+  <text x="550" y="638" font-size="11.5" fill="#374151">checkEnclosingLayout / session 存活检查</text>
+  <text x="550" y="658" font-size="13.2" fill="#3C6E9F">ScopedMemoryAccess</text>
 
-  <rect x="802" y="528" width="262" height="146" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="933" y="554" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">包装器（2）</text>
-  <text x="816" y="576" font-size="10" fill="#22303C">IndirectVarHandle：适配器，永不走 direct</text>
-  <text x="816" y="596" font-size="10" fill="#22303C">  handleFactory 按 AccessMode 懒构造 MH</text>
-  <text x="816" y="616" font-size="10" fill="#22303C">LazyInitializingVarHandle：静态字段</text>
-  <text x="816" y="636" font-size="10" fill="#22303C">  ob.target() → ensureClassInitialized</text>
-  <text x="816" y="658" font-size="10" fill="#B59B4C">两者共享 target.vform，asDirect 指向直接实现</text>
+  <rect x="802" y="528" width="262" height="146" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="933" y="554" font-size="14.2" font-weight="700" fill="#111827" text-anchor="middle">包装器（2）</text>
+  <text x="816" y="576" font-size="12" fill="#111827">IndirectVarHandle：适配器，永不走 direct</text>
+  <text x="816" y="596" font-size="12.5" fill="#111827">  handleFactory 按 AccessMode 懒构造 MH</text>
+  <text x="816" y="616" font-size="13.2" fill="#111827">LazyInitializingVarHandle：静态字段</text>
+  <text x="816" y="636" font-size="13.2" fill="#111827">  ob.target() → ensureClassInitialized</text>
+  <text x="816" y="658" font-size="10.7" fill="#B59B4C">两者共享 target.vform，asDirect 指向直接实现</text>
 </svg>

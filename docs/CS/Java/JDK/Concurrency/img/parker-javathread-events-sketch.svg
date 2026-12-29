@@ -1,97 +1,97 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>JavaThread 中的 Parker、ParkEvent 与 PlatformEvent 关系</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="640" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">JavaThread 上的三类阻塞设施：Parker / ParkEvent / PlatformEvent</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · LockSupport / Unsafe.park → Parker；monitor 与 Thread.sleep → ParkEvent；POSIX 实现见 park_posix.hpp / os_posix.cpp</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">JavaThread 上的三类阻塞设施：Parker / ParkEvent / PlatformEvent</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · LockSupport / Unsafe.park → Parker；monitor 与 Thread.sleep → ParkEvent；POSIX 实现见 park_posix.hpp / os_posix.cpp</text>
 
   <!-- 左上：三类设施 -->
-  <rect x="20" y="66" width="450" height="246" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① JavaThread 内的阻塞设施与归属</text>
+  <rect x="20" y="66" width="450" height="246" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① JavaThread 内的阻塞设施与归属</text>
 
-  <rect x="34" y="98" width="422" height="58" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="116" font-size="8.2" fill="#1f2a3a" font-weight="600">LockSupport.park/unpark · Unsafe.park/unpark → Parker _parker（内嵌）</text>
-  <text x="44" y="133" font-size="7.4" fill="#1f2a3a">Parker : PlatformParker → _counter（0/1）+ _cur_index（-1/0/1）+ _mutex + _cond[2]</text>
-  <text x="44" y="148" font-size="7.1" fill="#495057">REL_INDEX=0（相对时间，_condAttr）/ ABS_INDEX=1（绝对时间，nullptr）</text>
+  <rect x="34" y="98" width="422" height="58" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="116" font-size="10.7" fill="#111827" font-weight="600">LockSupport.park/unpark · Unsafe.park/unpark → Parker _parker（内嵌）</text>
+  <text x="44" y="133" font-size="9.4" fill="#111827">Parker : PlatformParker → _counter（0/1）+ _cur_index（-1/0/1）+ _mutex + _cond[2]</text>
+  <text x="44" y="148" font-size="11.2" fill="#1f2937">REL_INDEX=0（相对时间，_condAttr）/ ABS_INDEX=1（绝对时间，nullptr）</text>
 
-  <rect x="34" y="168" width="422" height="58" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="186" font-size="8.2" fill="#1f2a3a" font-weight="600">Thread.sleep → JavaThread::_SleepEvent</text>
-  <text x="44" y="203" font-size="7.4" fill="#1f2a3a">ParkEvent : PlatformEvent → _event（-1/0/1）+ _nParked（0/1）+ _mutex + _cond[1]</text>
-  <text x="44" y="218" font-size="7.1" fill="#495057">JavaThread 构造时 Allocate(this)，析构时 Release 回 EventFreeList</text>
+  <rect x="34" y="168" width="422" height="58" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="186" font-size="11.4" fill="#111827" font-weight="600">Thread.sleep → JavaThread::_SleepEvent</text>
+  <text x="44" y="203" font-size="9.4" fill="#111827">ParkEvent : PlatformEvent → _event（-1/0/1）+ _nParked（0/1）+ _mutex + _cond[1]</text>
+  <text x="44" y="218" font-size="11.4" fill="#1f2937">JavaThread 构造时 Allocate(this)，析构时 Release 回 EventFreeList</text>
 
-  <rect x="34" y="238" width="422" height="58" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="256" font-size="8.2" fill="#1f2a3a" font-weight="600">ObjectMonitor / JVMTI raw monitor / read_stable_mark → Thread::_ParkEvent</text>
-  <text x="44" y="273" font-size="7.4" fill="#1f2a3a">同样 ParkEvent / PlatformEvent；线程析构先 Release 再把字段原子置 nullptr</text>
-  <text x="44" y="288" font-size="7.1" fill="#495057">has_terminated() 复用 _ParkEvent == nullptr 作为信号处理器可见的终止指示</text>
+  <rect x="34" y="238" width="422" height="58" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="256" font-size="10.4" fill="#111827" font-weight="600">ObjectMonitor / JVMTI raw monitor / read_stable_mark → Thread::_ParkEvent</text>
+  <text x="44" y="273" font-size="10.9" fill="#111827">同样 ParkEvent / PlatformEvent；线程析构先 Release 再把字段原子置 nullptr</text>
+  <text x="44" y="288" font-size="11.2" fill="#1f2937">has_terminated() 复用 _ParkEvent == nullptr 作为信号处理器可见的终止指示</text>
 
   <!-- 右上：生命周期 -->
-  <rect x="490" y="66" width="450" height="246" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="504" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② 构造 / 使用 / 回收</text>
+  <rect x="490" y="66" width="450" height="246" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="504" y="86" font-size="13.5" fill="#111827" font-weight="600">② 构造 / 使用 / 回收</text>
 
-  <rect x="504" y="98" width="422" height="46" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="514" y="116" font-size="8" fill="#1f2a3a" font-weight="600">Thread / JavaThread 构造</text>
-  <text x="514" y="132" font-size="7.3" fill="#1f2a3a">_parker() 构造 PlatformParker；_ParkEvent = ParkEvent::Allocate(this)</text>
-  <text x="514" y="142" font-size="6.9" fill="#495057">_SleepEvent = ParkEvent::Allocate(this)（JavaThread 构造）</text>
+  <rect x="504" y="98" width="422" height="46" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="514" y="116" font-size="11.4" fill="#111827" font-weight="600">Thread / JavaThread 构造</text>
+  <text x="514" y="132" font-size="11.2" fill="#111827">_parker() 构造 PlatformParker；_ParkEvent = ParkEvent::Allocate(this)</text>
+  <text x="514" y="142" font-size="11.4" fill="#1f2937">_SleepEvent = ParkEvent::Allocate(this)（JavaThread 构造）</text>
 
-  <line x1="715" y1="145" x2="715" y2="158" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="715" y1="145" x2="715" y2="158" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="504" y="162" width="422" height="46" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="514" y="180" font-size="8" fill="#1f2a3a" font-weight="600">线程运行期使用</text>
-  <text x="514" y="196" font-size="7.3" fill="#1f2a3a">Parker：关联线程 park，任意受保护线程 unpark（FastThreadsListHandle）</text>
-  <text x="514" y="206" font-size="6.9" fill="#495057">ParkEvent：关联线程 park，任意线程 unpark；_ParkEvent 用于 monitor / JVMTI</text>
+  <rect x="504" y="162" width="422" height="46" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="514" y="180" font-size="11.4" fill="#111827" font-weight="600">线程运行期使用</text>
+  <text x="514" y="196" font-size="11.2" fill="#111827">Parker：关联线程 park，任意受保护线程 unpark（FastThreadsListHandle）</text>
+  <text x="514" y="206" font-size="10.4" fill="#1f2937">ParkEvent：关联线程 park，任意线程 unpark；_ParkEvent 用于 monitor / JVMTI</text>
 
-  <line x1="715" y1="209" x2="715" y2="222" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="715" y1="209" x2="715" y2="222" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="504" y="226" width="422" height="72" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="514" y="244" font-size="8" fill="#1f2a3a" font-weight="600">线程退出 / 对象析构</text>
-  <text x="514" y="260" font-size="7.3" fill="#1f2a3a">_SleepEvent、_ParkEvent → ParkEvent::Release(e)：AssociatedWith=nullptr</text>
-  <text x="514" y="274" font-size="7.3" fill="#1f2a3a">SpinAcquire(ListLock) 压入 FreeList → 新线程 Allocate 复用</text>
-  <text x="514" y="289" font-size="6.9" fill="#495057">Parker 随 JavaThread 析构，PlatformParker::~PlatformParker 销毁 mutex/cond</text>
+  <rect x="504" y="226" width="422" height="72" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="514" y="244" font-size="11.4" fill="#111827" font-weight="600">线程退出 / 对象析构</text>
+  <text x="514" y="260" font-size="10.7" fill="#111827">_SleepEvent、_ParkEvent → ParkEvent::Release(e)：AssociatedWith=nullptr</text>
+  <text x="514" y="274" font-size="11.4" fill="#111827">SpinAcquire(ListLock) 压入 FreeList → 新线程 Allocate 复用</text>
+  <text x="514" y="289" font-size="10.4" fill="#1f2937">Parker 随 JavaThread 析构，PlatformParker::~PlatformParker 销毁 mutex/cond</text>
 
   <!-- 底部：中断统一唤醒 -->
-  <rect x="20" y="328" width="920" height="292" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="348" font-size="10.2" fill="#1f2a3a" font-weight="600">③ JavaThread::interrupt() 统一唤醒三路 + Unsafe 入口</text>
+  <rect x="20" y="328" width="920" height="292" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="348" font-size="13.5" fill="#111827" font-weight="600">③ JavaThread::interrupt() 统一唤醒三路 + Unsafe 入口</text>
 
-  <rect x="390" y="364" width="180" height="46" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="402" y="383" font-size="8.2" fill="#1f2a3a" font-weight="600">JavaThread::interrupt()</text>
-  <text x="402" y="399" font-size="7" fill="#495057">唤醒等待中的 JavaThread</text>
+  <rect x="390" y="364" width="180" height="46" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="402" y="383" font-size="11.4" fill="#111827" font-weight="600">JavaThread::interrupt()</text>
+  <text x="402" y="399" font-size="11.4" fill="#1f2937">唤醒等待中的 JavaThread</text>
 
-  <line x1="430" y1="410" x2="150" y2="446" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <line x1="480" y1="412" x2="480" y2="446" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <line x1="530" y1="410" x2="810" y2="446" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="430" y1="410" x2="150" y2="446" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <line x1="480" y1="412" x2="480" y2="446" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <line x1="530" y1="410" x2="810" y2="446" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="34" y="450" width="270" height="60" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="467" font-size="8" fill="#1f2a3a" font-weight="600">_SleepEvent-&gt;unpark()</text>
-  <text x="44" y="483" font-size="7.2" fill="#1f2a3a">Thread.sleep 的 ParkEvent</text>
-  <text x="44" y="498" font-size="6.9" fill="#495057">JavaThread 析构时 Release</text>
+  <rect x="34" y="450" width="270" height="60" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="467" font-size="11.4" fill="#111827" font-weight="600">_SleepEvent-&gt;unpark()</text>
+  <text x="44" y="483" font-size="11.4" fill="#111827">Thread.sleep 的 ParkEvent</text>
+  <text x="44" y="498" font-size="11.4" fill="#1f2937">JavaThread 析构时 Release</text>
 
-  <rect x="345" y="450" width="270" height="60" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="355" y="467" font-size="8" fill="#1f2a3a" font-weight="600">parker()-&gt;unpark()</text>
-  <text x="355" y="483" font-size="7.2" fill="#1f2a3a">JSR166 / LockSupport.park 的 Parker</text>
-  <text x="355" y="498" font-size="6.9" fill="#495057">_counter=1，按 _cur_index signal</text>
+  <rect x="345" y="450" width="270" height="60" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="355" y="467" font-size="11.4" fill="#111827" font-weight="600">parker()-&gt;unpark()</text>
+  <text x="355" y="483" font-size="11.4" fill="#111827">JSR166 / LockSupport.park 的 Parker</text>
+  <text x="355" y="498" font-size="11.4" fill="#1f2937">_counter=1，按 _cur_index signal</text>
 
-  <rect x="656" y="450" width="270" height="60" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="666" y="467" font-size="8" fill="#1f2a3a" font-weight="600">_ParkEvent-&gt;unpark()</text>
-  <text x="666" y="483" font-size="7.2" fill="#1f2a3a">ObjectMonitor / JvmtiRawMonitor</text>
-  <text x="666" y="498" font-size="6.9" fill="#495057">线程析构时先 Release 再置 nullptr</text>
+  <rect x="656" y="450" width="270" height="60" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="666" y="467" font-size="11.4" fill="#111827" font-weight="600">_ParkEvent-&gt;unpark()</text>
+  <text x="666" y="483" font-size="11.4" fill="#111827">ObjectMonitor / JvmtiRawMonitor</text>
+  <text x="666" y="498" font-size="11.4" fill="#1f2937">线程析构时先 Release 再置 nullptr</text>
 
-  <rect x="34" y="524" width="430" height="82" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="542" font-size="8" fill="#1f2a3a" font-weight="600">Unsafe_Park（LockSupport → UNSAFE.park）</text>
-  <text x="46" y="558" font-size="7.2" fill="#1f2a3a">thread-&gt;parker()-&gt;park(isAbsolute != 0, time)</text>
-  <text x="46" y="573" font-size="7.2" fill="#1f2a3a">JavaThreadParkedState + HOTSPOT_THREAD_PARK_BEGIN/END</text>
-  <text x="46" y="588" font-size="7.2" fill="#495057">EventThreadPark 记录 blocker / timeout_nanos / until_epoch_millis</text>
+  <rect x="34" y="524" width="430" height="82" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="542" font-size="11.4" fill="#111827" font-weight="600">Unsafe_Park（LockSupport → UNSAFE.park）</text>
+  <text x="46" y="558" font-size="11.4" fill="#111827">thread-&gt;parker()-&gt;park(isAbsolute != 0, time)</text>
+  <text x="46" y="573" font-size="11.4" fill="#111827">JavaThreadParkedState + HOTSPOT_THREAD_PARK_BEGIN/END</text>
+  <text x="46" y="588" font-size="11.4" fill="#1f2937">EventThreadPark 记录 blocker / timeout_nanos / until_epoch_millis</text>
 
-  <rect x="476" y="524" width="450" height="82" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="488" y="542" font-size="8" fill="#1f2a3a" font-weight="600">Unsafe_Unpark（UNSAFE.unpark(thread)）</text>
-  <text x="488" y="558" font-size="7.2" fill="#1f2a3a">FastThreadsListHandle 保护 j.l.Thread 对应的 JavaThread*</text>
-  <text x="488" y="573" font-size="7.2" fill="#1f2a3a">thr != nullptr 时取 thr-&gt;parker()-&gt;unpark()</text>
-  <text x="488" y="588" font-size="7.2" fill="#495057">ParkEvent 永生且 256 字节对齐；FreeList 由 SpinAcquire(ListLock) 保护</text>
+  <rect x="476" y="524" width="450" height="82" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="488" y="542" font-size="11.4" fill="#111827" font-weight="600">Unsafe_Unpark（UNSAFE.unpark(thread)）</text>
+  <text x="488" y="558" font-size="11.4" fill="#111827">FastThreadsListHandle 保护 j.l.Thread 对应的 JavaThread*</text>
+  <text x="488" y="573" font-size="11.4" fill="#111827">thr != nullptr 时取 thr-&gt;parker()-&gt;unpark()</text>
+  <text x="488" y="588" font-size="11.4" fill="#1f2937">ParkEvent 永生且 256 字节对齐；FreeList 由 SpinAcquire(ListLock) 保护</text>
 </svg>

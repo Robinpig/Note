@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4521" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4538" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="600" fill="#FDFCF8"/>
+  <rect width="1000" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">演进与迁移：用绞杀者模式替代一次性重写</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">路由层做门面 → 按功能切片逐步切流 → 旧系统收缩到可下线</text>
+
+  <!-- Row 1 -->
+  <rect x="40" y="94" width="920" height="116" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="94" width="8" height="116" rx="4" fill="#2F5F8F"/>
+  <text x="70" y="130" font-size="15.5" fill="#16232E" font-weight="700">① 建门面与路由</text>
+  <text x="70" y="158" font-size="12.5" fill="#2B3A47">所有流量先经过门面；新系统先接</text>
+  <text x="70" y="182" font-size="12.5" fill="#2B3A47">影子流量或少量读流量，不影响主链路。</text>
+
+  <rect x="480" y="128" width="84" height="46" rx="8" fill="#F4F0FB" stroke="#6B4FA3" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="522" y="156" font-size="12.5" fill="#54398A" text-anchor="middle">客户端</text>
+  <line x1="566" y1="151" x2="586" y2="151" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="595,151 587,146.5 587,155.5" fill="#2B3A47"/>
+  <rect x="597" y="128" width="112" height="46" rx="8" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="653" y="156" font-size="12.5" fill="#16232E" text-anchor="middle">门面 / 路由</text>
+  <line x1="711" y1="151" x2="735" y2="151" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="744,151 736,146.5 736,155.5" fill="#2B3A47"/>
+  <rect x="746" y="124" width="170" height="54" rx="8" fill="#FBF0E2" stroke="#B0661A" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="831" y="156" font-size="13" fill="#8A5114" font-weight="700" text-anchor="middle">旧系统 100%</text>
+
+  <!-- Row 2 -->
+  <rect x="40" y="222" width="920" height="116" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="222" width="8" height="116" rx="4" fill="#B0661A"/>
+  <text x="70" y="258" font-size="15.5" fill="#16232E" font-weight="700">② 按切片切流与双跑</text>
+  <text x="70" y="286" font-size="12.5" fill="#2B3A47">逐功能把主流量切到新系统；双写/比对</text>
+  <text x="70" y="310" font-size="12.5" fill="#2B3A47">新旧结果，指标异常随时切回旧路。</text>
+
+  <rect x="480" y="256" width="84" height="46" rx="8" fill="#F4F0FB" stroke="#6B4FA3" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="522" y="284" font-size="12.5" fill="#54398A" text-anchor="middle">客户端</text>
+  <line x1="566" y1="279" x2="586" y2="279" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="595,279 587,274.5 587,283.5" fill="#2B3A47"/>
+  <rect x="597" y="256" width="112" height="46" rx="8" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="653" y="284" font-size="12.5" fill="#16232E" text-anchor="middle">门面 / 路由</text>
+  <path d="M 709 272 L 740 246" fill="none" stroke="#2B3A47" stroke-width="1.8"/>
+  <path d="M 709 286 L 740 312" fill="none" stroke="#2B3A47" stroke-width="1.8"/>
+  <rect x="746" y="228" width="170" height="44" rx="8" fill="#EAF4EF" stroke="#2A7354" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="831" y="256" font-size="12.5" fill="#225D45" font-weight="700" text-anchor="middle">新系统 60%</text>
+  <rect x="746" y="282" width="170" height="44" rx="8" fill="#FBF0E2" stroke="#B0661A" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="831" y="310" font-size="12.5" fill="#8A5114" font-weight="700" text-anchor="middle">旧系统 40%</text>
+
+  <!-- Row 3 -->
+  <rect x="40" y="350" width="920" height="116" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="350" width="8" height="116" rx="4" fill="#2A7354"/>
+  <text x="70" y="386" font-size="15.5" fill="#16232E" font-weight="700">③ 收缩并下线旧系统</text>
+  <text x="70" y="414" font-size="12.5" fill="#2B3A47">旧系统只剩空壳后下线：入口、凭证、</text>
+  <text x="70" y="438" font-size="12.5" fill="#2B3A47">定时任务与数据一并归档，别留暗门。</text>
+
+  <rect x="480" y="384" width="84" height="46" rx="8" fill="#F4F0FB" stroke="#6B4FA3" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="522" y="412" font-size="12.5" fill="#54398A" text-anchor="middle">客户端</text>
+  <line x1="566" y1="407" x2="586" y2="407" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="595,407 587,402.5 587,411.5" fill="#2B3A47"/>
+  <rect x="597" y="384" width="112" height="46" rx="8" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="653" y="412" font-size="12.5" fill="#16232E" text-anchor="middle">门面 / 路由</text>
+  <line x1="711" y1="407" x2="735" y2="407" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="744,407 736,402.5 736,411.5" fill="#2B3A47"/>
+  <rect x="746" y="384" width="170" height="46" rx="8" fill="#EAF4EF" stroke="#2A7354" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="831" y="412" font-size="13" fill="#225D45" font-weight="700" text-anchor="middle">新系统 100%</text>
+  <rect x="746" y="436" width="170" height="24" rx="6" fill="#F1EFEA" stroke="#8A949E" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="831" y="453" font-size="11.5" fill="#55636F" text-anchor="middle">旧系统：归档 / 下线</text>
+
+  <text x="500" y="518" font-size="13" fill="#44515E" text-anchor="middle">前提：边界清晰（契约先行）+ 可观测（流量比例与新旧差异可度量）+ 可回滚</text>
+  <text x="500" y="546" font-size="12.5" fill="#55636F" text-anchor="middle">一次性重写通常同时改变业务理解、技术栈与团队——三个变量叠加，失败率最高</text>
+</svg>

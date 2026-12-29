@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="201" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">futex：无竞争零系统调用，有竞争才进内核等待</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜锁字在用户态；内核按 (mm, 地址/文件偏移) 找哈希桶，把等待者挂到 futex_q 队列</text>
+<rect x="34" y="96" width="362" height="330" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 用户态快路径</text>
+<text x="52" y="160" font-size="14.7" fill="#1E2A35" text-anchor="start">锁字三态（glibc mutex）：0 空闲</text>
+<text x="52" y="186" font-size="14.7" fill="#1E2A35" text-anchor="start">  cmpxchg(0 -&gt; 1) 成功：零系统调用</text>
+<text x="52" y="212" font-size="14.7" fill="#1E2A35" text-anchor="start">1 已锁且无等待者：不加系统调用</text>
+<text x="52" y="238" font-size="14.7" fill="#1E2A35" text-anchor="start">竞争：CAS 1 -&gt; 2，表示“有人在等”</text>
+<text x="52" y="264" font-size="14.7" fill="#1E2A35" text-anchor="start">然后 futex(FUTEX_WAIT, &amp;lock, 1)</text>
+<text x="52" y="290" font-size="14.7" fill="#1E2A35" text-anchor="start">解锁：xchg(&amp;lock, 0)，看到 2 再</text>
+<text x="52" y="316" font-size="14.7" fill="#1E2A35" text-anchor="start">  futex(FUTEX_WAKE, &amp;lock, 1)</text>
+<text x="52" y="342" font-size="14.7" fill="#1E2A35" text-anchor="start">顺序关键：先置“有等待者”再睡，</text>
+<text x="52" y="368" font-size="14.7" fill="#1E2A35" text-anchor="start">解锁方总能观察到 2，不会漏唤醒</text>
+<rect x="418" y="96" width="362" height="330" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 内核等待路径</text>
+<text x="436" y="160" font-size="14.7" fill="#1E2A35" text-anchor="start">get_futex_key(uaddr) 生成 key：</text>
+<text x="436" y="186" font-size="14.7" fill="#1E2A35" text-anchor="start">  私有映射：mm + 地址；共享：inode+偏移</text>
+<text x="436" y="212" font-size="14.7" fill="#1E2A35" text-anchor="start">futex_hash(&amp;key) 找哈希桶（每桶自旋锁）</text>
+<text x="436" y="238" font-size="14.7" fill="#1E2A35" text-anchor="start">  v7.2.7 私有 futex 可按 mm 建独立哈希</text>
+<text x="436" y="264" font-size="14.7" fill="#1E2A35" text-anchor="start">持桶锁后再读 *uaddr：</text>
+<text x="436" y="290" font-size="14.7" fill="#1E2A35" text-anchor="start">  值 != 期望 → -EWOULDBLOCK</text>
+<text x="436" y="316" font-size="14.7" fill="#1E2A35" text-anchor="start">  值相等 → futex_queue 挂 futex_q</text>
+<text x="436" y="342" font-size="14.7" fill="#1E2A35" text-anchor="start">  set_current_state 后释放桶锁、schedule</text>
+<text x="436" y="368" font-size="14.7" fill="#1E2A35" text-anchor="start">唤醒：futex_wake 遍历 plist，</text>
+<text x="436" y="394" font-size="14.7" fill="#1E2A35" text-anchor="start">  匹配 key 且 bitset 有交集 → wake_q</text>
+<rect x="802" y="96" width="364" height="330" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 三个关键变体</text>
+<text x="820" y="160" font-size="14.7" fill="#1E2A35" text-anchor="start">BITSET：等待者带位掩码，WAKE_BITSET 只</text>
+<text x="820" y="186" font-size="14.7" fill="#1E2A35" text-anchor="start">  叫醒 bitset 有交集的任务</text>
+<text x="820" y="212" font-size="14.7" fill="#1E2A35" text-anchor="start">REQUEUE：把等待者从 uaddr1 挪到 uaddr2，</text>
+<text x="820" y="238" font-size="14.7" fill="#1E2A35" text-anchor="start">  条件变量配合 mutex 时避免“先全叫醒再</text>
+<text x="820" y="264" font-size="14.7" fill="#1E2A35" text-anchor="start">  抢锁失败又睡回去”的惊群</text>
+<text x="820" y="290" font-size="14.7" fill="#1E2A35" text-anchor="start">PI（优先级继承）：LOCK_PI/UNLOCK_PI，</text>
+<text x="820" y="316" font-size="14.7" fill="#1E2A35" text-anchor="start">  pi_state 内嵌 rt_mutex，把锁持有者</text>
+<text x="820" y="342" font-size="14.7" fill="#1E2A35" text-anchor="start">  优先级临时抬到最高等待者水平</text>
+<text x="820" y="368" font-size="14.7" fill="#1E2A35" text-anchor="start">  （glibc PTHREAD_PRIO_INHERIT）</text>
+<rect x="34" y="446" width="1132" height="172" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="482" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">为什么不会丢唤醒：futex_wait_setup 的检查顺序</text>
+<text x="54" y="516" font-size="15" fill="#1E2A35" text-anchor="start">持桶锁 → 读 *uaddr 与 val 比较 → 不等立即返回；相等才入队并设置任务状态 → 释放桶锁 → 睡眠。</text>
+<text x="54" y="548" font-size="15" fill="#1E2A35" text-anchor="start">唤醒方必须持同一把桶锁再改用户锁字/调用 FUTEX_WAKE，因此“改值 + 唤醒”和“检查值 + 入睡”串行化。</text>
+<text x="54" y="582" font-size="14.8" fill="#3E4C59" text-anchor="start">等待者若在入队前被唤醒（已入队但未睡），futex_unqueue 能把它摘下并返回 0；超时返回 -ETIMEDOUT，信号返回 -ERESTARTSYS。</text>
+<rect x="34" y="636" width="1132" height="100" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="670" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">排障与性能</text>
+<text x="54" y="700" font-size="14.8" fill="#1E2A35" text-anchor="start">strace -e futex 看 WAIT/WAKE 配比；大量 WAIT + 少量 WAKE 是锁竞争，大量 FUTEX_WAKE 却无人睡是惊群；_PI 变体注意用户锁字 owner TID。</text>
+<text x="54" y="726" font-size="14.8" fill="#3E4C59" text-anchor="start">私有 futex 用 FUTEX_PRIVATE_FLAG 可走 mm 私有哈希，减少跨进程哈希桶争用；跨进程共享内存必须用共享 futex（不能用 private）。</text>
+</svg>

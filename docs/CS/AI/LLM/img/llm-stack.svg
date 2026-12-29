@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="600" viewBox="0 0 940 600" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-weight="500">
+  <title>LLM 的最小实现栈：token 到概率到系统</title>
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="36" y="34" font-size="22.5" font-weight="600" fill="#111827" text-anchor="start">LLM 的最小实现栈：token → 概率 → 系统</text>
+<text x="36" y="58" font-size="12.4" font-weight="500" fill="#374151" text-anchor="start">现代 LLM = tokenizer + decoder-only Transformer + next-token 预训练 + 后训练；推理侧用 KV cache 与采样把概率变成文本</text>
+<rect x="60" y="78" width="820" height="64" rx="12" fill="#e8f0fe" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="80" y="104" font-size="14" font-weight="600" fill="#111827" text-anchor="start">① Tokenizer：文本 ↔ token id</text>
+<text x="80" y="127" font-size="12" font-weight="500" fill="#1f2937" text-anchor="start">BPE / byte-level BPE / SentencePiece；词表训练后冻结，决定计费口径与上下文长度</text>
+<line x1="470" y1="145" x2="470" y2="159" stroke="#1e1e1e" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="60" y="164" width="820" height="64" rx="12" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="80" y="190" font-size="14" font-weight="600" fill="#111827" text-anchor="start">② Embedding + 位置编码（RoPE）</text>
+<text x="80" y="213" font-size="12" font-weight="500" fill="#1f2937" text-anchor="start">每个 token id 映射为向量；位置编码注入顺序，决定长度外推能力</text>
+<line x1="470" y1="231" x2="470" y2="245" stroke="#1e1e1e" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="60" y="250" width="820" height="76" rx="12" fill="#e6f4ea" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="80" y="276" font-size="14" font-weight="600" fill="#111827" text-anchor="start">③ Decoder-only Transformer × N 层</text>
+<text x="80" y="299" font-size="12" font-weight="500" fill="#1f2937" text-anchor="start">Causal Self-Attention（只能看前文） + FFN / MoE；残差、归一化与注意力头堆叠</text>
+<line x1="470" y1="329" x2="470" y2="337" stroke="#1e1e1e" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="60" y="342" width="820" height="64" rx="12" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="80" y="368" font-size="14" font-weight="600" fill="#111827" text-anchor="start">④ LM Head → 下一个 token 的概率分布</text>
+<text x="80" y="391" font-size="12" font-weight="500" fill="#1f2937" text-anchor="start">训练：最小化 next-token 交叉熵（CLM）；推理：温度 / top-p 采样出 token</text>
+<line x1="470" y1="409" x2="470" y2="417" stroke="#1e1e1e" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="60" y="422" width="820" height="94" rx="12" fill="#efe6fa" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="80" y="448" font-size="14" font-weight="600" fill="#111827" text-anchor="start">⑤ 训练与适配：base → chat / reasoning</text>
+<text x="80" y="471" font-size="12" font-weight="500" fill="#1f2937" text-anchor="start">预训练：海量无标注文本，学知识与语言</text>
+<text x="80" y="490" font-size="12" font-weight="500" fill="#1f2937" text-anchor="start">后训练：SFT、偏好优化、RLVR；轻量微调：LoRA、QLoRA、蒸馏</text>
+<rect x="60" y="538" width="820" height="42" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="78" y="564" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">推理两阶段：prefill 并行读入上下文（算力密集）→ decode 逐 token 生成（带宽密集）；KV cache 复用历史 K/V</text>
+</svg>

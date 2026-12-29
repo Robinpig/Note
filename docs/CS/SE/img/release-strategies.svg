@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4121" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4138" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="600" fill="#FDFCF8"/>
+  <rect width="1000" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">发布工程：一次构建，按环境晋升，小批量上线</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">可回滚 + 自动化验证 + 渐进放量，让发布变成日常动作</text>
+
+  <text x="50" y="94" font-size="12.5" fill="#44515E">交付流水线（一次构建，多次部署） →</text>
+
+  <!-- Pipeline -->
+  <rect x="44" y="106" width="132" height="58" rx="8" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="110" y="141" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">提交</text>
+  <line x1="180" y1="135" x2="194" y2="135" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="203,135 195,130.5 195,139.5" fill="#2B3A47"/>
+  <rect x="207" y="106" width="132" height="58" rx="8" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="273" y="141" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">CI 构建</text>
+  <line x1="343" y1="135" x2="357" y2="135" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="366,135 358,130.5 358,139.5" fill="#2B3A47"/>
+  <rect x="370" y="106" width="132" height="58" rx="8" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="436" y="141" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">制品库</text>
+  <line x1="506" y1="135" x2="520" y2="135" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="529,135 521,130.5 521,139.5" fill="#2B3A47"/>
+  <rect x="533" y="106" width="132" height="58" rx="8" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="599" y="141" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">测试环境</text>
+  <line x1="669" y1="135" x2="683" y2="135" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="692,135 684,130.5 684,139.5" fill="#2B3A47"/>
+  <rect x="696" y="106" width="132" height="58" rx="8" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="762" y="141" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">预发环境</text>
+  <line x1="832" y1="135" x2="846" y2="135" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="855,135 847,130.5 847,139.5" fill="#2B3A47"/>
+  <rect x="859" y="106" width="97" height="58" rx="8" fill="#FBEEE9" stroke="#A83226" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="907" y="141" font-size="13.5" fill="#8F2A20" font-weight="700" text-anchor="middle">生产</text>
+
+  <!-- 2x2 strategy cards -->
+  <rect x="40" y="190" width="446" height="120" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="190" width="446" height="8" rx="4" fill="#2F5F8F"/>
+  <text x="60" y="230" font-size="15.5" fill="#16232E" font-weight="700">滚动更新（Rolling）</text>
+  <text x="60" y="260" font-size="12.5" fill="#2B3A47">逐批替换旧实例，资源省、无需双倍容量</text>
+  <text x="60" y="286" font-size="12.5" fill="#55636F">风险：新旧版本短暂共存，要求接口与数据兼容</text>
+
+  <rect x="514" y="190" width="446" height="120" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="190" width="446" height="8" rx="4" fill="#2A7354"/>
+  <text x="534" y="230" font-size="15.5" fill="#16232E" font-weight="700">蓝绿部署（Blue-Green）</text>
+  <text x="534" y="260" font-size="12.5" fill="#2B3A47">两套环境，验证后一次性切流量</text>
+  <text x="534" y="286" font-size="12.5" fill="#55636F">风险：资源翻倍；状态与数据库需另行兼容</text>
+
+  <rect x="40" y="326" width="446" height="120" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="326" width="446" height="8" rx="4" fill="#B0661A"/>
+  <text x="60" y="366" font-size="15.5" fill="#16232E" font-weight="700">金丝雀（Canary）</text>
+  <text x="60" y="396" font-size="12.5" fill="#2B3A47">先放 1%–5% 流量，按指标逐步放量</text>
+  <text x="60" y="422" font-size="12.5" fill="#55636F">风险：没有可靠指标与自动判断就形同虚设</text>
+
+  <rect x="514" y="326" width="446" height="120" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="326" width="446" height="8" rx="4" fill="#6B4FA3"/>
+  <text x="534" y="366" font-size="15.5" fill="#16232E" font-weight="700">特性开关（Feature Flag）</text>
+  <text x="534" y="396" font-size="12.5" fill="#2B3A47">代码先上线、开关控制行为，部署与发布解耦</text>
+  <text x="534" y="422" font-size="12.5" fill="#55636F">风险：开关债——登记负责人与清理时间</text>
+
+  <!-- Bottom banner -->
+  <rect x="40" y="470" width="920" height="56" rx="10" fill="#16232E"/>
+  <text x="500" y="496" font-size="13.5" fill="#F6F1E4" text-anchor="middle">可回滚是底线：代码可以切回去，数据回不去</text>
+  <text x="500" y="516" font-size="12.5" fill="#E7DFC9" text-anchor="middle">数据库变更先兼容后清理（Expand-Contract）——先加新结构、双写校验，再删除旧结构</text>
+</svg>

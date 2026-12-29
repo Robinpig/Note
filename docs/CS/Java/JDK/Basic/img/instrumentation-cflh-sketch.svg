@@ -1,108 +1,108 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>ClassFileLoadHook 的投递与回调链路，以及 retransformClasses 如何把控制流送回同一条链</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="17" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah2" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="760" fill="#ffffff"/>
-  <text x="30" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">ClassFileLoadHook：投递、回调与 retransform 的回流</text>
-  <text x="30" y="52" font-size="10" fill="#495057">jdk-25.0.5-ga — 左侧是类加载期必经的投递链，右侧是运行期 retransform 如何把控制流送回左侧同一个 hook</text>
+  <text x="30" y="32" font-size="19" fill="#1e1e1e" font-weight="600">ClassFileLoadHook：投递、回调与 retransform 的回流</text>
+  <text x="30" y="52" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga — 左侧是类加载期必经的投递链，右侧是运行期 retransform 如何把控制流送回左侧同一个 hook</text>
 
   <!-- 左侧：加载期 -->
-  <text x="30" y="78" font-size="10.6" fill="#1f2a3a" font-weight="600">A. 类加载期的投递链（每个被加载的类都要过）</text>
+  <text x="30" y="78" font-size="12.5" fill="#111827" font-weight="600">A. 类加载期的投递链（每个被加载的类都要过）</text>
 
-  <rect x="30" y="88" width="556" height="46" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="46" y="108" font-size="10" fill="#1f2a3a" font-weight="600">① ClassLoader.defineClass → KlassFactory::create_from_stream</text>
-  <text x="46" y="124" font-size="8.2" fill="#1f2a3a">字节流还没进 parser，也没有任何 Class 对象存在</text>
+  <rect x="30" y="88" width="556" height="46" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="46" y="108" font-size="13.2" fill="#111827" font-weight="600">① ClassLoader.defineClass → KlassFactory::create_from_stream</text>
+  <text x="46" y="124" font-size="11.4" fill="#111827">字节流还没进 parser，也没有任何 Class 对象存在</text>
 
-  <rect x="30" y="148" width="556" height="46" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="46" y="168" font-size="10" fill="#1f2a3a" font-weight="600">② check_class_file_load_hook(stream, name, loader, &amp;hash)</text>
-  <text x="46" y="184" font-size="8.2" fill="#1f2a3a">只看一个静态开关：should_post_class_file_load_hook，为 false 就零成本跳过</text>
+  <rect x="30" y="148" width="556" height="46" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="46" y="168" font-size="13.2" fill="#111827" font-weight="600">② check_class_file_load_hook(stream, name, loader, &amp;hash)</text>
+  <text x="46" y="184" font-size="11.4" fill="#111827">只看一个静态开关：should_post_class_file_load_hook，为 false 就零成本跳过</text>
 
-  <rect x="30" y="208" width="556" height="62" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="46" y="228" font-size="10" fill="#1f2a3a" font-weight="600">③ JvmtiExport::post_class_file_load_hook 构造成 Poster</text>
-  <text x="46" y="244" font-size="8.2" fill="#1f2a3a">Poster 持有 class 名、签名、loader、保护域、字节缓冲区首尾指针与 load_kind</text>
-  <text x="46" y="260" font-size="8.2" fill="#1f2a3a">poster 以 RAII 方式析构，copy_modified_data 在析构时统一回写结果</text>
+  <rect x="30" y="208" width="556" height="62" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="46" y="228" font-size="13.2" fill="#111827" font-weight="600">③ JvmtiExport::post_class_file_load_hook 构造成 Poster</text>
+  <text x="46" y="244" font-size="11.4" fill="#111827">Poster 持有 class 名、签名、loader、保护域、字节缓冲区首尾指针与 load_kind</text>
+  <text x="46" y="260" font-size="11.4" fill="#111827">poster 以 RAII 方式析构，copy_modified_data 在析构时统一回写结果</text>
 
-  <rect x="30" y="284" width="556" height="96" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="46" y="304" font-size="10" fill="#1f2a3a" font-weight="600">④ post_all_envs：按 retransformable 与否分两轮</text>
-  <text x="46" y="320" font-size="8.2" fill="#1f2a3a">第一轮：非 retransformable env，仅当 load_kind 不是 retransform 时投递，post_to_env(env, false)</text>
-  <text x="46" y="336" font-size="8.2" fill="#1f2a3a">第二轮：retransformable env 总是投递，post_to_env(env, true)</text>
-  <text x="46" y="352" font-size="8.2" fill="#1f2a3a">第二轮里若字节被改，先 malloc 出 JvmtiCachedClassFileData 缓存「改前」原始字节</text>
-  <text x="46" y="368" font-size="8.2" fill="#1f2a3a">前一个 env 分配的结果用当前 env 的 Deallocate 释放，避免跨 env 释放</text>
+  <rect x="30" y="284" width="556" height="96" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="46" y="304" font-size="13.2" fill="#111827" font-weight="600">④ post_all_envs：按 retransformable 与否分两轮</text>
+  <text x="46" y="320" font-size="10.9" fill="#111827">第一轮：非 retransformable env，仅当 load_kind 不是 retransform 时投递，post_to_env(env, false)</text>
+  <text x="46" y="336" font-size="11.4" fill="#111827">第二轮：retransformable env 总是投递，post_to_env(env, true)</text>
+  <text x="46" y="352" font-size="11.4" fill="#111827">第二轮里若字节被改，先 malloc 出 JvmtiCachedClassFileData 缓存「改前」原始字节</text>
+  <text x="46" y="368" font-size="11.4" fill="#111827">前一个 env 分配的结果用当前 env 的 Deallocate 释放，避免跨 env 释放</text>
 
-  <rect x="30" y="394" width="556" height="62" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="46" y="414" font-size="10" fill="#1f2a3a" font-weight="600">⑤ post_to_env → JPLIS eventHandlerClassFileLoadHook</text>
-  <text x="46" y="430" font-size="8.2" fill="#1f2a3a">外面套 JvmtiClassFileLoadEventMark 与线程状态转换，内层只有三句：</text>
-  <text x="46" y="446" font-size="8.2" fill="#1f2a3a">preserveThrowable → transformClassFile → restoreThrowable</text>
+  <rect x="30" y="394" width="556" height="62" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="46" y="414" font-size="13.2" fill="#111827" font-weight="600">⑤ post_to_env → JPLIS eventHandlerClassFileLoadHook</text>
+  <text x="46" y="430" font-size="11.4" fill="#111827">外面套 JvmtiClassFileLoadEventMark 与线程状态转换，内层只有三句：</text>
+  <text x="46" y="446" font-size="11.4" fill="#111827">preserveThrowable → transformClassFile → restoreThrowable</text>
 
-  <rect x="30" y="470" width="556" height="76" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="46" y="490" font-size="10" fill="#1f2a3a" font-weight="600">⑥ transformClassFile：先抢重入令牌</text>
-  <text x="46" y="506" font-size="8.2" fill="#1f2a3a">tryToAcquireReentrancyToken 失败就直接返回——本线程已经在改另一个类</text>
-  <text x="46" y="522" font-size="8.2" fill="#1f2a3a">把类名与字节封成 jstring / jbyteArray，CallObjectMethod 进 InstrumentationImpl.transform</text>
-  <text x="46" y="538" font-size="8.2" fill="#1f2a3a">回调返回 null 表示不改；否则用 JVMTI Allocate 复制并写回 new_class_data</text>
+  <rect x="30" y="470" width="556" height="76" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="46" y="490" font-size="13.2" fill="#111827" font-weight="600">⑥ transformClassFile：先抢重入令牌</text>
+  <text x="46" y="506" font-size="11.4" fill="#111827">tryToAcquireReentrancyToken 失败就直接返回——本线程已经在改另一个类</text>
+  <text x="46" y="522" font-size="11.4" fill="#111827">把类名与字节封成 jstring / jbyteArray，CallObjectMethod 进 InstrumentationImpl.transform</text>
+  <text x="46" y="538" font-size="11.4" fill="#111827">回调返回 null 表示不改；否则用 JVMTI Allocate 复制并写回 new_class_data</text>
 
-  <rect x="30" y="560" width="556" height="62" rx="8" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="46" y="580" font-size="10" fill="#1f2a3a" font-weight="600">⑦ TransformerManager 串行跑完转换器</text>
-  <text x="46" y="596" font-size="8.2" fill="#1f2a3a">内部是不可变数组快照：这段代码引用的类都不能被 Java 代码转换，故不依赖集合框架</text>
-  <text x="46" y="612" font-size="8.2" fill="#1f2a3a">按注册顺序调用，单个转换器抛 Throwable 被吞掉，返回非 null 才覆盖缓冲区</text>
+  <rect x="30" y="560" width="556" height="62" rx="8" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="46" y="580" font-size="13.2" fill="#111827" font-weight="600">⑦ TransformerManager 串行跑完转换器</text>
+  <text x="46" y="596" font-size="11.4" fill="#111827">内部是不可变数组快照：这段代码引用的类都不能被 Java 代码转换，故不依赖集合框架</text>
+  <text x="46" y="612" font-size="11.4" fill="#111827">按注册顺序调用，单个转换器抛 Throwable 被吞掉，返回非 null 才覆盖缓冲区</text>
 
-  <rect x="30" y="636" width="556" height="62" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="46" y="656" font-size="10" fill="#1f2a3a" font-weight="600">⑧ copy_modified_data 收尾，回到 KlassFactory</text>
-  <text x="46" y="672" font-size="8.2" fill="#1f2a3a">用新字节构 ClassFileStream，并标记 from_class_file_load_hook = true</text>
-  <text x="46" y="688" font-size="8.2" fill="#1f2a3a">这一标记让 ClassFileParser 把 _need_verify 置 true——被改过的字节必须重新校验</text>
+  <rect x="30" y="636" width="556" height="62" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="46" y="656" font-size="13.2" fill="#111827" font-weight="600">⑧ copy_modified_data 收尾，回到 KlassFactory</text>
+  <text x="46" y="672" font-size="11.4" fill="#111827">用新字节构 ClassFileStream，并标记 from_class_file_load_hook = true</text>
+  <text x="46" y="688" font-size="11.4" fill="#111827">这一标记让 ClassFileParser 把 _need_verify 置 true——被改过的字节必须重新校验</text>
 
   <!-- 右侧：retransform -->
-  <text x="612" y="78" font-size="10.6" fill="#1f2a3a" font-weight="600">B. 运行期 retransform 的回流</text>
+  <text x="612" y="78" font-size="12.5" fill="#111827" font-weight="600">B. 运行期 retransform 的回流</text>
 
-  <rect x="612" y="88" width="324" height="66" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="628" y="108" font-size="9.8" fill="#1f2a3a" font-weight="600">① Instrumentation.retransformClasses</text>
-  <text x="628" y="124" font-size="8.2" fill="#1f2a3a">JPLIS retransformClasses 走 env B</text>
-  <text x="628" y="140" font-size="8.2" fill="#1f2a3a">env A 若已 enable 过 CFLH 就不能再拿这个能力</text>
+  <rect x="612" y="88" width="324" height="66" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="628" y="108" font-size="12.9" fill="#111827" font-weight="600">① Instrumentation.retransformClasses</text>
+  <text x="628" y="124" font-size="11.4" fill="#111827">JPLIS retransformClasses 走 env B</text>
+  <text x="628" y="140" font-size="11.4" fill="#111827">env A 若已 enable 过 CFLH 就不能再拿这个能力</text>
 
-  <rect x="612" y="168" width="324" height="76" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="628" y="188" font-size="9.8" fill="#1f2a3a" font-weight="600">② JvmtiEnv::RetransformClasses</text>
-  <text x="628" y="204" font-size="8.2" fill="#1f2a3a">校验可修改性，必要时先 link_class</text>
-  <text x="628" y="220" font-size="8.2" fill="#1f2a3a">没有缓存字节就用 Reconstituter 重新组装</text>
-  <text x="628" y="236" font-size="8.2" fill="#1f2a3a">这里不做任何转换，只准备 classDefinition</text>
+  <rect x="612" y="168" width="324" height="76" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="628" y="188" font-size="12.9" fill="#111827" font-weight="600">② JvmtiEnv::RetransformClasses</text>
+  <text x="628" y="204" font-size="11.4" fill="#111827">校验可修改性，必要时先 link_class</text>
+  <text x="628" y="220" font-size="11.4" fill="#111827">没有缓存字节就用 Reconstituter 重新组装</text>
+  <text x="628" y="236" font-size="11.4" fill="#111827">这里不做任何转换，只准备 classDefinition</text>
 
-  <rect x="612" y="258" width="324" height="62" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="628" y="278" font-size="9.8" fill="#1f2a3a" font-weight="600">③ VM_RedefineClasses 进 VMThread</text>
-  <text x="628" y="294" font-size="8.2" fill="#1f2a3a">kind = jvmti_class_load_kind_retransform</text>
-  <text x="628" y="310" font-size="8.2" fill="#1f2a3a">整个替换在 safepoint 内完成</text>
+  <rect x="612" y="258" width="324" height="62" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="628" y="278" font-size="12.9" fill="#111827" font-weight="600">③ VM_RedefineClasses 进 VMThread</text>
+  <text x="628" y="294" font-size="11.4" fill="#111827">kind = jvmti_class_load_kind_retransform</text>
+  <text x="628" y="310" font-size="11.4" fill="#111827">整个替换在 safepoint 内完成</text>
 
-  <rect x="612" y="334" width="324" height="86" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="628" y="354" font-size="9.8" fill="#1f2a3a" font-weight="600">④ load_new_class_versions</text>
-  <text x="628" y="370" font-size="8.2" fill="#1f2a3a">先 set_class_being_redefined(kind)</text>
-  <text x="628" y="386" font-size="8.2" fill="#1f2a3a">再调 KlassFactory::create_from_stream</text>
-  <text x="628" y="402" font-size="8.2" fill="#1f2a3a">于是又回到左侧第 ③ 步，走同一个 hook</text>
+  <rect x="612" y="334" width="324" height="86" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="628" y="354" font-size="12.9" fill="#111827" font-weight="600">④ load_new_class_versions</text>
+  <text x="628" y="370" font-size="11.4" fill="#111827">先 set_class_being_redefined(kind)</text>
+  <text x="628" y="386" font-size="11.4" fill="#111827">再调 KlassFactory::create_from_stream</text>
+  <text x="628" y="402" font-size="11.4" fill="#111827">于是又回到左侧第 ③ 步，走同一个 hook</text>
 
-  <rect x="612" y="434" width="324" height="76" rx="8" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="628" y="454" font-size="9.8" fill="#1f2a3a" font-weight="600">⑤ 输入字节的来源被换掉</text>
-  <text x="628" y="470" font-size="8.2" fill="#1f2a3a">cached_class_file 作为 hook 的输入</text>
-  <text x="628" y="486" font-size="8.2" fill="#1f2a3a">保证非 retransform 的转换器看到的永远是</text>
-  <text x="628" y="502" font-size="8.2" fill="#1f2a3a">原始字节，而不是别人上一次改出来的结果</text>
+  <rect x="612" y="434" width="324" height="76" rx="8" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="628" y="454" font-size="12.9" fill="#111827" font-weight="600">⑤ 输入字节的来源被换掉</text>
+  <text x="628" y="470" font-size="11.4" fill="#111827">cached_class_file 作为 hook 的输入</text>
+  <text x="628" y="486" font-size="11.4" fill="#111827">保证非 retransform 的转换器看到的永远是</text>
+  <text x="628" y="502" font-size="11.4" fill="#111827">原始字节，而不是别人上一次改出来的结果</text>
 
-  <rect x="612" y="524" width="324" height="76" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="628" y="544" font-size="9.8" fill="#1f2a3a" font-weight="600">⑥ 结构校验与代码清理</text>
-  <text x="628" y="560" font-size="8.2" fill="#1f2a3a">check_class / check_methods 给出错误码</text>
-  <text x="628" y="576" font-size="8.2" fill="#1f2a3a">flush_dependent_code 去优化依赖该类的 nmethod</text>
-  <text x="628" y="592" font-size="8.2" fill="#1f2a3a">最后安装新 Klass，旧的进入 scratch 队列</text>
+  <rect x="612" y="524" width="324" height="76" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="628" y="544" font-size="12.9" fill="#111827" font-weight="600">⑥ 结构校验与代码清理</text>
+  <text x="628" y="560" font-size="11.4" fill="#111827">check_class / check_methods 给出错误码</text>
+  <text x="628" y="576" font-size="11.4" fill="#111827">flush_dependent_code 去优化依赖该类的 nmethod</text>
+  <text x="628" y="592" font-size="11.4" fill="#111827">最后安装新 Klass，旧的进入 scratch 队列</text>
 
-  <rect x="612" y="614" width="324" height="84" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="628" y="634" font-size="9.8" fill="#1f2a3a" font-weight="600">⑦ 失败从哪来</text>
-  <text x="628" y="650" font-size="8.2" fill="#1f2a3a">UnsupportedClassVersion / ClassFormatError /</text>
-  <text x="628" y="666" font-size="8.2" fill="#1f2a3a">NoClassDefFoundError 在解析阶段就映射成</text>
-  <text x="628" y="682" font-size="8.2" fill="#1f2a3a">JVMTI 错误码，而不是抛到调用方线程</text>
+  <rect x="612" y="614" width="324" height="84" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="628" y="634" font-size="12.9" fill="#111827" font-weight="600">⑦ 失败从哪来</text>
+  <text x="628" y="650" font-size="11.4" fill="#111827">UnsupportedClassVersion / ClassFormatError /</text>
+  <text x="628" y="666" font-size="11.4" fill="#111827">NoClassDefFoundError 在解析阶段就映射成</text>
+  <text x="628" y="682" font-size="11.4" fill="#111827">JVMTI 错误码，而不是抛到调用方线程</text>
 
   <!-- 回流箭头 -->
-  <path d="M612,390 C588,390 590,300 588,282" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah2)"/>
+  <path d="M612,390 C588,390 590,300 588,282" fill="none" stroke="#1e1e1e" stroke-width="1.77" marker-end="url(#ah2)"/>
 
-  <rect x="30" y="710" width="906" height="40" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="46" y="735" font-size="9.4" fill="#1f2a3a">一句话：retransform 不是另一套机制，而是把「同一个类」重新塞回类加载期的那道 hook，只是把输入字节换成缓存副本、把 kind 换成 retransform。</text>
+  <rect x="30" y="710" width="906" height="40" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="46" y="735" font-size="12.4" fill="#111827">一句话：retransform 不是另一套机制，而是把「同一个类」重新塞回类加载期的那道 hook，只是把输入字节换成缓存副本、把 kind 换成 retransform。</text>
 </svg>

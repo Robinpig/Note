@@ -6,15 +6,14 @@ Kali Linux 是基于 [Debian](/docs/CS/OS/Linux/Distribution/Debian.md) 的发�
 >
 > 名称取自印度教女神"时母"（Kali），注意不要与印度喀拉拉邦的 Keralite 混淆 —— 这是很常见的拼写错误。
 
-版本事实（2026-10 核实）：
+版本事实（2026-12 核实）：
 
 | 项 | 值 |
 | :-- | :-- |
-| 当前版本 | **Kali 2026.2**（2026-06-29） |
-| 内核（ISO 装机版） | **6.19** |
-| 内核（滚动仓库当前） | 已到 **7.1.x**（ISO 刻意留在 6.19） |
-| 桌面 | Xfce 4.20.7（默认，团队测试最充分）/ GNOME 50 / KDE Plasma 6.6 |
-| 基础 | **Debian testing**（现 trixie 血统） |
+| 当前版本 | **Kali 2026.4**（2026-12-24 发布） |
+| 内核 | **Linux 7.2.15**（ISO 与滚动仓库当前） |
+| 桌面 | Xfce 4.20.8（默认）/ GNOME 51 / KDE Plasma |
+| 基础 | **Debian testing** |
 | 仓库 | `kali-rolling` |
 
 ## What Rolling Release Means
@@ -25,7 +24,7 @@ Kali Linux 是基于 [Debian](/docs/CS/OS/Linux/Distribution/Debian.md) 的发�
 deb http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware
 ```
 
-季度快照（2026.2、2026.1…）**只是镜像点，不是长期支持分支** —— 官方发布页把它们标为 "Kali Rolling release"。所以：
+季度快照（2026.4、2026.3…）**只是镜像点，不是长期支持分支** —— 官方发布页把它们标为 "Kali Rolling release"。所以：
 
 ```shell
 sudo apt update && sudo apt full-upgrade -y

@@ -73,7 +73,7 @@ getenforce && sestatus
 ausearch -m AVC -ts recent
 
 # 容器
-podman ps                     # podman 占用 docker 命令
+podman ps                     # podman 兼容 docker 命令
 podman run -v /h:/c:z IMAGE   # :z 重打标签（SELinux 必需）
 ```
 

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="107" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">userfaultfd：把缺页搬回用户态处理</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜登记一段 VMA 的 MISSING / MINOR / WP；缺页时故障线程睡眠，管理线程收到消息后填充再唤醒</text>
+<rect x="34" y="96" width="362" height="302" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 登记与触发</text>
+<text x="52" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">userfaultfd() 或 /dev/userfaultfd</text>
+<text x="52" y="186" font-size="14.6" fill="#1E2A35" text-anchor="start">UFFDIO_API 协商 feature（含 HUGETLB）</text>
+<text x="52" y="212" font-size="14.6" fill="#1E2A35" text-anchor="start">UFFDIO_REGISTER 登记 VMA 区间</text>
+<text x="52" y="238" font-size="14.6" fill="#1E2A35" text-anchor="start">  MODE_MISSING 页不存在</text>
+<text x="52" y="264" font-size="14.6" fill="#1E2A35" text-anchor="start">  MODE_MINOR   页已在 page cache 但未映射</text>
+<text x="52" y="290" font-size="14.6" fill="#1E2A35" text-anchor="start">  MODE_WP      写保护，写时触发</text>
+<text x="52" y="316" font-size="14.6" fill="#1E2A35" text-anchor="start">缺页 → handle_userfault()：</text>
+<text x="52" y="342" font-size="14.6" fill="#1E2A35" text-anchor="start">  构造 uffd_msg，挂入 ctx 的</text>
+<text x="52" y="368" font-size="14.6" fill="#1E2A35" text-anchor="start">  fault_pending_wqh，随后睡眠；</text>
+<text x="52" y="394" font-size="14.6" fill="#1E2A35" text-anchor="start">  返回 VM_FAULT_RETRY，释放 mmap_lock</text>
+<rect x="418" y="96" width="362" height="302" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 管理线程响应</text>
+<text x="436" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">poll/read(uffd) 读到 UFFD_EVENT_PAGEFAULT</text>
+<text x="436" y="186" font-size="14.6" fill="#1E2A35" text-anchor="start">  记录 address / flags / ptid</text>
+<text x="436" y="212" font-size="14.6" fill="#1E2A35" text-anchor="start">解析后选一个 UFFDIO 操作：</text>
+<text x="436" y="238" font-size="14.6" fill="#1E2A35" text-anchor="start">  UFFDIO_COPY     复制数据装页</text>
+<text x="436" y="264" font-size="14.6" fill="#1E2A35" text-anchor="start">  UFFDIO_ZEROPAGE 填零页</text>
+<text x="436" y="290" font-size="14.6" fill="#1E2A35" text-anchor="start">  UFFDIO_CONTINUE 映射已有 page cache</text>
+<text x="436" y="316" font-size="14.6" fill="#1E2A35" text-anchor="start">  UFFDIO_WRITEPROTECT 改写保护</text>
+<text x="436" y="342" font-size="14.6" fill="#1E2A35" text-anchor="start">  UFFDIO_POISON   安装毒页</text>
+<text x="436" y="368" font-size="14.6" fill="#1E2A35" text-anchor="start">操作完成后唤醒等待线程重试缺页；</text>
+<text x="436" y="394" font-size="14.6" fill="#1E2A35" text-anchor="start">  成功则 PTE 已装好，缺页返回用户态</text>
+<rect x="802" y="96" width="364" height="302" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 两种核心模式</text>
+<text x="820" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">MISSING：页不在内存（未分配/未读入）</text>
+<text x="820" y="186" font-size="14.6" fill="#1E2A35" text-anchor="start">  管理线程负责给数据 → 惰性加载</text>
+<text x="820" y="212" font-size="14.6" fill="#1E2A35" text-anchor="start">MINOR：页已在 page cache，只差 PTE</text>
+<text x="820" y="238" font-size="14.6" fill="#1E2A35" text-anchor="start">  管理线程只需 UFFDIO_CONTINUE</text>
+<text x="820" y="264" font-size="14.6" fill="#1E2A35" text-anchor="start">WP：先登记写保护，写缺页报给用户态</text>
+<text x="820" y="290" font-size="14.6" fill="#1E2A35" text-anchor="start">  用于脏页追踪、快照、写前检查</text>
+<text x="820" y="316" font-size="14.6" fill="#1E2A35" text-anchor="start">UFFD_FEATURE_EVENT_*：fork/remap/</text>
+<text x="820" y="342" font-size="14.6" fill="#1E2A35" text-anchor="start">  remove 等生命周期事件也通知</text>
+<rect x="34" y="424" width="1132" height="210" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="460" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">为什么它有用：三个典型场景</text>
+<text x="54" y="498" font-size="16.2" fill="#111A22" text-anchor="start" font-weight="700">虚拟机热迁移</text>
+<text x="54" y="528" font-size="14.2" fill="#1E2A35" text-anchor="start">post-copy：迁移目标先运行</text>
+<text x="54" y="555" font-size="14.2" fill="#1E2A35" text-anchor="start">访问未迁页 → EFAULT 交给</text>
+<text x="54" y="582" font-size="14.2" fill="#1E2A35" text-anchor="start">迁移线程从源端拉过来再填回</text>
+<text x="428" y="498" font-size="16.2" fill="#111A22" text-anchor="start" font-weight="700">CRIU 快照还原</text>
+<text x="428" y="528" font-size="14.2" fill="#1E2A35" text-anchor="start">先恢复 VMA 占位，不立即装页</text>
+<text x="428" y="555" font-size="14.2" fill="#1E2A35" text-anchor="start">缺页由 CRIU 从镜像恢复页内容</text>
+<text x="428" y="582" font-size="14.2" fill="#1E2A35" text-anchor="start">实现精确的按需恢复</text>
+<text x="802" y="498" font-size="16.2" fill="#111A22" text-anchor="start" font-weight="700">用户态缺页/GC</text>
+<text x="802" y="528" font-size="14.2" fill="#1E2A35" text-anchor="start">JVM/运行时按页追踪对象</text>
+<text x="802" y="555" font-size="14.2" fill="#1E2A35" text-anchor="start">写保护 + WP fault 记录脏页</text>
+<text x="802" y="582" font-size="14.2" fill="#1E2A35" text-anchor="start">MISSING 实现惰性提交内存</text>
+<text x="54" y="672" font-size="14.8" fill="#1E2A35" text-anchor="start">内核关键结构：userfaultfd_ctx 里有 4 个 wait_queue_head（fault_pending / fault / fd / event），mmap_changing 防止操作与 unmap/fork 并发。</text>
+<text x="54" y="706" font-size="14.8" fill="#3E4C59" text-anchor="start">代价与坑：处理不好会活锁或 SIGBUS（UFFD_FEATURE_SIGBUS 可让缺页直接 SIGBUS 而非等待）；管理线程必须总是回应/解除登记。</text>
+</svg>

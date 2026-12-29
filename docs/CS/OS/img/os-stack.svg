@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="211" result="n"/>
@@ -12,60 +12,57 @@
       <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
     </pattern>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#394755"/>
     </marker>
     <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B5D8C"/>
     </marker>
     <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#922B21"/>
     </marker>
     <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#1F6648"/>
     </marker>
     <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#9A6A14"/>
     </marker>
   </defs>
   <rect width="980" height="560" fill="#FCFBF6"/>
   <rect width="980" height="560" fill="url(#grid)"/>
   <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
-  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">操作系统在机器里的位置：应用隔着系统调用这道门，才够得着硬件</text>
-  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">往下是一次请求的路径，往上回结果与中断；中间那条虚线由硬件特权级守着</text>
+  <text x="48" y="39" font-size="19.9" fill="#111A22" text-anchor="start" font-weight="700">操作系统在机器里的位置：应用隔着系统调用这道门，才够得着硬件</text>
+  <text x="48" y="61" font-size="12.9" fill="#435261" text-anchor="start">往下是一次请求的路径，往上回结果与中断；中间那条虚线由硬件特权级守着</text>
   <rect x="170" y="84" width="640" height="74" rx="10" fill="#EEF4FB" stroke="#7A9CC0" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="490" y="114" font-size="14.5" fill="#22303C" text-anchor="middle" font-weight="700">应用程序（用户进程）</text>
-  <text x="490" y="138" font-size="10.5" fill="#6C7A88" text-anchor="middle">浏览器 · 数据库 · 游戏 · shell —— 只能碰自己的内存，想用硬件就得开口</text>
-  <path d="M490 162 L490 194" fill="none" stroke="#3C6E9F" stroke-width="2" marker-end="url(#ar2)"/>
-  <text x="502" y="183" font-size="10.5" fill="#2F5D8A" text-anchor="start">发起系统调用：陷入（Trap）</text>
-  <rect x="170" y="198" width="640" height="54" rx="10" fill="#FFF3D9" stroke="#C08A2E" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="490" y="221" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">系统调用接口 System Call</text>
-  <text x="490" y="240" font-size="10.5" fill="#6C7A88" text-anchor="middle">受控入口：应用请求内核服务的唯一通道（fork · read · write · mmap · open …）</text>
-  <line x1="40" y1="268" x2="170" y2="268" stroke="#8A94A0" stroke-width="1.6" stroke-dasharray="6 5"/>
-  <line x1="810" y1="268" x2="962" y2="268" stroke="#8A94A0" stroke-width="1.6" stroke-dasharray="6 5"/>
-  <text x="40" y="261" font-size="10.2" fill="#6C7A88" text-anchor="start">用户态 / 内核态分界</text>
-  <path d="M490 254 L490 284" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
-  <text x="502" y="276" font-size="10.3" fill="#6C7A88" text-anchor="start">内核按 syscall 号查表、检查参数、分派处理</text>
-  <rect x="170" y="290" width="640" height="112" rx="10" fill="#F3F7FB" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="190" y="318" font-size="14.5" fill="#22303C" text-anchor="start" font-weight="700">内核 Kernel</text>
-  <text x="190" y="341" font-size="11" fill="#33414F" text-anchor="start">进程调度 · 虚拟内存 · 文件系统 · 网络协议栈 · 设备驱动</text>
-  <text x="190" y="362" font-size="10.2" fill="#6C7A88" text-anchor="start">进程表、页表、页缓存、socket 队列——所有共享状态都住在这层</text>
-  <text x="190" y="383" font-size="10.2" fill="#6C7A88" text-anchor="start">只有它能执行特权指令、碰硬件</text>
-  <path d="M400 404 L400 432" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
-  <text x="412" y="424" font-size="10.3" fill="#6C7A88" text-anchor="start">驱动发指令、读写寄存器</text>
-  <path d="M640 432 L640 404" fill="none" stroke="#C08A2E" stroke-width="2" marker-end="url(#ar5)"/>
-  <text x="628" y="424" font-size="10.3" fill="#8A5A1F" text-anchor="end">中断 / 完成通知</text>
+  <text x="490" y="114" font-size="15.2" fill="#111A22" text-anchor="middle" font-weight="700">应用程序（用户进程）</text>
+  <text x="490" y="138" font-size="11.8" fill="#435261" text-anchor="middle">浏览器 · 数据库 · 游戏 · shell —— 只能碰自己的内存，想用硬件就得开口</text>
+  <path d="M490 162 L490 194" fill="none" stroke="#2B5D8C" stroke-width="2" marker-end="url(#ar2)"/>
+  <text x="502" y="183" font-size="11.8" fill="#1F4E7A" text-anchor="start">发起系统调用：陷入（Trap）</text>
+  <rect x="170" y="198" width="640" height="54" rx="10" fill="#FFF3D9" stroke="#9A6A14" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490" y="221" font-size="14.7" fill="#111A22" text-anchor="middle" font-weight="700">系统调用接口 System Call</text>
+  <text x="490" y="240" font-size="11.8" fill="#435261" text-anchor="middle">受控入口：应用请求内核服务的唯一通道（fork · read · write · mmap · open …）</text>
+  <line x1="40" y1="268" x2="170" y2="268" stroke="#6B7785" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="810" y1="268" x2="962" y2="268" stroke="#6B7785" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <text x="40" y="261" font-size="11.4" fill="#435261" text-anchor="start">用户态 / 内核态分界</text>
+  <path d="M490 254 L490 284" fill="none" stroke="#394755" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="502" y="276" font-size="11.5" fill="#435261" text-anchor="start">内核按 syscall 号查表、检查参数、分派处理</text>
+  <rect x="170" y="290" width="640" height="112" rx="10" fill="#F3F7FB" stroke="#1E2A35" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="190" y="318" font-size="15.2" fill="#111A22" text-anchor="start" font-weight="700">内核 Kernel</text>
+  <text x="190" y="341" font-size="12.3" fill="#1E2A35" text-anchor="start">进程调度 · 虚拟内存 · 文件系统 · 网络协议栈 · 设备驱动</text>
+  <text x="190" y="362" font-size="11.4" fill="#435261" text-anchor="start">进程表、页表、页缓存、socket 队列——所有共享状态都住在这层</text>
+  <text x="190" y="383" font-size="11.4" fill="#435261" text-anchor="start">只有它能执行特权指令、碰硬件</text>
+  <path d="M400 404 L400 432" fill="none" stroke="#394755" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="388" y="424" font-size="11.2" fill="#435261" text-anchor="end">驱动发指令、读写寄存器</text>
+  <path d="M640 432 L640 404" fill="none" stroke="#9A6A14" stroke-width="2" marker-end="url(#ar5)"/>
+  <text x="652" y="424" font-size="11.2" fill="#6E4514" text-anchor="start">中断 / 完成通知</text>
   <rect x="170" y="436" width="640" height="76" rx="10" fill="#F6F1E7" stroke="#A89B84" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="490" y="466" font-size="14.5" fill="#22303C" text-anchor="middle" font-weight="700">硬件 Hardware</text>
-  <text x="490" y="490" font-size="10.8" fill="#6C7A88" text-anchor="middle">CPU · 内存 · 磁盘 / SSD · 网卡 —— 真正干活的部分</text>
-  <text x="48" y="130" font-size="14" fill="#2F5D8A" text-anchor="start" font-weight="700">用户态</text>
-  <text x="48" y="148" font-size="10" fill="#6C7A88" text-anchor="start">权限受限</text>
-  <text x="48" y="360" font-size="14" fill="#8A5A1F" text-anchor="start" font-weight="700">内核态</text>
-  <text x="48" y="378" font-size="10" fill="#6C7A88" text-anchor="start">完全权限</text>
-  <path d="M820 342 L888 342 L888 124 L824 124" fill="none" stroke="#2E7D5B" stroke-width="2" marker-end="url(#ar4)"/>
-  <text x="900" y="146" font-size="11" fill="#2E7D5B" text-anchor="start">结</text>
-  <text x="900" y="164" font-size="11" fill="#2E7D5B" text-anchor="start">果</text>
-  <text x="900" y="180" font-size="11" fill="#2E7D5B" text-anchor="start">·</text>
-  <text x="900" y="194" font-size="11" fill="#2E7D5B" text-anchor="start">中</text>
-  <text x="900" y="212" font-size="11" fill="#2E7D5B" text-anchor="start">断</text>
-  <text x="48" y="538" font-size="10.5" fill="#8A6A4F" text-anchor="start">读法：越往下，权限越大、能碰的东西越多；应用想跨过系统调用这道门，只能按内核定好的接口来。</text>
+  <text x="490" y="466" font-size="15.2" fill="#111A22" text-anchor="middle" font-weight="700">硬件 Hardware</text>
+  <text x="490" y="490" font-size="12.1" fill="#435261" text-anchor="middle">CPU · 内存 · 磁盘 / SSD · 网卡 —— 真正干活的部分</text>
+  <text x="48" y="130" font-size="14.7" fill="#1F4E7A" text-anchor="start" font-weight="700">用户态</text>
+  <text x="48" y="148" font-size="11.2" fill="#435261" text-anchor="start">权限受限</text>
+  <text x="48" y="360" font-size="14.7" fill="#6E4514" text-anchor="start" font-weight="700">内核态</text>
+  <text x="48" y="378" font-size="11.2" fill="#435261" text-anchor="start">完全权限</text>
+  <path d="M820 342 L888 342 L888 124 L824 124" fill="none" stroke="#1F6648" stroke-width="2" marker-end="url(#ar4)"/>
+  <text x="48" y="538" font-size="11.8" fill="#6B4F36" text-anchor="start">读法：越往下，权限越大、能碰的东西越多；应用想跨过系统调用这道门，只能按内核定好的接口来。</text>
+  <text x="902" y="152" font-size="11.8" fill="#1F6648" text-anchor="start">结果</text>
+  <text x="902" y="172" font-size="11.8" fill="#1F6648" text-anchor="start">中断</text>
 </svg>

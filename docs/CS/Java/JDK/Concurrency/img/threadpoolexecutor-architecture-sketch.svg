@@ -1,72 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
     </marker>
   </defs>
   <rect width="960" height="600" fill="#ffffff"/>
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">ThreadPoolExecutor 的整体结构：一个 ctl 管状态，一个队列缓冲任务</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">任务先尝试交给核心线程；队列满后再扩到最大线程；仍放不下就触发拒绝策略</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">ThreadPoolExecutor 的整体结构：一个 ctl 管状态，一个队列缓冲任务</text>
+  <text x="34" y="70" font-size="19" fill="#374151">任务先尝试交给核心线程；队列满后再扩到最大线程；仍放不下就触发拒绝策略</text>
 
-  <rect x="42" y="102" width="250" height="120" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="167" y="132" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">调用方 execute(task)</text>
-  <text x="58" y="158" font-size="11.5" fill="#22303C">1. workerCount &lt; corePoolSize → addWorker</text>
-  <text x="58" y="180" font-size="11.5" fill="#22303C">2. 否则先 workQueue.offer(task)</text>
-  <text x="58" y="202" font-size="11.5" fill="#22303C">3. 入队失败 → 尝试扩到 maximumPoolSize</text>
+  <rect x="42" y="102" width="250" height="120" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="167" y="132" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">调用方 execute(task)</text>
+  <text x="58" y="158" font-size="11.5" fill="#111827">1. workerCount &lt; corePoolSize → addWorker</text>
+  <text x="58" y="180" font-size="13.6" fill="#111827">2. 否则先 workQueue.offer(task)</text>
+  <text x="58" y="202" font-size="12.1" fill="#111827">3. 入队失败 → 尝试扩到 maximumPoolSize</text>
 
-  <path d="M 292 162 L 344 162" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M 292 162 L 344 162" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
 
-  <rect x="352" y="102" width="260" height="120" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="482" y="132" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">ctl：高 3 位状态 + 低 29 位线程数</text>
-  <text x="368" y="158" font-size="11.5" fill="#22303C">runState：RUNNING / SHUTDOWN / STOP…</text>
-  <text x="368" y="180" font-size="11.5" fill="#22303C">workerCount：当前已启动的 worker 数</text>
-  <text x="368" y="202" font-size="11.5" fill="#22303C">CAS 一次更新两者的一致性</text>
+  <rect x="352" y="102" width="260" height="120" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="482" y="132" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">ctl：高 3 位状态 + 低 29 位线程数</text>
+  <text x="368" y="158" font-size="11.6" fill="#111827">runState：RUNNING / SHUTDOWN / STOP…</text>
+  <text x="368" y="180" font-size="13.1" fill="#111827">workerCount：当前已启动的 worker 数</text>
+  <text x="368" y="202" font-size="13.6" fill="#111827">CAS 一次更新两者的一致性</text>
 
-  <path d="M 612 162 L 664 162" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M 612 162 L 664 162" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
 
-  <rect x="672" y="102" width="246" height="120" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="795" y="132" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">拒绝策略</text>
-  <text x="688" y="158" font-size="11.5" fill="#22303C">AbortPolicy：抛 RejectedExecutionException</text>
-  <text x="688" y="180" font-size="11.5" fill="#22303C">CallerRunsPolicy：调用线程自己执行</text>
-  <text x="688" y="202" font-size="11.5" fill="#22303C">Discard / DiscardOldest</text>
+  <rect x="672" y="102" width="246" height="120" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="795" y="132" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">拒绝策略</text>
+  <text x="688" y="158" font-size="11.5" fill="#111827">AbortPolicy：抛 RejectedExecutionException</text>
+  <text x="688" y="180" font-size="13.1" fill="#111827">CallerRunsPolicy：调用线程自己执行</text>
+  <text x="688" y="202" font-size="13.6" fill="#111827">Discard / DiscardOldest</text>
 
-  <rect x="42" y="268" width="260" height="126" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="172" y="296" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">workQueue</text>
-  <text x="58" y="322" font-size="11.5" fill="#22303C">BlockingQueue&lt;Runnable&gt;</text>
-  <text x="58" y="344" font-size="11.5" fill="#22303C">常见：ArrayBlockingQueue / LinkedBlockingQueue</text>
-  <text x="58" y="366" font-size="11.5" fill="#22303C">SynchronousQueue（不存储，直接交接）</text>
-  <text x="58" y="382" font-size="10.5" fill="#6C7A88">队列容量决定何时扩容到 max</text>
+  <rect x="42" y="268" width="260" height="126" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="172" y="296" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">workQueue</text>
+  <text x="58" y="322" font-size="13.6" fill="#111827">BlockingQueue&lt;Runnable&gt;</text>
+  <text x="58" y="344" font-size="11.5" fill="#111827">常见：ArrayBlockingQueue / LinkedBlockingQueue</text>
+  <text x="58" y="366" font-size="12.6" fill="#111827">SynchronousQueue（不存储，直接交接）</text>
+  <text x="58" y="382" font-size="12.4" fill="#374151">队列容量决定何时扩容到 max</text>
 
-  <path d="M 482 222 L 482 246 L 302 246 L 302 264" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
-  <text x="390" y="240" font-size="10.5" fill="#6C7A88" text-anchor="middle">排队任务</text>
+  <path d="M 482 222 L 482 246 L 302 246 L 302 264" stroke="#4B5B6B" stroke-width="2.36" fill="none" marker-end="url(#ar)"/>
+  <text x="390" y="240" font-size="12.4" fill="#374151" text-anchor="middle">排队任务</text>
 
-  <rect x="354" y="268" width="258" height="200" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
-  <text x="483" y="296" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">workers（HashSet&lt;Worker&gt;）</text>
-  <rect x="372" y="314" width="222" height="42" rx="7" fill="#ffffff" stroke="#33414F" stroke-width="1.5"/>
-  <text x="483" y="340" font-size="11.5" fill="#22303C" text-anchor="middle">Worker：AQS 互斥 + Thread + firstTask</text>
-  <rect x="372" y="370" width="222" height="42" rx="7" fill="#ffffff" stroke="#33414F" stroke-width="1.5"/>
-  <text x="483" y="396" font-size="11.5" fill="#22303C" text-anchor="middle">runWorker：循环 getTask → 执行 task</text>
-  <text x="372" y="436" font-size="10.5" fill="#6C7A88">mainLock 保护 workers 集合与 poolSize 记账</text>
-  <text x="372" y="454" font-size="10.5" fill="#6C7A88">largestPoolSize 在 addWorker 时更新</text>
+  <rect x="354" y="268" width="258" height="200" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="483" y="296" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">workers（HashSet&lt;Worker&gt;）</text>
+  <rect x="372" y="314" width="222" height="42" rx="7" fill="#ffffff" stroke="#33414F" stroke-width="1.77"/>
+  <text x="483" y="340" font-size="11.5" fill="#111827" text-anchor="middle">Worker：AQS 互斥 + Thread + firstTask</text>
+  <rect x="372" y="370" width="222" height="42" rx="7" fill="#ffffff" stroke="#33414F" stroke-width="1.77"/>
+  <text x="483" y="396" font-size="11.6" fill="#111827" text-anchor="middle">runWorker：循环 getTask → 执行 task</text>
+  <text x="372" y="436" font-size="11.1" fill="#374151">mainLock 保护 workers 集合与 poolSize 记账</text>
+  <text x="372" y="454" font-size="12.4" fill="#374151">largestPoolSize 在 addWorker 时更新</text>
 
-  <path d="M 302 330 L 350 330" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
-  <path d="M 612 368 L 660 368" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M 302 330 L 350 330" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
+  <path d="M 612 368 L 660 368" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
 
-  <rect x="668" y="268" width="250" height="200" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="793" y="296" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">worker 的等待与退出</text>
-  <text x="684" y="322" font-size="11.5" fill="#22303C">wc &gt; core 或允许核心超时：</text>
-  <text x="684" y="344" font-size="11.5" fill="#22303C">  poll(keepAliveTime) 带超时取任务</text>
-  <text x="684" y="366" font-size="11.5" fill="#22303C">否则：take() 阻塞等待队列非空</text>
-  <text x="684" y="390" font-size="11.5" fill="#22303C">getTask 返回 null → processWorkerExit</text>
-  <text x="684" y="412" font-size="11.5" fill="#22303C">必要时补充核心线程 / tryTerminate</text>
-  <text x="684" y="442" font-size="10.5" fill="#6C7A88">shutdown()：队列继续消费，停止接新任务</text>
-  <text x="684" y="460" font-size="10.5" fill="#6C7A88">shutdownNow()：中断 worker 并清空队列</text>
+  <rect x="668" y="268" width="250" height="200" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="793" y="296" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">worker 的等待与退出</text>
+  <text x="684" y="322" font-size="13.6" fill="#111827">wc &gt; core 或允许核心超时：</text>
+  <text x="684" y="344" font-size="13.6" fill="#111827">  poll(keepAliveTime) 带超时取任务</text>
+  <text x="684" y="366" font-size="13.6" fill="#111827">否则：take() 阻塞等待队列非空</text>
+  <text x="684" y="390" font-size="11.8" fill="#111827">getTask 返回 null → processWorkerExit</text>
+  <text x="684" y="412" font-size="13.6" fill="#111827">必要时补充核心线程 / tryTerminate</text>
+  <text x="684" y="442" font-size="11.6" fill="#374151">shutdown()：队列继续消费，停止接新任务</text>
+  <text x="684" y="460" font-size="11.9" fill="#374151">shutdownNow()：中断 worker 并清空队列</text>
 
-  <rect x="42" y="510" width="876" height="60" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="480" y="536" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">一张图记住 execute 的三段判断</text>
-  <text x="480" y="558" font-size="11" fill="#22303C" text-anchor="middle">核心线程未满先建线程 → 否则入队 → 入队失败且未到 max 再建线程 → 最后走拒绝策略</text>
+  <rect x="42" y="510" width="876" height="60" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="480" y="536" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">一张图记住 execute 的三段判断</text>
+  <text x="480" y="558" font-size="13" fill="#111827" text-anchor="middle">核心线程未满先建线程 → 否则入队 → 入队失败且未到 max 再建线程 → 最后走拒绝策略</text>
 </svg>

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640" viewBox="0 0 1000 640" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3121" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3138" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="640" fill="#FDFCF8"/>
+  <rect width="1000" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">软件工程的骨架：一条交付线，一条反馈线</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">交付线把需求变成运行中的系统；反馈线用度量与复盘把运行期的经验带回下一轮</text>
+
+  <!-- Delivery line -->
+  <text x="50" y="96" font-size="12.5" fill="#44515E">交付线（从想法到线上） →</text>
+
+  <rect x="47" y="108" width="136" height="86" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="53" y="120" width="6" height="62" rx="3" fill="#B0661A"/>
+  <text x="118" y="146" font-size="15.5" fill="#16232E" font-weight="700" text-anchor="middle">需求</text>
+  <text x="118" y="169" font-size="11.5" fill="#55636F" text-anchor="middle">用例 · 验收标准</text>
+
+  <line x1="186" y1="151" x2="192" y2="151" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="199,151 191,146.5 191,155.5" fill="#2B3A47"/>
+
+  <rect x="201" y="108" width="136" height="86" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="207" y="120" width="6" height="62" rx="3" fill="#2F5F8F"/>
+  <text x="272" y="146" font-size="15.5" fill="#16232E" font-weight="700" text-anchor="middle">设计</text>
+  <text x="272" y="169" font-size="11.5" fill="#55636F" text-anchor="middle">边界 · 视图 · ADR</text>
+
+  <line x1="340" y1="151" x2="346" y2="151" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="353,151 345,146.5 345,155.5" fill="#2B3A47"/>
+
+  <rect x="355" y="108" width="136" height="86" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="361" y="120" width="6" height="62" rx="3" fill="#2A7354"/>
+  <text x="426" y="146" font-size="15.5" fill="#16232E" font-weight="700" text-anchor="middle">构建</text>
+  <text x="426" y="169" font-size="11.5" fill="#55636F" text-anchor="middle">代码 · 评审 · 规范</text>
+
+  <line x1="494" y1="151" x2="500" y2="151" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="507,151 499,146.5 499,155.5" fill="#2B3A47"/>
+
+  <rect x="509" y="108" width="136" height="86" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="515" y="120" width="6" height="62" rx="3" fill="#6B4FA3"/>
+  <text x="580" y="146" font-size="15.5" fill="#16232E" font-weight="700" text-anchor="middle">验证</text>
+  <text x="580" y="169" font-size="11.5" fill="#55636F" text-anchor="middle">测试 · 静态分析</text>
+
+  <line x1="648" y1="151" x2="654" y2="151" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="661,151 653,146.5 653,155.5" fill="#2B3A47"/>
+
+  <rect x="663" y="108" width="136" height="86" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="669" y="120" width="6" height="62" rx="3" fill="#A83226"/>
+  <text x="734" y="146" font-size="15.5" fill="#16232E" font-weight="700" text-anchor="middle">交付</text>
+  <text x="734" y="169" font-size="11.5" fill="#55636F" text-anchor="middle">CI/CD · 灰度 · 开关</text>
+
+  <line x1="802" y1="151" x2="808" y2="151" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="815,151 807,146.5 807,155.5" fill="#2B3A47"/>
+
+  <rect x="817" y="108" width="136" height="86" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="823" y="120" width="6" height="62" rx="3" fill="#B0661A"/>
+  <text x="888" y="146" font-size="15.5" fill="#16232E" font-weight="700" text-anchor="middle">运行</text>
+  <text x="888" y="169" font-size="11.5" fill="#55636F" text-anchor="middle">可观测 · SRE · 复盘</text>
+
+  <!-- Feedback loop -->
+  <path d="M 885 194 L 885 252 Q 885 272 865 272 L 135 272 Q 115 272 115 252 L 115 206" fill="none" stroke="#B0661A" stroke-width="2.4" stroke-linecap="round"/>
+  <polygon points="115,196 107,212 123,212" fill="#B0661A"/>
+  <rect x="320" y="246" width="360" height="52" rx="10" fill="#FBF0E2" stroke="#B0661A" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="500" y="268" font-size="13.5" fill="#8A5114" font-weight="700" text-anchor="middle">反馈线：度量 · 复盘 · 重构还债</text>
+  <text x="500" y="288" font-size="12" fill="#44515E" text-anchor="middle">把运行期的经验带回下一轮需求与设计</text>
+
+  <!-- Three bases -->
+  <rect x="47" y="330" width="288" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="47" y="330" width="288" height="8" rx="4" fill="#B0661A"/>
+  <text x="65" y="370" font-size="16" fill="#16232E" font-weight="700">过程：怎么组织协作</text>
+  <text x="65" y="404" font-size="12.5" fill="#2B3A47">瀑布 · V 模型 · 迭代 · 敏捷 · DevOps</text>
+  <text x="65" y="428" font-size="12.5" fill="#2B3A47">看需求确定性、变更成本与交付频率</text>
+  <text x="65" y="462" font-size="12.5" fill="#8A5114">→ 本页 Process Models</text>
+
+  <rect x="356" y="330" width="288" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="356" y="330" width="288" height="8" rx="4" fill="#2F5F8F"/>
+  <text x="374" y="370" font-size="16" fill="#16232E" font-weight="700">方法：怎么把事做对</text>
+  <text x="374" y="404" font-size="12.5" fill="#2B3A47">需求与验收标准 · 模块化与边界</text>
+  <text x="374" y="428" font-size="12.5" fill="#2B3A47">编码规范与评审 · 测试金字塔 · 重构</text>
+  <text x="374" y="462" font-size="12.5" fill="#284F77">→ Map of This Section</text>
+
+  <rect x="665" y="330" width="288" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="665" y="330" width="288" height="8" rx="4" fill="#2A7354"/>
+  <text x="683" y="370" font-size="16" fill="#16232E" font-weight="700">工具：怎么支撑与度量</text>
+  <text x="683" y="404" font-size="12.5" fill="#2B3A47">版本控制 · CI/CD 流水线 · 静态分析</text>
+  <text x="683" y="428" font-size="12.5" fill="#2B3A47">灰度与开关 · 可观测性三件套 · 度量</text>
+  <text x="683" y="462" font-size="12.5" fill="#225D45">→ Delivery and Operations</text>
+
+  <!-- Cross-cutting strip -->
+  <text x="50" y="512" font-size="12.5" fill="#44515E">四条横切（贯穿交付线全程） →</text>
+  <rect x="47" y="522" width="214" height="40" rx="8" fill="#FBEEE9" stroke="#A83226" stroke-width="1.4" filter="url(#soft)"/>
+  <text x="154" y="548" font-size="14" fill="#8F2A20" font-weight="700" text-anchor="middle">安全与合规</text>
+  <rect x="275" y="522" width="214" height="40" rx="8" fill="#EAF1F8" stroke="#2F5F8F" stroke-width="1.4" filter="url(#soft)"/>
+  <text x="382" y="548" font-size="14" fill="#284F77" font-weight="700" text-anchor="middle">配置与发布</text>
+  <rect x="503" y="522" width="214" height="40" rx="8" fill="#EAF4EF" stroke="#2A7354" stroke-width="1.4" filter="url(#soft)"/>
+  <text x="610" y="548" font-size="14" fill="#225D45" font-weight="700" text-anchor="middle">维护与演进</text>
+  <rect x="731" y="522" width="214" height="40" rx="8" fill="#F4F0FB" stroke="#6B4FA3" stroke-width="1.4" filter="url(#soft)"/>
+  <text x="838" y="548" font-size="14" fill="#54398A" font-weight="700" text-anchor="middle">文档与知识</text>
+
+  <text x="500" y="608" font-size="13" fill="#44515E" text-anchor="middle">贯穿始终：技术债显式登记、按期偿还；架构随组织与约束演进——没有银弹（No Silver Bullet）</text>
+</svg>

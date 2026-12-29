@@ -9,6 +9,12 @@ such as the standard `javap`.
 [git clone javac source code](https://github.com/Robinpig/javac-source-code-reading)
 
 
+下图把 javac 的编译阶段串起来：扫描、解析、符号录入、类型检查、流分析、脱糖、字节码生成：
+
+![javac 编译流水线](./img/javac-pipeline-sketch.svg)
+
+图 1. javac 编译流水线：读法是从上到下依次经过 Scanner 到 ClassWriter，右侧标注每阶段的核心动作。
+
 ## Lexical Analysis
 
 ```java

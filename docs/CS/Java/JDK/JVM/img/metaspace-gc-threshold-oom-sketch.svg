@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1000" viewBox="0 0 1120 1000" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="67" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="1000" fill="#ffffff"/>
+  <text x="34" y="44" font-size="23" fill="#111827" text-anchor="start" font-weight="700">Metaspace 阈值、GC 与 OOM：一次失败分配的完整链路，以及阈值的升与降</text>
+  <text x="34" y="74" font-size="13.3" fill="#374151" text-anchor="start">MetaspaceSize 是初始 GC 阈值，不是初始大小；阈值会在 GC 后按空闲率上调或下调，缩容还带阻尼</text>
+  <rect x="36" y="96" width="520" height="292" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">① 阈值生命周期与 CommitLimiter</text>
+  <text x="56" y="134" font-size="12.3" fill="#111827" text-anchor="start" font-weight="600">1) Metaspace::initialize()：_capacity_until_GC = MaxMetaspaceSize</text>
+  <text x="56" y="154" font-size="11.6" fill="#374151" text-anchor="start">   VM 初始化期不能 GC，先把阈值放到硬上限，避免早期分配触发 GC。</text>
+  <path d="M 80 164 L 80 180" stroke="#64748b" stroke-width="1.3" fill="none" marker-end="url(#ar)"/>
+  <text x="56" y="198" font-size="12.3" fill="#111827" text-anchor="start" font-weight="600">2) post_initialize()：阈值 = MAX2(committed_bytes(), MetaspaceSize)</text>
+  <text x="56" y="218" font-size="11.6" fill="#374151" text-anchor="start">   MetaspaceSize 默认 21M（LP64）/ 16M（32 位）；它是“第一次该 GC 的水位”。</text>
+  <path d="M 80 228 L 80 244" stroke="#64748b" stroke-width="1.3" fill="none" marker-end="url(#ar)"/>
+  <text x="56" y="262" font-size="12.3" fill="#111827" text-anchor="start" font-weight="600">3) 分配 commit 前检查 CommitLimiter.possible_expansion_words()</text>
+  <text x="56" y="282" font-size="11.8" fill="#374151" text-anchor="start">   = min(MaxMetaspaceSize - committed, capacity_until_GC - committed)</text>
+  <text x="56" y="302" font-size="11.6" fill="#374151" text-anchor="start">   Class 分配还先查 class space：class_committed + size &gt; CompressedClassSpaceSize？</text>
+  <text x="56" y="326" font-size="12.1" fill="#b04a4a" text-anchor="start" font-weight="600">4) committed 逼近 GC 阈值 → 分配失败 → 进入下方 VM_CollectForMetadataAllocation</text>
+  <text x="56" y="350" font-size="12.1" fill="#111827" text-anchor="start" font-weight="600">5) GC 后 compute_new_size() 重算阈值：可升，也可降（见右栏）</text>
+  <text x="56" y="372" font-size="11.0" fill="#374151" text-anchor="start">   64 位默认 Min≈332.8K、Max≈5.2M（ScaleForWordSize×1.3）；32 位为 256K / 4M</text>
+  <rect x="574" y="96" width="510" height="292" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="594" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">② GC 后 compute_new_size()：升阈值与带阻尼的降阈值</text>
+  <text x="594" y="132" font-size="11.8" fill="#374151" text-anchor="start">used_after_gc = committed_bytes()  // 保守上界：含空闲 chunk</text>
+  <text x="594" y="154" font-size="11.8" fill="#374151" text-anchor="start">min_desired = max(used / (1 - MinMetaspaceFreeRatio/100), MetaspaceSize)</text>
+  <text x="594" y="176" font-size="11.8" fill="#111827" text-anchor="start" font-weight="600">if threshold &lt; min_desired:</text>
+  <text x="608" y="198" font-size="11.5" fill="#374151" text-anchor="start">expand = align_up(min_desired - threshold, 64K)</text>
+  <text x="608" y="218" font-size="11.5" fill="#374151" text-anchor="start">expand ≥ MinMetaspaceExpansion → inc_capacity_until_GC(expand)</text>
+  <text x="594" y="244" font-size="11.8" fill="#111827" text-anchor="start" font-weight="600">else  // 不扩则看是否需要缩</text>
+  <text x="594" y="266" font-size="11.8" fill="#374151" text-anchor="start">max_desired = max(used / (1 - MaxMetaspaceFreeRatio/100), MetaspaceSize)</text>
+  <text x="594" y="288" font-size="11.8" fill="#111827" text-anchor="start" font-weight="600">if threshold &gt; max_desired:</text>
+  <text x="608" y="310" font-size="11.5" fill="#374151" text-anchor="start">shrink = (threshold - max_desired) × shrink_factor / 100</text>
+  <text x="608" y="332" font-size="11.4" fill="#b04a4a" text-anchor="start">衰减器：0 → 10 → 40 → 100（第 1 次不缩，第 4 次才全缩）</text>
+  <text x="608" y="354" font-size="11.3" fill="#374151" text-anchor="start">shrink ≥ MinMetaspaceExpansion 且 threshold - shrink ≥ MetaspaceSize → dec</text>
+  <text x="594" y="374" font-size="11.2" fill="#64748b" text-anchor="start">MinMetaspaceFreeRatio=40，MaxMetaspaceFreeRatio=70（都是可调产品 flag）</text>
+  <rect x="36" y="400" width="1048" height="146" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="430" font-size="15" fill="#111827" text-anchor="start" font-weight="600">③ 上层失败链：一次分配失败如何进入 GC 循环</text>
+  <rect x="56" y="438" width="236" height="92" rx="9" fill="#fff6e5" stroke="#64748b" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="68" y="460" font-size="11.5" fill="#111827" text-anchor="start" font-weight="600">Arena::allocate</text>
+  <text x="282" y="457" font-size="14" fill="#475569" text-anchor="end" font-weight="700">①</text>
+  <text x="68" y="496" font-size="10.8" fill="#374151" text-anchor="start">FreeBlocks → current bump → enlarge</text>
+  <text x="68" y="512" font-size="10.8" fill="#374151" text-anchor="start">commit 撞限制时返回空</text>
+  <path d="M 294 484 L 306 484" stroke="#64748b" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="310" y="438" width="236" height="92" rx="9" fill="#eef4fa" stroke="#64748b" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="322" y="460" font-size="11.5" fill="#111827" text-anchor="start" font-weight="600">Metaspace::allocate</text>
+  <text x="536" y="457" font-size="14" fill="#475569" text-anchor="end" font-weight="700">②</text>
+  <text x="322" y="496" font-size="10.8" fill="#374151" text-anchor="start">无异常版返回 null；初始化完成后</text>
+  <text x="322" y="512" font-size="10.8" fill="#374151" text-anchor="start">才进入 GC 循环</text>
+  <path d="M 548 484 L 560 484" stroke="#64748b" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="564" y="438" width="236" height="92" rx="9" fill="#e7f4ee" stroke="#64748b" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="576" y="460" font-size="11.5" fill="#111827" text-anchor="start" font-weight="600">satisfy_failed_metadata_</text>
+  <text x="576" y="476" font-size="11.5" fill="#111827" text-anchor="start" font-weight="600">allocation()</text>
+  <text x="790" y="457" font-size="14" fill="#475569" text-anchor="end" font-weight="700">③</text>
+  <text x="576" y="496" font-size="10.8" fill="#374151" text-anchor="start">再试 allocate → VM_CollectForMetadata</text>
+  <text x="576" y="512" font-size="10.8" fill="#374151" text-anchor="start">Allocation，失败后循环重试</text>
+  <path d="M 802 484 L 814 484" stroke="#64748b" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="818" y="438" width="236" height="92" rx="9" fill="#fef2f2" stroke="#64748b" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="830" y="460" font-size="11.5" fill="#111827" text-anchor="start" font-weight="600">report_metadata_oome()</text>
+  <text x="1044" y="457" font-size="14" fill="#941c1c" text-anchor="end" font-weight="700">④</text>
+  <text x="830" y="496" font-size="10.8" fill="#374151" text-anchor="start">循环仍失败才抛 OutOfMemoryError:</text>
+  <text x="830" y="512" font-size="10.8" fill="#374151" text-anchor="start">Metaspace 或 Compressed class space</text>
+  <rect x="36" y="560" width="1048" height="422" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="590" font-size="15" fill="#111827" text-anchor="start" font-weight="600">④ VM_CollectForMetadataAllocation::doit() 与 CollectedHeap 的重试循环</text>
+  <circle cx="68" cy="610" r="15" fill="#eef4fa" stroke="#64748b" stroke-width="1.3"/>
+  <text x="68" y="615" font-size="12.0" fill="#111827" text-anchor="middle" font-weight="600">1</text>
+  <rect x="92" y="596" width="610" height="44" rx="8" fill="#eef4fa" stroke="#94a3b8" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="104" y="614" font-size="11.8" fill="#111827" text-anchor="start" font-weight="600">再试一次 allocate(word_size, mdtype)</text>
+  <text x="104" y="631" font-size="10.9" fill="#374151" text-anchor="start">VM_CollectForMetadataAllocation::doit() 入口先查：其他线程可能刚完成 GC 并释放了空间。</text>
+  <circle cx="68" cy="660" r="15" fill="#fff6e5" stroke="#64748b" stroke-width="1.3"/>
+  <text x="68" y="665" font-size="12.0" fill="#111827" text-anchor="middle" font-weight="600">2</text>
+  <rect x="92" y="646" width="610" height="44" rx="8" fill="#fff6e5" stroke="#94a3b8" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="104" y="664" font-size="11.8" fill="#111827" text-anchor="start" font-weight="600">G1 特例：UseG1GC &amp;&amp; ClassUnloadingWithConcurrentMark</text>
+  <text x="104" y="681" font-size="10.9" fill="#374151" text-anchor="start">先 start_concurrent_gc_for_metadata_allocation(cause)（并发周期），再 expand_and_allocate：</text>
+  <text x="72" y="694" font-size="11.2" fill="#374151" text-anchor="start"></text>
+  <circle cx="68" cy="732" r="15" fill="#e7f4ee" stroke="#64748b" stroke-width="1.3"/>
+  <text x="68" y="737" font-size="12.0" fill="#111827" text-anchor="middle" font-weight="600">3</text>
+  <rect x="92" y="718" width="610" height="44" rx="8" fill="#e7f4ee" stroke="#94a3b8" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="104" y="736" font-size="11.8" fill="#111827" text-anchor="start" font-weight="600">collect_as_vm_thread(GCCause::_metadata_GC_threshold)</text>
+  <text x="104" y="753" font-size="10.9" fill="#374151" text-anchor="start">进入 VM 线程做一次带类卸载的收集（本质是 Full GC 路径；G1 在并发路径失败后才走到这里）。</text>
+  <circle cx="68" cy="782" r="15" fill="#eef4fa" stroke="#64748b" stroke-width="1.3"/>
+  <text x="68" y="787" font-size="12.0" fill="#111827" text-anchor="middle" font-weight="600">4</text>
+  <rect x="92" y="768" width="610" height="44" rx="8" fill="#eef4fa" stroke="#94a3b8" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="104" y="786" font-size="11.8" fill="#111827" text-anchor="start" font-weight="600">GC 后先原地 allocate(word_size, mdtype)</text>
+  <text x="104" y="803" font-size="10.9" fill="#374151" text-anchor="start">不扩阈值，优先复用 GC 卸载 ClassLoader 后归还的 chunk。</text>
+  <circle cx="68" cy="832" r="15" fill="#f3eefc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="68" y="837" font-size="12.0" fill="#111827" text-anchor="middle" font-weight="600">5</text>
+  <rect x="92" y="818" width="610" height="44" rx="8" fill="#f3eefc" stroke="#94a3b8" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="104" y="836" font-size="11.8" fill="#111827" text-anchor="start" font-weight="600">再失败 → expand_and_allocate()</text>
+  <text x="104" y="853" font-size="10.9" fill="#374151" text-anchor="start">delta_capacity_until_GC 计算增量（受 Min/MaxMetaspaceExpansion 夹取），inc_capacity_until_GC 用 CAS 抬阈值；CAS 失败可重试分配。</text>
+  <circle cx="68" cy="882" r="15" fill="#e7f4ee" stroke="#64748b" stroke-width="1.3"/>
+  <text x="68" y="887" font-size="12.0" fill="#111827" text-anchor="middle" font-weight="600">6</text>
+  <rect x="92" y="868" width="610" height="44" rx="8" fill="#e7f4ee" stroke="#94a3b8" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="104" y="886" font-size="11.8" fill="#111827" text-anchor="start" font-weight="600">还失败 → collect_as_vm_thread(_metadata_GC_clear_soft_refs)</text>
+  <text x="104" y="903" font-size="10.9" fill="#374151" text-anchor="start">第二次收集专门清软引用，再 allocate 一次。</text>
+  <circle cx="68" cy="932" r="15" fill="#fef2f2" stroke="#64748b" stroke-width="1.3"/>
+  <text x="68" y="937" font-size="12.0" fill="#111827" text-anchor="middle" font-weight="600">7</text>
+  <rect x="92" y="918" width="610" height="44" rx="8" fill="#fef2f2" stroke="#94a3b8" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="104" y="936" font-size="11.8" fill="#111827" text-anchor="start" font-weight="600">仍为 null → 返回空，外层循环重复</text>
+  <text x="104" y="953" font-size="10.9" fill="#374151" text-anchor="start">外层 CollectedHeap 的 do-while 会重新发起整个 VM 操作，并按 QueuedAllocationWarningCount 打 retries 警告。</text>
+  <rect x="724" y="596" width="340" height="226" rx="10" fill="#fffafa" stroke="#b04a4a" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="742" y="624" font-size="12.8" fill="#941c1c" text-anchor="start" font-weight="700">什么时候不是 OOME，而是直接死？</text>
+  <text x="742" y="650" font-size="11.2" fill="#374151" text-anchor="start">• reserve 失败：MemoryReserver::reserve</text>
+  <text x="742" y="670" font-size="11.2" fill="#374151" text-anchor="start">  → Failed to reserve memory for metaspace</text>
+  <text x="742" y="692" font-size="11.2" fill="#374151" text-anchor="start">• os::commit_memory 失败：</text>
+  <text x="742" y="712" font-size="11.2" fill="#374151" text-anchor="start">  → Failed to commit metaspace.</text>
+  <text x="742" y="736" font-size="11.2" fill="#b04a4a" text-anchor="start">两者都走 vm_exit_out_of_memory，</text>
+  <text x="742" y="756" font-size="11.2" fill="#b04a4a" text-anchor="start">是 native 层 mmap / commit 失败，</text>
+  <text x="742" y="776" font-size="11.2" fill="#374151" text-anchor="start">不是 Java 堆或 MaxMetaspaceSize 限额。</text>
+  <text x="742" y="800" font-size="11.2" fill="#374151" text-anchor="start">CommitLimiter 拒绝才走到 report_oome</text>
+  <rect x="724" y="834" width="340" height="132" rx="9" fill="#fef2f2" stroke="#b04a4a" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="742" y="860" font-size="12.4" fill="#941c1c" text-anchor="start" font-weight="700">OOME 消息怎么判型</text>
+  <text x="742" y="884" font-size="11.2" fill="#374151" text-anchor="start">若为 class 分配，且</text>
+  <text x="742" y="904" font-size="11.0" fill="#374151" text-anchor="start">class_committed + align_up(size*8, 4M)</text>
+  <text x="742" y="924" font-size="11.0" fill="#374151" text-anchor="start">&gt; CompressedClassSpaceSize</text>
+  <text x="742" y="946" font-size="11.0" fill="#b04a4a" text-anchor="start">→ Compressed class space；否则 Metaspace</text>
+  <text x="34" y="983" font-size="11.5" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

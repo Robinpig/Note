@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="600" viewBox="0 0 940 600" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-weight="500">
+  <title>模型微调：先问瓶颈再选方法</title>
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="36" y="34" font-size="22.5" font-weight="600" fill="#111827" text-anchor="start">模型微调：先问瓶颈，再选方法</text>
+<text x="36" y="58" font-size="12.4" font-weight="500" fill="#374151" text-anchor="start">Prompt 改输入，RAG 补知识，微调改行为；先做评测基线，再决定是否训练</text>
+<rect x="320" y="78" width="300" height="52" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="470" y="110" font-size="13.2" font-weight="600" fill="#111827" text-anchor="middle">先定位瓶颈：当前失败属于哪类？</text>
+<line x1="470" y1="132" x2="175" y2="160" stroke="#1e1e1e" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="40" y="166" width="270" height="92" rx="12" fill="#e8f0fe" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="56" y="193" font-size="13.5" font-weight="600" fill="#111827" text-anchor="start">改输入 / 补知识</text>
+<text x="56" y="218" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">输出不稳、漏要求 → Prompt</text>
+<text x="56" y="237" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">缺私域或时效事实 → RAG</text>
+<text x="56" y="256" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">通常无需训练</text>
+<line x1="470" y1="132" x2="470" y2="160" stroke="#1e1e1e" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="335" y="166" width="270" height="92" rx="12" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="351" y="193" font-size="13.5" font-weight="600" fill="#111827" text-anchor="start">改行为 / 改格式</text>
+<text x="351" y="218" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">固定输出结构、领域语气</text>
+<text x="351" y="237" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">工具调用 / 分类 / 抽取</text>
+<text x="351" y="256" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">小模型降本：蒸馏或微调</text>
+<line x1="470" y1="132" x2="765" y2="160" stroke="#1e1e1e" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="630" y="166" width="270" height="92" rx="12" fill="#efe6fa" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="646" y="193" font-size="13.5" font-weight="600" fill="#111827" text-anchor="start">改偏好 / 改推理</text>
+<text x="646" y="218" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">回答优劣偏好 → DPO 系</text>
+<text x="646" y="237" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">可验证任务 → GRPO / RLVR</text>
+<text x="646" y="256" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">推理能力后训练</text>
+<text x="40" y="292" font-size="15.5" font-weight="600" fill="#111827" text-anchor="start">微调方法谱系</text>
+<rect x="40" y="308" width="270" height="118" rx="12" fill="#e6f4ea" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="56" y="335" font-size="13.5" font-weight="600" fill="#111827" text-anchor="start">全量微调 Full FT</text>
+<text x="56" y="360" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">更新全部权重</text>
+<text x="56" y="379" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">容量最大、显存最贵</text>
+<text x="56" y="398" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">易灾难性遗忘</text>
+<text x="56" y="417" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">适合：领域偏移大、数据足</text>
+<rect x="335" y="308" width="270" height="118" rx="12" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="351" y="335" font-size="13.5" font-weight="600" fill="#111827" text-anchor="start">PEFT：LoRA / QLoRA</text>
+<text x="351" y="360" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">冻结底座，只训低秩增量 BA</text>
+<text x="351" y="379" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">参数占比小、可合并/热插拔</text>
+<text x="351" y="398" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">QLoRA 4-bit 单卡可跑</text>
+<text x="351" y="417" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">适合：行为 / 格式 / 风格适配</text>
+<rect x="630" y="308" width="270" height="118" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="646" y="335" font-size="13.5" font-weight="600" fill="#111827" text-anchor="start">后训练算法族</text>
+<text x="646" y="360" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">SFT 教交互格式</text>
+<text x="646" y="379" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">DPO / ORPO / SimPO / KTO</text>
+<text x="646" y="398" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">蒸馏压缩成本</text>
+<text x="646" y="417" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">算法细节见 Post-Training</text>
+<rect x="40" y="444" width="860" height="64" rx="12" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="58" y="470" font-size="13.2" font-weight="600" fill="#111827" text-anchor="start">工程流水线</text>
+<text x="58" y="493" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">建评测基线 → 构造/清洗数据（mask prompt loss）→ 小规模试跑 → 全量训练 → 按验证集选 checkpoint → 合并或适配器上线</text>
+<rect x="40" y="536" width="860" height="44" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="58" y="563" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">常见坑：数据泄漏、chat template 不匹配、rank 太小、只盯 train loss、忽略通用能力回归</text>
+</svg>

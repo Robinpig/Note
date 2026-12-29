@@ -79,6 +79,12 @@ UNSAFE_ENTRY(jlong, Unsafe_AllocateMemory0(JNIEnv *env, jobject unsafe, jlong si
 ## create DirectByteBuffer
 
 
+在进入逐行源码前，先用一张图抓住 DirectByteBuffer 的完整生命周期：额度预留、堆外分配、Cleaner 释放，以及 MappedByteBuffer 的 mmap 分支：
+
+![DirectByteBuffer 生命周期](./img/direct-buffer-sketch.svg)
+
+图 1. DirectByteBuffer 生命周期：读法是上半部分为 allocateDirect 分配链，下半部分左为 Cleaner 释放、右为 mmap 映射。
+
 1. `reserveMemory` 该函数执行返回只有两种 正常返回有足够内存, 或者没有足够内存 抛出 OOM
    1. if has enough memory, return
    1. Else `tryHandlePendingReference` free memory util enough memory

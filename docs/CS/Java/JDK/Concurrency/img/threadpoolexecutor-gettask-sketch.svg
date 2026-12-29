@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -12,55 +12,55 @@
     </marker>
   </defs>
   <rect width="960" height="760" fill="#ffffff"/>
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">getTask：worker 什么时候取任务、什么时候退出</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">无超时资格就 take() 阻塞；可缩容时用 poll(keepAliveTime)，超时后再走下一轮退出判断</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">getTask：worker 什么时候取任务、什么时候退出</text>
+  <text x="34" y="70" font-size="19" fill="#374151">无超时资格就 take() 阻塞；可缩容时用 poll(keepAliveTime)，超时后再走下一轮退出判断</text>
 
-  <rect x="330" y="96" width="300" height="52" rx="9" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="480" y="128" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">for (;;) 读取 c = ctl.get()</text>
-  <path d="M 480 148 L 480 178" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="330" y="96" width="300" height="52" rx="9" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="480" y="128" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">for (;;) 读取 c = ctl.get()</text>
+  <path d="M 480 148 L 480 178" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
 
-  <polygon points="480,180 660,232 480,284 300,232" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="480" y="226" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">rs ≥ SHUTDOWN 且</text>
-  <text x="480" y="246" font-size="12" fill="#22303C" text-anchor="middle">(rs ≥ STOP 或 workQueue 为空)？</text>
+  <polygon points="480,180 660,232 480,284 300,232" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="480" y="226" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">rs ≥ SHUTDOWN 且</text>
+  <text x="480" y="246" font-size="14.2" fill="#111827" text-anchor="middle">(rs ≥ STOP 或 workQueue 为空)？</text>
 
-  <path d="M 300 232 L 220 232 L 220 284" stroke="#B03A2E" stroke-width="2" fill="none" marker-end="url(#ar-red)"/>
-  <text x="262" y="220" font-size="11" fill="#B03A2E">是</text>
-  <rect x="70" y="288" width="300" height="58" rx="9" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="220" y="312" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">decrementWorkerCount()</text>
-  <text x="220" y="332" font-size="11" fill="#B03A2E" text-anchor="middle">return null → processWorkerExit</text>
+  <path d="M 300 232 L 220 232 L 220 284" stroke="#B03A2E" stroke-width="2.36" fill="none" marker-end="url(#ar-red)"/>
+  <text x="262" y="220" font-size="13" fill="#B03A2E">是</text>
+  <rect x="70" y="288" width="300" height="58" rx="9" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="220" y="312" font-size="14.2" font-weight="700" fill="#111827" text-anchor="middle">decrementWorkerCount()</text>
+  <text x="220" y="332" font-size="13" fill="#B03A2E" text-anchor="middle">return null → processWorkerExit</text>
 
-  <path d="M 480 284 L 480 326" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
-  <text x="496" y="310" font-size="11" fill="#6C7A88">否</text>
+  <path d="M 480 284 L 480 326" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
+  <text x="496" y="310" font-size="13" fill="#374151">否</text>
 
-  <rect x="290" y="330" width="380" height="70" rx="9" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="480" y="356" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">wc = workerCountOf(c)</text>
-  <text x="480" y="378" font-size="11.5" fill="#22303C" text-anchor="middle">timed = allowCoreThreadTimeOut || wc &gt; corePoolSize</text>
-  <path d="M 480 400 L 480 430" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="290" y="330" width="380" height="70" rx="9" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="480" y="356" font-size="14.2" font-weight="700" fill="#111827" text-anchor="middle">wc = workerCountOf(c)</text>
+  <text x="480" y="378" font-size="13.6" fill="#111827" text-anchor="middle">timed = allowCoreThreadTimeOut || wc &gt; corePoolSize</text>
+  <path d="M 480 400 L 480 430" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
 
-  <polygon points="480,432 672,486 480,540 288,486" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="480" y="478" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">(wc &gt; maximumPoolSize || (timed &amp;&amp; timedOut))</text>
-  <text x="480" y="498" font-size="11.5" fill="#22303C" text-anchor="middle">且 (wc &gt; 1 || workQueue.isEmpty())？</text>
+  <polygon points="480,432 672,486 480,540 288,486" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="480" y="478" font-size="14.2" font-weight="700" fill="#111827" text-anchor="middle">(wc &gt; maximumPoolSize || (timed &amp;&amp; timedOut))</text>
+  <text x="480" y="498" font-size="13.6" fill="#111827" text-anchor="middle">且 (wc &gt; 1 || workQueue.isEmpty())？</text>
 
-  <path d="M 672 486 L 760 486 L 760 432" stroke="#B03A2E" stroke-width="2" fill="none" marker-end="url(#ar-red)"/>
-  <text x="704" y="474" font-size="11" fill="#B03A2E">是</text>
-  <rect x="652" y="336" width="270" height="92" rx="9" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="787" y="362" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">CAS 减少 workerCount</text>
-  <text x="666" y="384" font-size="11" fill="#22303C">成功 → return null</text>
-  <text x="666" y="404" font-size="11" fill="#22303C">失败 → continue 重读 ctl</text>
-  <text x="666" y="420" font-size="10" fill="#6C7A88">典型场景：池已 shutdown / 线程数超 max / 空闲超时</text>
+  <path d="M 672 486 L 760 486 L 760 432" stroke="#B03A2E" stroke-width="2.36" fill="none" marker-end="url(#ar-red)"/>
+  <text x="704" y="474" font-size="13" fill="#B03A2E">是</text>
+  <rect x="652" y="336" width="270" height="92" rx="9" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="787" y="362" font-size="14.2" font-weight="700" fill="#111827" text-anchor="middle">CAS 减少 workerCount</text>
+  <text x="666" y="384" font-size="13" fill="#111827">成功 → return null</text>
+  <text x="666" y="404" font-size="13" fill="#111827">失败 → continue 重读 ctl</text>
+  <text x="666" y="420" font-size="10.5" fill="#374151">典型场景：池已 shutdown / 线程数超 max / 空闲超时</text>
 
-  <path d="M 480 540 L 480 576" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
-  <text x="496" y="562" font-size="11" fill="#6C7A88">否</text>
+  <path d="M 480 540 L 480 576" stroke="#4B5B6B" stroke-width="2.36" marker-end="url(#ar)"/>
+  <text x="496" y="562" font-size="13" fill="#374151">否</text>
 
-  <rect x="240" y="580" width="480" height="94" rx="9" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="480" y="606" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">r = timed ? workQueue.poll(keepAliveTime) : workQueue.take()</text>
-  <text x="480" y="628" font-size="11.5" fill="#22303C" text-anchor="middle">r != null → return r（拿到任务交给 runWorker）</text>
-  <text x="480" y="650" font-size="11.5" fill="#22303C" text-anchor="middle">r == null → timedOut = true，回到循环顶部判断是否该退出</text>
-  <text x="480" y="666" font-size="10.5" fill="#6C7A88">若 poll/take 抛 InterruptedException → timedOut = false，继续重试</text>
+  <rect x="240" y="580" width="480" height="94" rx="9" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="480" y="606" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">r = timed ? workQueue.poll(keepAliveTime) : workQueue.take()</text>
+  <text x="480" y="628" font-size="13.6" fill="#111827" text-anchor="middle">r != null → return r（拿到任务交给 runWorker）</text>
+  <text x="480" y="650" font-size="13.6" fill="#111827" text-anchor="middle">r == null → timedOut = true，回到循环顶部判断是否该退出</text>
+  <text x="480" y="666" font-size="10.5" fill="#374151">若 poll/take 抛 InterruptedException → timedOut = false，继续重试</text>
 
-  <path d="M 240 650 L 28 650 L 28 124 L 326 124" stroke="#4B5B6B" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#ar)"/>
-  <text x="160" y="638" font-size="10.5" fill="#6C7A88" text-anchor="middle">下一轮：重读 ctl / 检查状态</text>
+  <path d="M 240 650 L 28 650 L 28 124 L 326 124" stroke="#4B5B6B" stroke-width="2.12" fill="none" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+  <text x="160" y="638" font-size="12.4" fill="#374151" text-anchor="middle">下一轮：重读 ctl / 检查状态</text>
 
-  <rect x="42" y="704" width="876" height="38" rx="8" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="480" y="728" font-size="10.8" fill="#22303C" text-anchor="middle">中断只是让 poll/take 提前返回：先把 timedOut 复位，再回到循环重新判断池状态；不会在这里直接忽略中断退出</text>
+  <rect x="42" y="704" width="876" height="38" rx="8" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="480" y="728" font-size="12.7" fill="#111827" text-anchor="middle">中断只是让 poll/take 提前返回：先把 timedOut 复位，再回到循环重新判断池状态；不会在这里直接忽略中断退出</text>
 </svg>

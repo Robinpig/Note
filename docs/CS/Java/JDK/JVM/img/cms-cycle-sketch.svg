@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="560" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">CMS 老年代周期：两次 STW + 两次并发，以及 CMF 退化</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">CMS 只回收老年代，年轻代由 ParNew STW 回收；并发标记采用增量更新，不与并发重定位兼容</text>
+  <rect x="50" y="96" width="190" height="56" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="145.0" y="122.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">Initial Mark (STW)</text>
+  <text x="145.0" y="139.0" font-size="11.4" fill="#1f2937" text-anchor="middle">扫描 Roots 与晋升对象</text>
+  <path d="M 240 124 L 266 124" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="270" y="96" width="210" height="56" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="375.0" y="122.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="700">Concurrent Mark</text>
+  <text x="375.0" y="139.0" font-size="11.4" fill="#1f2937" text-anchor="middle">增量更新写屏障；Precleaning</text>
+  <path d="M 480 124 L 506 124" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="510" y="96" width="180" height="56" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="600.0" y="122.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">Remark (STW)</text>
+  <text x="600.0" y="139.0" font-size="10.4" fill="#1f2937" text-anchor="middle">脏卡重扫 + Roots 补漏 + 队列 flush</text>
+  <path d="M 690 124 L 716 124" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="720" y="96" width="220" height="56" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="830.0" y="122.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="700">Concurrent Sweep</text>
+  <text x="830.0" y="139.0" font-size="11.4" fill="#1f2937" text-anchor="middle">回收未标记对象 → 空闲链表</text>
+  <rect x="270" y="186" width="210" height="50" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="375.0" y="209.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">ParNew young GC (STW)</text>
+  <text x="375.0" y="226.0" font-size="11.4" fill="#1f2937" text-anchor="middle">可在并发周期中插入，Remark 尽量避让</text>
+  <path d="M 375 186 L 375 158" stroke="#A8577D" stroke-width="1.53" fill="none" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+  <rect x="720" y="186" width="220" height="50" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="830.0" y="209.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">CMF：老年代不足</text>
+  <text x="830.0" y="226.0" font-size="11.4" fill="#1f2937" text-anchor="middle">放弃 CMS → Serial Old Full GC</text>
+  <path d="M 830 186 L 830 158" stroke="#A8577D" stroke-width="1.53" fill="none" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+  <rect x="50" y="264" width="900" height="230" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="68" y="292" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">增量更新 vs SATB：为什么 CMS 不能并发重定位</text>
+  <rect x="70" y="302" width="400" height="74" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="270.0" y="337.0" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="700">CMS 增量更新</text>
+  <text x="270.0" y="354.0" font-size="11.2" fill="#1f2937" text-anchor="middle">x.f = y：把新值 y 入标记队列；旧值不保留 → 可能标记已死对象（浮动垃圾）</text>
+  <rect x="530" y="302" width="400" height="74" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="730.0" y="337.0" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="700">G1 / Shenandoah / ZGC SATB</text>
+  <text x="730.0" y="354.0" font-size="11.4" fill="#1f2937" text-anchor="middle">x.f = y：把旧值入 SATB 队列；快照不变 → 支持并发疏散与 load barrier</text>
+  <text x="70" y="412" font-size="13.2" fill="#111827" text-anchor="start">• 浮动垃圾：标记期间变不可达的对象仍被当作存活，只能等下一次周期</text>
+  <text x="70" y="436" font-size="13.2" fill="#111827" text-anchor="start">• 不压缩：标记-清除留下碎片，大对象分配失败会触发 CMF</text>
+  <text x="70" y="460" font-size="13.2" fill="#1f2937" text-anchor="start">• 并发重定位不兼容：只追踪新值，引用被并发修改时无法保证 forward 正确</text>
+  <text x="34" y="542" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准（CMS 为历史参考）。</text>
+</svg>

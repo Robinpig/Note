@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="600" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">模板解释器：字节码分派循环、栈帧与 stub 队列</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">TemplateInterpreter 为每条字节码生成一段机器码 stub；DispatchTable 把 opcode 映射到 stub 入口</text>
+  <rect x="36" y="92" width="300" height="440" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="54" y="120" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">解释器栈帧</text>
+  <rect x="56" y="124" width="260" height="54" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="149.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">locals</text>
+  <text x="186.0" y="166.0" font-size="11.4" fill="#1f2937" text-anchor="middle">局部变量槽（含参数）</text>
+  <rect x="56" y="190" width="260" height="54" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="215.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">operand stack</text>
+  <text x="186.0" y="232.0" font-size="11.4" fill="#1f2937" text-anchor="middle">求值栈，字节码操作数在此</text>
+  <rect x="56" y="256" width="260" height="54" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="281.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">frame header</text>
+  <text x="186.0" y="298.0" font-size="11.4" fill="#1f2937" text-anchor="middle">method / bcp / sp / last_sp</text>
+  <rect x="56" y="322" width="260" height="54" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="347.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">monitor block</text>
+  <text x="186.0" y="364.0" font-size="11.4" fill="#1f2937" text-anchor="middle">同步方法/块</text>
+  <text x="56" y="412" font-size="12.9" fill="#1f2937" text-anchor="start">bcp：指向当前字节码；</text>
+  <text x="56" y="434" font-size="12.9" fill="#1f2937" text-anchor="start">下一次分派由 dispatch_next() 完成。</text>
+  <rect x="352" y="92" width="300" height="440" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="370" y="120" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">分派循环</text>
+  <rect x="372" y="124" width="260" height="52" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="502.0" y="148.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">取 opcode</text>
+  <text x="502.0" y="165.0" font-size="11.4" fill="#1f2937" text-anchor="middle">*bcp 取一个字节</text>
+  <path d="M 502 176 L 502 196" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="372" y="200" width="260" height="52" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="502.0" y="224.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">查 DispatchTable</text>
+  <text x="502.0" y="241.0" font-size="11.4" fill="#1f2937" text-anchor="middle">opcode → stub 入口地址</text>
+  <path d="M 502 252 L 502 272" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="372" y="276" width="260" height="52" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="502.0" y="300.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">跳到 opcode stub</text>
+  <text x="502.0" y="317.0" font-size="11.4" fill="#1f2937" text-anchor="middle">例如 getfield / invokevirtual 专用代码</text>
+  <path d="M 502 328 L 502 348" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="372" y="352" width="260" height="60" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="502.0" y="380.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">执行并推进 bcp</text>
+  <text x="502.0" y="397.0" font-size="11.4" fill="#1f2937" text-anchor="middle">再次 dispatch_next，直到方法返回</text>
+  <path d="M 372 382 C 330 440 330 160 368 150" stroke="#4B5B6B" stroke-width="1.89" fill="none" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+  <text x="430" y="456" font-size="11.2" fill="#374151" text-anchor="start">StubQueue 按 stub 类型分段缓存生成代码</text>
+  <rect x="668" y="92" width="296" height="440" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="686" y="120" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">入口与适配</text>
+  <rect x="688" y="124" width="256" height="64" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="816.0" y="154.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">i2i entry</text>
+  <text x="816.0" y="171.0" font-size="11.4" fill="#1f2937" text-anchor="middle">解释器 → 解释器：帧布局一致</text>
+  <rect x="688" y="204" width="256" height="64" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="816.0" y="234.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">i2c adapter</text>
+  <text x="816.0" y="251.0" font-size="11.4" fill="#1f2937" text-anchor="middle">解释器 → 编译代码：栈参数转寄存器</text>
+  <rect x="688" y="284" width="256" height="64" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="816.0" y="314.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">c2i adapter</text>
+  <text x="816.0" y="331.0" font-size="11.4" fill="#1f2937" text-anchor="middle">编译代码 → 解释器：调用约定转换</text>
+  <rect x="688" y="364" width="256" height="68" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="816.0" y="396.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">generate_normal_entry</text>
+  <text x="816.0" y="413.0" font-size="11.4" fill="#1f2937" text-anchor="middle">解释器入口 stub：建帧、计数、分派</text>
+  <text x="688" y="470" font-size="9.4" fill="#374151" text-anchor="start">字节码处理由 generate_* 模板生成；CppInterpreter 是另一实现。</text>
+  <text x="34" y="582" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准（CMS 为历史参考）。</text>
+</svg>

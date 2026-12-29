@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="736" viewBox="0 0 1040 736" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#A8577D"/>
+    </marker>
+  </defs>
+  <rect width="1040" height="736" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="27.1" fill="#111827" text-anchor="start" font-weight="700">分层编译（Tiered Compilation）：五个级别与迁移路径</text>
+  <text x="34" y="68" font-size="15.3" fill="#374151" text-anchor="start">L0 解释器负责把方法跑热并攒 profile；C1 产出低延迟代码，C2 依据 MDO 做深度优化</text>
+  <rect x="36" y="96" width="170" height="64" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="121.0" y="126.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">L0 解释器</text>
+  <text x="121.0" y="142.0" font-size="11.4" fill="#1f2937" text-anchor="middle">invocation / backedge 计数</text>
+  <rect x="236" y="96" width="170" height="64" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="321.0" y="126.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">L1 C1 simple</text>
+  <text x="321.0" y="142.0" font-size="11.4" fill="#1f2937" text-anchor="middle">全优化，无 profiling</text>
+  <rect x="436" y="96" width="170" height="64" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="521.0" y="126.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">L2 C1 limited</text>
+  <text x="521.0" y="142.0" font-size="11.4" fill="#1f2937" text-anchor="middle">仅 invocation + backedge</text>
+  <rect x="636" y="96" width="170" height="64" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="721.0" y="126.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">L3 C1 full profile</text>
+  <text x="721.0" y="142.0" font-size="11.4" fill="#1f2937" text-anchor="middle">写 MDO：类型/分支/调用</text>
+  <rect x="836" y="96" width="170" height="64" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="921.0" y="126.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">L4 C2</text>
+  <text x="921.0" y="142.0" font-size="11.4" fill="#1f2937" text-anchor="middle">基于 MDO 的优化代码</text>
+  <path d="M 121 160 C 121 210 500 196 520 162" stroke="#4B5B6B" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
+  <text x="300" y="196" font-size="13.2" fill="#3C6E9F" text-anchor="middle">0 → 3：达到 Tier3 阈值</text>
+  <path d="M 721 160 C 721 210 900 200 915 162" stroke="#4B5B6B" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
+  <text x="845" y="214" font-size="13.2" fill="#3C6E9F" text-anchor="middle">3 → 4：MDO 达到 Tier4 阈值</text>
+  <path d="M 700 96 C 700 46 380 46 330 92" stroke="#4F8A5B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <text x="520" y="52" font-size="9.2" fill="#4F8A5B" text-anchor="middle">方法平凡 / 不值得 profile：3 → 1</text>
+  <path d="M 150 160 C 150 268 420 268 500 164" stroke="#D9822B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <text x="300" y="264" font-size="13.2" fill="#D9822B" text-anchor="middle">C2 队列拥堵：0 → 2</text>
+  <path d="M 520 268 C 600 268 680 240 700 164" stroke="#D9822B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <text x="640" y="286" font-size="13.2" fill="#D9822B" text-anchor="middle">队列缓解：2 → 3</text>
+  <path d="M 921 160 C 921 380 180 380 121 164" stroke="#A8577D" stroke-width="1.89" fill="none" stroke-dasharray="6 4" marker-end="url(#arRed)"/>
+  <text x="530" y="376" font-size="12.4" fill="#A8577D" text-anchor="middle">悲观假设失效 → uncommon trap → 反优化回 L0（入口换回 c2i）</text>
+  <rect x="36" y="414" width="968" height="200" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="58" y="444" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">阈值谓词（CompilationPolicy 注释口径）</text>
+  <text x="58" y="474" font-size="12.4" fill="#111827" text-anchor="start">进入 L3 / L4 的条件： i &gt; TierXInvocationThreshold · s   或   ( i &gt; TierXMinInvocationThreshold · s  且  i + b &gt; TierXCompileThreshold · s )</text>
+  <text x="58" y="498" font-size="12.4" fill="#111827" text-anchor="start">OSR： b &gt; TierXBackEdgeThreshold · s        其中 i=调用次数，b=回边次数，s=负载缩放系数</text>
+  <text x="58" y="526" font-size="13.5" fill="#1f2937" text-anchor="start">默认阈值：Tier3 200 / 2000 / 60000；Tier4 5000 / 15000 / 40000（min 100 / 600）</text>
+  <text x="58" y="556" font-size="13.5" fill="#1f2937" text-anchor="start">s = queue_size_X / (TierXLoadFeedback · compiler_count_X) + 1</text>
+  <text x="58" y="584" font-size="13.5" fill="#374151" text-anchor="start">Tier3DelayOn=5：每 C2 线程队列超过 5 个方法就改为 0→2；Tier3DelayOff=2 再切回 0→3（滞回防抖）</text>
+  <rect x="36" y="640" width="300" height="44" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="666.0" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="700">C2 编译队列：按 event rate 优先</text>
+  <path d="M 336 662 L 400 662" stroke="#4B5B6B" stroke-width="1.77" fill="none" marker-end="url(#ar)"/>
+  <rect x="404" y="640" width="278" height="44" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="543.0" y="666.0" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="700">过期方法：rate 长时间为 0 可丢弃</text>
+  <path d="M 682 662 L 746 662" stroke="#4B5B6B" stroke-width="1.77" fill="none" marker-end="url(#ar)"/>
+  <rect x="750" y="640" width="254" height="44" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="877.0" y="666.0" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="700">Tier3 代码比 L2 慢约 30%</text>
+  <text x="34" y="716" font-size="13.5" fill="#374151" text-anchor="start">图注：JDK 25 CompilationPolicy 已把原 TieredThresholdPolicy 逻辑并入同一实现；Tier2 阈值仅保留兼容。</text>
+</svg>

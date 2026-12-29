@@ -1,116 +1,116 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>ReentrantLock 获取路径与 tryLock 变体对比</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="720" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">ReentrantLock 获取路径：initialTryLock 钩子、AQS 慢路径与 tryLock 变体</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · ReentrantLock.Sync / NonfairSync / FairSync · 区分 lock、lockInterruptibly、tryLock(timeout) 与无超时 tryLock()</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">ReentrantLock 获取路径：initialTryLock 钩子、AQS 慢路径与 tryLock 变体</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · ReentrantLock.Sync / NonfairSync / FairSync · 区分 lock、lockInterruptibly、tryLock(timeout) 与无超时 tryLock()</text>
 
   <!-- 顶部：三条带公平性的获取路径 -->
-  <rect x="20" y="66" width="920" height="244" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① lock / lockInterruptibly / tryLock(timeout)：先 initialTryLock，再落入 AQS</text>
+  <rect x="20" y="66" width="920" height="244" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① lock / lockInterruptibly / tryLock(timeout)：先 initialTryLock，再落入 AQS</text>
 
-  <rect x="34" y="98" width="286" height="60" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="115" font-size="8" fill="#1f2a3a" font-weight="600">lock()</text>
-  <text x="44" y="131" font-size="7.1" fill="#1f2a3a">Sync.lock(): if (!initialTryLock()) acquire(1)</text>
-  <text x="44" y="146" font-size="7" fill="#495057">不响应中断；排队中被中断→成功获取后恢复中断标志</text>
+  <rect x="34" y="98" width="286" height="60" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="11.4" fill="#111827" font-weight="600">lock()</text>
+  <text x="44" y="131" font-size="11.4" fill="#111827">Sync.lock(): if (!initialTryLock()) acquire(1)</text>
+  <text x="44" y="146" font-size="11.2" fill="#1f2937">不响应中断；排队中被中断→成功获取后恢复中断标志</text>
 
-  <rect x="337" y="98" width="286" height="60" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="347" y="115" font-size="8" fill="#1f2a3a" font-weight="600">lockInterruptibly()</text>
-  <text x="347" y="131" font-size="7.1" fill="#1f2a3a">if (Thread.interrupted()) throw IE;</text>
-  <text x="347" y="145" font-size="7.1" fill="#1f2a3a">if (!initialTryLock()) acquireInterruptibly(1)</text>
-  <text x="347" y="155" font-size="6.7" fill="#495057">中断优先于空闲/重入获取</text>
+  <rect x="337" y="98" width="286" height="60" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="347" y="115" font-size="11.4" fill="#111827" font-weight="600">lockInterruptibly()</text>
+  <text x="347" y="131" font-size="11.4" fill="#111827">if (Thread.interrupted()) throw IE;</text>
+  <text x="347" y="145" font-size="11.4" fill="#111827">if (!initialTryLock()) acquireInterruptibly(1)</text>
+  <text x="347" y="155" font-size="11.4" fill="#1f2937">中断优先于空闲/重入获取</text>
 
-  <rect x="640" y="98" width="286" height="60" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="650" y="115" font-size="8" fill="#1f2a3a" font-weight="600">tryLock(timeout, unit)</text>
-  <text x="650" y="130" font-size="7.1" fill="#1f2a3a">tryLockNanos(unit.toNanos(timeout))</text>
-  <text x="650" y="143" font-size="7.1" fill="#1f2a3a">Thread.interrupted() → throw</text>
-  <text x="650" y="156" font-size="6.9" fill="#1f2a3a">initialTryLock() || tryAcquireNanos(1, nanos)</text>
+  <rect x="640" y="98" width="286" height="60" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="650" y="115" font-size="11.4" fill="#111827" font-weight="600">tryLock(timeout, unit)</text>
+  <text x="650" y="130" font-size="11.4" fill="#111827">tryLockNanos(unit.toNanos(timeout))</text>
+  <text x="650" y="143" font-size="11.4" fill="#111827">Thread.interrupted() → throw</text>
+  <text x="650" y="156" font-size="11.4" fill="#111827">initialTryLock() || tryAcquireNanos(1, nanos)</text>
 
-  <rect x="34" y="170" width="892" height="54" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="188" font-size="8" fill="#1f2a3a" font-weight="600">Sync 快路径 initialTryLock()：空闲抢锁或可重入尝试；成功直接返回，失败才落入 AQS</text>
-  <text x="46" y="204" font-size="7.2" fill="#1f2a3a">Nonfair：无条件 CAS(0,1)（越过队列）或 owner==current 则 ++state</text>
-  <text x="46" y="217" font-size="7.2" fill="#1f2a3a">Fair：c==0 且 !hasQueuedThreads() 才 CAS(0,1)；owner==current 则 ++state；其他情况返回 false</text>
+  <rect x="34" y="170" width="892" height="54" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="188" font-size="11.4" fill="#111827" font-weight="600">Sync 快路径 initialTryLock()：空闲抢锁或可重入尝试；成功直接返回，失败才落入 AQS</text>
+  <text x="46" y="204" font-size="11.4" fill="#111827">Nonfair：无条件 CAS(0,1)（越过队列）或 owner==current 则 ++state</text>
+  <text x="46" y="217" font-size="11.4" fill="#111827">Fair：c==0 且 !hasQueuedThreads() 才 CAS(0,1)；owner==current 则 ++state；其他情况返回 false</text>
 
-  <rect x="34" y="234" width="892" height="62" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="252" font-size="8" fill="#1f2a3a" font-weight="600">AQS 慢路径（acquire / acquireInterruptibly / tryAcquireNanos）</text>
-  <text x="46" y="268" font-size="7.2" fill="#1f2a3a">tryAcquire(1) 再试一次 → 失败：入队（ExclusiveNode，head/tail/status）→ 队首重试（postSpins 退避）→ LockSupport.park(this)</text>
-  <text x="46" y="284" font-size="7.2" fill="#1f2a3a">被 unpark / 中断 / 超时唤醒 → 取消节点（cancelAcquire）或重新 tryAcquire；tryAcquire 不处理重入，重入已在 initialTryLock 拦截</text>
+  <rect x="34" y="234" width="892" height="62" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="252" font-size="11.4" fill="#111827" font-weight="600">AQS 慢路径（acquire / acquireInterruptibly / tryAcquireNanos）</text>
+  <text x="46" y="268" font-size="11.4" fill="#111827">tryAcquire(1) 再试一次 → 失败：入队（ExclusiveNode，head/tail/status）→ 队首重试（postSpins 退避）→ LockSupport.park(this)</text>
+  <text x="46" y="284" font-size="11.4" fill="#111827">被 unpark / 中断 / 超时唤醒 → 取消节点（cancelAcquire）或重新 tryAcquire；tryAcquire 不处理重入，重入已在 initialTryLock 拦截</text>
 
   <!-- 左下：Nonfair vs Fair -->
-  <rect x="20" y="322" width="450" height="250" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="342" font-size="10.2" fill="#1f2a3a" font-weight="600">② NonfairSync 与 FairSync 的判定差异</text>
+  <rect x="20" y="322" width="450" height="250" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="342" font-size="13.5" fill="#111827" font-weight="600">② NonfairSync 与 FairSync 的判定差异</text>
 
-  <rect x="34" y="354" width="204" height="202" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="372" font-size="8" fill="#1f2a3a" font-weight="600">NonfairSync.initialTryLock()</text>
-  <text x="44" y="389" font-size="7.1" fill="#1f2a3a">1. CAS(0,1) 无队列检查</text>
-  <text x="44" y="403" font-size="7.1" fill="#1f2a3a">   ← 第一个插队点</text>
-  <text x="44" y="419" font-size="7.1" fill="#1f2a3a">2. owner==current：</text>
-  <text x="44" y="433" font-size="7.1" fill="#1f2a3a">   int c = getState()+1</text>
-  <text x="44" y="447" font-size="7.1" fill="#1f2a3a">   c&lt;0 → Error("Maximum lock count exceeded")</text>
-  <text x="44" y="461" font-size="7.1" fill="#1f2a3a">3. 其他 return false → acquire(1)</text>
-  <text x="44" y="478" font-size="7.1" fill="#1f2a3a">tryAcquire：仅 state==0 才 CAS</text>
-  <text x="44" y="492" font-size="7.1" fill="#1f2a3a">   ← 第二个插队点（已无重入分支）</text>
-  <text x="44" y="507" font-size="7.1" fill="#495057">无保护 CAS 优先照顾吞吐量，</text>
-  <text x="44" y="521" font-size="7.1" fill="#495057">新来线程可能抢在队首前成功</text>
-  <text x="44" y="536" font-size="6.9" fill="#495057">默认构造 new ReentrantLock(false)</text>
+  <rect x="34" y="354" width="204" height="202" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="372" font-size="11.4" fill="#111827" font-weight="600">NonfairSync.initialTryLock()</text>
+  <text x="44" y="389" font-size="11.4" fill="#111827">1. CAS(0,1) 无队列检查</text>
+  <text x="44" y="403" font-size="11.4" fill="#111827">   ← 第一个插队点</text>
+  <text x="44" y="419" font-size="11.4" fill="#111827">2. owner==current：</text>
+  <text x="44" y="433" font-size="11.4" fill="#111827">   int c = getState()+1</text>
+  <text x="44" y="447" font-size="8.4" fill="#111827">   c&lt;0 → Error("Maximum lock count exceeded")</text>
+  <text x="44" y="461" font-size="11.2" fill="#111827">3. 其他 return false → acquire(1)</text>
+  <text x="44" y="478" font-size="11.4" fill="#111827">tryAcquire：仅 state==0 才 CAS</text>
+  <text x="44" y="492" font-size="11.4" fill="#111827">   ← 第二个插队点（已无重入分支）</text>
+  <text x="44" y="507" font-size="11.4" fill="#1f2937">无保护 CAS 优先照顾吞吐量，</text>
+  <text x="44" y="521" font-size="11.4" fill="#1f2937">新来线程可能抢在队首前成功</text>
+  <text x="44" y="536" font-size="10.9" fill="#1f2937">默认构造 new ReentrantLock(false)</text>
 
-  <rect x="250" y="354" width="206" height="202" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="260" y="372" font-size="8" fill="#1f2a3a" font-weight="600">FairSync.initialTryLock()</text>
-  <text x="260" y="389" font-size="7.1" fill="#1f2a3a">1. c=getState()</text>
-  <text x="260" y="403" font-size="7.1" fill="#1f2a3a">2. c==0：仅 !hasQueuedThreads()</text>
-  <text x="260" y="417" font-size="7.1" fill="#1f2a3a">   才 CAS(0,1)</text>
-  <text x="260" y="433" font-size="7.1" fill="#1f2a3a">3. owner==current：</text>
-  <text x="260" y="447" font-size="7.1" fill="#1f2a3a">   ++c&lt;0 → Error；否则 setState(c)</text>
-  <text x="260" y="461" font-size="7.1" fill="#1f2a3a">   重入不受队列影响</text>
-  <text x="260" y="478" font-size="7.1" fill="#1f2a3a">tryAcquire：state==0 &amp;&amp;</text>
-  <text x="260" y="492" font-size="7.1" fill="#1f2a3a">   !hasQueuedPredecessors() 才 CAS</text>
-  <text x="260" y="507" font-size="6.9" fill="#495057">JDK25 AQS hasQueuedThreads()：从 tail</text>
-  <text x="260" y="521" font-size="6.9" fill="#495057">向 head 遍历，检查活动节点 status&gt;=0</text>
-  <text x="260" y="536" font-size="6.9" fill="#495057">tryAcquire 仍需处理队首的精确前驱判断</text>
+  <rect x="250" y="354" width="206" height="202" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="260" y="372" font-size="11.4" fill="#111827" font-weight="600">FairSync.initialTryLock()</text>
+  <text x="260" y="389" font-size="11.4" fill="#111827">1. c=getState()</text>
+  <text x="260" y="403" font-size="11.4" fill="#111827">2. c==0：仅 !hasQueuedThreads()</text>
+  <text x="260" y="417" font-size="11.4" fill="#111827">   才 CAS(0,1)</text>
+  <text x="260" y="433" font-size="11.4" fill="#111827">3. owner==current：</text>
+  <text x="260" y="447" font-size="11.4" fill="#111827">   ++c&lt;0 → Error；否则 setState(c)</text>
+  <text x="260" y="461" font-size="11.4" fill="#111827">   重入不受队列影响</text>
+  <text x="260" y="478" font-size="11.4" fill="#111827">tryAcquire：state==0 &amp;&amp;</text>
+  <text x="260" y="492" font-size="11.4" fill="#111827">   !hasQueuedPredecessors() 才 CAS</text>
+  <text x="260" y="507" font-size="9.7" fill="#1f2937">JDK25 AQS hasQueuedThreads()：从 tail</text>
+  <text x="260" y="521" font-size="10.4" fill="#1f2937">向 head 遍历，检查活动节点 status&gt;=0</text>
+  <text x="260" y="536" font-size="10.2" fill="#1f2937">tryAcquire 仍需处理队首的精确前驱判断</text>
 
   <!-- 右下：tryLock 变体 -->
-  <rect x="486" y="322" width="454" height="250" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="500" y="342" font-size="10.2" fill="#1f2a3a" font-weight="600">③ tryLock() 与公平 / 中断语义</text>
+  <rect x="486" y="322" width="454" height="250" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500" y="342" font-size="13.5" fill="#111827" font-weight="600">③ tryLock() 与公平 / 中断语义</text>
 
-  <rect x="500" y="354" width="426" height="92" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="512" y="372" font-size="8" fill="#1f2a3a" font-weight="600">Sync.tryLock()：无超时 tryLock() 实际调用它</text>
-  <text x="512" y="389" font-size="7.2" fill="#1f2a3a">Thread current = Thread.currentThread(); int c = getState();</text>
-  <text x="512" y="405" font-size="7.2" fill="#1f2a3a">c == 0：CAS(0,1) 成功 → setOwner(current) → return true</text>
-  <text x="512" y="421" font-size="7.2" fill="#1f2a3a">c != 0 &amp;&amp; owner==current：if (++c&lt;0) throw Error; setState(c); true</text>
-  <text x="512" y="437" font-size="7.1" fill="#495057">否则 false；不入队、不阻塞、不检查中断、不检查公平性</text>
+  <rect x="500" y="354" width="426" height="92" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="512" y="372" font-size="11.4" fill="#111827" font-weight="600">Sync.tryLock()：无超时 tryLock() 实际调用它</text>
+  <text x="512" y="389" font-size="11.4" fill="#111827">Thread current = Thread.currentThread(); int c = getState();</text>
+  <text x="512" y="405" font-size="11.4" fill="#111827">c == 0：CAS(0,1) 成功 → setOwner(current) → return true</text>
+  <text x="512" y="421" font-size="11.4" fill="#111827">c != 0 &amp;&amp; owner==current：if (++c&lt;0) throw Error; setState(c); true</text>
+  <text x="512" y="437" font-size="11.4" fill="#1f2937">否则 false；不入队、不阻塞、不检查中断、不检查公平性</text>
 
-  <rect x="500" y="456" width="426" height="54" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="512" y="474" font-size="8" fill="#1f2a3a" font-weight="600">公平锁上 tryLock() 仍然插队</text>
-  <text x="512" y="490" font-size="7.1" fill="#1f2a3a">FairSync 不覆盖 Sync.tryLock()，不检查队列；Javadoc 建议需要</text>
-  <text x="512" y="503" font-size="7.1" fill="#1f2a3a">公平且检测中断时用 tryLock(0, TimeUnit.SECONDS)</text>
+  <rect x="500" y="456" width="426" height="54" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="512" y="474" font-size="11.4" fill="#111827" font-weight="600">公平锁上 tryLock() 仍然插队</text>
+  <text x="512" y="490" font-size="11.4" fill="#111827">FairSync 不覆盖 Sync.tryLock()，不检查队列；Javadoc 建议需要</text>
+  <text x="512" y="503" font-size="11.4" fill="#111827">公平且检测中断时用 tryLock(0, TimeUnit.SECONDS)</text>
 
-  <rect x="500" y="520" width="426" height="40" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="512" y="537" font-size="7.3" fill="#1f2a3a">tryLock(timeout) 的顺序：入口中断→抛 IE（先清标志）；锁空闲/重入→true；</text>
-  <text x="512" y="551" font-size="7.3" fill="#1f2a3a">nanos&lt;=0 且未获取→false；等待超时→false；等待被中断→抛 IE</text>
+  <rect x="500" y="520" width="426" height="40" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="512" y="537" font-size="10.9" fill="#111827">tryLock(timeout) 的顺序：入口中断→抛 IE（先清标志）；锁空闲/重入→true；</text>
+  <text x="512" y="551" font-size="11.4" fill="#111827">nanos&lt;=0 且未获取→false；等待超时→false；等待被中断→抛 IE</text>
 
   <!-- 底部：重入计数 -->
-  <rect x="20" y="584" width="920" height="112" rx="8" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="604" font-size="10.2" fill="#1f2a3a" font-weight="600">④ AQS state 上的重入计数与释放出口</text>
-  <rect x="34" y="616" width="286" height="66" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="633" font-size="7.6" fill="#1f2a3a" font-weight="600">0 → 1：首次持有</text>
-  <text x="46" y="649" font-size="7.1" fill="#1f2a3a">CAS(0,1) 成功后 setExclusiveOwnerThread</text>
-  <text x="46" y="663" font-size="7.1" fill="#495057">state 是 volatile，CAS 由 Unsafe.compareAndSetInt</text>
+  <rect x="20" y="584" width="920" height="112" rx="8" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="604" font-size="13.5" fill="#111827" font-weight="600">④ AQS state 上的重入计数与释放出口</text>
+  <rect x="34" y="616" width="286" height="66" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="633" font-size="11.4" fill="#111827" font-weight="600">0 → 1：首次持有</text>
+  <text x="46" y="649" font-size="11.4" fill="#111827">CAS(0,1) 成功后 setExclusiveOwnerThread</text>
+  <text x="46" y="663" font-size="10.7" fill="#1f2937">state 是 volatile，CAS 由 Unsafe.compareAndSetInt</text>
 
-  <rect x="336" y="616" width="286" height="66" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="348" y="633" font-size="7.6" fill="#1f2a3a" font-weight="600">1 → 2 → … → MAX_VALUE</text>
-  <text x="348" y="649" font-size="7.1" fill="#1f2a3a">重入：int c = state+1；c&lt;0 抛 Error</text>
-  <text x="348" y="663" font-size="7.1" fill="#495057">释放：state-1；持有者不匹配抛 IllegalMonitorStateException</text>
+  <rect x="336" y="616" width="286" height="66" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="348" y="633" font-size="11.4" fill="#111827" font-weight="600">1 → 2 → … → MAX_VALUE</text>
+  <text x="348" y="649" font-size="11.4" fill="#111827">重入：int c = state+1；c&lt;0 抛 Error</text>
+  <text x="348" y="663" font-size="8.9" fill="#1f2937">释放：state-1；持有者不匹配抛 IllegalMonitorStateException</text>
 
-  <rect x="638" y="616" width="288" height="66" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="650" y="633" font-size="7.6" fill="#1f2a3a" font-weight="600">归零释放：owner=null; state=0</text>
-  <text x="650" y="649" font-size="7.1" fill="#1f2a3a">tryRelease 返回 true → AQS release → signalNext(head)</text>
-  <text x="650" y="663" font-size="7.1" fill="#495057">只有完全释放才 unpark 后继；重入层递减不唤醒</text>
+  <rect x="638" y="616" width="288" height="66" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="650" y="633" font-size="11.4" fill="#111827" font-weight="600">归零释放：owner=null; state=0</text>
+  <text x="650" y="649" font-size="9.7" fill="#111827">tryRelease 返回 true → AQS release → signalNext(head)</text>
+  <text x="650" y="663" font-size="11.4" fill="#1f2937">只有完全释放才 unpark 后继；重入层递减不唤醒</text>
 </svg>

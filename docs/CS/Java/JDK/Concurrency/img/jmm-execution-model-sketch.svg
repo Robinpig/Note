@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="612" viewBox="0 0 1100 612" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="612" viewBox="0 0 1100 612" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="23" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -22,72 +22,72 @@
   </defs>
   <rect width="1100" height="612" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">JMM 执行模型：程序、动作、po/so 与合法性判定</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">执行 E = &lt;P, A, po, so, W, V, sw, hb&gt;；规范只检查线程间动作与读到的写是否符合规则</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">JMM 执行模型：程序、动作、po/so 与合法性判定</text>
+  <text x="34" y="70" font-size="19" fill="#374151">执行 E = &lt;P, A, po, so, W, V, sw, hb&gt;；规范只检查线程间动作与读到的写是否符合规则</text>
 
-  <rect x="34" y="92" width="300" height="122" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="184" y="118" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">程序 P → 动作集合 A</text>
-  <text x="50" y="142" font-size="10" fill="#22303C">共享变量：实例字段 / static 字段 / 数组元素</text>
-  <text x="50" y="162" font-size="10" fill="#22303C">局部变量、形参、异常处理器参数：不共享</text>
-  <text x="50" y="184" font-size="10" fill="#4F8A5B">冲突访问：同一变量上至少一次是写</text>
-  <text x="50" y="204" font-size="9.5" fill="#6C7A88">动作 = &lt;线程 t, 种类 k, 变量/监视器 v, 唯一 id u&gt;</text>
+  <rect x="34" y="92" width="300" height="122" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="184" y="118" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">程序 P → 动作集合 A</text>
+  <text x="50" y="142" font-size="13.2" fill="#111827">共享变量：实例字段 / static 字段 / 数组元素</text>
+  <text x="50" y="162" font-size="13.2" fill="#111827">局部变量、形参、异常处理器参数：不共享</text>
+  <text x="50" y="184" font-size="13.2" fill="#4F8A5B">冲突访问：同一变量上至少一次是写</text>
+  <text x="50" y="204" font-size="12.5" fill="#374151">动作 = &lt;线程 t, 种类 k, 变量/监视器 v, 唯一 id u&gt;</text>
 
-  <rect x="352" y="92" width="352" height="122" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="528" y="118" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">动作种类</text>
-  <text x="368" y="142" font-size="10" fill="#22303C">普通读 / 普通写（non-volatile）</text>
-  <text x="368" y="162" font-size="10" fill="#3C6E9F">同步动作：volatile 读/写、lock/unlock、</text>
-  <text x="382" y="180" font-size="10" fill="#3C6E9F">线程首/尾动作、start / 终止检测</text>
-  <text x="368" y="202" font-size="10" fill="#22303C">外部动作（I/O 等）· 线程发散动作</text>
+  <rect x="352" y="92" width="352" height="122" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="528" y="118" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">动作种类</text>
+  <text x="368" y="142" font-size="13.2" fill="#111827">普通读 / 普通写（non-volatile）</text>
+  <text x="368" y="162" font-size="13.2" fill="#3C6E9F">同步动作：volatile 读/写、lock/unlock、</text>
+  <text x="382" y="180" font-size="13.2" fill="#3C6E9F">线程首/尾动作、start / 终止检测</text>
+  <text x="368" y="202" font-size="13.2" fill="#111827">外部动作（I/O 等）· 线程发散动作</text>
 
-  <rect x="722" y="92" width="344" height="122" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="894" y="118" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">执行 E 的分量</text>
-  <text x="738" y="142" font-size="10" fill="#22303C">po：每线程动作全序（单线程语义）</text>
-  <text x="738" y="162" font-size="10" fill="#22303C">so：所有同步动作的全序（与线程内 po 一致）</text>
-  <text x="738" y="182" font-size="10" fill="#22303C">W(r)：每个读看到哪个写；V(w)：写写入的值</text>
-  <text x="738" y="202" font-size="10" fill="#B59B4C">sw / hb：由 po、so 与同步规则唯一确定</text>
+  <rect x="722" y="92" width="344" height="122" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="894" y="118" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">执行 E 的分量</text>
+  <text x="738" y="142" font-size="13.2" fill="#111827">po：每线程动作全序（单线程语义）</text>
+  <text x="738" y="162" font-size="13.2" fill="#111827">so：所有同步动作的全序（与线程内 po 一致）</text>
+  <text x="738" y="182" font-size="13.2" fill="#111827">W(r)：每个读看到哪个写；V(w)：写写入的值</text>
+  <text x="738" y="202" font-size="13.2" fill="#B59B4C">sw / hb：由 po、so 与同步规则唯一确定</text>
 
-  <path d="M 334 153 L 348 153" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#arg)"/>
-  <path d="M 704 153 L 718 153" stroke="#3C6E9F" stroke-width="2" fill="none" marker-end="url(#arb)"/>
+  <path d="M 334 153 L 348 153" stroke="#4F8A5B" stroke-width="2.36" fill="none" marker-end="url(#arg)"/>
+  <path d="M 704 153 L 718 153" stroke="#3C6E9F" stroke-width="2.36" fill="none" marker-end="url(#arb)"/>
 
-  <rect x="34" y="238" width="1032" height="190" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
-  <text x="550" y="264" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">良构执行（well-formed）的 5 个条件（JLS §17.4.7）</text>
+  <rect x="34" y="238" width="1032" height="190" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="550" y="264" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">良构执行（well-formed）的 5 个条件（JLS §17.4.7）</text>
 
-  <rect x="52" y="280" width="190" height="130" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.2"/>
-  <text x="147" y="302" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">① 同变量</text>
-  <text x="64" y="324" font-size="9.6" fill="#22303C">W(r) 必须写同一变量</text>
-  <text x="64" y="344" font-size="9.6" fill="#22303C">volatile 读 ↔ volatile 写</text>
-  <text x="64" y="364" font-size="9.6" fill="#22303C">读和写都是 volatile 动作</text>
+  <rect x="52" y="280" width="190" height="130" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.42"/>
+  <text x="147" y="302" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">① 同变量</text>
+  <text x="64" y="324" font-size="12.7" fill="#111827">W(r) 必须写同一变量</text>
+  <text x="64" y="344" font-size="12.7" fill="#111827">volatile 读 ↔ volatile 写</text>
+  <text x="64" y="364" font-size="12.7" fill="#111827">读和写都是 volatile 动作</text>
 
-  <rect x="254" y="280" width="190" height="130" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.2"/>
-  <text x="349" y="302" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">② hb 是偏序</text>
-  <text x="266" y="324" font-size="9.6" fill="#22303C">自反、传递、反对称</text>
-  <text x="266" y="344" font-size="9.6" fill="#22303C">由 sw 与 po 的传递闭包</text>
-  <text x="266" y="364" font-size="9.6" fill="#22303C">确定，不是全序</text>
+  <rect x="254" y="280" width="190" height="130" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.42"/>
+  <text x="349" y="302" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">② hb 是偏序</text>
+  <text x="266" y="324" font-size="12.7" fill="#111827">自反、传递、反对称</text>
+  <text x="266" y="344" font-size="12.7" fill="#111827">由 sw 与 po 的传递闭包</text>
+  <text x="266" y="364" font-size="12.7" fill="#111827">确定，不是全序</text>
 
-  <rect x="456" y="280" width="190" height="130" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.2"/>
-  <text x="551" y="302" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">③ 线程内一致</text>
-  <text x="468" y="324" font-size="9.6" fill="#22303C">按 po 在单线程下执行</text>
-  <text x="468" y="344" font-size="9.6" fill="#22303C">每个读使用 W(r) 的值</text>
-  <text x="468" y="364" font-size="9.6" fill="#22303C">符合 intra-thread 语义</text>
+  <rect x="456" y="280" width="190" height="130" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.42"/>
+  <text x="551" y="302" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">③ 线程内一致</text>
+  <text x="468" y="324" font-size="12.7" fill="#111827">按 po 在单线程下执行</text>
+  <text x="468" y="344" font-size="12.7" fill="#111827">每个读使用 W(r) 的值</text>
+  <text x="468" y="364" font-size="12.7" fill="#111827">符合 intra-thread 语义</text>
 
-  <rect x="658" y="280" width="190" height="130" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.2"/>
-  <text x="753" y="302" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">④ HB 一致</text>
-  <text x="670" y="324" font-size="9.6" fill="#22303C">不存在 hb(r, W(r))</text>
-  <text x="670" y="344" font-size="9.6" fill="#22303C">不存在 hb(W(r), w) 且</text>
-  <text x="670" y="362" font-size="9.6" fill="#22303C">hb(w, r) 的中间写 w</text>
+  <rect x="658" y="280" width="190" height="130" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.42"/>
+  <text x="753" y="302" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">④ HB 一致</text>
+  <text x="670" y="324" font-size="12.7" fill="#111827">不存在 hb(r, W(r))</text>
+  <text x="670" y="344" font-size="12.7" fill="#111827">不存在 hb(W(r), w) 且</text>
+  <text x="670" y="362" font-size="12.7" fill="#111827">hb(w, r) 的中间写 w</text>
 
-  <rect x="860" y="280" width="190" height="130" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.2"/>
-  <text x="955" y="302" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">⑤ so 一致</text>
-  <text x="872" y="324" font-size="9.6" fill="#22303C">volatile 读 r 必须看到 so</text>
-  <text x="872" y="344" font-size="9.6" fill="#22303C">中位于它之前的最近写</text>
-  <text x="872" y="364" font-size="9.6" fill="#22303C">（包括默认写）</text>
+  <rect x="860" y="280" width="190" height="130" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.42"/>
+  <text x="955" y="302" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">⑤ so 一致</text>
+  <text x="872" y="324" font-size="12.7" fill="#111827">volatile 读 r 必须看到 so</text>
+  <text x="872" y="344" font-size="12.7" fill="#111827">中位于它之前的最近写</text>
+  <text x="872" y="364" font-size="12.7" fill="#111827">（包括默认写）</text>
 
-  <path d="M 550 428 L 550 454" stroke="#A8577D" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <path d="M 550 428 L 550 454" stroke="#A8577D" stroke-width="2.36" fill="none" marker-end="url(#arr)"/>
 
-  <rect x="34" y="460" width="1032" height="124" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="550" y="486" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">因果性要求（JLS §17.4.8）：HB 一致还不够</text>
-  <text x="52" y="510" font-size="10.2" fill="#22303C">存在提交动作序列 C0 = ∅ ⊂ C1 ⊂ ...，并集为 A；每一步存在一条包含 Ci 的良构执行 Ei</text>
-  <text x="52" y="532" font-size="10.2" fill="#22303C">Ci 上的 hb / so 必须与最终执行一致；Ci 中写值固定；只有 C(i-1) 的读必须看到与 E 相同的写</text>
-  <text x="52" y="554" font-size="10.2" fill="#D9822B">新提交的读必须看到 C(i-1) 中的写 ⇒ 排除 OOTA 循环；若提交 y，其 hb 之前的外部动作也要提交</text>
-  <text x="52" y="574" font-size="9.6" fill="#6C7A88">示例：r1=x; if(r1!=0)y=1 与 r2=y; if(r2!=0)x=1 在 HB 一致下可出现 r1=r2=1，因果性拒绝</text>
+  <rect x="34" y="460" width="1032" height="124" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="550" y="486" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">因果性要求（JLS §17.4.8）：HB 一致还不够</text>
+  <text x="52" y="510" font-size="13.5" fill="#111827">存在提交动作序列 C0 = ∅ ⊂ C1 ⊂ ...，并集为 A；每一步存在一条包含 Ci 的良构执行 Ei</text>
+  <text x="52" y="532" font-size="13.5" fill="#111827">Ci 上的 hb / so 必须与最终执行一致；Ci 中写值固定；只有 C(i-1) 的读必须看到与 E 相同的写</text>
+  <text x="52" y="554" font-size="13.5" fill="#D9822B">新提交的读必须看到 C(i-1) 中的写 ⇒ 排除 OOTA 循环；若提交 y，其 hb 之前的外部动作也要提交</text>
+  <text x="52" y="574" font-size="12.7" fill="#374151">示例：r1=x; if(r1!=0)y=1 与 r2=y; if(r2!=0)x=1 在 HB 一致下可出现 r1=r2=1，因果性拒绝</text>
 </svg>

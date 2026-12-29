@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1177" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2F5F8F"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="620" fill="#FDFCF8"/>
+  <rect width="1000" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="42" font-size="22" fill="#16232E" font-weight="700">容量估算路线</text>
+  <text x="50" y="68" font-size="13" fill="#44515E">业务指标 → 请求量 → 并发 → 资源 → 集群规模；全程只求数量级，精确值交给压测与监控</text>
+
+  <!-- stage 1 -->
+  <rect x="30" y="118" width="176" height="160" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="118" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">① 业务指标</text>
+  <text x="118" y="192" font-size="13" fill="#2B3A47" text-anchor="middle">DAU × 人均请求数</text>
+  <text x="118" y="220" font-size="13" fill="#2B3A47" text-anchor="middle">峰值系数 2–5</text>
+  <text x="118" y="248" font-size="13" fill="#2B3A47" text-anchor="middle">读写比 · 保留期</text>
+  <line x1="208" y1="198" x2="220" y2="198" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <!-- stage 2 -->
+  <rect x="222" y="118" width="176" height="160" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="310" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">② 请求量</text>
+  <text x="310" y="192" font-size="13" fill="#2B3A47" text-anchor="middle">日均 = DAU × 人均</text>
+  <text x="310" y="220" font-size="13" fill="#2B3A47" text-anchor="middle">平均 QPS = 日均÷86,400</text>
+  <text x="310" y="248" font-size="13" fill="#2B3A47" text-anchor="middle">峰值 = 平均 × 系数</text>
+  <line x1="400" y1="198" x2="412" y2="198" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <!-- stage 3 -->
+  <rect x="414" y="118" width="176" height="160" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="502" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">③ 并发</text>
+  <text x="502" y="192" font-size="13" fill="#2B3A47" text-anchor="middle">并发 = QPS × RT</text>
+  <text x="502" y="220" font-size="13" fill="#2B3A47" text-anchor="middle">Little's Law：L = λ × W</text>
+  <text x="502" y="248" font-size="13" fill="#2B3A47" text-anchor="middle">线程 / 连接池按并发配</text>
+  <line x1="592" y1="198" x2="604" y2="198" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <!-- stage 4 -->
+  <rect x="606" y="118" width="176" height="160" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="694" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">④ 资源</text>
+  <text x="694" y="192" font-size="13" fill="#2B3A47" text-anchor="middle">存储 = 日增 × 大小 × 保留</text>
+  <text x="694" y="220" font-size="13" fill="#2B3A47" text-anchor="middle">× 副本 × 膨胀 (1.2–2)</text>
+  <text x="694" y="248" font-size="13" fill="#2B3A47" text-anchor="middle">带宽 = QPS × 响应大小</text>
+  <line x1="784" y1="198" x2="796" y2="198" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <!-- stage 5 -->
+  <rect x="798" y="118" width="176" height="160" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="886" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">⑤ 集群规模</text>
+  <text x="886" y="192" font-size="13" fill="#2B3A47" text-anchor="middle">机器数 = 峰值 ÷ 单机基准</text>
+  <text x="886" y="220" font-size="13" fill="#2B3A47" text-anchor="middle">余量 30%–50%</text>
+  <text x="886" y="248" font-size="13" fill="#2B3A47" text-anchor="middle">关键链路 N+1 冗余</text>
+
+  <!-- formula panel -->
+  <rect x="30" y="316" width="944" height="232" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="56" y="354" font-size="16" fill="#16232E" font-weight="700">四个常用公式（数量级估算）</text>
+
+  <circle cx="62" cy="394" r="4.5" fill="#B0661A"/>
+  <text x="82" y="400" font-size="15" fill="#2B3A47">平均 QPS = DAU × 人均请求数 ÷ 86,400</text>
+
+  <circle cx="62" cy="438" r="4.5" fill="#B0661A"/>
+  <text x="82" y="444" font-size="15" fill="#2B3A47">峰值 QPS = 平均 QPS × 峰值系数（二八定律：约 4 倍）</text>
+
+  <circle cx="62" cy="482" r="4.5" fill="#B0661A"/>
+  <text x="82" y="488" font-size="15" fill="#2B3A47">并发数 = 峰值 QPS × RT（Little's Law：L = λ × W）</text>
+
+  <circle cx="62" cy="526" r="4.5" fill="#B0661A"/>
+  <text x="82" y="532" font-size="15" fill="#2B3A47">存储 = 日增条数 × 单条大小 × 保留天数 × 副本数 × 膨胀系数</text>
+
+  <text x="500" y="590" font-size="12.5" fill="#8F2A20" text-anchor="middle">常见陷阱：把均值当峰值 · 忘算副本与索引膨胀 · 按 QPS 而非并发配线程池 · 只算 QPS 不算长连接</text>
+</svg>

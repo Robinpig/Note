@@ -4,6 +4,12 @@
 
 很多人以为 JDK 7 引入的 `AsynchronousFileChannel`（NIO.2 异步文件通道）在 Linux 上底层是内核 AIO（`io_submit` / `io_getevents` / `libaio`）。JDK 25 (`jdk-25+36`) 源码证实：**并非如此**。Linux 上的 `AsynchronousFileChannel` 是标准的**线程池模拟**——把阻塞的 `read` / `write` / `lock` 包成 `Runnable` 提交到 `ExecutorService`，与真正的 Linux 内核 AIO 无关。这与 socket 侧 AIO（`EPollPort`，epoll + 线程池，见 [Selector (epoll)](/docs/CS/Java/JDK/IO/Selector_Epoll.md)）完全一致：Java NIO.2 在 Linux 整体没有用到内核 AIO，无论文件还是网络。
 
+下图概括它的真实执行路径：打开走 FileSystemProvider，读写由 SimpleAsynchronousFileChannelImpl 交给线程池执行阻塞系统调用：
+
+![AsynchronousFileChannel 线程池模型](./img/async-filechannel-sketch.svg)
+
+图 1. AsynchronousFileChannel 在 Linux 的实现：读法是从左到右看 open 与 read/write 两条路径，最终都落到线程池中的阻塞 I/O。
+
 ## Provider Chain
 
 `AsynchronousFileChannel.open(Path)` 的调用链与直觉不同——它**不走** `AsynchronousChannelProvider`（NIO 异步通道的 provider 体系），而是走 NIO.2 的 `FileSystemProvider`：

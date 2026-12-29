@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="809" result="n"/>
@@ -12,58 +12,58 @@
       <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
     </pattern>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#394755"/>
     </marker>
     <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B5D8C"/>
     </marker>
     <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#922B21"/>
     </marker>
     <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#1F6648"/>
     </marker>
     <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#9A6A14"/>
     </marker>
   </defs>
   <rect width="980" height="520" fill="#FCFBF6"/>
   <rect width="980" height="520" fill="url(#grid)"/>
   <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
-  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">虚拟机 vs 容器：隔离边界划在哪一层</text>
-  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">两条泳道都是「应用 → 硬件」的完整栈；看边界压在哪，就知道谁重谁轻</text>
-  <text x="54" y="90" font-size="13.5" fill="#2F5D8A" text-anchor="start" font-weight="700">虚拟机 · 边界压在硬件层</text>
+  <text x="48" y="39" font-size="19.9" fill="#111A22" text-anchor="start" font-weight="700">虚拟机 vs 容器：隔离边界划在哪一层</text>
+  <text x="48" y="61" font-size="12.9" fill="#435261" text-anchor="start">两条泳道都是「应用 → 硬件」的完整栈；看边界压在哪，就知道谁重谁轻</text>
+  <text x="54" y="90" font-size="14.2" fill="#1F4E7A" text-anchor="start" font-weight="700">虚拟机 · 边界压在硬件层</text>
   <rect x="54" y="100" width="400" height="46" rx="10" fill="#EEF4FB" stroke="#7A9CC0" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="254" y="128" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">应用 A / 应用 B</text>
-  <rect x="54" y="152" width="400" height="54" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="254" y="174" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">Guest OS A / Guest OS B</text>
-  <text x="254" y="193" font-size="10.2" fill="#6C7A88" text-anchor="middle">每个租户自己背一整套内核</text>
-  <line x1="54" y1="216" x2="454" y2="216" stroke="#2F5D8A" stroke-width="1.8" stroke-dasharray="7 5"/>
-  <text x="254" y="232" font-size="10" fill="#2F5D8A" text-anchor="middle">—— 隔离边界：Hypervisor 虚拟出硬件 ——</text>
+  <text x="254" y="128" font-size="13.1" fill="#111A22" text-anchor="middle" font-weight="700">应用 A / 应用 B</text>
+  <rect x="54" y="152" width="400" height="54" rx="10" fill="#FFFFFF" stroke="#1E2A35" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="254" y="174" font-size="13.1" fill="#111A22" text-anchor="middle" font-weight="700">Guest OS A / Guest OS B</text>
+  <text x="254" y="193" font-size="11.4" fill="#435261" text-anchor="middle">每个租户自己背一整套内核</text>
+  <line x1="54" y1="216" x2="454" y2="216" stroke="#1F4E7A" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <text x="254" y="232" font-size="11.2" fill="#1F4E7A" text-anchor="middle">—— 隔离边界：Hypervisor 虚拟出硬件 ——</text>
   <rect x="54" y="242" width="400" height="46" rx="10" fill="#FBF1E3" stroke="#C8A06A" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="254" y="270" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Hypervisor（KVM / Xen / Hyper-V）</text>
+  <text x="254" y="270" font-size="12.6" fill="#111A22" text-anchor="middle" font-weight="700">Hypervisor（KVM / Xen / Hyper-V）</text>
   <rect x="54" y="298" width="400" height="44" rx="10" fill="#F6F1E7" stroke="#A89B84" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="254" y="326" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">宿主硬件</text>
-  <text x="526" y="90" font-size="13.5" fill="#2E7D5B" text-anchor="start" font-weight="700">容器 · 边界停在内核层</text>
+  <text x="254" y="326" font-size="13.1" fill="#111A22" text-anchor="middle" font-weight="700">宿主硬件</text>
+  <text x="526" y="90" font-size="14.2" fill="#1F6648" text-anchor="start" font-weight="700">容器 · 边界停在内核层</text>
   <rect x="526" y="100" width="400" height="46" rx="10" fill="#EAF5EE" stroke="#6FA88A" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="726" y="128" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">应用 A / 应用 B（+ 各自依赖）</text>
-  <rect x="526" y="152" width="400" height="54" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="726" y="174" font-size="12.2" fill="#22303C" text-anchor="middle" font-weight="700">namespace + cgroup + 镜像文件系统</text>
-  <text x="726" y="193" font-size="10.2" fill="#6C7A88" text-anchor="middle">管看得见什么 / 能用多少</text>
-  <line x1="526" y1="216" x2="926" y2="216" stroke="#2E7D5B" stroke-width="1.8" stroke-dasharray="7 5"/>
-  <text x="726" y="232" font-size="10" fill="#2E7D5B" text-anchor="middle">—— 隔离边界：共享内核，靠内核原语划界 ——</text>
+  <text x="726" y="128" font-size="13.1" fill="#111A22" text-anchor="middle" font-weight="700">应用 A / 应用 B（+ 各自依赖）</text>
+  <rect x="526" y="152" width="400" height="54" rx="10" fill="#FFFFFF" stroke="#1E2A35" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="726" y="174" font-size="12.8" fill="#111A22" text-anchor="middle" font-weight="700">namespace + cgroup + 镜像文件系统</text>
+  <text x="726" y="193" font-size="11.4" fill="#435261" text-anchor="middle">管看得见什么 / 能用多少</text>
+  <line x1="526" y1="216" x2="926" y2="216" stroke="#1F6648" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <text x="726" y="232" font-size="11.2" fill="#1F6648" text-anchor="middle">—— 隔离边界：共享内核，靠内核原语划界 ——</text>
   <rect x="526" y="242" width="400" height="46" rx="10" fill="#FBF1E3" stroke="#C8A06A" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="726" y="270" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">宿主机内核（所有容器共用同一份）</text>
+  <text x="726" y="270" font-size="12.6" fill="#111A22" text-anchor="middle" font-weight="700">宿主机内核（所有容器共用同一份）</text>
   <rect x="526" y="298" width="400" height="44" rx="10" fill="#F6F1E7" stroke="#A89B84" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="726" y="326" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">宿主硬件</text>
-  <text x="54" y="370" font-size="10.4" fill="#495057" text-anchor="start">边界更硬：各家内核互不可见，</text>
-  <text x="54" y="388" font-size="10.4" fill="#495057" text-anchor="start">内核有洞也翻不到别人家；代价是</text>
-  <text x="54" y="406" font-size="10.4" fill="#495057" text-anchor="start">启动、内存各背一整套 OS。</text>
-  <text x="526" y="370" font-size="10.4" fill="#495057" text-anchor="start">边界更轻：拉起的是一个进程，</text>
-  <text x="526" y="388" font-size="10.4" fill="#495057" text-anchor="start">秒级启动、单机密度高；代价是</text>
-  <text x="526" y="406" font-size="10.4" fill="#495057" text-anchor="start">内核的洞，所有容器一视同仁。</text>
+  <text x="726" y="326" font-size="13.1" fill="#111A22" text-anchor="middle" font-weight="700">宿主硬件</text>
+  <text x="54" y="370" font-size="11.6" fill="#34414E" text-anchor="start">边界更硬：各家内核互不可见，</text>
+  <text x="54" y="388" font-size="11.6" fill="#34414E" text-anchor="start">内核有洞也翻不到别人家；代价是</text>
+  <text x="54" y="406" font-size="11.6" fill="#34414E" text-anchor="start">启动、内存各背一整套 OS。</text>
+  <text x="526" y="370" font-size="11.6" fill="#34414E" text-anchor="start">边界更轻：拉起的是一个进程，</text>
+  <text x="526" y="388" font-size="11.6" fill="#34414E" text-anchor="start">秒级启动、单机密度高；代价是</text>
+  <text x="526" y="406" font-size="11.6" fill="#34414E" text-anchor="start">内核的洞，所有容器一视同仁。</text>
   <rect x="54" y="428" width="872" height="80" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="72" y="452" font-size="10.6" fill="#495057" text-anchor="start">选型就是给边界定价：要更硬的隔离（多租户、不可信代码）→ 虚拟机或沙箱运行时；</text>
-  <text x="72" y="472" font-size="10.6" fill="#495057" text-anchor="start">要更高密度、秒级启动（自己的服务）→ 容器。两者也能混用：K8s 里 Pod 跑容器，节点本身往往是一台 VM。</text>
-  <text x="72" y="494" font-size="10.5" fill="#8A6A4F" text-anchor="start" font-weight="700">记住：容器隔离不是安全边界级别的隔离。</text>
+  <text x="72" y="452" font-size="11.9" fill="#34414E" text-anchor="start">选型就是给边界定价：要更硬的隔离（多租户、不可信代码）→ 虚拟机或沙箱运行时；</text>
+  <text x="72" y="472" font-size="11.9" fill="#34414E" text-anchor="start">要更高密度、秒级启动（自己的服务）→ 容器。两者也能混用：K8s 里 Pod 跑容器，节点本身往往是一台 VM。</text>
+  <text x="72" y="494" font-size="11.8" fill="#6B4F36" text-anchor="start" font-weight="700">记住：容器隔离不是安全边界级别的隔离。</text>
 </svg>

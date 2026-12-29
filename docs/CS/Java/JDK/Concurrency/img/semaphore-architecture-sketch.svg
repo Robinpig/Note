@@ -1,103 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>Semaphore 架构：Sync 双实现与 AQS state 许可计数</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="720" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Semaphore 架构：Sync 的公平/非公平双实现与 AQS state 许可计数</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · Semaphore.java / AbstractQueuedSynchronizer.java · 许可只是整数、无所有权、acquire 失败入 SharedNode 队列、release CAS 成功即 signalNext</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">Semaphore 架构：Sync 的公平/非公平双实现与 AQS state 许可计数</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · Semaphore.java / AbstractQueuedSynchronizer.java · 许可只是整数、无所有权、acquire 失败入 SharedNode 队列、release CAS 成功即 signalNext</text>
 
   <!-- 左上：类结构 -->
-  <rect x="20" y="66" width="450" height="308" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 类结构与字段：组合一个 Sync，没有自己的锁</text>
+  <rect x="20" y="66" width="450" height="308" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① 类结构与字段：组合一个 Sync，没有自己的锁</text>
 
-  <rect x="34" y="98" width="422" height="128" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">public class Semaphore implements java.io.Serializable</text>
-  <text x="44" y="132" font-size="7.2" fill="#1f2a3a">private static final long serialVersionUID = -3222578661600680210L;</text>
-  <text x="44" y="149" font-size="7.2" fill="#1f2a3a">private final Sync sync;   // 所有机制委托给 AQS 子类</text>
-  <text x="44" y="166" font-size="7.1" fill="#1f2a3a">Semaphore(int permits) → new NonfairSync(permits)</text>
-  <text x="44" y="182" font-size="7.1" fill="#1f2a3a">Semaphore(int permits, boolean fair) → fair ? FairSync : NonfairSync</text>
-  <text x="44" y="199" font-size="7.1" fill="#b23a3a">permits 可以为负：表示“欠账”，必须先 release 补到可用后 acquire 才能成功</text>
-  <text x="44" y="215" font-size="7.1" fill="#495057">Sync(int permits) { setState(permits); }；getPermits() 直接返回 getState()</text>
+  <rect x="34" y="98" width="422" height="128" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="11.4" fill="#111827" font-weight="600">public class Semaphore implements java.io.Serializable</text>
+  <text x="44" y="132" font-size="11.4" fill="#111827">private static final long serialVersionUID = -3222578661600680210L;</text>
+  <text x="44" y="149" font-size="11.4" fill="#111827">private final Sync sync;   // 所有机制委托给 AQS 子类</text>
+  <text x="44" y="166" font-size="11.4" fill="#111827">Semaphore(int permits) → new NonfairSync(permits)</text>
+  <text x="44" y="182" font-size="11.4" fill="#111827">Semaphore(int permits, boolean fair) → fair ? FairSync : NonfairSync</text>
+  <text x="44" y="199" font-size="11.2" fill="#b23a3a">permits 可以为负：表示“欠账”，必须先 release 补到可用后 acquire 才能成功</text>
+  <text x="44" y="215" font-size="10.4" fill="#1f2937">Sync(int permits) { setState(permits); }；getPermits() 直接返回 getState()</text>
 
-  <rect x="34" y="236" width="422" height="126" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="253" font-size="7.9" fill="#1f2a3a" font-weight="600">abstract static class Sync extends AbstractQueuedSynchronizer</text>
-  <text x="44" y="270" font-size="7.2" fill="#1f2a3a">state（volatile int）= 当前可用许可数 available permits</text>
-  <text x="44" y="287" font-size="7.2" fill="#1f2a3a">nonfairTryAcquireShared(acquires)：CAS 减许可；不足时返回负值</text>
-  <text x="44" y="304" font-size="7.2" fill="#1f2a3a">tryReleaseShared(releases)：CAS 加许可；成功一律返回 true</text>
-  <text x="44" y="321" font-size="7.2" fill="#1f2a3a">reducePermits(reductions) / drainPermits()：内部调整/清空许可</text>
-  <text x="44" y="338" font-size="7.1" fill="#495057">NonfairSync：tryAcquireShared 直接调 nonfairTryAcquireShared</text>
-  <text x="44" y="354" font-size="7.1" fill="#495057">FairSync：tryAcquireShared 先 hasQueuedPredecessors()，有前驱返回 -1</text>
+  <rect x="34" y="236" width="422" height="126" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="253" font-size="11.4" fill="#111827" font-weight="600">abstract static class Sync extends AbstractQueuedSynchronizer</text>
+  <text x="44" y="270" font-size="11.4" fill="#111827">state（volatile int）= 当前可用许可数 available permits</text>
+  <text x="44" y="287" font-size="11.4" fill="#111827">nonfairTryAcquireShared(acquires)：CAS 减许可；不足时返回负值</text>
+  <text x="44" y="304" font-size="11.4" fill="#111827">tryReleaseShared(releases)：CAS 加许可；成功一律返回 true</text>
+  <text x="44" y="321" font-size="11.4" fill="#111827">reducePermits(reductions) / drainPermits()：内部调整/清空许可</text>
+  <text x="44" y="338" font-size="11.4" fill="#1f2937">NonfairSync：tryAcquireShared 直接调 nonfairTryAcquireShared</text>
+  <text x="44" y="354" font-size="11.2" fill="#1f2937">FairSync：tryAcquireShared 先 hasQueuedPredecessors()，有前驱返回 -1</text>
 
   <!-- 右上：API 映射 -->
-  <rect x="482" y="66" width="458" height="308" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="496" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② 公开 API 到 AQS 模板方法的映射</text>
+  <rect x="482" y="66" width="458" height="308" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496" y="86" font-size="13.5" fill="#111827" font-weight="600">② 公开 API 到 AQS 模板方法的映射</text>
 
-  <rect x="496" y="98" width="430" height="262" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="116" font-size="7.4" fill="#1f2a3a" font-weight="600">可阻塞/可中断获取</text>
-  <text x="506" y="132" font-size="7.1" fill="#1f2a3a">acquire()                    → acquireSharedInterruptibly(1)</text>
-  <text x="506" y="148" font-size="7.1" fill="#1f2a3a">acquire(int n)               → n &lt; 0 抛 IAE；acquireSharedInterruptibly(n)</text>
-  <text x="506" y="164" font-size="7.1" fill="#1f2a3a">tryAcquire(t, unit)          → tryAcquireSharedNanos(1, nanos)</text>
-  <text x="506" y="180" font-size="7.1" fill="#1f2a3a">tryAcquire(n, t, unit)       → n &lt; 0 抛 IAE；tryAcquireSharedNanos(n, nanos)</text>
-  <line x1="506" y1="188" x2="916" y2="188" stroke="#1e1e1e" stroke-width="0.7"/>
-  <text x="506" y="204" font-size="7.4" fill="#1f2a3a" font-weight="600">不可中断阻塞获取</text>
-  <text x="506" y="220" font-size="7.1" fill="#1f2a3a">acquireUninterruptibly()     → acquireShared(1)</text>
-  <text x="506" y="236" font-size="7.1" fill="#1f2a3a">acquireUninterruptibly(int n) → n &lt; 0 抛 IAE；acquireShared(n)</text>
-  <line x1="506" y1="244" x2="916" y2="244" stroke="#1e1e1e" stroke-width="0.7"/>
-  <text x="506" y="260" font-size="7.4" fill="#1f2a3a" font-weight="600">立即尝试（不阻塞，注意：始终走非公平路径）</text>
-  <text x="506" y="276" font-size="7.1" fill="#1f2a3a">tryAcquire()                 → sync.nonfairTryAcquireShared(1) &gt;= 0</text>
-  <text x="506" y="292" font-size="7.1" fill="#1f2a3a">tryAcquire(int n)            → n &lt; 0 抛 IAE；nonfairTryAcquireShared(n) &gt;= 0</text>
-  <line x1="506" y1="300" x2="916" y2="300" stroke="#1e1e1e" stroke-width="0.7"/>
-  <text x="506" y="316" font-size="7.4" fill="#1f2a3a" font-weight="600">释放与观测</text>
-  <text x="506" y="332" font-size="7.1" fill="#1f2a3a">release() / release(int n)    → sync.releaseShared(1 / n)；n &lt; 0 抛 IAE</text>
-  <text x="506" y="348" font-size="7.1" fill="#1f2a3a">availablePermits() · drainPermits() · isFair() · toString()（观测/调试）</text>
+  <rect x="496" y="98" width="430" height="262" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="116" font-size="11.4" fill="#111827" font-weight="600">可阻塞/可中断获取</text>
+  <text x="506" y="132" font-size="11.4" fill="#111827">acquire()                    → acquireSharedInterruptibly(1)</text>
+  <text x="506" y="148" font-size="11.4" fill="#111827">acquire(int n)               → n &lt; 0 抛 IAE；acquireSharedInterruptibly(n)</text>
+  <text x="506" y="164" font-size="11.4" fill="#111827">tryAcquire(t, unit)          → tryAcquireSharedNanos(1, nanos)</text>
+  <text x="506" y="180" font-size="10.9" fill="#111827">tryAcquire(n, t, unit)       → n &lt; 0 抛 IAE；tryAcquireSharedNanos(n, nanos)</text>
+  <line x1="506" y1="188" x2="916" y2="188" stroke="#1e1e1e" stroke-width="0.83"/>
+  <text x="506" y="204" font-size="11.4" fill="#111827" font-weight="600">不可中断阻塞获取</text>
+  <text x="506" y="220" font-size="11.4" fill="#111827">acquireUninterruptibly()     → acquireShared(1)</text>
+  <text x="506" y="236" font-size="11.4" fill="#111827">acquireUninterruptibly(int n) → n &lt; 0 抛 IAE；acquireShared(n)</text>
+  <line x1="506" y1="244" x2="916" y2="244" stroke="#1e1e1e" stroke-width="0.83"/>
+  <text x="506" y="260" font-size="11.4" fill="#111827" font-weight="600">立即尝试（不阻塞，注意：始终走非公平路径）</text>
+  <text x="506" y="276" font-size="11.4" fill="#111827">tryAcquire()                 → sync.nonfairTryAcquireShared(1) &gt;= 0</text>
+  <text x="506" y="292" font-size="11.4" fill="#111827">tryAcquire(int n)            → n &lt; 0 抛 IAE；nonfairTryAcquireShared(n) &gt;= 0</text>
+  <line x1="506" y1="300" x2="916" y2="300" stroke="#1e1e1e" stroke-width="0.83"/>
+  <text x="506" y="316" font-size="11.4" fill="#111827" font-weight="600">释放与观测</text>
+  <text x="506" y="332" font-size="11.4" fill="#111827">release() / release(int n)    → sync.releaseShared(1 / n)；n &lt; 0 抛 IAE</text>
+  <text x="506" y="348" font-size="10.9" fill="#111827">availablePermits() · drainPermits() · isFair() · toString()（观测/调试）</text>
 
   <!-- 底部：许可模型 -->
-  <rect x="20" y="386" width="920" height="316" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="406" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 许可模型：一个 volatile int 的加减法，失败者在 AQS 共享队列排队</text>
+  <rect x="20" y="386" width="920" height="316" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="406" font-size="13.5" fill="#111827" font-weight="600">③ 许可模型：一个 volatile int 的加减法，失败者在 AQS 共享队列排队</text>
 
-  <rect x="34" y="422" width="286" height="152" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="439" font-size="7.8" fill="#1f2a3a" font-weight="600">acquire(n)：原子“够才扣”</text>
-  <text x="44" y="456" font-size="7.1" fill="#1f2a3a">available = getState();</text>
-  <text x="44" y="472" font-size="7.1" fill="#1f2a3a">remaining = available - n;</text>
-  <text x="44" y="488" font-size="7.1" fill="#1f2a3a">if (remaining &lt; 0) return remaining; // 不足</text>
-  <text x="44" y="504" font-size="7.1" fill="#1f2a3a">if (CAS(available, remaining)) return remaining;</text>
-  <text x="44" y="520" font-size="7.1" fill="#495057">不足时返回负值 → AQS acquire 入队 SharedNode</text>
-  <text x="44" y="536" font-size="7.1" fill="#b23a3a">acquire(n) 一次性全拿：不会先拿 1 个再等剩下的</text>
-  <text x="44" y="552" font-size="7.1" fill="#495057">acquire(0)：无前驱且 state≥0 成功；state&lt;0 排队等回正</text>
+  <rect x="34" y="422" width="286" height="152" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="439" font-size="11.4" fill="#111827" font-weight="600">acquire(n)：原子“够才扣”</text>
+  <text x="44" y="456" font-size="11.4" fill="#111827">available = getState();</text>
+  <text x="44" y="472" font-size="11.4" fill="#111827">remaining = available - n;</text>
+  <text x="44" y="488" font-size="11.4" fill="#111827">if (remaining &lt; 0) return remaining; // 不足</text>
+  <text x="44" y="504" font-size="11.4" fill="#111827">if (CAS(available, remaining)) return remaining;</text>
+  <text x="44" y="520" font-size="11.4" fill="#1f2937">不足时返回负值 → AQS acquire 入队 SharedNode</text>
+  <text x="44" y="536" font-size="11.4" fill="#b23a3a">acquire(n) 一次性全拿：不会先拿 1 个再等剩下的</text>
+  <text x="44" y="552" font-size="9.7" fill="#1f2937">acquire(0)：无前驱且 state≥0 成功；state&lt;0 排队等回正</text>
 
-  <rect x="332" y="422" width="294" height="152" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="342" y="439" font-size="7.8" fill="#1f2a3a" font-weight="600">release(n)：CAS 加许可，成功就唤醒</text>
-  <text x="342" y="456" font-size="7.1" fill="#1f2a3a">current = getState(); next = current + n;</text>
-  <text x="342" y="472" font-size="7.1" fill="#1f2a3a">if (next &lt; current) throw Error("Maximum permit count exceeded");</text>
-  <text x="342" y="488" font-size="7.1" fill="#1f2a3a">if (CAS(current, next)) return true;</text>
-  <text x="342" y="504" font-size="7.1" fill="#1f2a3a">AQS.releaseShared：tryReleaseShared 为 true → signalNext(head)</text>
-  <text x="342" y="520" font-size="7.1" fill="#b23a3a">没有所有者检查：任意线程都能 release；超量 release 会抬高许可数</text>
-  <text x="342" y="536" font-size="7.1" fill="#495057">与 CountDownLatch 不同：每次成功 release 都返回 true 并唤醒队首</text>
-  <text x="342" y="552" font-size="7.1" fill="#495057">被唤醒者重新检查 state：够则 CAS 成功并按共享链继续传播</text>
+  <rect x="332" y="422" width="294" height="152" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="342" y="439" font-size="11.4" fill="#111827" font-weight="600">release(n)：CAS 加许可，成功就唤醒</text>
+  <text x="342" y="456" font-size="11.4" fill="#111827">current = getState(); next = current + n;</text>
+  <text x="342" y="472" font-size="8.2" fill="#111827">if (next &lt; current) throw Error("Maximum permit count exceeded");</text>
+  <text x="342" y="488" font-size="11.4" fill="#111827">if (CAS(current, next)) return true;</text>
+  <text x="342" y="504" font-size="8.4" fill="#111827">AQS.releaseShared：tryReleaseShared 为 true → signalNext(head)</text>
+  <text x="342" y="520" font-size="8.9" fill="#b23a3a">没有所有者检查：任意线程都能 release；超量 release 会抬高许可数</text>
+  <text x="342" y="536" font-size="8.7" fill="#1f2937">与 CountDownLatch 不同：每次成功 release 都返回 true 并唤醒队首</text>
+  <text x="342" y="552" font-size="10.2" fill="#1f2937">被唤醒者重新检查 state：够则 CAS 成功并按共享链继续传播</text>
 
-  <rect x="638" y="422" width="288" height="152" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="648" y="439" font-size="7.8" fill="#1f2a3a" font-weight="600">公平 vs 非公平（只在尝试点区分）</text>
-  <text x="648" y="456" font-size="7.1" fill="#1f2a3a">非公平：来者先 CAS，可抢在排队者之前（barging）</text>
-  <text x="648" y="472" font-size="7.1" fill="#1f2a3a">公平：hasQueuedPredecessors() 为 true → 返回 -1，</text>
-  <text x="648" y="488" font-size="7.1" fill="#1f2a3a">     不 CAS，乖乖排到队尾</text>
-  <text x="648" y="504" font-size="7.1" fill="#1f2a3a">无超时 tryAcquire() 始终走非公平 CAS，无视 fair</text>
-  <text x="648" y="520" font-size="7.1" fill="#1f2a3a">tryAcquire(0, SECONDS) 走 tryAcquireSharedNanos：</text>
-  <text x="648" y="536" font-size="7.1" fill="#1f2a3a">尊重公平设置，且会检测入口中断</text>
-  <text x="648" y="552" font-size="7.1" fill="#495057">高吞吐限流/并发控制常用非公平；防饿死资源池常用公平</text>
+  <rect x="638" y="422" width="288" height="152" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="648" y="439" font-size="11.4" fill="#111827" font-weight="600">公平 vs 非公平（只在尝试点区分）</text>
+  <text x="648" y="456" font-size="11.4" fill="#111827">非公平：来者先 CAS，可抢在排队者之前（barging）</text>
+  <text x="648" y="472" font-size="10.4" fill="#111827">公平：hasQueuedPredecessors() 为 true → 返回 -1，</text>
+  <text x="648" y="488" font-size="11.4" fill="#111827">     不 CAS，乖乖排到队尾</text>
+  <text x="648" y="504" font-size="11.4" fill="#111827">无超时 tryAcquire() 始终走非公平 CAS，无视 fair</text>
+  <text x="648" y="520" font-size="10.2" fill="#111827">tryAcquire(0, SECONDS) 走 tryAcquireSharedNanos：</text>
+  <text x="648" y="536" font-size="11.4" fill="#111827">尊重公平设置，且会检测入口中断</text>
+  <text x="648" y="552" font-size="10.7" fill="#1f2937">高吞吐限流/并发控制常用非公平；防饿死资源池常用公平</text>
 
-  <rect x="34" y="588" width="892" height="100" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="606" font-size="7.9" fill="#1f2a3a" font-weight="600">内存语义与二进制信号量</text>
-  <text x="46" y="624" font-size="7.3" fill="#1f2a3a">• 线程中 release() 之前的操作 happen-before 另一线程成功 acquire() 之后的操作：来源是 AQS volatile state 的 CAS 写与读/CAS。</text>
-  <text x="46" y="641" font-size="7.3" fill="#1f2a3a">• new Semaphore(1) 可用作二元信号量：0/1 两态互斥；但它没有所有权、不可重入、不能由持有者语义约束——</text>
-  <text x="46" y="658" font-size="7.3" fill="#1f2a3a">  任何线程都能 release（可用于跨线程交接/死锁恢复），不能释放未知线程持有的“锁”；需要所有权用 ReentrantLock。</text>
-  <text x="46" y="675" font-size="7.3" fill="#b23a3a">• 许可 >1 时 acquire/release 不提供临界区互斥：它只限制同时进入的数量；共享可变状态仍需锁或并发容器保护。</text>
+  <rect x="34" y="588" width="892" height="100" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="606" font-size="11.4" fill="#111827" font-weight="600">内存语义与二进制信号量</text>
+  <text x="46" y="624" font-size="11.4" fill="#111827">• 线程中 release() 之前的操作 happen-before 另一线程成功 acquire() 之后的操作：来源是 AQS volatile state 的 CAS 写与读/CAS。</text>
+  <text x="46" y="641" font-size="11.4" fill="#111827">• new Semaphore(1) 可用作二元信号量：0/1 两态互斥；但它没有所有权、不可重入、不能由持有者语义约束——</text>
+  <text x="46" y="658" font-size="11.4" fill="#111827">  任何线程都能 release（可用于跨线程交接/死锁恢复），不能释放未知线程持有的“锁”；需要所有权用 ReentrantLock。</text>
+  <text x="46" y="675" font-size="11.4" fill="#b23a3a">• 许可 >1 时 acquire/release 不提供临界区互斥：它只限制同时进入的数量；共享可变状态仍需锁或并发容器保护。</text>
 
-  <text x="24" y="712" font-size="7.2" fill="#495057">读法：把 Semaphore 记成“AQS 共享模式 + 一个能减到负数的整数许可池”；公平性只在 tryAcquireShared 的一行 hasQueuedPredecessors 分支体现。</text>
+  <text x="24" y="712" font-size="11.4" fill="#1f2937">读法：把 Semaphore 记成“AQS 共享模式 + 一个能减到负数的整数许可池”；公平性只在 tryAcquireShared 的一行 hasQueuedPredecessors 分支体现。</text>
 </svg>

@@ -1,94 +1,94 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="716" viewBox="0 0 960 716" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="716" viewBox="0 0 960 716" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>TLS 1.3 密钥调度：JSSE 里的 HKDF 标签与派生阶段</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="716" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">TLS 1.3 密钥调度：SSLSecretDerivation 的标签、上下文与密钥切换</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · SSLSecretDerivation / SSLTrafficKeyDerivation / NewSessionTicket / PreSharedKeyExtension</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">TLS 1.3 密钥调度：SSLSecretDerivation 的标签、上下文与密钥切换</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · SSLSecretDerivation / SSLTrafficKeyDerivation / NewSessionTicket / PreSharedKeyExtension</text>
 
   <!-- PSK 输入 -->
-  <rect x="20" y="66" width="440" height="56" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10" fill="#1f2a3a" font-weight="600">PSK 输入（可选）</text>
-  <text x="34" y="102" font-size="8" fill="#1f2a3a">NewSessionTicket.derivePreSharedKey：HKDF-Expand-Label(resumptionMasterSecret, "resumption", nonce, hashLen)</text>
-  <text x="34" y="117" font-size="8" fill="#1f2a3a">非恢复握手：IKM = 全零（长度 = 套件 HashAlg.hashLength）</text>
-  <rect x="500" y="66" width="440" height="56" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="514" y="86" font-size="10" fill="#1f2a3a" font-weight="600">JDK 25 的 HKDF 形式</text>
-  <text x="514" y="102" font-size="8" fill="#1f2a3a">KDF.getInstance(hashAlg.hkdfAlgorithm) + HKDFParameterSpec.expandOnly(secret, hkdfInfo, len)</text>
-  <text x="514" y="117" font-size="8" fill="#1f2a3a">Extract 用 HKDFParameterSpec.ofExtract().addSalt(...).addIKM(...).extractOnly()</text>
+  <rect x="20" y="66" width="440" height="56" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.2" fill="#111827" font-weight="600">PSK 输入（可选）</text>
+  <text x="34" y="102" font-size="8" fill="#111827">NewSessionTicket.derivePreSharedKey：HKDF-Expand-Label(resumptionMasterSecret, "resumption", nonce, hashLen)</text>
+  <text x="34" y="117" font-size="11.4" fill="#111827">非恢复握手：IKM = 全零（长度 = 套件 HashAlg.hashLength）</text>
+  <rect x="500" y="66" width="440" height="56" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="514" y="86" font-size="13.2" fill="#111827" font-weight="600">JDK 25 的 HKDF 形式</text>
+  <text x="514" y="102" font-size="8.7" fill="#111827">KDF.getInstance(hashAlg.hkdfAlgorithm) + HKDFParameterSpec.expandOnly(secret, hkdfInfo, len)</text>
+  <text x="514" y="117" font-size="10.2" fill="#111827">Extract 用 HKDFParameterSpec.ofExtract().addSalt(...).addIKM(...).extractOnly()</text>
 
-  <line x1="240" y1="122" x2="240" y2="142" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="240" y1="122" x2="240" y2="142" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
   <!-- Early Secret -->
-  <rect x="20" y="144" width="440" height="62" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="164" font-size="10" fill="#1f2a3a" font-weight="600">Early Secret = HKDF-Extract(salt = 0^hashLen, IKM = PSK 或 0^hashLen)</text>
-  <text x="34" y="182" font-size="8" fill="#1f2a3a">label "tls13 res binder"：context = Transcript-Hash("") = 空串摘要（SHA-256 / SHA-384 硬编码常量）</text>
-  <text x="34" y="197" font-size="8" fill="#1f2a3a">PSK binder = HMAC(binder_key, Transcript-Hash(截断 ClientHello))；early traffic secret 无 0-RTT 使用场景</text>
-  <rect x="500" y="144" width="440" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="514" y="164" font-size="9.4" fill="#1f2a3a" font-weight="600">输出：resumption PSK 的 binder / 校验</text>
-  <text x="514" y="181" font-size="8" fill="#1f2a3a">PreSharedKeyExtension.deriveBinderKey：Extract(zeros, psk) → Expand("tls13 res binder", Hash(""))</text>
-  <text x="514" y="197" font-size="8" fill="#1f2a3a">computeBinder：再用 "tls13 finished" 派生 finished key，对截断 ClientHello 哈希做 HMAC</text>
+  <rect x="20" y="144" width="440" height="62" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="164" font-size="11.5" fill="#111827" font-weight="600">Early Secret = HKDF-Extract(salt = 0^hashLen, IKM = PSK 或 0^hashLen)</text>
+  <text x="34" y="182" font-size="8.2" fill="#111827">label "tls13 res binder"：context = Transcript-Hash("") = 空串摘要（SHA-256 / SHA-384 硬编码常量）</text>
+  <text x="34" y="197" font-size="8" fill="#111827">PSK binder = HMAC(binder_key, Transcript-Hash(截断 ClientHello))；early traffic secret 无 0-RTT 使用场景</text>
+  <rect x="500" y="144" width="440" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="514" y="164" font-size="12.4" fill="#111827" font-weight="600">输出：resumption PSK 的 binder / 校验</text>
+  <text x="514" y="181" font-size="8" fill="#111827">PreSharedKeyExtension.deriveBinderKey：Extract(zeros, psk) → Expand("tls13 res binder", Hash(""))</text>
+  <text x="514" y="197" font-size="9.7" fill="#111827">computeBinder：再用 "tls13 finished" 派生 finished key，对截断 ClientHello 哈希做 HMAC</text>
 
-  <line x1="240" y1="206" x2="240" y2="226" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="240" y1="206" x2="240" y2="226" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
   <!-- Handshake Secret -->
-  <rect x="20" y="228" width="440" height="78" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="34" y="248" font-size="10" fill="#1f2a3a" font-weight="600">Handshake Secret = Extract(salt = Derive(Early, "derived", ""), IKM = 共享密钥)</text>
-  <text x="34" y="266" font-size="8" fill="#1f2a3a">shared secret：ECDHE / FFDHE 的 KeyAgreement 结果，或 KEMKeyExchange 的 KEMSenderPossession.getKey()</text>
-  <text x="34" y="282" font-size="8" fill="#1f2a3a">上下文 transcriptHash = Transcript-Hash(ClientHello .. ServerHello)</text>
-  <text x="34" y="297" font-size="8" fill="#1f2a3a">TlsSaltSecret 的 label 是 "derived"，上下文是 Hash("") 常量而非当前 transcript</text>
-  <rect x="500" y="228" width="440" height="34" rx="6" fill="#e6f0ff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="512" y="249" font-size="8.4" fill="#1f2a3a">client hs traffic = Derive-Secret(HS, "c hs traffic", transcript) → 客户端写 / 服务端读</text>
-  <rect x="500" y="270" width="440" height="34" rx="6" fill="#e6f0ff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="512" y="291" font-size="8.4" fill="#1f2a3a">server hs traffic = Derive-Secret(HS, "s hs traffic", transcript) → 服务端写 / 客户端读</text>
-  <line x1="460" y1="267" x2="500" y2="245" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="4 3"/>
-  <line x1="460" y1="280" x2="500" y2="287" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <rect x="20" y="228" width="440" height="78" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="34" y="248" font-size="10.5" fill="#111827" font-weight="600">Handshake Secret = Extract(salt = Derive(Early, "derived", ""), IKM = 共享密钥)</text>
+  <text x="34" y="266" font-size="8" fill="#111827">shared secret：ECDHE / FFDHE 的 KeyAgreement 结果，或 KEMKeyExchange 的 KEMSenderPossession.getKey()</text>
+  <text x="34" y="282" font-size="11.4" fill="#111827">上下文 transcriptHash = Transcript-Hash(ClientHello .. ServerHello)</text>
+  <text x="34" y="297" font-size="10.7" fill="#111827">TlsSaltSecret 的 label 是 "derived"，上下文是 Hash("") 常量而非当前 transcript</text>
+  <rect x="500" y="228" width="440" height="34" rx="6" fill="#e6f0ff" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="512" y="249" font-size="9.7" fill="#111827">client hs traffic = Derive-Secret(HS, "c hs traffic", transcript) → 客户端写 / 服务端读</text>
+  <rect x="500" y="270" width="440" height="34" rx="6" fill="#e6f0ff" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="512" y="291" font-size="9.4" fill="#111827">server hs traffic = Derive-Secret(HS, "s hs traffic", transcript) → 服务端写 / 客户端读</text>
+  <line x1="460" y1="267" x2="500" y2="245" stroke="#1e1e1e" stroke-width="1.35" stroke-dasharray="4 3"/>
+  <line x1="460" y1="280" x2="500" y2="287" stroke="#1e1e1e" stroke-width="1.35" stroke-dasharray="4 3"/>
 
-  <line x1="240" y1="306" x2="240" y2="326" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="240" y1="306" x2="240" y2="326" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
   <!-- Master Secret -->
-  <rect x="20" y="328" width="440" height="78" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="34" y="348" font-size="10" fill="#1f2a3a" font-weight="600">Master Secret = Extract(salt = Derive(HS, "derived", ""), IKM = 0^hashLen)</text>
-  <text x="34" y="366" font-size="8" fill="#1f2a3a">服务端写出 Finished 时在 T13FinishedProducer.onProduceFinished 里触发</text>
-  <text x="34" y="382" font-size="8" fill="#1f2a3a">上下文 transcriptHash = Transcript-Hash(ClientHello .. server Finished)</text>
-  <text x="34" y="397" font-size="8" fill="#1f2a3a">此前的 handshakeKeyDerivation 被替换为基于 Master Secret 的 SSLSecretDerivation</text>
-  <rect x="500" y="328" width="440" height="34" rx="6" fill="#fff8dc" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="512" y="349" font-size="8.4" fill="#1f2a3a">client app traffic = Derive-Secret(MS, "c ap traffic", transcript) → 客户端写 / 服务端读</text>
-  <rect x="500" y="370" width="440" height="34" rx="6" fill="#fff8dc" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="512" y="391" font-size="8.4" fill="#1f2a3a">server app traffic = Derive-Secret(MS, "s ap traffic", transcript) → 服务端写 / 客户端读</text>
-  <rect x="500" y="412" width="440" height="32" rx="6" fill="#fff8dc" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="512" y="432" font-size="8.4" fill="#1f2a3a">exporter master secret = Derive-Secret(MS, "exp master", transcript) → SSLSession 导出器 API</text>
-  <rect x="500" y="452" width="440" height="34" rx="6" fill="#fff8dc" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="512" y="473" font-size="8.4" fill="#1f2a3a">resumption master secret = Derive-Secret(MS, "res master", transcript) → NewSessionTicket 的 PSK 根</text>
-  <line x1="460" y1="355" x2="500" y2="345" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="4 3"/>
-  <line x1="460" y1="362" x2="500" y2="387" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <rect x="20" y="328" width="440" height="78" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="34" y="348" font-size="11" fill="#111827" font-weight="600">Master Secret = Extract(salt = Derive(HS, "derived", ""), IKM = 0^hashLen)</text>
+  <text x="34" y="366" font-size="11.4" fill="#111827">服务端写出 Finished 时在 T13FinishedProducer.onProduceFinished 里触发</text>
+  <text x="34" y="382" font-size="11.4" fill="#111827">上下文 transcriptHash = Transcript-Hash(ClientHello .. server Finished)</text>
+  <text x="34" y="397" font-size="10.2" fill="#111827">此前的 handshakeKeyDerivation 被替换为基于 Master Secret 的 SSLSecretDerivation</text>
+  <rect x="500" y="328" width="440" height="34" rx="6" fill="#fff8dc" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="512" y="349" font-size="9.4" fill="#111827">client app traffic = Derive-Secret(MS, "c ap traffic", transcript) → 客户端写 / 服务端读</text>
+  <rect x="500" y="370" width="440" height="34" rx="6" fill="#fff8dc" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="512" y="391" font-size="9.4" fill="#111827">server app traffic = Derive-Secret(MS, "s ap traffic", transcript) → 服务端写 / 客户端读</text>
+  <rect x="500" y="412" width="440" height="32" rx="6" fill="#fff8dc" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="512" y="432" font-size="8.7" fill="#111827">exporter master secret = Derive-Secret(MS, "exp master", transcript) → SSLSession 导出器 API</text>
+  <rect x="500" y="452" width="440" height="34" rx="6" fill="#fff8dc" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="512" y="473" font-size="8.4" fill="#111827">resumption master secret = Derive-Secret(MS, "res master", transcript) → NewSessionTicket 的 PSK 根</text>
+  <line x1="460" y1="355" x2="500" y2="345" stroke="#1e1e1e" stroke-width="1.35" stroke-dasharray="4 3"/>
+  <line x1="460" y1="362" x2="500" y2="387" stroke="#1e1e1e" stroke-width="1.35" stroke-dasharray="4 3"/>
 
   <!-- 每个 traffic secret → key/iv -->
-  <rect x="20" y="428" width="440" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="34" y="448" font-size="9.6" fill="#1f2a3a" font-weight="600">traffic secret → 记录层密钥：T13TrafficKeyDerivation</text>
-  <text x="34" y="465" font-size="8" fill="#1f2a3a">label "key" → AES / ChaCha20 密钥；label "iv" → 12 字节静态 IV；hkdfInfo 的 context 是零长度 0x00</text>
-  <text x="34" y="480" font-size="8" fill="#1f2a3a">AAD 序列号隐式：nonce = iv XOR 64-bit sequence_number；每次记录处理后 sequence_number + 1</text>
+  <rect x="20" y="428" width="440" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="34" y="448" font-size="12.7" fill="#111827" font-weight="600">traffic secret → 记录层密钥：T13TrafficKeyDerivation</text>
+  <text x="34" y="465" font-size="8.7" fill="#111827">label "key" → AES / ChaCha20 密钥；label "iv" → 12 字节静态 IV；hkdfInfo 的 context 是零长度 0x00</text>
+  <text x="34" y="480" font-size="9.2" fill="#111827">AAD 序列号隐式：nonce = iv XOR 64-bit sequence_number；每次记录处理后 sequence_number + 1</text>
 
-  <line x1="240" y1="486" x2="240" y2="506" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="240" y1="486" x2="240" y2="506" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
   <!-- KeyUpdate -->
-  <rect x="20" y="508" width="920" height="58" rx="8" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="528" font-size="10" fill="#1f2a3a" font-weight="600">KeyUpdate：next_application_traffic_secret = HKDF-Expand-Label(current, "traffic upd", "", hashLen)</text>
-  <text x="34" y="545" font-size="8" fill="#1f2a3a">SSLTrafficKeyDerivation 的 SecretType.TlsUpdateNplus1 对应标签 "traffic upd"（KeyUpdate 用它重算 read / write secret）</text>
-  <text x="34" y="560" font-size="8" fill="#1f2a3a">触发：jdk.tls.keyLimits 默认 AES/GCM/NoPadding KeyUpdate 2^37、ChaCha20-Poly1305 KeyUpdate 2^37；wrap / write 后 atKeyLimit() 或 seqNumIsHuge() 检查</text>
+  <rect x="20" y="508" width="920" height="58" rx="8" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="528" font-size="13.2" fill="#111827" font-weight="600">KeyUpdate：next_application_traffic_secret = HKDF-Expand-Label(current, "traffic upd", "", hashLen)</text>
+  <text x="34" y="545" font-size="11.4" fill="#111827">SSLTrafficKeyDerivation 的 SecretType.TlsUpdateNplus1 对应标签 "traffic upd"（KeyUpdate 用它重算 read / write secret）</text>
+  <text x="34" y="560" font-size="11.4" fill="#111827">触发：jdk.tls.keyLimits 默认 AES/GCM/NoPadding KeyUpdate 2^37、ChaCha20-Poly1305 KeyUpdate 2^37；wrap / write 后 atKeyLimit() 或 seqNumIsHuge() 检查</text>
 
   <!-- HkdfLabel -->
-  <rect x="20" y="578" width="920" height="58" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="34" y="598" font-size="9.8" fill="#1f2a3a" font-weight="600">HkdfLabel = uint16 length ‖ uint8 (len("tls13 " + label)) ‖ "tls13 " + label ‖ uint8 context.length ‖ context</text>
-  <text x="34" y="615" font-size="8" fill="#1f2a3a">对应 SSLSecretDerivation.createHkdfInfo：putInt16(length) + putBytes8(label) + putBytes8(context)；label 已含 "tls13 " 前缀</text>
-  <text x="34" y="629" font-size="8" fill="#1f2a3a">标签全表：derived / res binder / c hs traffic / s hs traffic / c ap traffic / s ap traffic / exp master / res master / resumption / finished / traffic upd</text>
+  <rect x="20" y="578" width="920" height="58" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="34" y="598" font-size="12.9" fill="#111827" font-weight="600">HkdfLabel = uint16 length ‖ uint8 (len("tls13 " + label)) ‖ "tls13 " + label ‖ uint8 context.length ‖ context</text>
+  <text x="34" y="615" font-size="11.4" fill="#111827">对应 SSLSecretDerivation.createHkdfInfo：putInt16(length) + putBytes8(label) + putBytes8(context)；label 已含 "tls13 " 前缀</text>
+  <text x="34" y="629" font-size="11.4" fill="#111827">标签全表：derived / res binder / c hs traffic / s hs traffic / c ap traffic / s ap traffic / exp master / res master / resumption / finished / traffic upd</text>
 
-  <text x="24" y="660" font-size="8.2" fill="#495057">注：图中所有 secret 都是 SecretKey；SSLSessionImpl 只保存 resumptionMasterSecret、preSharedKey、pskIdentity 等与会话恢复相关的密钥材料，旧方向密钥在 KeyUpdate 时被替换。</text>
-  <text x="24" y="678" font-size="8.2" fill="#495057">TLS 1.2 不走这套 HKDF：SSLMasterKeyDerivation 使用 SunTls12MasterSecret / SunTlsExtendedMasterSecret，SSLTrafficKeyDerivation 使用 SunTls12KeyMaterial。</text>
+  <text x="24" y="660" font-size="10.2" fill="#1f2937">注：图中所有 secret 都是 SecretKey；SSLSessionImpl 只保存 resumptionMasterSecret、preSharedKey、pskIdentity 等与会话恢复相关的密钥材料，旧方向密钥在 KeyUpdate 时被替换。</text>
+  <text x="24" y="678" font-size="10.9" fill="#1f2937">TLS 1.2 不走这套 HKDF：SSLMasterKeyDerivation 使用 SunTls12MasterSecret / SunTlsExtendedMasterSecret，SSLTrafficKeyDerivation 使用 SunTls12KeyMaterial。</text>
 </svg>

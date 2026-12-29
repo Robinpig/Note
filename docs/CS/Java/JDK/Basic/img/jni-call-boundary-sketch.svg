@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="610" viewBox="0 0 1100 610" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="610" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">JNI 调用边界：线程状态切换、句柄作用域与 GC 协作</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">Java → native 的每次跨越都要把线程从 _thread_in_Java 切到 _thread_in_native，并在返回时重新进入 VM 检查 safepoint 与挂起请求</text>
+  <rect x="40" y="92" width="330" height="250" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="58" y="120" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">① Java 调用 native</text>
+  <rect x="62" y="130" width="286" height="54" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="205.0" y="154.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">call_stub → native_function</text>
+  <text x="205.0" y="170.0" font-size="11.4" fill="#1f2937" text-anchor="middle">方法入口由 Method::native_function 指向</text>
+  <path d="M 205 184 L 205 214" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="62" y="218" width="286" height="62" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="205.0" y="246.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">ThreadToNativeFromVM</text>
+  <text x="205.0" y="262.0" font-size="11.4" fill="#1f2937" text-anchor="middle">状态：_thread_in_Java → _thread_in_native</text>
+  <text x="205.0" y="275.0" font-size="11.4" fill="#1f2937" text-anchor="middle">退出时处理 safepoint / 挂起</text>
+  <path d="M 205 280 L 205 310" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="62" y="314" width="286" height="56" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="205.0" y="339.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">C/C++ 函数体</text>
+  <text x="205.0" y="355.0" font-size="11.4" fill="#1f2937" text-anchor="middle">可调 JNIEnv；不可假设 GC 已停止</text>
+  <rect x="384" y="92" width="330" height="250" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="402" y="120" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">② native 调回 Java</text>
+  <rect x="406" y="130" width="286" height="54" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="549.0" y="154.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">JNIEnv → CallStaticVoidMethod 等</text>
+  <text x="549.0" y="170.0" font-size="11.4" fill="#1f2937" text-anchor="middle">入口再次进入 VM</text>
+  <path d="M 549 184 L 549 214" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="406" y="218" width="286" height="62" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="549.0" y="246.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">ThreadInVMfromNative</text>
+  <text x="549.0" y="262.0" font-size="11.4" fill="#1f2937" text-anchor="middle">状态：_thread_in_native → _thread_in_Java</text>
+  <text x="549.0" y="275.0" font-size="11.4" fill="#1f2937" text-anchor="middle">可触发 safepoint 与 GC</text>
+  <path d="M 549 280 L 549 310" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="406" y="314" width="286" height="56" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="549.0" y="339.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">JavaCalls::call → Java 方法</text>
+  <text x="549.0" y="355.0" font-size="11.4" fill="#1f2937" text-anchor="middle">返回时再切回 native</text>
+  <rect x="728" y="92" width="332" height="250" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="746" y="120" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">③ 返回与句柄清理</text>
+  <rect x="750" y="130" width="288" height="54" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="894.0" y="154.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">JavaCallWrapper / HandleScope</text>
+  <text x="894.0" y="170.0" font-size="11.4" fill="#1f2937" text-anchor="middle">PopLocalFrame 释放本次局部引用</text>
+  <path d="M 894 184 L 894 214" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="750" y="218" width="288" height="62" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="894.0" y="246.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">ThreadInVMfromNative</text>
+  <text x="894.0" y="262.0" font-size="11.4" fill="#1f2937" text-anchor="middle">返回 Java 前检查 safepoint / 异常</text>
+  <path d="M 894 280 L 894 310" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="750" y="314" width="288" height="56" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="894.0" y="339.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">恢复 _thread_in_Java</text>
+  <text x="894.0" y="355.0" font-size="11.4" fill="#1f2937" text-anchor="middle">unlock / 释放 JNIHandleBlock</text>
+  <rect x="40" y="364" width="1020" height="160" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="58" y="392" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">句柄与 GC 的关键边界</text>
+  <rect x="62" y="404" width="300" height="62" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="212.0" y="432.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">Local Reference</text>
+  <text x="212.0" y="448.0" font-size="11.4" fill="#1f2937" text-anchor="middle">JNIHandleBlock::allocate_handle</text>
+  <text x="212.0" y="461.0" font-size="11.4" fill="#1f2937" text-anchor="middle">方法返回自动弹出</text>
+  <rect x="384" y="404" width="300" height="62" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="534.0" y="432.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">Global / WeakGlobal</text>
+  <text x="534.0" y="448.0" font-size="11.4" fill="#1f2937" text-anchor="middle">JNIHandles::make_global</text>
+  <text x="534.0" y="461.0" font-size="11.4" fill="#1f2937" text-anchor="middle">跨调用存活，需显式删除</text>
+  <rect x="706" y="404" width="332" height="62" rx="8" fill="#fff0f0" stroke="#B04A4A" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="872.0" y="432.0" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">Critical 区域</text>
+  <text x="872.0" y="448.0" font-size="11.4" fill="#1f2937" text-anchor="middle">GetPrimitiveArrayCritical</text>
+  <text x="872.0" y="461.0" font-size="11.4" fill="#1f2937" text-anchor="middle">禁止再调 JNI，禁止阻塞</text>
+  <text x="62" y="494" font-size="13.5" fill="#1f2937" text-anchor="start">GC 线程在 safepoint 检查时：_thread_in_native 的线程可以安全越过；但持有 Critical 区域裸指针的线程会阻塞或阻止移动。</text>
+  <text x="62" y="516" font-size="13.5" fill="#1f2937" text-anchor="start">排查要点：native 期间 Java 线程显示 RUNNABLE 并不代表它在执行字节码；结合 jstack 的 Native 栈帧与 jcmd 排查。</text>
+  <text x="34" y="592" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="203" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">信号量与 completion：计数、无 owner、可跨上下文释放</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜semaphore 自有 waiter 链表；completion 用 done 计数 + swait 队列；两者都只能睡眠等待、但 up/complete 可在中断调用</text>
+<rect x="34" y="96" width="362" height="300" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① semaphore 快速与慢速路径</text>
+<text x="52" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">down(): 持 sem-&gt;lock（关中断）看 count</text>
+<text x="52" y="185.6" font-size="14.6" fill="#1E2A35" text-anchor="start">  count &gt; 0 → count--（__sem_acquire）</text>
+<text x="52" y="211.2" font-size="14.6" fill="#1E2A35" text-anchor="start">  count == 0 → ___down_common：</text>
+<text x="52" y="236.8" font-size="14.6" fill="#1E2A35" text-anchor="start">    把 waiter 挂到 first_waiter 链表尾部</text>
+<text x="52" y="262.4" font-size="14.6" fill="#1E2A35" text-anchor="start">    TASK_UNINTERRUPTIBLE，释放锁 schedule</text>
+<text x="52" y="288" font-size="14.6" fill="#1E2A35" text-anchor="start">up(): 无 first_waiter → count++；</text>
+<text x="52" y="313.6" font-size="14.6" fill="#1E2A35" text-anchor="start">  有 → __up 摘链表头、置 waiter-&gt;up、</text>
+<text x="52" y="339.2" font-size="14.6" fill="#1E2A35" text-anchor="start">  wake_q_add，锁外 wake_up_q()</text>
+<text x="52" y="364.8" font-size="14.6" fill="#1E2A35" text-anchor="start">down_trylock 返回 0 成功 / 1 失败（反的！）</text>
+<rect x="418" y="96" width="362" height="300" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② completion：done + swait</text>
+<text x="436" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">struct completion { unsigned int done;</text>
+<text x="436" y="185.6" font-size="14.6" fill="#1E2A35" text-anchor="start">  struct swait_queue_head wait; }</text>
+<text x="436" y="211.2" font-size="14.6" fill="#1E2A35" text-anchor="start">wait_for_common(): 持 x-&gt;wait.lock</text>
+<text x="436" y="236.8" font-size="14.6" fill="#1E2A35" text-anchor="start">  !done 时挂 swait→解锁→schedule_timeout</text>
+<text x="436" y="262.4" font-size="14.6" fill="#1E2A35" text-anchor="start">  醒来重新加锁循环；done 后退出</text>
+<text x="436" y="288" font-size="14.6" fill="#1E2A35" text-anchor="start">  done != UINT_MAX 就 done--</text>
+<text x="436" y="313.6" font-size="14.6" fill="#1E2A35" text-anchor="start">complete(): done++ 并 swake_up_one</text>
+<text x="436" y="339.2" font-size="14.6" fill="#1E2A35" text-anchor="start">complete_all(): done = UINT_MAX 并唤醒所有</text>
+<text x="436" y="364.8" font-size="14.6" fill="#1E2A35" text-anchor="start">  → 必须 reinit_completion 才能复用</text>
+<text x="436" y="390.4" font-size="14.6" fill="#1E2A35" text-anchor="start">（reinit 前必须确认所有等待者已退出）</text>
+<rect x="802" y="96" width="364" height="300" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 和 mutex / waitqueue 的边界</text>
+<text x="820" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">mutex：有 owner，只能同任务解锁，</text>
+<text x="820" y="185.6" font-size="14.6" fill="#1E2A35" text-anchor="start">  不能中断里 unlock；有优先级继承变体</text>
+<text x="820" y="211.2" font-size="14.6" fill="#1E2A35" text-anchor="start">semaphore：无 owner，任何任务/中断可 up；</text>
+<text x="820" y="236.8" font-size="14.6" fill="#1E2A35" text-anchor="start">  允许 N 个持有者；down 侧会睡眠</text>
+<text x="820" y="262.4" font-size="14.6" fill="#1E2A35" text-anchor="start">waitqueue：通用条件等待，需手写循环</text>
+<text x="820" y="288" font-size="14.6" fill="#1E2A35" text-anchor="start">completion：一次性事件，内部用 swait，</text>
+<text x="820" y="313.6" font-size="14.6" fill="#1E2A35" text-anchor="start">  swait 不支持独占计数，只适合事件</text>
+<text x="820" y="339.2" font-size="14.6" fill="#1E2A35" text-anchor="start">信号量计数用 atomic 更新并不够：</text>
+<text x="820" y="364.8" font-size="14.6" fill="#1E2A35" text-anchor="start">  必须在 sem-&gt;lock 下同时维护 count 与</text>
+<text x="820" y="390.4" font-size="14.6" fill="#1E2A35" text-anchor="start">  waiter 链表，避免“刚看到 0 又漏信号”</text>
+<rect x="34" y="418" width="1132" height="180" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="454" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">为什么信号量没有 owner：把“互斥”与“计数/通知”分开</text>
+<text x="54" y="488" font-size="15" fill="#1E2A35" text-anchor="start">mutex 的 owner 让调试器能查谁持锁、支持优先级继承与 lockdep 递归检查，代价是只能由持有者释放、不能在硬件中断中释放。</text>
+<text x="54" y="520" font-size="15" fill="#1E2A35" text-anchor="start">信号量把 count 当“许可证数”：down 拿一张，up 放一张；中断里 up 只是把任务从等待链表摘下并唤醒，不涉及 current 身份，因此安全。</text>
+<text x="54" y="552" font-size="15" fill="#1E2A35" text-anchor="start">但 down 侧仍需关中断持锁（irqsave），因为 down_trylock/up 可能在中断上下文并发修改同一把 lock 与链表。</text>
+<text x="54" y="580" font-size="14.8" fill="#3E4C59" text-anchor="start">典型用法：限制并发槽位数（sema_init(&amp;s, 8)）、生产者-消费者缓冲计数、驱动中断通知应用；一次性完成信号别用 semaphore，用 completion。</text>
+<rect x="34" y="614" width="1132" height="122" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="650" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">排障要点</text>
+<text x="54" y="684" font-size="14.8" fill="#1E2A35" text-anchor="start">卡在 down 的线程 wchan 为 down_interruptible / __down_common；看 /proc/&lt;pid&gt;/stack 与模块里 sem 的 count、first_waiter 是否非空。</text>
+<text x="54" y="716" font-size="14.8" fill="#3E4C59" text-anchor="start">每个 down 都要有配对的 up；错误路径漏 up 会让 count 永久少 1。用 down_interruptible 的驱动必须在 -EINTR 时走错误清理，不能拿锁。</text>
+</svg>

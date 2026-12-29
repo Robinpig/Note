@@ -1,105 +1,105 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>Atomic 家族：实现底座与内存访问模式</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="740" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Atomic 家族：实现底座与内存访问模式</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · AtomicInteger / AtomicLong / AtomicBoolean / AtomicReference / Arrays / Stamped / Striped64</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">Atomic 家族：实现底座与内存访问模式</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · AtomicInteger / AtomicLong / AtomicBoolean / AtomicReference / Arrays / Stamped / Striped64</text>
 
   <!-- 左上面板：家族与实现 -->
-  <rect x="20" y="66" width="450" height="300" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 原子类家族：谁包着谁</text>
+  <rect x="20" y="66" width="450" height="300" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① 原子类家族：谁包着谁</text>
 
-  <rect x="34" y="98" width="422" height="54" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="114" font-size="7.6" fill="#1f2a3a" font-weight="600">单值原子类（都继承 Number 或实现 Serializable）</text>
-  <text x="44" y="131" font-size="7.1" fill="#1f2a3a">AtomicInteger / AtomicLong  →  volatile 字段 + Unsafe CAS/偏移</text>
-  <text x="44" y="146" font-size="7.1" fill="#1f2a3a">AtomicBoolean / AtomicReference → volatile 字段 + VarHandle（MhUtil.findVarHandle）</text>
+  <rect x="34" y="98" width="422" height="54" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="114" font-size="11.4" fill="#111827" font-weight="600">单值原子类（都继承 Number 或实现 Serializable）</text>
+  <text x="44" y="131" font-size="11.4" fill="#111827">AtomicInteger / AtomicLong  →  volatile 字段 + Unsafe CAS/偏移</text>
+  <text x="44" y="146" font-size="9.4" fill="#111827">AtomicBoolean / AtomicReference → volatile 字段 + VarHandle（MhUtil.findVarHandle）</text>
 
-  <rect x="34" y="158" width="422" height="44" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="174" font-size="7.6" fill="#1f2a3a" font-weight="600">数组原子类（元素级原子，不是整数组原子）</text>
-  <text x="44" y="190" font-size="7.1" fill="#1f2a3a">AtomicIntegerArray / AtomicLongArray / AtomicReferenceArray → arrayElementVarHandle</text>
+  <rect x="34" y="158" width="422" height="44" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="174" font-size="11.4" fill="#111827" font-weight="600">数组原子类（元素级原子，不是整数组原子）</text>
+  <text x="44" y="190" font-size="8.9" fill="#111827">AtomicIntegerArray / AtomicLongArray / AtomicReferenceArray → arrayElementVarHandle</text>
 
-  <rect x="34" y="208" width="422" height="46" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="224" font-size="7.6" fill="#1f2a3a" font-weight="600">带标签引用（解决 ABA 的版本/标记）</text>
-  <text x="44" y="241" font-size="7.1" fill="#1f2a3a">AtomicStampedReference（ref + int stamp）/ AtomicMarkableReference（ref + boolean）</text>
+  <rect x="34" y="208" width="422" height="46" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="224" font-size="11.4" fill="#111827" font-weight="600">带标签引用（解决 ABA 的版本/标记）</text>
+  <text x="44" y="241" font-size="9.2" fill="#111827">AtomicStampedReference（ref + int stamp）/ AtomicMarkableReference（ref + boolean）</text>
 
-  <rect x="34" y="260" width="422" height="58" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="276" font-size="7.6" fill="#1f2a3a" font-weight="600">高竞争累加器与字段更新器</text>
-  <text x="44" y="293" font-size="7.1" fill="#1f2a3a">LongAdder / LongAccumulator / DoubleAdder / DoubleAccumulator → Striped64（base + Cell[]）</text>
-  <text x="44" y="309" font-size="7.1" fill="#1f2a3a">AtomicIntegerFieldUpdater / AtomicLongFieldUpdater / AtomicReferenceFieldUpdater → 反射 + Unsafe</text>
-  <text x="34" y="334" font-size="7.1" fill="#495057">注意：AtomicInteger / AtomicLong 仍用 Unsafe（类注释给出循环启动依赖原因）；</text>
-  <text x="34" y="350" font-size="7.1" fill="#495057">AtomicReference 已经改用 VarHandle——不能笼统说“单值原子类全是 Unsafe”。</text>
+  <rect x="34" y="260" width="422" height="58" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="276" font-size="11.4" fill="#111827" font-weight="600">高竞争累加器与字段更新器</text>
+  <text x="44" y="293" font-size="8.4" fill="#111827">LongAdder / LongAccumulator / DoubleAdder / DoubleAccumulator → Striped64（base + Cell[]）</text>
+  <text x="44" y="309" font-size="7.9" fill="#111827">AtomicIntegerFieldUpdater / AtomicLongFieldUpdater / AtomicReferenceFieldUpdater → 反射 + Unsafe</text>
+  <text x="34" y="334" font-size="11.2" fill="#1f2937">注意：AtomicInteger / AtomicLong 仍用 Unsafe（类注释给出循环启动依赖原因）；</text>
+  <text x="34" y="350" font-size="11.2" fill="#1f2937">AtomicReference 已经改用 VarHandle——不能笼统说“单值原子类全是 Unsafe”。</text>
 
   <!-- 右上面板：内存访问模式 -->
-  <rect x="482" y="66" width="458" height="300" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="496" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② 访问模式：从 plain 到 volatile</text>
+  <rect x="482" y="66" width="458" height="300" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496" y="86" font-size="13.5" fill="#111827" font-weight="600">② 访问模式：从 plain 到 volatile</text>
 
-  <rect x="496" y="98" width="430" height="160" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="114" font-size="7.6" fill="#1f2a3a" font-weight="600">方法名 —— 对应的内存语义（JDK 9+ 的 VarHandle 访问模式）</text>
-  <text x="506" y="132" font-size="7.1" fill="#1f2a3a">get() / set()          volatile 读 / 写（完全可见性与重排约束）</text>
-  <text x="506" y="149" font-size="7.1" fill="#1f2a3a">getAcquire() / setRelease()  acquire 读 / release 写（发布-获取配对）</text>
-  <text x="506" y="166" font-size="7.1" fill="#1f2a3a">lazySet(x)             JDK 25 等价于 setRelease(x)，不是“延迟一会儿再写”</text>
-  <text x="506" y="183" font-size="7.1" fill="#1f2a3a">getOpaque() / setOpaque()  不保证线程间顺序，只保证（对该变量）原子/一致性</text>
-  <text x="506" y="200" font-size="7.1" fill="#1f2a3a">getPlain() / setPlain()     普通字段式读写，几乎没有同步约束</text>
-  <text x="506" y="217" font-size="7.1" fill="#1f2a3a">compareAndSet(...)          原子读-比较-写，volatile 读写语义（CAS）</text>
-  <text x="506" y="234" font-size="7.1" fill="#1f2a3a">getAndAdd / getAndSet      原子读改写，返回旧值 / 新值视具体方法而定</text>
-  <text x="506" y="251" font-size="7.1" fill="#1f2a3a">weakCompareAndSetVolatile  可能虚假失败的弱 CAS；Loop 中常配 CAS 重试</text>
+  <rect x="496" y="98" width="430" height="160" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="114" font-size="11.4" fill="#111827" font-weight="600">方法名 —— 对应的内存语义（JDK 9+ 的 VarHandle 访问模式）</text>
+  <text x="506" y="132" font-size="11.4" fill="#111827">get() / set()          volatile 读 / 写（完全可见性与重排约束）</text>
+  <text x="506" y="149" font-size="11.4" fill="#111827">getAcquire() / setRelease()  acquire 读 / release 写（发布-获取配对）</text>
+  <text x="506" y="166" font-size="11.4" fill="#111827">lazySet(x)             JDK 25 等价于 setRelease(x)，不是“延迟一会儿再写”</text>
+  <text x="506" y="183" font-size="10.9" fill="#111827">getOpaque() / setOpaque()  不保证线程间顺序，只保证（对该变量）原子/一致性</text>
+  <text x="506" y="200" font-size="11.4" fill="#111827">getPlain() / setPlain()     普通字段式读写，几乎没有同步约束</text>
+  <text x="506" y="217" font-size="11.4" fill="#111827">compareAndSet(...)          原子读-比较-写，volatile 读写语义（CAS）</text>
+  <text x="506" y="234" font-size="11.4" fill="#111827">getAndAdd / getAndSet      原子读改写，返回旧值 / 新值视具体方法而定</text>
+  <text x="506" y="251" font-size="11.4" fill="#111827">weakCompareAndSetVolatile  可能虚假失败的弱 CAS；Loop 中常配 CAS 重试</text>
 
-  <rect x="496" y="268" width="430" height="86" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="284" font-size="7.6" fill="#1f2a3a" font-weight="600">weak 的四个档位（JDK 9+）</text>
-  <text x="506" y="301" font-size="7.1" fill="#1f2a3a">weakCompareAndSetPlain / Acquire / Release / Volatile</text>
-  <text x="506" y="318" font-size="7.1" fill="#1f2a3a">旧的 weakCompareAndSet 已标记 @Deprecated(since="9")，</text>
-  <text x="506" y="334" font-size="7.1" fill="#b23a3a">JDK 25 实现落到 weakCompareAndSet...Plain（不再是 volatile 语义）；</text>
-  <text x="506" y="348" font-size="7.1" fill="#b23a3a">要 volatile 语义请显式写 weakCompareAndSetVolatile。</text>
+  <rect x="496" y="268" width="430" height="86" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="284" font-size="11.4" fill="#111827" font-weight="600">weak 的四个档位（JDK 9+）</text>
+  <text x="506" y="301" font-size="11.4" fill="#111827">weakCompareAndSetPlain / Acquire / Release / Volatile</text>
+  <text x="506" y="318" font-size="11.4" fill="#111827">旧的 weakCompareAndSet 已标记 @Deprecated(since="9")，</text>
+  <text x="506" y="334" font-size="11.4" fill="#b23a3a">JDK 25 实现落到 weakCompareAndSet...Plain（不再是 volatile 语义）；</text>
+  <text x="506" y="348" font-size="11.4" fill="#b23a3a">要 volatile 语义请显式写 weakCompareAndSetVolatile。</text>
 
   <!-- 底部：选型对比 -->
-  <rect x="20" y="382" width="920" height="316" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="402" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 选型：同一个“原子加”在不同竞争程度下的三种答案</text>
+  <rect x="20" y="382" width="920" height="316" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="402" font-size="13.5" fill="#111827" font-weight="600">③ 选型：同一个“原子加”在不同竞争程度下的三种答案</text>
 
-  <rect x="34" y="416" width="280" height="162" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="433" font-size="7.7" fill="#1f2a3a" font-weight="600">AtomicLong / AtomicInteger</text>
-  <text x="44" y="451" font-size="7.1" fill="#1f2a3a">结构：一个 volatile 字段 + Unsafe 偏移</text>
-  <text x="44" y="468" font-size="7.1" fill="#1f2a3a">写路径：lock xadd / CAS 在同一个地址上</text>
-  <text x="44" y="485" font-size="7.1" fill="#1f2a3a">优点：线性化、精确、可做序列号与状态机</text>
-  <text x="44" y="502" font-size="7.1" fill="#1f2a3a">缺点：高并发写同一实例时，缓存行竞争</text>
-  <text x="44" y="519" font-size="7.1" fill="#1f2a3a">适合：唯一 ID、引用计数、单点状态转换</text>
-  <text x="44" y="540" font-size="7.1" fill="#b23a3a">不要用 LongAdder 做需要强一致原子快照的状态</text>
-  <text x="44" y="556" font-size="7.1" fill="#495057">注：AtomicLong.set 使用 U.putLongVolatile（见 JDK-8180620 注释）</text>
+  <rect x="34" y="416" width="280" height="162" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="433" font-size="11.4" fill="#111827" font-weight="600">AtomicLong / AtomicInteger</text>
+  <text x="44" y="451" font-size="11.4" fill="#111827">结构：一个 volatile 字段 + Unsafe 偏移</text>
+  <text x="44" y="468" font-size="11.4" fill="#111827">写路径：lock xadd / CAS 在同一个地址上</text>
+  <text x="44" y="485" font-size="11.4" fill="#111827">优点：线性化、精确、可做序列号与状态机</text>
+  <text x="44" y="502" font-size="11.4" fill="#111827">缺点：高并发写同一实例时，缓存行竞争</text>
+  <text x="44" y="519" font-size="11.4" fill="#111827">适合：唯一 ID、引用计数、单点状态转换</text>
+  <text x="44" y="540" font-size="11.4" fill="#b23a3a">不要用 LongAdder 做需要强一致原子快照的状态</text>
+  <text x="44" y="556" font-size="7.9" fill="#1f2937">注：AtomicLong.set 使用 U.putLongVolatile（见 JDK-8180620 注释）</text>
 
-  <rect x="332" y="416" width="280" height="162" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="342" y="433" font-size="7.7" fill="#1f2a3a" font-weight="600">LongAdder / LongAccumulator</text>
-  <text x="342" y="451" font-size="7.1" fill="#1f2a3a">结构：volatile base + volatile Cell[] cells</text>
-  <text x="342" y="468" font-size="7.1" fill="#1f2a3a">写路径：先 base CAS；冲突后分散到 Cell</text>
-  <text x="342" y="485" font-size="7.1" fill="#1f2a3a">Cell 带 @Contended，按线程 probe 散列</text>
-  <text x="342" y="502" font-size="7.1" fill="#1f2a3a">优点：高竞争统计吞吐显著更高</text>
-  <text x="342" y="519" font-size="7.1" fill="#1f2a3a">缺点：sum() 不是原子快照、占更多内存</text>
-  <text x="342" y="536" font-size="7.1" fill="#1f2a3a">适合：计数、直方图、可合并的累积统计</text>
-  <text x="342" y="553" font-size="7.1" fill="#495057">LongAdder 等价于 LongAccumulator(x+y, 0L)</text>
-  <text x="342" y="566" font-size="7.1" fill="#495057">不提供 equals/hashCode/compareTo，不能当 Map key</text>
+  <rect x="332" y="416" width="280" height="162" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="342" y="433" font-size="11.4" fill="#111827" font-weight="600">LongAdder / LongAccumulator</text>
+  <text x="342" y="451" font-size="11.4" fill="#111827">结构：volatile base + volatile Cell[] cells</text>
+  <text x="342" y="468" font-size="11.4" fill="#111827">写路径：先 base CAS；冲突后分散到 Cell</text>
+  <text x="342" y="485" font-size="11.4" fill="#111827">Cell 带 @Contended，按线程 probe 散列</text>
+  <text x="342" y="502" font-size="11.4" fill="#111827">优点：高竞争统计吞吐显著更高</text>
+  <text x="342" y="519" font-size="11.4" fill="#111827">缺点：sum() 不是原子快照、占更多内存</text>
+  <text x="342" y="536" font-size="11.4" fill="#111827">适合：计数、直方图、可合并的累积统计</text>
+  <text x="342" y="553" font-size="11.4" fill="#1f2937">LongAdder 等价于 LongAccumulator(x+y, 0L)</text>
+  <text x="342" y="566" font-size="10.4" fill="#1f2937">不提供 equals/hashCode/compareTo，不能当 Map key</text>
 
-  <rect x="630" y="416" width="296" height="162" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="640" y="433" font-size="7.7" fill="#1f2a3a" font-weight="600">Array / FieldUpdater / VarHandle</text>
-  <text x="640" y="451" font-size="7.1" fill="#1f2a3a">Array：用 VarHandle 操作数组元素；构造时 clone</text>
-  <text x="640" y="468" font-size="7.1" fill="#1f2a3a">FieldUpdater：字段必须是 volatile、权限匹配；</text>
-  <text x="640" y="485" font-size="7.1" fill="#1f2a3a">省掉包装对象，但反射式建立更笨重</text>
-  <text x="640" y="502" font-size="7.1" fill="#1f2a3a">VarHandle：直接对普通 volatile 字段/数组做原子操作</text>
-  <text x="640" y="519" font-size="7.1" fill="#1f2a3a">适合：数据结构内部多字段独立更新</text>
-  <text x="640" y="536" font-size="7.1" fill="#1f2a3a">注意：FieldUpdater 只保证经该 updater 的 CAS/set 原子</text>
-  <text x="640" y="553" font-size="7.1" fill="#495057">它不能约束外部代码对同一字段的直接写入</text>
-  <text x="640" y="566" font-size="7.1" fill="#495057">数组相邻元素可能共享缓存行，高竞争时考虑分片</text>
+  <rect x="630" y="416" width="296" height="162" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="640" y="433" font-size="11.4" fill="#111827" font-weight="600">Array / FieldUpdater / VarHandle</text>
+  <text x="640" y="451" font-size="11.4" fill="#111827">Array：用 VarHandle 操作数组元素；构造时 clone</text>
+  <text x="640" y="468" font-size="11.4" fill="#111827">FieldUpdater：字段必须是 volatile、权限匹配；</text>
+  <text x="640" y="485" font-size="11.4" fill="#111827">省掉包装对象，但反射式建立更笨重</text>
+  <text x="640" y="502" font-size="11.2" fill="#111827">VarHandle：直接对普通 volatile 字段/数组做原子操作</text>
+  <text x="640" y="519" font-size="11.4" fill="#111827">适合：数据结构内部多字段独立更新</text>
+  <text x="640" y="536" font-size="10.4" fill="#111827">注意：FieldUpdater 只保证经该 updater 的 CAS/set 原子</text>
+  <text x="640" y="553" font-size="11.4" fill="#1f2937">它不能约束外部代码对同一字段的直接写入</text>
+  <text x="640" y="566" font-size="11.4" fill="#1f2937">数组相邻元素可能共享缓存行，高竞争时考虑分片</text>
 
-  <text x="34" y="598" font-size="7.1" fill="#1f2a3a">共同的内存模型底线：原子类只把一个变量的读/写/比较-交换变成原子操作；多个变量之间仍要遵守 happens-before——</text>
-  <text x="34" y="615" font-size="7.1" fill="#1f2a3a">用 volatile 或 release/acquire 发布一个不可变快照，或者用一把锁保护多个变量；不要以为“我用了 Atomic 就能随便拼出事务”。</text>
-  <text x="34" y="639" font-size="7.1" fill="#495057">实现层速记：JDK 25 里 AtomicInteger/AtomicLong 与 FieldUpdater 仍走 Unsafe；AtomicBoolean/AtomicReference/数组/Stamped/Markable/Striped64 走 VarHandle。</text>
-  <text x="34" y="656" font-size="7.1" fill="#495057">这些类的 CAS 比较是值比较（int/long）或引用身份 ==（Object），不是 equals；AtomicReference 的“期望值”必须是同一个对象引用。</text>
-  <text x="34" y="673" font-size="7.1" fill="#495057">LongAdder/LongAccumulator 的更新顺序不保证，LongAccumulator 的函数应无副作用、可结合、可交换，否则结果不可预测。</text>
+  <text x="34" y="598" font-size="11.4" fill="#111827">共同的内存模型底线：原子类只把一个变量的读/写/比较-交换变成原子操作；多个变量之间仍要遵守 happens-before——</text>
+  <text x="34" y="615" font-size="11.4" fill="#111827">用 volatile 或 release/acquire 发布一个不可变快照，或者用一把锁保护多个变量；不要以为“我用了 Atomic 就能随便拼出事务”。</text>
+  <text x="34" y="639" font-size="11.2" fill="#1f2937">实现层速记：JDK 25 里 AtomicInteger/AtomicLong 与 FieldUpdater 仍走 Unsafe；AtomicBoolean/AtomicReference/数组/Stamped/Markable/Striped64 走 VarHandle。</text>
+  <text x="34" y="656" font-size="11.4" fill="#1f2937">这些类的 CAS 比较是值比较（int/long）或引用身份 ==（Object），不是 equals；AtomicReference 的“期望值”必须是同一个对象引用。</text>
+  <text x="34" y="673" font-size="11.4" fill="#1f2937">LongAdder/LongAccumulator 的更新顺序不保证，LongAccumulator 的函数应无副作用、可结合、可交换，否则结果不可预测。</text>
 
-  <text x="24" y="726" font-size="7.1" fill="#495057">读法：先看②决定用哪种内存序，再看①把需求落到类，最后看③判断是单变量强一致还是高竞争可分摊统计。</text>
+  <text x="24" y="726" font-size="11.4" fill="#1f2937">读法：先看②决定用哪种内存序，再看①把需求落到类，最后看③判断是单变量强一致还是高竞争可分摊统计。</text>
 </svg>

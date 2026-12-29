@@ -1,132 +1,132 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="656" viewBox="0 0 960 656" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="656" viewBox="0 0 960 656" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>Phaser 的状态编码、分层结构与注册路径</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="656" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Phaser 骨架：一个 64 位 state、一对根共享等待栈、一棵 phaser 树</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · Phaser / QNode / ForkJoinPool.ManagedBlocker</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">Phaser 骨架：一个 64 位 state、一对根共享等待栈、一棵 phaser 树</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · Phaser / QNode / ForkJoinPool.ManagedBlocker</text>
 
   <!-- 左上：state 位域 -->
-  <rect x="20" y="66" width="440" height="184" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① volatile long state：四个字段压进一个 CAS</text>
+  <rect x="20" y="66" width="440" height="184" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① volatile long state：四个字段压进一个 CAS</text>
 
-  <rect x="34" y="96" width="66" height="38" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="41" y="112" font-size="7.5" fill="#1f2a3a">bit 63</text>
-  <text x="39" y="126" font-size="7.6" fill="#1f2a3a">terminated</text>
+  <rect x="34" y="96" width="66" height="38" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="41" y="112" font-size="11.4" fill="#111827">bit 63</text>
+  <text x="39" y="126" font-size="10.7" fill="#111827">terminated</text>
 
-  <rect x="104" y="96" width="122" height="38" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="112" y="112" font-size="7.5" fill="#1f2a3a">bit 32–62</text>
-  <text x="112" y="126" font-size="7.6" fill="#1f2a3a">phase（31 位）</text>
+  <rect x="104" y="96" width="122" height="38" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="112" y="112" font-size="11.4" fill="#111827">bit 32–62</text>
+  <text x="112" y="126" font-size="11.4" fill="#111827">phase（31 位）</text>
 
-  <rect x="230" y="96" width="102" height="38" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="238" y="112" font-size="7.5" fill="#1f2a3a">bit 16–31</text>
-  <text x="238" y="126" font-size="7.6" fill="#1f2a3a">parties（16 位）</text>
+  <rect x="230" y="96" width="102" height="38" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="238" y="112" font-size="11.4" fill="#111827">bit 16–31</text>
+  <text x="238" y="126" font-size="11.2" fill="#111827">parties（16 位）</text>
 
-  <rect x="336" y="96" width="110" height="38" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="344" y="112" font-size="7.5" fill="#1f2a3a">bit 0–15</text>
-  <text x="344" y="126" font-size="7.6" fill="#1f2a3a">unarrived（16 位）</text>
+  <rect x="336" y="96" width="110" height="38" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="344" y="112" font-size="11.4" fill="#111827">bit 0–15</text>
+  <text x="344" y="126" font-size="10.7" fill="#111827">unarrived（16 位）</text>
 
-  <text x="34" y="154" font-size="8.2" fill="#1f2a3a">· phase：0..Integer.MAX_VALUE，推进 (phase + 1) &amp; MAX_PHASE 回绕</text>
-  <text x="34" y="171" font-size="8.2" fill="#1f2a3a">· parties 最大 65535；unarrived = 当前阶段尚未到达的参与方数</text>
-  <text x="34" y="188" font-size="8.2" fill="#1f2a3a">· EMPTY = 1：parties=0 且 unarrived=1 的哨兵，区分空 phaser 与推进中瞬态</text>
-  <text x="34" y="205" font-size="8.2" fill="#1f2a3a">· 终止：state &lt; 0，getPhase() 为负；+ Integer.MIN_VALUE 还原阶段号</text>
-  <text x="34" y="222" font-size="7.6" fill="#495057">解包：phaseOf = (int)(s &gt;&gt;&gt; 32) · partiesOf = (int)s &gt;&gt;&gt; 16 · arrived = parties - unarrived</text>
+  <text x="34" y="154" font-size="11.4" fill="#111827">· phase：0..Integer.MAX_VALUE，推进 (phase + 1) &amp; MAX_PHASE 回绕</text>
+  <text x="34" y="171" font-size="11.4" fill="#111827">· parties 最大 65535；unarrived = 当前阶段尚未到达的参与方数</text>
+  <text x="34" y="188" font-size="11.4" fill="#111827">· EMPTY = 1：parties=0 且 unarrived=1 的哨兵，区分空 phaser 与推进中瞬态</text>
+  <text x="34" y="205" font-size="11.4" fill="#111827">· 终止：state &lt; 0，getPhase() 为负；+ Integer.MIN_VALUE 还原阶段号</text>
+  <text x="34" y="222" font-size="8.9" fill="#1f2937">解包：phaseOf = (int)(s &gt;&gt;&gt; 32) · partiesOf = (int)s &gt;&gt;&gt; 16 · arrived = parties - unarrived</text>
 
   <!-- 右上：phaser 树 -->
-  <rect x="480" y="66" width="460" height="184" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="494" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② 分层：子 phaser 在父账本里只算 1 个参与方</text>
+  <rect x="480" y="66" width="460" height="184" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="494" y="86" font-size="13.5" fill="#111827" font-weight="600">② 分层：子 phaser 在父账本里只算 1 个参与方</text>
 
-  <rect x="646" y="98" width="144" height="42" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="658" y="115" font-size="8.8" fill="#1f2a3a" font-weight="600">root Phaser</text>
-  <text x="658" y="131" font-size="7.5" fill="#1f2a3a">root=this · 持有 evenQ / oddQ</text>
+  <rect x="646" y="98" width="144" height="42" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="658" y="115" font-size="11.6" fill="#111827" font-weight="600">root Phaser</text>
+  <text x="658" y="131" font-size="8.4" fill="#111827">root=this · 持有 evenQ / oddQ</text>
 
-  <rect x="498" y="164" width="196" height="66" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="508" y="182" font-size="8.4" fill="#1f2a3a" font-weight="600">child A（parent != null）</text>
-  <text x="508" y="197" font-size="7.5" fill="#1f2a3a">root = parent.root · 共享 evenQ / oddQ</text>
-  <text x="508" y="211" font-size="7.5" fill="#1f2a3a">parties=N（N 个参与方留在本地 state）</text>
-  <text x="508" y="224" font-size="7.3" fill="#495057">父只看到 child A 这 1 个参与方</text>
+  <rect x="498" y="164" width="196" height="66" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="508" y="182" font-size="11.4" fill="#111827" font-weight="600">child A（parent != null）</text>
+  <text x="508" y="197" font-size="9.2" fill="#111827">root = parent.root · 共享 evenQ / oddQ</text>
+  <text x="508" y="211" font-size="9.7" fill="#111827">parties=N（N 个参与方留在本地 state）</text>
+  <text x="508" y="224" font-size="11.4" fill="#1f2937">父只看到 child A 这 1 个参与方</text>
 
-  <rect x="726" y="164" width="198" height="66" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="736" y="182" font-size="8.4" fill="#1f2a3a" font-weight="600">child B（parent != null）</text>
-  <text x="736" y="197" font-size="7.5" fill="#1f2a3a">阶段号可滞后：reconcileState() 追平</text>
-  <text x="736" y="211" font-size="7.5" fill="#1f2a3a">等待节点最终都挂在根队列上</text>
-  <text x="736" y="224" font-size="7.3" fill="#495057">onAdvance 只在 root 上被调用</text>
+  <rect x="726" y="164" width="198" height="66" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="736" y="182" font-size="11.4" fill="#111827" font-weight="600">child B（parent != null）</text>
+  <text x="736" y="197" font-size="10.2" fill="#111827">阶段号可滞后：reconcileState() 追平</text>
+  <text x="736" y="211" font-size="11.4" fill="#111827">等待节点最终都挂在根队列上</text>
+  <text x="736" y="224" font-size="11.4" fill="#1f2937">onAdvance 只在 root 上被调用</text>
 
-  <line x1="582" y1="164" x2="666" y2="143" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <line x1="812" y1="164" x2="774" y2="143" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="582" y1="164" x2="666" y2="143" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <line x1="812" y1="164" x2="774" y2="143" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
   <rect x="602" y="145" width="90" height="14" rx="2" fill="#f7f3e3"/>
-  <text x="608" y="155" font-size="7.1" fill="#495057">parent.doRegister(1)</text>
-  <text x="494" y="244" font-size="7.2" fill="#495057">首次挂父：parties&gt;0 构造时登记；parties=0 等首次 register；最后注销者向父 doArrive(ONE_DEREGISTER)</text>
+  <text x="608" y="155" font-size="7.4" fill="#1f2937">parent.doRegister(1)</text>
+  <text x="494" y="244" font-size="8.7" fill="#1f2937">首次挂父：parties&gt;0 构造时登记；parties=0 等首次 register；最后注销者向父 doArrive(ONE_DEREGISTER)</text>
 
   <!-- 中部：doRegister 四条路径 -->
-  <rect x="20" y="254" width="920" height="238" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="34" y="274" font-size="10.2" fill="#1f2a3a" font-weight="600">③ doRegister(registrations)：四条路径与一次首次子注册事务</text>
+  <rect x="20" y="254" width="920" height="238" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="34" y="274" font-size="13.5" fill="#111827" font-weight="600">③ doRegister(registrations)：四条路径与一次首次子注册事务</text>
 
-  <rect x="34" y="286" width="204" height="138" rx="6" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="304" font-size="8.8" fill="#1f2a3a" font-weight="600">非空 phaser（counts != EMPTY）</text>
-  <text x="44" y="322" font-size="7.7" fill="#1f2a3a">· adjust = (n &lt;&lt; 16) | n</text>
-  <text x="44" y="338" font-size="7.7" fill="#1f2a3a">· 根：STATE.CAS(s → s + adjust)</text>
-  <text x="44" y="354" font-size="7.7" fill="#1f2a3a">· 子：先 reconcileState() == s 复查</text>
-  <text x="44" y="370" font-size="7.7" fill="#1f2a3a">· 若 unarrived == 0：先等阶段推进</text>
-  <text x="44" y="386" font-size="7.7" fill="#1f2a3a">  root.internalAwaitAdvance(phase, null)</text>
-  <text x="44" y="402" font-size="7.5" fill="#495057">  所以 register() 可能阻塞在 onAdvance 窗口</text>
-  <text x="44" y="417" font-size="7.5" fill="#495057">  每次重读 parties：n &gt; MAX_PARTIES - parties 抛 ISE</text>
+  <rect x="34" y="286" width="204" height="138" rx="6" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="304" font-size="11.6" fill="#111827" font-weight="600">非空 phaser（counts != EMPTY）</text>
+  <text x="44" y="322" font-size="11.4" fill="#111827">· adjust = (n &lt;&lt; 16) | n</text>
+  <text x="44" y="338" font-size="10.9" fill="#111827">· 根：STATE.CAS(s → s + adjust)</text>
+  <text x="44" y="354" font-size="10.7" fill="#111827">· 子：先 reconcileState() == s 复查</text>
+  <text x="44" y="370" font-size="11.2" fill="#111827">· 若 unarrived == 0：先等阶段推进</text>
+  <text x="44" y="386" font-size="9.7" fill="#111827">  root.internalAwaitAdvance(phase, null)</text>
+  <text x="44" y="402" font-size="9.2" fill="#1f2937">  所以 register() 可能阻塞在 onAdvance 窗口</text>
+  <text x="44" y="417" font-size="7.5" fill="#1f2937">  每次重读 parties：n &gt; MAX_PARTIES - parties 抛 ISE</text>
 
-  <rect x="246" y="286" width="190" height="138" rx="6" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="256" y="304" font-size="8.8" fill="#1f2a3a" font-weight="600">根首次注册（EMPTY）</text>
-  <text x="256" y="322" font-size="7.7" fill="#1f2a3a">· next = (phase &lt;&lt; 32) | adjust</text>
-  <text x="256" y="338" font-size="7.7" fill="#1f2a3a">· CAS(EMPTY → next) 一次写入</text>
-  <text x="256" y="354" font-size="7.7" fill="#1f2a3a">· phase 通常为 0</text>
-  <text x="256" y="370" font-size="7.7" fill="#1f2a3a">· adjust 覆盖低 32 位，无需先清哨兵</text>
-  <text x="256" y="386" font-size="7.7" fill="#1f2a3a">· parties = unarrived = registrations</text>
-  <text x="256" y="404" font-size="7.5" fill="#495057">空 phaser：state = EMPTY = 1</text>
-  <text x="256" y="417" font-size="7.5" fill="#495057">register() = doRegister(1)</text>
+  <rect x="246" y="286" width="190" height="138" rx="6" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="256" y="304" font-size="11.6" fill="#111827" font-weight="600">根首次注册（EMPTY）</text>
+  <text x="256" y="322" font-size="10.9" fill="#111827">· next = (phase &lt;&lt; 32) | adjust</text>
+  <text x="256" y="338" font-size="11.2" fill="#111827">· CAS(EMPTY → next) 一次写入</text>
+  <text x="256" y="354" font-size="11.4" fill="#111827">· phase 通常为 0</text>
+  <text x="256" y="370" font-size="9.9" fill="#111827">· adjust 覆盖低 32 位，无需先清哨兵</text>
+  <text x="256" y="386" font-size="9.2" fill="#111827">· parties = unarrived = registrations</text>
+  <text x="256" y="404" font-size="11.4" fill="#1f2937">空 phaser：state = EMPTY = 1</text>
+  <text x="256" y="417" font-size="11.4" fill="#1f2937">register() = doRegister(1)</text>
 
-  <rect x="444" y="286" width="252" height="138" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="454" y="304" font-size="8.8" fill="#1f2a3a" font-weight="600">子首次注册（EMPTY + parent）</text>
-  <text x="454" y="322" font-size="7.7" fill="#1f2a3a">· synchronized(this) 后确认 state == s</text>
-  <text x="454" y="338" font-size="7.7" fill="#1f2a3a">· phase = parent.doRegister(1)（父只记 1 个参与方）</text>
-  <text x="454" y="354" font-size="7.7" fill="#1f2a3a">· 父已终止（phase &lt; 0）→ 本地保持 EMPTY 返回负值</text>
-  <text x="454" y="370" font-size="7.7" fill="#1f2a3a">· weakCAS 写回 (phase &lt;&lt; 32) | adjust</text>
-  <text x="454" y="386" font-size="7.7" fill="#1f2a3a">  失败重读 state / root.state 的 phase 重试</text>
-  <text x="454" y="404" font-size="7.5" fill="#495057">父注册成功即视为事务成功：即使与终止竞争也要收尾</text>
-  <text x="454" y="417" font-size="7.5" fill="#495057">synchronized 只保护首次挂父的短临界区</text>
+  <rect x="444" y="286" width="252" height="138" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="454" y="304" font-size="11.6" fill="#111827" font-weight="600">子首次注册（EMPTY + parent）</text>
+  <text x="454" y="322" font-size="11.4" fill="#111827">· synchronized(this) 后确认 state == s</text>
+  <text x="454" y="338" font-size="8.9" fill="#111827">· phase = parent.doRegister(1)（父只记 1 个参与方）</text>
+  <text x="454" y="354" font-size="9.4" fill="#111827">· 父已终止（phase &lt; 0）→ 本地保持 EMPTY 返回负值</text>
+  <text x="454" y="370" font-size="11.4" fill="#111827">· weakCAS 写回 (phase &lt;&lt; 32) | adjust</text>
+  <text x="454" y="386" font-size="11.4" fill="#111827">  失败重读 state / root.state 的 phase 重试</text>
+  <text x="454" y="404" font-size="9.9" fill="#1f2937">父注册成功即视为事务成功：即使与终止竞争也要收尾</text>
+  <text x="454" y="417" font-size="11.4" fill="#1f2937">synchronized 只保护首次挂父的短临界区</text>
 
-  <rect x="704" y="286" width="222" height="138" rx="6" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="714" y="304" font-size="8.8" fill="#1f2a3a" font-weight="600">终止 / 越界 / 空参数</text>
-  <text x="714" y="322" font-size="7.7" fill="#1f2a3a">· phase &lt; 0 → break，state 不变，返回负 phase</text>
-  <text x="714" y="338" font-size="7.7" fill="#1f2a3a">· n &gt; 65535 - parties → IllegalStateException</text>
-  <text x="714" y="354" font-size="7.7" fill="#1f2a3a">· bulkRegister(0) → 返回 getPhase()，不进入循环</text>
-  <text x="714" y="370" font-size="7.7" fill="#1f2a3a">· bulkRegister(&lt; 0) → IllegalArgumentException</text>
-  <text x="714" y="386" font-size="7.7" fill="#1f2a3a">· 终止后注册无效果，返回值是负数</text>
-  <text x="714" y="404" font-size="7.5" fill="#495057">parties 为本地 16 位计数；上限 65535 是每个 phaser</text>
-  <text x="714" y="417" font-size="7.5" fill="#495057">超过时用分层树拆成多个子 phaser</text>
+  <rect x="704" y="286" width="222" height="138" rx="6" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="714" y="304" font-size="11.6" fill="#111827" font-weight="600">终止 / 越界 / 空参数</text>
+  <text x="714" y="322" font-size="8.7" fill="#111827">· phase &lt; 0 → break，state 不变，返回负 phase</text>
+  <text x="714" y="338" font-size="8.9" fill="#111827">· n &gt; 65535 - parties → IllegalStateException</text>
+  <text x="714" y="354" font-size="8.2" fill="#111827">· bulkRegister(0) → 返回 getPhase()，不进入循环</text>
+  <text x="714" y="370" font-size="8.4" fill="#111827">· bulkRegister(&lt; 0) → IllegalArgumentException</text>
+  <text x="714" y="386" font-size="11.4" fill="#111827">· 终止后注册无效果，返回值是负数</text>
+  <text x="714" y="404" font-size="8.4" fill="#1f2937">parties 为本地 16 位计数；上限 65535 是每个 phaser</text>
+  <text x="714" y="417" font-size="11.4" fill="#1f2937">超过时用分层树拆成多个子 phaser</text>
 
-  <text x="34" y="446" font-size="8" fill="#1f2a3a">· 一次 CAS 同时增加 parties 与 unarrived：新注册者立刻成为当前阶段“尚未到达”的一员；CAS 失败会重读状态重试。</text>
-  <text x="34" y="464" font-size="8" fill="#1f2a3a">· 首次子注册是一个两阶段事务：先向父登记 1 个参与方，再把父给的 phase 与本地 adjust 拼成本地 state；父终止则整体失败。</text>
-  <text x="34" y="482" font-size="8" fill="#1f2a3a">· 子 phaser 可以持有 N 个本地参与方，但父只维护 1 个未到达计数；父每阶段只需要子 phaser 报一次 arrival。</text>
+  <text x="34" y="446" font-size="11.4" fill="#111827">· 一次 CAS 同时增加 parties 与 unarrived：新注册者立刻成为当前阶段“尚未到达”的一员；CAS 失败会重读状态重试。</text>
+  <text x="34" y="464" font-size="11.4" fill="#111827">· 首次子注册是一个两阶段事务：先向父登记 1 个参与方，再把父给的 phase 与本地 adjust 拼成本地 state；父终止则整体失败。</text>
+  <text x="34" y="482" font-size="11.4" fill="#111827">· 子 phaser 可以持有 N 个本地参与方，但父只维护 1 个未到达计数；父每阶段只需要子 phaser 报一次 arrival。</text>
 
   <!-- 底部：构造与 reconcileState -->
-  <rect x="20" y="504" width="920" height="130" rx="8" fill="#f6f1f4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="34" y="524" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 构造与 reconcileState：子阶段号允许落后，访问时懒追平</text>
+  <rect x="20" y="504" width="920" height="130" rx="8" fill="#f6f1f4" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="34" y="524" font-size="13.5" fill="#111827" font-weight="600">④ 构造与 reconcileState：子阶段号允许落后，访问时懒追平</text>
 
-  <line x1="482" y1="536" x2="482" y2="620" stroke="#c7c7c7" stroke-width="1.1"/>
-  <text x="34" y="544" font-size="8.1" fill="#1f2a3a">· Phaser(parent, 0)：state = EMPTY，不登记到父；首次 register 才挂父</text>
-  <text x="34" y="562" font-size="8.1" fill="#1f2a3a">· Phaser(parent, n&gt;0)：phase = parent.doRegister(1)</text>
-  <text x="42" y="578" font-size="8.1" fill="#1f2a3a">state = (phase&lt;&lt;32) | (n&lt;&lt;16) | n</text>
-  <text x="34" y="596" font-size="8.1" fill="#1f2a3a">· 子 root = parent.root；evenQ / oddQ 直接复用根的引用</text>
-  <text x="34" y="614" font-size="7.8" fill="#495057">构造时 parties 非法（负数或 &gt;65535）→ 无符号右移后非零 → IAE</text>
+  <line x1="482" y1="536" x2="482" y2="620" stroke="#c7c7c7" stroke-width="1.35"/>
+  <text x="34" y="544" font-size="11.4" fill="#111827">· Phaser(parent, 0)：state = EMPTY，不登记到父；首次 register 才挂父</text>
+  <text x="34" y="562" font-size="11.4" fill="#111827">· Phaser(parent, n&gt;0)：phase = parent.doRegister(1)</text>
+  <text x="42" y="578" font-size="11.4" fill="#111827">state = (phase&lt;&lt;32) | (n&lt;&lt;16) | n</text>
+  <text x="34" y="596" font-size="11.4" fill="#111827">· 子 root = parent.root；evenQ / oddQ 直接复用根的引用</text>
+  <text x="34" y="614" font-size="11.4" fill="#1f2937">构造时 parties 非法（负数或 &gt;65535）→ 无符号右移后非零 → IAE</text>
 
-  <text x="498" y="544" font-size="8.1" fill="#1f2a3a">· root.phase != local.phase 时 weakCAS 追平；失败重读 state</text>
-  <text x="498" y="562" font-size="8.1" fill="#1f2a3a">· 根已终止（phase&lt;0）：保留低 32 位 counts，写入负 phase</text>
-  <text x="498" y="578" font-size="8.1" fill="#1f2a3a">· 未终止且本地 parties==0：新状态 = EMPTY</text>
-  <text x="498" y="596" font-size="8.1" fill="#1f2a3a">· 未终止且有参与方：unarrived 重置为 parties（新阶段无人到达）</text>
-  <text x="498" y="614" font-size="7.8" fill="#495057">getPhase() 读 root.state；getArrivedParties / getUnarrivedParties 会先 reconcileState()</text>
+  <text x="498" y="544" font-size="11.4" fill="#111827">· root.phase != local.phase 时 weakCAS 追平；失败重读 state</text>
+  <text x="498" y="562" font-size="11.4" fill="#111827">· 根已终止（phase&lt;0）：保留低 32 位 counts，写入负 phase</text>
+  <text x="498" y="578" font-size="11.4" fill="#111827">· 未终止且本地 parties==0：新状态 = EMPTY</text>
+  <text x="498" y="596" font-size="11.4" fill="#111827">· 未终止且有参与方：unarrived 重置为 parties（新阶段无人到达）</text>
+  <text x="498" y="614" font-size="9.4" fill="#1f2937">getPhase() 读 root.state；getArrivedParties / getUnarrivedParties 会先 reconcileState()</text>
 </svg>

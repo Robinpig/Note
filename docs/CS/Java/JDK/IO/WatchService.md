@@ -6,6 +6,12 @@
 
 在 Linux 上，`WatchService` 的实现就是 **inotify**（`fs/notify/inotify/`）。JDK 25 的 `LinuxFileSystem.newWatchService()` 直接 `new LinuxWatchService(this)`，源码注释直白地写着"assume 2.6.13 or newer"——正是 inotify 进入主线内核的版本。本文基于 JDK 25（`jdk-25+36`）源码逐行核实这条链路，并对比无原生支持平台上的轮询回退实现。
 
+先看 LinuxWatchService 的整体结构：注册请求如何转成 inotify watch，Poller 线程如何消费事件并翻译成 WatchEvent：
+
+![WatchService inotify 事件循环](./img/watchservice-inotify-sketch.svg)
+
+图 1. WatchService 的 inotify 链路：读法是上半部分为注册与 Poller 线程，中间为事件循环，底部为实现要点与限制。
+
 ## LinuxWatchService: inotify-backed
 
 `LinuxWatchService extends AbstractWatchService`。构造时建立 inotify 实例，并搭好一套"后台线程 + 唤醒管道"的事件循环：

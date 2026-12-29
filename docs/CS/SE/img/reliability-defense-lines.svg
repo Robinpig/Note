@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1213" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2F5F8F"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="620" fill="#FDFCF8"/>
+  <rect width="1000" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="42" font-size="22" fill="#16232E" font-weight="700">可靠性防线</text>
+  <text x="50" y="68" font-size="13" fill="#44515E">请求自左进入，五道防线逐层兜住；任何一道防线都要能独立失效，失败必须可观测、可演练</text>
+
+  <text x="50" y="104" font-size="12.5" fill="#44515E">请求方向 →</text>
+
+  <!-- gate 1 -->
+  <rect x="30" y="118" width="176" height="160" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="118" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">① 客户端</text>
+  <text x="118" y="192" font-size="13" fill="#2B3A47" text-anchor="middle">超时（逐层 deadline）</text>
+  <text x="118" y="220" font-size="13" fill="#2B3A47" text-anchor="middle">幂等键 · 去重表</text>
+  <text x="118" y="248" font-size="13" fill="#2B3A47" text-anchor="middle">重试：退避 + jitter</text>
+  <line x1="208" y1="198" x2="220" y2="198" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <!-- gate 2 -->
+  <rect x="222" y="118" width="176" height="160" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="310" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">② 入口</text>
+  <text x="310" y="192" font-size="13" fill="#2B3A47" text-anchor="middle">限流（入口 / 单机）</text>
+  <text x="310" y="220" font-size="13" fill="#2B3A47" text-anchor="middle">负载均衡 · 多副本</text>
+  <text x="310" y="248" font-size="13" fill="#2B3A47" text-anchor="middle">WAF · 黑白名单</text>
+  <line x1="400" y1="198" x2="412" y2="198" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <!-- gate 3 -->
+  <rect x="414" y="118" width="176" height="160" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="502" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">③ 服务</text>
+  <text x="502" y="192" font-size="13" fill="#2B3A47" text-anchor="middle">熔断（快速失败）</text>
+  <text x="502" y="220" font-size="13" fill="#2B3A47" text-anchor="middle">隔离：线程池 / 连接池</text>
+  <text x="502" y="248" font-size="13" fill="#2B3A47" text-anchor="middle">降级：关闭非核心功能</text>
+  <line x1="592" y1="198" x2="604" y2="198" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <!-- gate 4 -->
+  <rect x="606" y="118" width="176" height="160" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="694" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">④ 数据</text>
+  <text x="694" y="192" font-size="13" fill="#2B3A47" text-anchor="middle">复制 · 主从切换</text>
+  <text x="694" y="220" font-size="13" fill="#2B3A47" text-anchor="middle">补偿 · 对账 · 掉单</text>
+  <text x="694" y="248" font-size="13" fill="#2B3A47" text-anchor="middle">备份与恢复演练</text>
+  <line x1="784" y1="198" x2="796" y2="198" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <!-- gate 5 -->
+  <rect x="798" y="118" width="176" height="160" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="886" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">⑤ 兜底</text>
+  <text x="886" y="192" font-size="13" fill="#2B3A47" text-anchor="middle">缓存默认值 / 静态页</text>
+  <text x="886" y="220" font-size="13" fill="#2B3A47" text-anchor="middle">逐级降级开关</text>
+  <text x="886" y="248" font-size="13" fill="#2B3A47" text-anchor="middle">应急预案 · 故障演练</text>
+
+  <!-- failure chain panel -->
+  <rect x="30" y="316" width="944" height="222" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="56" y="354" font-size="16" fill="#16232E" font-weight="700">失效链与对应防线</text>
+  <text x="56" y="380" font-size="12" fill="#55636F">常见失效路径（左）→ 应该用哪道防线兜住（右）</text>
+
+  <line x1="524" y1="398" x2="524" y2="522" stroke="#8FA3B8" stroke-width="1.2" stroke-dasharray="4 4"/>
+
+  <text x="56" y="426" font-size="14.5" fill="#8F2A20">慢依赖 → 线程池耗尽 → 级联故障</text>
+  <text x="544" y="426" font-size="14.5" fill="#225D45">超时 + 隔离（舱壁）</text>
+
+  <text x="56" y="458" font-size="14.5" fill="#8F2A20">依赖抖动 → 重试放大 → 重试风暴</text>
+  <text x="544" y="458" font-size="14.5" fill="#225D45">退避 + jitter + 重试预算 + 熔断</text>
+
+  <text x="56" y="490" font-size="14.5" fill="#8F2A20">单机房断电 → 全局不可用</text>
+  <text x="544" y="490" font-size="14.5" fill="#225D45">多活 / 两地三中心 / 故障域打散</text>
+
+  <text x="56" y="522" font-size="14.5" fill="#8F2A20">过载 → 所有请求一起失败</text>
+  <text x="544" y="522" font-size="14.5" fill="#225D45">限流 + 逐级降级 + 兜底数据</text>
+
+  <text x="500" y="584" font-size="12.5" fill="#44515E" text-anchor="middle">面向失败设计：假设故障一定会发生；定期演练切换、降级、限流开关，没演练过的预案不算预案</text>
+</svg>

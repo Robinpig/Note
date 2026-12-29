@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1121" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1138" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2F5F8F"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="620" fill="#FDFCF8"/>
+  <rect width="1000" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="42" font-size="22" fill="#16232E" font-weight="700">架构风格谱系</text>
+  <text x="50" y="68" font-size="13" fill="#44515E">上排：部署单元怎么切，越往右自治性越高、治理成本也越高；下排：与部署单元正交的组织方式</text>
+
+  <text x="50" y="108" font-size="14.5" fill="#16232E" font-weight="700">部署单元谱系</text>
+
+  <!-- deployment row: 6 cards, y=122 h=150 -->
+  <rect x="30" y="122" width="146" height="150" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="103" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">分层单体</text>
+  <text x="103" y="171" font-size="10" fill="#55636F" text-anchor="middle">Layered</text>
+  <text x="103" y="202" font-size="11.5" fill="#2B3A47" text-anchor="middle">表现层 → 业务 → DAO</text>
+  <text x="103" y="222" font-size="11.5" fill="#2B3A47" text-anchor="middle">一个代码库一次部署</text>
+  <text x="103" y="256" font-size="11.5" fill="#8A5114" text-anchor="middle">简单，易成泥球</text>
+  <line x1="178" y1="197" x2="194" y2="197" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="196" y="122" width="146" height="150" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="269" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">模块化单体</text>
+  <text x="269" y="171" font-size="10" fill="#55636F" text-anchor="middle">Modular Monolith</text>
+  <text x="269" y="202" font-size="11.5" fill="#2B3A47" text-anchor="middle">按限界上下文分模块</text>
+  <text x="269" y="222" font-size="11.5" fill="#2B3A47" text-anchor="middle">模块间只走显式接口</text>
+  <text x="269" y="256" font-size="11.5" fill="#8A5114" text-anchor="middle">边界靠纪律</text>
+  <line x1="344" y1="197" x2="360" y2="197" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="362" y="122" width="146" height="150" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="435" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">SOA</text>
+  <text x="435" y="171" font-size="10" fill="#55636F" text-anchor="middle">Service-Oriented</text>
+  <text x="435" y="202" font-size="11.5" fill="#2B3A47" text-anchor="middle">粗粒度服务 + ESB 编排</text>
+  <text x="435" y="222" font-size="11.5" fill="#2B3A47" text-anchor="middle">SDO / SCA 规范</text>
+  <text x="435" y="256" font-size="11.5" fill="#8A5114" text-anchor="middle">治理重，交付慢</text>
+  <line x1="510" y1="197" x2="526" y2="197" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="528" y="122" width="146" height="150" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="601" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">微服务</text>
+  <text x="601" y="171" font-size="10" fill="#55636F" text-anchor="middle">Microservices</text>
+  <text x="601" y="202" font-size="11.5" fill="#2B3A47" text-anchor="middle">按业务能力切分</text>
+  <text x="601" y="222" font-size="11.5" fill="#2B3A47" text-anchor="middle">独立部署、独立数据</text>
+  <text x="601" y="256" font-size="11.5" fill="#8A5114" text-anchor="middle">分布式复杂度</text>
+  <line x1="676" y1="197" x2="692" y2="197" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="694" y="122" width="146" height="150" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="767" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">Service Mesh</text>
+  <text x="767" y="171" font-size="10" fill="#55636F" text-anchor="middle">服务网格 · Sidecar</text>
+  <text x="767" y="202" font-size="11.5" fill="#2B3A47" text-anchor="middle">治理下沉到数据面</text>
+  <text x="767" y="222" font-size="11.5" fill="#2B3A47" text-anchor="middle">mTLS · 重试 · 观测</text>
+  <text x="767" y="256" font-size="11.5" fill="#8A5114" text-anchor="middle">资源与运维开销</text>
+  <line x1="842" y1="197" x2="858" y2="197" stroke="#2F5F8F" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+  <rect x="860" y="122" width="110" height="150" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="915" y="152" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">Serverless</text>
+  <text x="915" y="171" font-size="10" fill="#55636F" text-anchor="middle">FaaS + BaaS</text>
+  <text x="915" y="202" font-size="11.5" fill="#2B3A47" text-anchor="middle">函数按需运行</text>
+  <text x="915" y="222" font-size="11.5" fill="#2B3A47" text-anchor="middle">基础设施托管</text>
+  <text x="915" y="256" font-size="11.5" fill="#8A5114" text-anchor="middle">冷启动、锁定</text>
+
+  <!-- orthogonal styles: 4 cards -->
+  <text x="50" y="312" font-size="14.5" fill="#16232E" font-weight="700">组织方式风格（与部署单元正交，可与上排任意风格组合）</text>
+
+  <rect x="30" y="326" width="226" height="164" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="143" y="358" font-size="16" fill="#16232E" font-weight="700" text-anchor="middle">六边形 / 端口适配器</text>
+  <text x="143" y="378" font-size="10.5" fill="#55636F" text-anchor="middle">Hexagonal · Ports &amp; Adapters</text>
+  <text x="143" y="410" font-size="12.5" fill="#2B3A47" text-anchor="middle">核心领域不依赖外围</text>
+  <text x="143" y="432" font-size="12.5" fill="#2B3A47" text-anchor="middle">经 port / interface 对接</text>
+  <text x="143" y="454" font-size="12.5" fill="#2B3A47" text-anchor="middle">DB、MQ、HTTP</text>
+  <text x="143" y="480" font-size="12.5" fill="#284F77" text-anchor="middle">与 DDD 天然搭配</text>
+
+  <rect x="268" y="326" width="226" height="164" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="381" y="358" font-size="16" fill="#16232E" font-weight="700" text-anchor="middle">管道-过滤器</text>
+  <text x="381" y="378" font-size="10.5" fill="#55636F" text-anchor="middle">Pipes &amp; Filters</text>
+  <text x="381" y="410" font-size="12.5" fill="#2B3A47" text-anchor="middle">数据依次经过处理阶段</text>
+  <text x="381" y="432" font-size="12.5" fill="#2B3A47" text-anchor="middle">阶段可替换、可并行</text>
+  <text x="381" y="454" font-size="12.5" fill="#2B3A47" text-anchor="middle">不适合事务型交互</text>
+  <text x="381" y="480" font-size="12.5" fill="#284F77" text-anchor="middle">编译 · ETL · pipeline</text>
+
+  <rect x="506" y="326" width="226" height="164" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="619" y="358" font-size="16" fill="#16232E" font-weight="700" text-anchor="middle">事件驱动</text>
+  <text x="619" y="378" font-size="10.5" fill="#55636F" text-anchor="middle">Event-Driven</text>
+  <text x="619" y="410" font-size="12.5" fill="#2B3A47" text-anchor="middle">组件经消息总线解耦</text>
+  <text x="619" y="432" font-size="12.5" fill="#2B3A47" text-anchor="middle">削峰填谷、最终一致</text>
+  <text x="619" y="454" font-size="12.5" fill="#2B3A47" text-anchor="middle">链路可追溯性下降</text>
+  <text x="619" y="480" font-size="12.5" fill="#284F77" text-anchor="middle">调试与一致性变难</text>
+
+  <rect x="744" y="326" width="226" height="164" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="857" y="358" font-size="16" fill="#16232E" font-weight="700" text-anchor="middle">插件化</text>
+  <text x="857" y="378" font-size="10.5" fill="#55636F" text-anchor="middle">Plugin</text>
+  <text x="857" y="410" font-size="12.5" fill="#2B3A47" text-anchor="middle">内核 + 可装载扩展</text>
+  <text x="857" y="432" font-size="12.5" fill="#2B3A47" text-anchor="middle">内核稳定、扩展隔离</text>
+  <text x="857" y="454" font-size="12.5" fill="#2B3A47" text-anchor="middle">IDE · 规则平台 · 网关</text>
+  <text x="857" y="480" font-size="12.5" fill="#284F77" text-anchor="middle">扩展契约要求高</text>
+
+  <!-- bottom axes -->
+  <line x1="40" y1="546" x2="470" y2="546" stroke="#2B3A47" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="255" y="534" font-size="12.5" fill="#2B3A47" text-anchor="middle">自治性 · 独立部署：低 → 高</text>
+
+  <line x1="530" y1="546" x2="960" y2="546" stroke="#A83226" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="745" y="534" font-size="12.5" fill="#A83226" text-anchor="middle">治理 · 运维复杂度：低 → 高</text>
+
+  <text x="500" y="592" font-size="12" fill="#44515E" text-anchor="middle">选型先问约束：团队规模、发布是否互相阻塞、各模块扩展节奏是否真的不同</text>
+</svg>

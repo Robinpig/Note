@@ -1,7 +1,16 @@
 ## Introduction
 
-大模型（LLM）狭义上指基于深度学习算法进行训练的自然语言处理（[NLP](/docs/CS/AI/NLP/NLP.md)）模型，主要应用于自然语言理解和生成等领域，广义上还包括机器视觉（CV）大模型、多模态大模型和科学计算大模型等。
-它是由具有大量参数（通常数十亿个权重或更多）的[人工神经网络](/docs/CS/AI/CNN.md)组成的一类语言模型，使用自监督学习或半监督学习对大量未标记文本进行训练
+大模型（LLM）狭义上指以 decoder-only [Transformer](/docs/CS/AI/Transformer.md) 为骨架、在海量无标注文本上做下一 token 预测、再经后训练适配对话与工具调用的语言模型，主要应用于自然语言理解和生成等领域；广义上还包括机器视觉（CV）大模型、多模态大模型和科学计算大模型等。它由大量参数（通常数十亿个权重或更多）组成，属于使用自监督或半监督学习从大规模未标注文本中训练出来的一类[人工神经网络](/docs/CS/AI/CNN.md)。
+
+把定义拆成一条可实现的链条：**文本先经 tokenizer 切成 token，查 embedding 表得到向量并注入位置信息（RoPE），送入堆叠的 decoder-only Transformer 层，最后由 LM head 输出下一个 token 的概率分布；预训练用海量语料最小化 next-token 交叉熵，后训练再把它变成会对话、能调工具的模型。** 推理时 prefill 并行读入上下文、decode 逐 token 采样，KV cache 复用历史。这就是「LLM 是什么、怎样实现」的最短回答；预训练的数据、并行训练与 Scaling Law 见 [Pre-Training](/docs/CS/AI/LLM/Model/Pretraining.md)，微调的工程落地见 [Fine-Tuning](/docs/CS/AI/LLM/Model/Fine_Tuning.md)，未来方向见 [Future](/docs/CS/AI/LLM/Future.md)。
+
+<div style="text-align: center;">
+
+![LLM 的最小实现栈](./img/llm-stack.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. LLM 的最小实现栈：token → 概率 → 系统：tokenizer 与 embedding 把文本变成向量，decoder-only Transformer 逐层计算，LM head 输出下一个 token 分布；预训练与后训练决定它最终是什么模型。</p>
 
 ## Limitations of LLMs
 
@@ -39,7 +48,7 @@ LLM 在结构上就是"把 [Transformer](/docs/CS/AI/Transformer.md) 的 decoder
 
 ## From Base Model to Chat Model
 
-上面那张表里的 base model，出厂时只会续写文本——你问它问题，它可能接着提问。市面上那些会对话、守边界、能调工具的模型，都是在预训练之后又过了几道后训练：SFT 教交互格式，偏好优化（DPO 一系或 GRPO + 可验证奖励）教"什么算好"，PEFT（LoRA/QLoRA）决定这一切要花多少卡，蒸馏决定能不能便宜复刻。整条流水线的数据形状、代价与失败模式见 [Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md)——选型时"开源 base 自己调"与"直接调 API"的账，本质上就是这条流水线的账。
+上面预训练产出的 base model，出厂时只会续写文本——你问它问题，它可能接着提问。市面上那些会对话、守边界、能调工具的模型，都是在预训练之后又过了几道后训练：SFT 教交互格式，偏好优化（DPO 一系或 GRPO + 可验证奖励）教"什么算好"，PEFT（LoRA/QLoRA）决定这一切要花多少卡，蒸馏决定能不能便宜复刻。算法族与数据形状见 [Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md)；什么时候该微调、全量还是 LoRA、数据与评测流水线怎么配，见 [Fine-Tuning](/docs/CS/AI/LLM/Model/Fine_Tuning.md)——选型时"开源 base 自己调"与"直接调 API"的账，本质上就是这条流水线的账。再往前看，推理时计算、长上下文与记忆、多模态、Agentic RL 等方向见 [Future](/docs/CS/AI/LLM/Future.md)。
 
 ## From 'Can Talk' to 'Can Do': Closing the Model's Four Gaps
 
@@ -77,6 +86,10 @@ LLM 在结构上就是"把 [Transformer](/docs/CS/AI/Transformer.md) 的 decoder
 
 ## Links
 
+- [Pre-Training：模型底座是怎样训练的](/docs/CS/AI/LLM/Model/Pretraining.md)
+- [Post-Training：SFT、偏好优化与 PEFT](/docs/CS/AI/LLM/Model/Post_Training.md)
+- [Fine-Tuning：模型微调的工程落地](/docs/CS/AI/LLM/Model/Fine_Tuning.md)
+- [Future：LLM 的未来方向](/docs/CS/AI/LLM/Future.md)
 - [模型总览](/docs/CS/AI/LLM/Model/Overview.md)
 - [Agent 目录](/docs/CS/AI/LLM/Agent/README.md)
 - [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md)

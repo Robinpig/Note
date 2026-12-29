@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="660" viewBox="0 0 1120 660" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="660" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">HotSpot 加载入口：从字节流到 Klass 的源码路径</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">ClassLoader.defineClass 进入 JVM 后，由 ClassFileParser 解析并创建 InstanceKlass；解析与建 Klass 分两步，便于校验后再分配</text>
+  <rect x="40" y="104" width="230" height="62" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="155.0" y="132.0" font-size="13" fill="#111827" text-anchor="middle" font-weight="700">DefineClass</text>
+  <text x="155.0" y="148.0" font-size="9.4" fill="#1f2937" text-anchor="middle">JVM_DefineClass / JVM_DefineClassWithSource</text>
+  <path d="M 270 135 L 310 135" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="314" y="104" width="250" height="62" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="439.0" y="132.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="700">SystemDictionary::resolve_from_stream</text>
+  <text x="439.0" y="148.0" font-size="11.4" fill="#1f2937" text-anchor="middle">按 class_name + loader 加锁、查重</text>
+  <path d="M 564 135 L 604 135" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="608" y="104" width="250" height="62" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="733.0" y="132.0" font-size="13" fill="#111827" text-anchor="middle" font-weight="700">ClassFileParser::parse_stream</text>
+  <text x="733.0" y="148.0" font-size="11.4" fill="#1f2937" text-anchor="middle">魔数/版本/常量池/字段/方法解析</text>
+  <path d="M 733 166 L 733 206" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="608" y="210" width="250" height="62" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="733.0" y="238.0" font-size="13" fill="#111827" text-anchor="middle" font-weight="700">create_instance_klass</text>
+  <text x="733.0" y="254.0" font-size="11.4" fill="#1f2937" text-anchor="middle">分配 InstanceKlass、填 vtable/itable</text>
+  <path d="M 858 241 L 898 241" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="902" y="210" width="190" height="62" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="997.0" y="238.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="700">post_process_parsed_stream</text>
+  <text x="997.0" y="254.0" font-size="11.4" fill="#1f2937" text-anchor="middle">加载父类/接口、校验 signer</text>
+  <path d="M 608 241 L 540 241 L 540 300" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="420" y="304" width="330" height="78" rx="8" fill="#f3eefc" stroke="#6B4FA0" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="585.0" y="340.0" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">SystemDictionary 字典表</text>
+  <text x="585.0" y="356.0" font-size="11.4" fill="#1f2937" text-anchor="middle">Key：(Symbol* name, oop loader)</text>
+  <text x="585.0" y="369.0" font-size="11.4" fill="#1f2937" text-anchor="middle">Value：InstanceKlass*（klass）</text>
+  <text x="585.0" y="382.0" font-size="11.4" fill="#1f2937" text-anchor="middle">+ 保护域/loader 约束校验</text>
+  <text x="40" y="440" font-size="13.5" fill="#1f2937" text-anchor="start">解析侧产出 ClassFileStream → 常量池（ConstantPool）→ Klass 元数据；失败抛 ClassFormatError / UnsupportedClassVersionError。</text>
+  <text x="40" y="466" font-size="13.5" fill="#1f2937" text-anchor="start">parse 与 create 分离的原因：先用解析结果做验证与父类查找，确认可以定义后才在元空间分配 Klass。</text>
+  <text x="40" y="492" font-size="13.5" fill="#1f2937" text-anchor="start">验证（Verify）不在此处全部完成，而是链接阶段按需执行；但 class 文件格式错误会在 parse 阶段被拦下。</text>
+  <text x="40" y="540" font-size="13.2" fill="#374151" text-anchor="start">注意：JDK 25 中默认类加载路径不再经过 JDK 8 的 URLClassLoader / ExtClassLoader。</text>
+  <text x="34" y="642" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

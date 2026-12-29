@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="796" viewBox="0 0 1100 796" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="796" viewBox="0 0 1100 796" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="23" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -19,90 +19,90 @@
   </defs>
   <rect width="1100" height="796" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">VarHandle 调用链接与分发：从 invokevirtual 到静态模板方法</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">默认走 VarHandleGuards 的 direct 快路径；IndirectVarHandle、类型不匹配、超模板形状或关闭 guard 才回退</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">VarHandle 调用链接与分发：从 invokevirtual 到静态模板方法</text>
+  <text x="34" y="70" font-size="19" fill="#374151">默认走 VarHandleGuards 的 direct 快路径；IndirectVarHandle、类型不匹配、超模板形状或关闭 guard 才回退</text>
 
-  <rect x="34" y="96" width="236" height="160" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="152" y="122" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">① javac 编译调用点</text>
-  <text x="48" y="146" font-size="9.8" fill="#22303C">vh.compareAndSet(h, 0, 1)</text>
-  <text x="48" y="166" font-size="9.8" fill="#22303C">invokevirtual 描述符：</text>
-  <text x="48" y="186" font-size="9.8" fill="#3C6E9F">(LHolder;II)Z</text>
-  <text x="48" y="210" font-size="9.3" fill="#6C7A88">参数不做方法调用转换</text>
-  <text x="48" y="228" font-size="9.3" fill="#6C7A88">返回值由强转/上下文决定</text>
-  <text x="48" y="246" font-size="9.3" fill="#6C7A88">表达式无强转时返回 Object</text>
+  <rect x="34" y="96" width="236" height="160" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="152" y="122" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">① javac 编译调用点</text>
+  <text x="48" y="146" font-size="12.9" fill="#111827">vh.compareAndSet(h, 0, 1)</text>
+  <text x="48" y="166" font-size="12.9" fill="#111827">invokevirtual 描述符：</text>
+  <text x="48" y="186" font-size="12.9" fill="#3C6E9F">(LHolder;II)Z</text>
+  <text x="48" y="210" font-size="12.3" fill="#374151">参数不做方法调用转换</text>
+  <text x="48" y="228" font-size="12.3" fill="#374151">返回值由强转/上下文决定</text>
+  <text x="48" y="246" font-size="12.3" fill="#374151">表达式无强转时返回 Object</text>
 
-  <path d="M 270 176 L 292 176" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#arg)"/>
+  <path d="M 270 176 L 292 176" stroke="#4F8A5B" stroke-width="2.36" fill="none" marker-end="url(#arg)"/>
 
-  <rect x="298" y="96" width="236" height="160" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="416" y="122" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">② HotSpot 类链接</text>
-  <text x="312" y="146" font-size="9.8" fill="#22303C">rewriter.cpp：识别 VarHandle</text>
-  <text x="312" y="166" font-size="9.8" fill="#22303C">上的签名多态方法名</text>
-  <text x="312" y="186" font-size="9.8" fill="#3C6E9F">invokevirtual → invokehandle</text>
-  <text x="312" y="210" font-size="9.3" fill="#6C7A88">调用点预留 appendix 槽位</text>
-  <text x="312" y="228" font-size="9.3" fill="#6C7A88">（AccessDescriptor）</text>
+  <rect x="298" y="96" width="236" height="160" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="416" y="122" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">② HotSpot 类链接</text>
+  <text x="312" y="146" font-size="12.9" fill="#111827">rewriter.cpp：识别 VarHandle</text>
+  <text x="312" y="166" font-size="12.9" fill="#111827">上的签名多态方法名</text>
+  <text x="312" y="186" font-size="12.9" fill="#3C6E9F">invokevirtual → invokehandle</text>
+  <text x="312" y="210" font-size="12.3" fill="#374151">调用点预留 appendix 槽位</text>
+  <text x="312" y="228" font-size="12.3" fill="#374151">（AccessDescriptor）</text>
 
-  <path d="M 534 176 L 556 176" stroke="#3C6E9F" stroke-width="2" fill="none" marker-end="url(#arb)"/>
+  <path d="M 534 176 L 556 176" stroke="#3C6E9F" stroke-width="2.36" fill="none" marker-end="url(#arb)"/>
 
-  <rect x="562" y="96" width="236" height="160" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="680" y="122" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">③ LinkResolver 链接</text>
-  <text x="576" y="146" font-size="9.8" fill="#22303C">lookup_polymorphic_method</text>
-  <text x="576" y="166" font-size="9.8" fill="#22303C">iid = _invokeGeneric</text>
-  <text x="576" y="186" font-size="9.8" fill="#22303C">find_method_handle_invoker</text>
-  <text x="576" y="208" font-size="9.6" fill="#B59B4C">→ MethodHandleNatives.linkMethod</text>
-  <text x="576" y="228" font-size="9.3" fill="#6C7A88">Java 侧构造 linker MemberName</text>
+  <rect x="562" y="96" width="236" height="160" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="680" y="122" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">③ LinkResolver 链接</text>
+  <text x="576" y="146" font-size="12.9" fill="#111827">lookup_polymorphic_method</text>
+  <text x="576" y="166" font-size="12.9" fill="#111827">iid = _invokeGeneric</text>
+  <text x="576" y="186" font-size="12.9" fill="#111827">find_method_handle_invoker</text>
+  <text x="576" y="208" font-size="12.7" fill="#B59B4C">→ MethodHandleNatives.linkMethod</text>
+  <text x="576" y="228" font-size="12.3" fill="#374151">Java 侧构造 linker MemberName</text>
 
-  <path d="M 798 176 L 820 176" stroke="#B59B4C" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <path d="M 798 176 L 820 176" stroke="#B59B4C" stroke-width="2.36" fill="none" marker-end="url(#ar)"/>
 
-  <rect x="826" y="96" width="240" height="160" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
-  <text x="946" y="122" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">④ appendix 与 linker</text>
-  <text x="840" y="146" font-size="9.5" fill="#22303C">varHandleOperationLinkerMethod</text>
-  <text x="840" y="166" font-size="9.5" fill="#22303C">构造 AccessDescriptor(mtype,</text>
-  <text x="840" y="184" font-size="9.5" fill="#22303C">  ak.at.ordinal(), ak.ordinal())</text>
-  <text x="840" y="208" font-size="9.5" fill="#A8577D">尝试解析 guard_&lt;signature&gt;</text>
-  <text x="840" y="228" font-size="9.3" fill="#6C7A88">找不到 → Invokers 的 LambdaForm</text>
-  <text x="840" y="246" font-size="9.3" fill="#6C7A88">varHandleInvokeLinkerMethod</text>
+  <rect x="826" y="96" width="240" height="160" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="946" y="122" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">④ appendix 与 linker</text>
+  <text x="840" y="146" font-size="12.5" fill="#111827">varHandleOperationLinkerMethod</text>
+  <text x="840" y="166" font-size="12.5" fill="#111827">构造 AccessDescriptor(mtype,</text>
+  <text x="840" y="184" font-size="12.5" fill="#111827">  ak.at.ordinal(), ak.ordinal())</text>
+  <text x="840" y="208" font-size="12.5" fill="#A8577D">尝试解析 guard_&lt;signature&gt;</text>
+  <text x="840" y="228" font-size="12.3" fill="#374151">找不到 → Invokers 的 LambdaForm</text>
+  <text x="840" y="246" font-size="12.3" fill="#374151">varHandleInvokeLinkerMethod</text>
 
-  <path d="M 946 256 L 946 300 L 190 300 L 190 332" stroke="#A8577D" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
-  <text x="520" y="292" font-size="10" fill="#A8577D">默认：guard 可用</text>
+  <path d="M 946 256 L 946 300 L 190 300 L 190 332" stroke="#A8577D" stroke-width="2.12" fill="none" marker-end="url(#arr)"/>
+  <text x="520" y="292" font-size="13.2" fill="#A8577D">默认：guard 可用</text>
 
-  <rect x="34" y="338" width="1032" height="226" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="550" y="364" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">⑤ VarHandleGuards.guard_*：direct 与 fallback 两条分支</text>
-  <rect x="54" y="382" width="476" height="162" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.4"/>
-  <text x="292" y="404" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">direct 快路径</text>
-  <text x="66" y="428" font-size="10" fill="#22303C">direct = handle.checkAccessModeThenIsDirect(ad)</text>
-  <text x="66" y="448" font-size="10" fill="#22303C">且 handle.vform.methodType_table[ad.type] ==</text>
-  <text x="80" y="466" font-size="10" fill="#22303C">ad.symbolicMethodTypeErased</text>
-  <text x="66" y="490" font-size="10" fill="#4F8A5B">→ MethodHandle.linkToStatic(handle, args...,</text>
-  <text x="80" y="508" font-size="10" fill="#4F8A5B">handle.vform.getMemberName(ad.mode))</text>
-  <text x="66" y="530" font-size="9.3" fill="#6C7A88">直接跳到静态实现方法，不创建 MethodHandle 对象</text>
+  <rect x="34" y="338" width="1032" height="226" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="550" y="364" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">⑤ VarHandleGuards.guard_*：direct 与 fallback 两条分支</text>
+  <rect x="54" y="382" width="476" height="162" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.65"/>
+  <text x="292" y="404" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">direct 快路径</text>
+  <text x="66" y="428" font-size="13.2" fill="#111827">direct = handle.checkAccessModeThenIsDirect(ad)</text>
+  <text x="66" y="448" font-size="13.2" fill="#111827">且 handle.vform.methodType_table[ad.type] ==</text>
+  <text x="80" y="466" font-size="13.2" fill="#111827">ad.symbolicMethodTypeErased</text>
+  <text x="66" y="490" font-size="13.2" fill="#4F8A5B">→ MethodHandle.linkToStatic(handle, args...,</text>
+  <text x="80" y="508" font-size="13.2" fill="#4F8A5B">handle.vform.getMemberName(ad.mode))</text>
+  <text x="66" y="530" font-size="12.3" fill="#374151">直接跳到静态实现方法，不创建 MethodHandle 对象</text>
 
-  <rect x="554" y="382" width="490" height="162" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.4"/>
-  <text x="799" y="404" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">fallback 慢路径</text>
-  <text x="568" y="428" font-size="9.8" fill="#22303C">IndirectVarHandle.checkAccessModeThenIsDirect → false</text>
-  <text x="568" y="448" font-size="9.8" fill="#22303C">类型不匹配 / guard 未命中 / VAR_HANDLE_GUARDS=false</text>
-  <text x="568" y="472" font-size="9.8" fill="#22303C">→ getMethodHandle(ad.mode).asType(</text>
-  <text x="582" y="490" font-size="9.8" fill="#22303C">ad.symbolicMethodTypeInvoker).invokeBasic(</text>
-  <text x="596" y="508" font-size="9.8" fill="#22303C">handle.asDirect(), args...)</text>
-  <text x="568" y="530" font-size="9.3" fill="#6C7A88">用到缓存的 MethodHandle 或 IndirectVarHandle 的适配器</text>
+  <rect x="554" y="382" width="490" height="162" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.65"/>
+  <text x="799" y="404" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">fallback 慢路径</text>
+  <text x="568" y="428" font-size="12.9" fill="#111827">IndirectVarHandle.checkAccessModeThenIsDirect → false</text>
+  <text x="568" y="448" font-size="12.9" fill="#111827">类型不匹配 / guard 未命中 / VAR_HANDLE_GUARDS=false</text>
+  <text x="568" y="472" font-size="12.9" fill="#111827">→ getMethodHandle(ad.mode).asType(</text>
+  <text x="582" y="490" font-size="12.9" fill="#111827">ad.symbolicMethodTypeInvoker).invokeBasic(</text>
+  <text x="596" y="508" font-size="12.9" fill="#111827">handle.asDirect(), args...)</text>
+  <text x="568" y="530" font-size="12.3" fill="#374151">用到缓存的 MethodHandle 或 IndirectVarHandle 的适配器</text>
 
-  <path d="M 220 564 L 220 610" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#arg)"/>
-  <path d="M 862 564 L 862 610" stroke="#A8577D" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <path d="M 220 564 L 220 610" stroke="#4F8A5B" stroke-width="2.36" fill="none" marker-end="url(#arg)"/>
+  <path d="M 862 564 L 862 610" stroke="#A8577D" stroke-width="2.36" fill="none" marker-end="url(#arr)"/>
 
-  <rect x="34" y="616" width="520" height="164" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="294" y="642" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">⑥ 静态模板方法（以 FieldInstanceReadWrite 为例）</text>
-  <text x="50" y="666" font-size="9.8" fill="#22303C">static boolean compareAndSet(VarHandle ob, Object holder,</text>
-  <text x="50" y="684" font-size="9.8" fill="#22303C">      int expected, int value) {</text>
-  <text x="50" y="702" font-size="9.8" fill="#22303C">  handle = (FieldInstanceReadWrite) ob;</text>
-  <text x="50" y="720" font-size="9.8" fill="#22303C">  return UNSAFE.compareAndSetInt(</text>
-  <text x="50" y="738" font-size="9.8" fill="#22303C">      receiverType.cast(holder), fieldOffset, expected, value);</text>
-  <text x="50" y="760" font-size="9.3" fill="#6C7A88">静态字段版本：ob.target() 先触发 LazyInitializingVarHandle 初始化</text>
+  <rect x="34" y="616" width="520" height="164" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="294" y="642" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">⑥ 静态模板方法（以 FieldInstanceReadWrite 为例）</text>
+  <text x="50" y="666" font-size="12.9" fill="#111827">static boolean compareAndSet(VarHandle ob, Object holder,</text>
+  <text x="50" y="684" font-size="12.9" fill="#111827">      int expected, int value) {</text>
+  <text x="50" y="702" font-size="12.9" fill="#111827">  handle = (FieldInstanceReadWrite) ob;</text>
+  <text x="50" y="720" font-size="12.9" fill="#111827">  return UNSAFE.compareAndSetInt(</text>
+  <text x="50" y="738" font-size="12.9" fill="#111827">      receiverType.cast(holder), fieldOffset, expected, value);</text>
+  <text x="50" y="760" font-size="12.3" fill="#374151">静态字段版本：ob.target() 先触发 LazyInitializingVarHandle 初始化</text>
 
-  <rect x="584" y="616" width="478" height="164" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="823" y="642" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">旁路：反射调用为什么失败</text>
-  <text x="600" y="666" font-size="9.8" fill="#22303C">Method.invoke(vh, args) 看到的是声明签名</text>
-  <text x="600" y="684" font-size="9.8" fill="#22303C">([Ljava/lang/Object;)Ljava/lang/Object;</text>
-  <text x="600" y="702" font-size="9.8" fill="#22303C">丢失了调用点符号类型描述符与坐标类型</text>
-  <text x="600" y="726" font-size="9.8" fill="#D9822B">HotSpot VH_UOE 直接抛 UOE：</text>
-  <text x="600" y="744" font-size="9.6" fill="#D9822B">“VarHandle access mode methods cannot be invoked reflectively”</text>
-  <text x="600" y="762" font-size="9.3" fill="#6C7A88">替代：vh.toMethodHandle(mode) 或 MethodHandles.varHandleInvoker</text>
+  <rect x="584" y="616" width="478" height="164" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="823" y="642" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">旁路：反射调用为什么失败</text>
+  <text x="600" y="666" font-size="12.9" fill="#111827">Method.invoke(vh, args) 看到的是声明签名</text>
+  <text x="600" y="684" font-size="12.9" fill="#111827">([Ljava/lang/Object;)Ljava/lang/Object;</text>
+  <text x="600" y="702" font-size="12.9" fill="#111827">丢失了调用点符号类型描述符与坐标类型</text>
+  <text x="600" y="726" font-size="12.9" fill="#D9822B">HotSpot VH_UOE 直接抛 UOE：</text>
+  <text x="600" y="744" font-size="12.7" fill="#D9822B">“VarHandle access mode methods cannot be invoked reflectively”</text>
+  <text x="600" y="762" font-size="12.3" fill="#374151">替代：vh.toMethodHandle(mode) 或 MethodHandles.varHandleInvoker</text>
 </svg>

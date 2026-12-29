@@ -1,73 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="716" viewBox="0 0 960 716" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="716" viewBox="0 0 960 716" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>JSSE 实现层地图：从 SSLContext 到握手状态机与记录层</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="716" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">JSSE 实现层：一个 SSLContext 如何变成一条 TLS 连接</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · javax.net.ssl → sun.security.ssl → SunJCE / SunEC / SunRsaSign / PKIX</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">JSSE 实现层：一个 SSLContext 如何变成一条 TLS 连接</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · javax.net.ssl → sun.security.ssl → SunJCE / SunEC / SunRsaSign / PKIX</text>
 
-  <rect x="20" y="64" width="920" height="72" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="34" y="84" font-size="10.6" fill="#1f2a3a" font-weight="600">① API 契约层：javax.net.ssl.{SSLContext, SSLSocket, SSLEngine, SSLParameters, SSLSession, X509KeyManager, X509TrustManager}</text>
-  <text x="34" y="103" font-size="8" fill="#1f2a3a">应用只看到接口；SunJSSE Provider 把 SSLContext.TLS 绑定到 SSLContextImpl$TLSContext，把 "TLS" / "TLSv1.3" / Default 绑定到不同子类</text>
-  <text x="34" y="120" font-size="8" fill="#1f2a3a">TrustManagerFactory.PKIX → PKIXFactory；KeyManagerFactory.SunX509 → SunX509 / NewSunX509；密码学原语全部来自 JCA（Cipher、Signature、KeyAgreement、Mac、KDF）</text>
+  <rect x="20" y="64" width="920" height="72" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="34" y="84" font-size="12.5" fill="#111827" font-weight="600">① API 契约层：javax.net.ssl.{SSLContext, SSLSocket, SSLEngine, SSLParameters, SSLSession, X509KeyManager, X509TrustManager}</text>
+  <text x="34" y="103" font-size="11.4" fill="#111827">应用只看到接口；SunJSSE Provider 把 SSLContext.TLS 绑定到 SSLContextImpl$TLSContext，把 "TLS" / "TLSv1.3" / Default 绑定到不同子类</text>
+  <text x="34" y="120" font-size="10.4" fill="#111827">TrustManagerFactory.PKIX → PKIXFactory；KeyManagerFactory.SunX509 → SunX509 / NewSunX509；密码学原语全部来自 JCA（Cipher、Signature、KeyAgreement、Mac、KDF）</text>
 
-  <line x1="480" y1="136" x2="480" y2="152" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="480" y1="136" x2="480" y2="152" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="20" y="154" width="920" height="72" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="34" y="174" font-size="10.6" fill="#1f2a3a" font-weight="600">② 上下文与配置：SSLContextImpl（TLS13 / TLS12 / TLS10 / Customized / DefaultSSLContext）+ SSLConfiguration + SSLSessionContextImpl</text>
-  <text x="34" y="193" font-size="8" fill="#1f2a3a">SSLContext.engineInit(km, tm, sr) 选管理器并预热 SecureRandom；handleConnection 为每个连接克隆一份 SSLConfiguration（协议、套件、named groups、ALPN、SNI、应用选套件）</text>
-  <text x="34" y="210" font-size="8" fill="#1f2a3a">SSLSessionContextImpl：默认 20480 条 / 86400 秒；statelessSession = true 时服务端用 SessionTicketExtension.StatelessKey 加密票据，否则靠 session cache</text>
+  <rect x="20" y="154" width="920" height="72" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="34" y="174" font-size="12.5" fill="#111827" font-weight="600">② 上下文与配置：SSLContextImpl（TLS13 / TLS12 / TLS10 / Customized / DefaultSSLContext）+ SSLConfiguration + SSLSessionContextImpl</text>
+  <text x="34" y="193" font-size="10.4" fill="#111827">SSLContext.engineInit(km, tm, sr) 选管理器并预热 SecureRandom；handleConnection 为每个连接克隆一份 SSLConfiguration（协议、套件、named groups、ALPN、SNI、应用选套件）</text>
+  <text x="34" y="210" font-size="11.4" fill="#111827">SSLSessionContextImpl：默认 20480 条 / 86400 秒；statelessSession = true 时服务端用 SessionTicketExtension.StatelessKey 加密票据，否则靠 session cache</text>
 
-  <line x1="480" y1="226" x2="480" y2="242" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="480" y1="226" x2="480" y2="242" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="20" y="244" width="920" height="96" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="34" y="264" font-size="10.6" fill="#1f2a3a" font-weight="600">③ 传输适配：SSLSocketImpl 与 SSLEngineImpl 都实现 SSLTransport，内部各持一个 TransportContext</text>
-  <rect x="32" y="272" width="446" height="58" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="42" y="290" font-size="9.2" fill="#1f2a3a" font-weight="600">SSLSocketImpl（阻塞流）</text>
-  <text x="42" y="305" font-size="7.6" fill="#1f2a3a">startHandshake → kickstart → readHandshakeRecord；AppInputStream 首次 read 自动握手</text>
-  <text x="42" y="321" font-size="7.6" fill="#1f2a3a">useDelegatedTask()=false；握手完成监听器在独立线程回调</text>
-  <rect x="486" y="272" width="442" height="58" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="496" y="290" font-size="9.2" fill="#1f2a3a" font-weight="600">SSLEngineImpl（ByteBuffer 回合制）</text>
-  <text x="496" y="305" font-size="7.6" fill="#1f2a3a">wrap / unwrap 由调用方驱动；状态有 NEED_WRAP / NEED_UNWRAP / NEED_TASK / FINISHED</text>
-  <text x="496" y="321" font-size="7.6" fill="#1f2a3a">useDelegatedTask()=true：多数握手消息先入 delegatedActions，再由 DelegatedTask.run 处理</text>
+  <rect x="20" y="244" width="920" height="96" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="34" y="264" font-size="12.5" fill="#111827" font-weight="600">③ 传输适配：SSLSocketImpl 与 SSLEngineImpl 都实现 SSLTransport，内部各持一个 TransportContext</text>
+  <rect x="32" y="272" width="446" height="58" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="42" y="290" font-size="12.1" fill="#111827" font-weight="600">SSLSocketImpl（阻塞流）</text>
+  <text x="42" y="305" font-size="9.7" fill="#111827">startHandshake → kickstart → readHandshakeRecord；AppInputStream 首次 read 自动握手</text>
+  <text x="42" y="321" font-size="11.4" fill="#111827">useDelegatedTask()=false；握手完成监听器在独立线程回调</text>
+  <rect x="486" y="272" width="442" height="58" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="496" y="290" font-size="12.1" fill="#111827" font-weight="600">SSLEngineImpl（ByteBuffer 回合制）</text>
+  <text x="496" y="305" font-size="9.7" fill="#111827">wrap / unwrap 由调用方驱动；状态有 NEED_WRAP / NEED_UNWRAP / NEED_TASK / FINISHED</text>
+  <text x="496" y="321" font-size="9.4" fill="#111827">useDelegatedTask()=true：多数握手消息先入 delegatedActions，再由 DelegatedTask.run 处理</text>
 
-  <line x1="480" y1="340" x2="480" y2="356" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="480" y1="340" x2="480" y2="356" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="20" y="358" width="920" height="112" rx="8" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="34" y="378" font-size="10.6" fill="#1f2a3a" font-weight="600">④ 握手状态机：HandshakeContext（Client / Server / PostHandshake）+ SSLHandshake 枚举的 consumer / producer 注册表</text>
-  <text x="34" y="397" font-size="8" fill="#1f2a3a">TransportContext.kickstart() 按 isNegotiated 与是否 TLS 1.3 创建上下文：已协商的 TLS 1.3 走 PostHandshakeContext，否则按 sslConfig.isClientMode 分流</text>
-  <text x="34" y="414" font-size="8" fill="#1f2a3a">HandshakeContext.dispatch(type, fragment)：查 handshakeConsumers.get(type)，缺失即 fatal UNEXPECTED_MESSAGE；消费完成后 handshakeHash.consume()</text>
-  <text x="34" y="431" font-size="8" fill="#1f2a3a">TLS 1.3：ClientHello → [HelloRetryRequest] → ServerHello → EncryptedExtensions → [CertificateRequest] → Certificate → CertificateVerify → Finished → [NewSessionTicket / KeyUpdate]</text>
-  <text x="34" y="448" font-size="8" fill="#1f2a3a">TLS 1.2 旧分支：T12* consumer / producer 与 ChangeCipherSpec、HelloRequest、扩展 master secret、会话票据并存；renegotiation 与 secure renegotiation 单独校验</text>
+  <rect x="20" y="358" width="920" height="112" rx="8" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="34" y="378" font-size="12.5" fill="#111827" font-weight="600">④ 握手状态机：HandshakeContext（Client / Server / PostHandshake）+ SSLHandshake 枚举的 consumer / producer 注册表</text>
+  <text x="34" y="397" font-size="11.4" fill="#111827">TransportContext.kickstart() 按 isNegotiated 与是否 TLS 1.3 创建上下文：已协商的 TLS 1.3 走 PostHandshakeContext，否则按 sslConfig.isClientMode 分流</text>
+  <text x="34" y="414" font-size="11.4" fill="#111827">HandshakeContext.dispatch(type, fragment)：查 handshakeConsumers.get(type)，缺失即 fatal UNEXPECTED_MESSAGE；消费完成后 handshakeHash.consume()</text>
+  <text x="34" y="431" font-size="9.4" fill="#111827">TLS 1.3：ClientHello → [HelloRetryRequest] → ServerHello → EncryptedExtensions → [CertificateRequest] → Certificate → CertificateVerify → Finished → [NewSessionTicket / KeyUpdate]</text>
+  <text x="34" y="448" font-size="11.2" fill="#111827">TLS 1.2 旧分支：T12* consumer / producer 与 ChangeCipherSpec、HelloRequest、扩展 master secret、会话票据并存；renegotiation 与 secure renegotiation 单独校验</text>
 
-  <line x1="250" y1="470" x2="250" y2="486" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
-  <line x1="710" y1="470" x2="710" y2="486" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="250" y1="470" x2="250" y2="486" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
+  <line x1="710" y1="470" x2="710" y2="486" stroke="#1e1e1e" stroke-width="1.65" marker-end="url(#ah)"/>
 
-  <rect x="20" y="488" width="450" height="94" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="34" y="508" font-size="10.2" fill="#1f2a3a" font-weight="600">⑤a 密钥派生：SSLSecretDerivation + SSLTrafficKeyDerivation</text>
-  <text x="34" y="527" font-size="8" fill="#1f2a3a">TLS 1.3：javax.crypto.KDF（HKDF）+ createHkdfInfo(label, transcriptHash, length)</text>
-  <text x="34" y="544" font-size="8" fill="#1f2a3a">handshake → master → app traffic secret → key / iv；traffic upd 用于 KeyUpdate</text>
-  <text x="34" y="561" font-size="8" fill="#1f2a3a">TLS 1.2：SSLMasterKeyDerivation / SSLTrafficKeyDerivation 走 SunTls12* KeyGenerator</text>
-  <text x="34" y="577" font-size="8" fill="#1f2a3a">NewSessionTicket.derivePreSharedKey：resumption master secret + nonce → PSK</text>
+  <rect x="20" y="488" width="450" height="94" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="34" y="508" font-size="13.5" fill="#111827" font-weight="600">⑤a 密钥派生：SSLSecretDerivation + SSLTrafficKeyDerivation</text>
+  <text x="34" y="527" font-size="10.2" fill="#111827">TLS 1.3：javax.crypto.KDF（HKDF）+ createHkdfInfo(label, transcriptHash, length)</text>
+  <text x="34" y="544" font-size="10.4" fill="#111827">handshake → master → app traffic secret → key / iv；traffic upd 用于 KeyUpdate</text>
+  <text x="34" y="561" font-size="9.7" fill="#111827">TLS 1.2：SSLMasterKeyDerivation / SSLTrafficKeyDerivation 走 SunTls12* KeyGenerator</text>
+  <text x="34" y="577" font-size="10.7" fill="#111827">NewSessionTicket.derivePreSharedKey：resumption master secret + nonce → PSK</text>
 
-  <rect x="490" y="488" width="450" height="94" rx="8" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="504" y="508" font-size="10.2" fill="#1f2a3a" font-weight="600">⑤b 记录层：InputRecord / OutputRecord / SSLCipher / Authenticator</text>
-  <text x="504" y="527" font-size="8" fill="#1f2a3a">5 字节头；明文分片上限 16384；TLS 1.3 外包 APPLICATION_DATA + legacy 0x0303</text>
-  <text x="504" y="544" font-size="8" fill="#1f2a3a">AEAD nonce = 静态 IV XOR 64-bit 序列号；AAD 为 1 + 2 + 2 字节头字段</text>
-  <text x="504" y="561" font-size="8" fill="#1f2a3a">TLS 1.3 明文尾：真实 content type + 16 字节零填充；解出后逐字节去零得到内层类型</text>
-  <text x="504" y="577" font-size="8" fill="#1f2a3a">密钥用量到 2^37 字节触发 KeyUpdate；close_notify 关闭语义</text>
+  <rect x="490" y="488" width="450" height="94" rx="8" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="504" y="508" font-size="12.5" fill="#111827" font-weight="600">⑤b 记录层：InputRecord / OutputRecord / SSLCipher / Authenticator</text>
+  <text x="504" y="527" font-size="10.9" fill="#111827">5 字节头；明文分片上限 16384；TLS 1.3 外包 APPLICATION_DATA + legacy 0x0303</text>
+  <text x="504" y="544" font-size="11.4" fill="#111827">AEAD nonce = 静态 IV XOR 64-bit 序列号；AAD 为 1 + 2 + 2 字节头字段</text>
+  <text x="504" y="561" font-size="10.9" fill="#111827">TLS 1.3 明文尾：真实 content type + 16 字节零填充；解出后逐字节去零得到内层类型</text>
+  <text x="504" y="577" font-size="11.4" fill="#111827">密钥用量到 2^37 字节触发 KeyUpdate；close_notify 关闭语义</text>
 
-  <rect x="20" y="598" width="920" height="102" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="618" font-size="10.4" fill="#1f2a3a" font-weight="600">⑥ 信任与身份：X509TrustManagerImpl → Validator（PKIX）→ HostnameChecker / SNI / ALPN / OCSP stapling</text>
-  <text x="34" y="637" font-size="8" fill="#1f2a3a">CertificateMessage 消费时调用 checkServerTrusted / checkClientTrusted，传入 SSLSocket 或 SSLEngine 以便读取握手会话与扩展</text>
-  <text x="34" y="654" font-size="8" fill="#1f2a3a">endpointIdentificationAlgorithm 非空时再查主机名：HTTPS / LDAPS 走 HostnameChecker，优先 SNI 主机名再回退 peerHost</text>
-  <text x="34" y="671" font-size="8" fill="#1f2a3a">默认信任库由 TrustStoreManager 解析：javax.net.ssl.trustStore → jssecacerts → cacerts（$JAVA_HOME/lib/security）</text>
-  <text x="34" y="688" font-size="8" fill="#1f2a3a">默认 named groups 首位是混合 KEM 组 X25519MLKEM768（再 X25519、secp256r1、secp384r1、secp521r1、x448、ffdhe2048…）</text>
+  <rect x="20" y="598" width="920" height="102" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="618" font-size="13.7" fill="#111827" font-weight="600">⑥ 信任与身份：X509TrustManagerImpl → Validator（PKIX）→ HostnameChecker / SNI / ALPN / OCSP stapling</text>
+  <text x="34" y="637" font-size="11.4" fill="#111827">CertificateMessage 消费时调用 checkServerTrusted / checkClientTrusted，传入 SSLSocket 或 SSLEngine 以便读取握手会话与扩展</text>
+  <text x="34" y="654" font-size="11.4" fill="#111827">endpointIdentificationAlgorithm 非空时再查主机名：HTTPS / LDAPS 走 HostnameChecker，优先 SNI 主机名再回退 peerHost</text>
+  <text x="34" y="671" font-size="11.4" fill="#111827">默认信任库由 TrustStoreManager 解析：javax.net.ssl.trustStore → jssecacerts → cacerts（$JAVA_HOME/lib/security）</text>
+  <text x="34" y="688" font-size="11.4" fill="#111827">默认 named groups 首位是混合 KEM 组 X25519MLKEM768（再 X25519、secp256r1、secp384r1、secp521r1、x448、ffdhe2048…）</text>
 </svg>

@@ -94,6 +94,8 @@ static inline int cap_capable_helper(const struct cred *cred,
 
 ## Seccomp
 
+> 本节保留 seccomp 与 capability 的概览；按 7.2.7 源码展开的 filter 链、TSYNC、user notification 与容器落点见独立专题 [seccomp](/docs/CS/OS/Linux/Security/seccomp.md)。
+
 ### Data Model
 
 seccomp 把一个 cBPF 程序编译成内核里的 `struct bpf_prog`，输入是 `struct seccomp_data`（syscall 号、架构、指令指针、6 个参数），输出是一个 32 位动作值。过滤器可以叠加，每个任务用链表保存：

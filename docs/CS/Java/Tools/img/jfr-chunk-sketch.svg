@@ -1,121 +1,121 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="700" viewBox="0 0 960 700" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="700" viewBox="0 0 960 700" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>JFR Chunk 文件格式、轮转与保留：68 字节头、写入封口、读端重读与 everyChunk 正反馈</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="31" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
     <marker id="ahr" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#b4532a" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#b4532a" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
-  <text x="28" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">JFR Chunk：68 字节头 + 只追加事件流，轮转封口，保留有界</text>
-  <text x="28" y="52" font-size="10.2" fill="#495057">jdk-25.0.5-ga — 原生写端 JfrChunkWriter 与 Java 解析端 ChunkHeader 共享同一套偏移约定</text>
+  <text x="28" y="32" font-size="19" fill="#1e1e1e" font-weight="600">JFR Chunk：68 字节头 + 只追加事件流，轮转封口，保留有界</text>
+  <text x="28" y="52" font-size="13.5" fill="#1f2937">jdk-25.0.5-ga — 原生写端 JfrChunkWriter 与 Java 解析端 ChunkHeader 共享同一套偏移约定</text>
 
   <!-- 68-byte header -->
-  <text x="28" y="88" font-size="10.6" fill="#1f2a3a" font-weight="600">① Chunk Header 布局（68 字节，大端）</text>
+  <text x="28" y="88" font-size="12.5" fill="#111827" font-weight="600">① Chunk Header 布局（68 字节，大端）</text>
   <g font-size="7.6" fill="#1f2a3a" text-anchor="middle">
-    <rect x="28" y="102" width="52" height="56" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-    <text x="54" y="122">FLR\0</text><text x="54" y="138" font-size="6.8">magic 4B</text><text x="54" y="150" font-size="6.8">@0</text>
+    <rect x="28" y="102" width="52" height="56" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+    <text x="54" y="122">FLR\0</text><text x="54" y="138" font-size="6.8">magic 4B</text><text x="54" y="150" font-size="11.4">@0</text>
 
-    <rect x="80" y="102" width="52" height="56" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-    <text x="106" y="122">version</text><text x="106" y="138" font-size="6.8">major/minor</text><text x="106" y="150" font-size="6.8">@4</text>
+    <rect x="80" y="102" width="52" height="56" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+    <text x="106" y="122">version</text><text x="106" y="138" font-size="6.8">major/minor</text><text x="106" y="150" font-size="11.4">@4</text>
 
-    <rect x="132" y="102" width="104" height="56" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-    <text x="184" y="122">size</text><text x="184" y="138" font-size="6.8">8B · @8</text>
+    <rect x="132" y="102" width="104" height="56" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+    <text x="184" y="122">size</text><text x="184" y="138" font-size="11.4">8B · @8</text>
 
-    <rect x="236" y="102" width="104" height="56" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-    <text x="288" y="122">checkpoint</text><text x="288" y="138" font-size="6.8">8B · @16</text>
+    <rect x="236" y="102" width="104" height="56" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+    <text x="288" y="122">checkpoint</text><text x="288" y="138" font-size="10.7">8B · @16</text>
 
-    <rect x="340" y="102" width="104" height="56" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-    <text x="392" y="122">metadata</text><text x="392" y="138" font-size="6.8">8B · @24</text>
+    <rect x="340" y="102" width="104" height="56" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+    <text x="392" y="122">metadata</text><text x="392" y="138" font-size="10.7">8B · @24</text>
 
-    <rect x="444" y="102" width="104" height="56" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-    <text x="496" y="122">startNanos</text><text x="496" y="138" font-size="6.8">8B · @32</text>
+    <rect x="444" y="102" width="104" height="56" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+    <text x="496" y="122">startNanos</text><text x="496" y="138" font-size="10.7">8B · @32</text>
 
-    <rect x="548" y="102" width="104" height="56" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-    <text x="600" y="122">durationNanos</text><text x="600" y="138" font-size="6.8">8B · @40</text>
+    <rect x="548" y="102" width="104" height="56" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+    <text x="600" y="122">durationNanos</text><text x="600" y="138" font-size="10.7">8B · @40</text>
 
-    <rect x="652" y="102" width="104" height="56" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-    <text x="704" y="122">startTicks</text><text x="704" y="138" font-size="6.8">8B · @48</text>
+    <rect x="652" y="102" width="104" height="56" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+    <text x="704" y="122">startTicks</text><text x="704" y="138" font-size="10.7">8B · @48</text>
 
-    <rect x="756" y="102" width="104" height="56" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-    <text x="808" y="122">cpuFrequency</text><text x="808" y="138" font-size="6.8">8B · @56</text>
+    <rect x="756" y="102" width="104" height="56" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+    <text x="808" y="122">cpuFrequency</text><text x="808" y="138" font-size="10.7">8B · @56</text>
 
-    <rect x="860" y="102" width="36" height="56" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-    <text x="878" y="122">gen</text><text x="878" y="138" font-size="6.6">2B</text><text x="878" y="150" font-size="6.6">@64</text>
+    <rect x="860" y="102" width="36" height="56" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+    <text x="878" y="122">gen</text><text x="878" y="138" font-size="11.4">2B</text><text x="878" y="150" font-size="11.4">@64</text>
 
-    <rect x="896" y="102" width="36" height="56" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-    <text x="914" y="122">flag</text><text x="914" y="138" font-size="6.6">2B</text><text x="914" y="150" font-size="6.6">@66</text>
+    <rect x="896" y="102" width="36" height="56" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+    <text x="914" y="122">flag</text><text x="914" y="138" font-size="11.4">2B</text><text x="914" y="150" font-size="11.4">@66</text>
   </g>
-  <text x="28" y="178" font-size="8.4" fill="#495057">version 仅接受 1.x / 2.x；Java 读端在 @64 读 fileState（0=finished，255=正在更新则 poll 重读），在 @67 读 flag 的 MASK_FINAL_CHUNK（1&lt;&lt;1）</text>
-  <text x="28" y="195" font-size="8.4" fill="#b4532a">size / duration / generation / flag 由写端边写边回填：文件还在写时这些字段不是最终值，读端必须 refresh() 轮询到 header 一致</text>
+  <text x="28" y="178" font-size="11.4" fill="#1f2937">version 仅接受 1.x / 2.x；Java 读端在 @64 读 fileState（0=finished，255=正在更新则 poll 重读），在 @67 读 flag 的 MASK_FINAL_CHUNK（1&lt;&lt;1）</text>
+  <text x="28" y="195" font-size="11.4" fill="#b4532a">size / duration / generation / flag 由写端边写边回填：文件还在写时这些字段不是最终值，读端必须 refresh() 轮询到 header 一致</text>
 
   <!-- lifecycle 4 boxes -->
-  <text x="28" y="230" font-size="10.6" fill="#1f2a3a" font-weight="600">② Chunk 生命周期与双端协作</text>
-  <rect x="28" y="246" width="208" height="150" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="43" y="267" font-size="9.8" fill="#1f2a3a" font-weight="600">1. 建仓 / 开新块</text>
-  <text x="43" y="286" font-size="8.2" fill="#1f2a3a">Repository.newChunk()</text>
-  <text x="43" y="302" font-size="8.2" fill="#1f2a3a">目录 yyyyMMddHHmmss_pid</text>
-  <text x="43" y="318" font-size="8.2" fill="#1f2a3a">JVM.setRepositoryLocation(path)</text>
-  <text x="43" y="334" font-size="8.2" fill="#1f2a3a">写 meta events 与 checkpoint 头</text>
-  <text x="43" y="350" font-size="8.2" fill="#1f2a3a">JfrChunkWriter::open()</text>
-  <text x="43" y="366" font-size="8.0" fill="#7a4b12">只有 native 写端持有 fd，</text>
-  <text x="43" y="381" font-size="8.0" fill="#7a4b12">Java 侧负责目录与元数据编排</text>
+  <text x="28" y="230" font-size="12.5" fill="#111827" font-weight="600">② Chunk 生命周期与双端协作</text>
+  <rect x="28" y="246" width="208" height="150" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="43" y="267" font-size="12.9" fill="#111827" font-weight="600">1. 建仓 / 开新块</text>
+  <text x="43" y="286" font-size="11.4" fill="#111827">Repository.newChunk()</text>
+  <text x="43" y="302" font-size="11.4" fill="#111827">目录 yyyyMMddHHmmss_pid</text>
+  <text x="43" y="318" font-size="11.2" fill="#111827">JVM.setRepositoryLocation(path)</text>
+  <text x="43" y="334" font-size="11.4" fill="#111827">写 meta events 与 checkpoint 头</text>
+  <text x="43" y="350" font-size="11.4" fill="#111827">JfrChunkWriter::open()</text>
+  <text x="43" y="366" font-size="11.4" fill="#7a4b12">只有 native 写端持有 fd，</text>
+  <text x="43" y="381" font-size="11.4" fill="#7a4b12">Java 侧负责目录与元数据编排</text>
 
-  <line x1="236" y1="321" x2="256" y2="321" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="236" y1="321" x2="256" y2="321" stroke="#1e1e1e" stroke-width="1.77" marker-end="url(#ah)"/>
 
-  <rect x="260" y="246" width="208" height="150" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="275" y="267" font-size="9.8" fill="#1f2a3a" font-weight="600">2. 追加写事件</text>
-  <text x="275" y="286" font-size="8.2" fill="#1f2a3a">业务线程只写线程缓冲；</text>
-  <text x="275" y="302" font-size="8.2" fill="#1f2a3a">Recorder Service / flush 把</text>
-  <text x="275" y="318" font-size="8.2" fill="#1f2a3a">缓冲数据落到当前 chunk</text>
-  <text x="275" y="334" font-size="8.2" fill="#1f2a3a">事件体积：1B 或 4B 长度前缀</text>
-  <text x="275" y="350" font-size="8.2" fill="#1f2a3a">+ typeId + 字段/栈 id</text>
-  <text x="275" y="366" font-size="8.0" fill="#2f6fb3">chunk 只追加不原地改事件；</text>
-  <text x="275" y="381" font-size="8.0" fill="#2f6fb3">只有 68B header 会被回填</text>
+  <rect x="260" y="246" width="208" height="150" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="275" y="267" font-size="12.9" fill="#111827" font-weight="600">2. 追加写事件</text>
+  <text x="275" y="286" font-size="11.4" fill="#111827">业务线程只写线程缓冲；</text>
+  <text x="275" y="302" font-size="11.4" fill="#111827">Recorder Service / flush 把</text>
+  <text x="275" y="318" font-size="11.4" fill="#111827">缓冲数据落到当前 chunk</text>
+  <text x="275" y="334" font-size="11.4" fill="#111827">事件体积：1B 或 4B 长度前缀</text>
+  <text x="275" y="350" font-size="11.4" fill="#111827">+ typeId + 字段/栈 id</text>
+  <text x="275" y="366" font-size="11.4" fill="#2f6fb3">chunk 只追加不原地改事件；</text>
+  <text x="275" y="381" font-size="11.4" fill="#2f6fb3">只有 68B header 会被回填</text>
 
-  <line x1="468" y1="321" x2="488" y2="321" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="468" y1="321" x2="488" y2="321" stroke="#1e1e1e" stroke-width="1.77" marker-end="url(#ah)"/>
 
-  <rect x="492" y="246" width="208" height="150" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="507" y="267" font-size="9.8" fill="#1f2a3a" font-weight="600">3. 轮转 / 封口</text>
-  <text x="507" y="286" font-size="8.2" fill="#1f2a3a">触发：写满阈值 / maxAge /</text>
-  <text x="507" y="302" font-size="8.2" fill="#1f2a3a">maxSize / 手动 dump·rotate</text>
-  <text x="507" y="318" font-size="8.2" fill="#1f2a3a">finishChunk：回填 size、duration，</text>
-  <text x="507" y="334" font-size="8.2" fill="#1f2a3a">generation 写成 COMPLETE</text>
-  <text x="507" y="350" font-size="8.2" fill="#1f2a3a">PlatformRecorder.rotateDisk()</text>
-  <text x="507" y="366" font-size="8.0" fill="#1f5c34">旧 chunk 进入只读集合，</text>
-  <text x="507" y="381" font-size="8.0" fill="#1f5c34">新 chunk 从空头继续写</text>
+  <rect x="492" y="246" width="208" height="150" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="507" y="267" font-size="12.9" fill="#111827" font-weight="600">3. 轮转 / 封口</text>
+  <text x="507" y="286" font-size="11.4" fill="#111827">触发：写满阈值 / maxAge /</text>
+  <text x="507" y="302" font-size="11.4" fill="#111827">maxSize / 手动 dump·rotate</text>
+  <text x="507" y="318" font-size="10.9" fill="#111827">finishChunk：回填 size、duration，</text>
+  <text x="507" y="334" font-size="11.4" fill="#111827">generation 写成 COMPLETE</text>
+  <text x="507" y="350" font-size="11.4" fill="#111827">PlatformRecorder.rotateDisk()</text>
+  <text x="507" y="366" font-size="11.4" fill="#1f5c34">旧 chunk 进入只读集合，</text>
+  <text x="507" y="381" font-size="11.4" fill="#1f5c34">新 chunk 从空头继续写</text>
 
-  <line x1="700" y1="321" x2="720" y2="321" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="700" y1="321" x2="720" y2="321" stroke="#1e1e1e" stroke-width="1.77" marker-end="url(#ah)"/>
 
-  <rect x="724" y="246" width="212" height="150" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="739" y="267" font-size="9.8" fill="#1f2a3a" font-weight="600">4. 消费 / 保留 / 删除</text>
-  <text x="739" y="286" font-size="8.2" fill="#1f2a3a">RecordingFile 单文件顺序读</text>
-  <text x="739" y="302" font-size="8.2" fill="#1f2a3a">RecordingStream 追目录里新 chunk</text>
-  <text x="739" y="318" font-size="8.2" fill="#1f2a3a">trimToAge / maxSize 删最旧块</text>
-  <text x="739" y="334" font-size="8.2" fill="#1f2a3a">（至少保留 1 个 chunk）</text>
-  <text x="739" y="350" font-size="8.2" fill="#1f2a3a">dump 时克隆 chunk 列表快照</text>
-  <text x="739" y="366" font-size="8.0" fill="#b4532a">release() 后由 FilePurger.purge()</text>
-  <text x="739" y="381" font-size="8.0" fill="#b4532a">异步删文件，避免阻塞录制</text>
+  <rect x="724" y="246" width="212" height="150" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="739" y="267" font-size="12.9" fill="#111827" font-weight="600">4. 消费 / 保留 / 删除</text>
+  <text x="739" y="286" font-size="11.4" fill="#111827">RecordingFile 单文件顺序读</text>
+  <text x="739" y="302" font-size="11.4" fill="#111827">RecordingStream 追目录里新 chunk</text>
+  <text x="739" y="318" font-size="11.4" fill="#111827">trimToAge / maxSize 删最旧块</text>
+  <text x="739" y="334" font-size="11.4" fill="#111827">（至少保留 1 个 chunk）</text>
+  <text x="739" y="350" font-size="11.4" fill="#111827">dump 时克隆 chunk 列表快照</text>
+  <text x="739" y="366" font-size="11.4" fill="#b4532a">release() 后由 FilePurger.purge()</text>
+  <text x="739" y="381" font-size="11.4" fill="#b4532a">异步删文件，避免阻塞录制</text>
 
   <!-- rotation coordination -->
-  <rect x="28" y="422" width="904" height="106" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="44" y="444" font-size="10.4" fill="#1f2a3a" font-weight="600">③ 轮转的双端协作：HotSpot 判阈值，Java PlatformRecorder 换文件</text>
-  <text x="44" y="464" font-size="8.6" fill="#1f2a3a">Recorder Thread 每次醒来调 JfrChunkRotation::evaluate(writer)：writer.size_written() &gt; threshold 时置 rotate 标志并 notify JVM.CHUNK_ROTATION_MONITOR</text>
-  <text x="44" y="481" font-size="8.6" fill="#1f2a3a">"JFR Periodic Tasks" 线程被唤醒 → JVM.shouldRotateDisk() 为 true → PlatformRecorder.rotateDisk()：Repository.newChunk() → MetadataRepository.setOutput(newPath) → finishChunk(old)</text>
-  <text x="44" y="498" font-size="8.6" fill="#1f2a3a">同时按需完成：EventLog.update()、PeriodicEvents.doPeriodic()（@Period 事件）、takeNap(wait)；maxAge / maxSize 的裁剪则在 Recording 侧按 chunk 时间戳与总大小做</text>
-  <text x="44" y="516" font-size="8.2" fill="#2f6fb3">内存录制（toDisk=false）时，JfrRecorderService.in_memory_rotation() 开新 chunk 并把内存缓冲 dump 进去；磁盘录制走 chunk_rotation() 先 finalize 当前块再开新块</text>
+  <rect x="28" y="422" width="904" height="106" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="44" y="444" font-size="13.7" fill="#111827" font-weight="600">③ 轮转的双端协作：HotSpot 判阈值，Java PlatformRecorder 换文件</text>
+  <text x="44" y="464" font-size="11.2" fill="#111827">Recorder Thread 每次醒来调 JfrChunkRotation::evaluate(writer)：writer.size_written() &gt; threshold 时置 rotate 标志并 notify JVM.CHUNK_ROTATION_MONITOR</text>
+  <text x="44" y="481" font-size="9.2" fill="#111827">"JFR Periodic Tasks" 线程被唤醒 → JVM.shouldRotateDisk() 为 true → PlatformRecorder.rotateDisk()：Repository.newChunk() → MetadataRepository.setOutput(newPath) → finishChunk(old)</text>
+  <text x="44" y="498" font-size="10.7" fill="#111827">同时按需完成：EventLog.update()、PeriodicEvents.doPeriodic()（@Period 事件）、takeNap(wait)；maxAge / maxSize 的裁剪则在 Recording 侧按 chunk 时间戳与总大小做</text>
+  <text x="44" y="516" font-size="10.9" fill="#2f6fb3">内存录制（toDisk=false）时，JfrRecorderService.in_memory_rotation() 开新 chunk 并把内存缓冲 dump 进去；磁盘录制走 chunk_rotation() 先 finalize 当前块再开新块</text>
 
   <!-- avalanche warning -->
-  <rect x="28" y="552" width="904" height="122" rx="8" fill="#fff6ee" stroke="#b4532a" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="44" y="575" font-size="10.4" fill="#b4532a" font-weight="600">④ 正反馈陷阱：everyChunk + 小 chunk + 大 ThreadDump</text>
-  <text x="44" y="596" font-size="8.7" fill="#1f2a3a">JDK 25 default.jfc 的 jdk.ThreadDump 默认选择项为 once，映射到 period=everyChunk；chunk 默认 maxChunkSize = 12 MiB</text>
-  <text x="44" y="614" font-size="8.7" fill="#1f2a3a">线程很多时，一次 ThreadDump 事件可能超过 12 MiB → 写满触发轮转 → 新 chunk 立刻再触发 everyChunk → 再写满 → 再轮转 ……</text>
-  <text x="44" y="632" font-size="8.7" fill="#b4532a">结果：CPU/磁盘持续打满、chunk 无限增殖、更早的事件被 maxSize 裁掉，表现为录制雪崩。固定时间周期（如 60 s）或先关掉 thread-dump，比调大 chunk 更有效</text>
-  <text x="44" y="654" font-size="8.4" fill="#495057">判据：先看 $JAVA_HOME/lib/jfr/default.jfc 里哪些事件是 everyChunk，再结合线程数与单事件体积评估；不要只用“默认开销 &lt;1%”作为生产免检结论</text>
+  <rect x="28" y="552" width="904" height="122" rx="8" fill="#fff6ee" stroke="#b4532a" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="44" y="575" font-size="13.7" fill="#b4532a" font-weight="600">④ 正反馈陷阱：everyChunk + 小 chunk + 大 ThreadDump</text>
+  <text x="44" y="596" font-size="11.5" fill="#111827">JDK 25 default.jfc 的 jdk.ThreadDump 默认选择项为 once，映射到 period=everyChunk；chunk 默认 maxChunkSize = 12 MiB</text>
+  <text x="44" y="614" font-size="11.5" fill="#111827">线程很多时，一次 ThreadDump 事件可能超过 12 MiB → 写满触发轮转 → 新 chunk 立刻再触发 everyChunk → 再写满 → 再轮转 ……</text>
+  <text x="44" y="632" font-size="11.5" fill="#b4532a">结果：CPU/磁盘持续打满、chunk 无限增殖、更早的事件被 maxSize 裁掉，表现为录制雪崩。固定时间周期（如 60 s）或先关掉 thread-dump，比调大 chunk 更有效</text>
+  <text x="44" y="654" font-size="11.4" fill="#1f2937">判据：先看 $JAVA_HOME/lib/jfr/default.jfc 里哪些事件是 everyChunk，再结合线程数与单事件体积评估；不要只用“默认开销 &lt;1%”作为生产免检结论</text>
 </svg>

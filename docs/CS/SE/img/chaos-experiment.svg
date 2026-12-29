@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4921" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4938" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="600" fill="#FDFCF8"/>
+  <rect width="1000" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">混沌工程：先定义稳态，再做可中止的受控实验</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">不是随机破坏——假设、爆炸半径、稳态指标、停止条件、复盘转化缺一不可</text>
+
+  <!-- 5 steps -->
+  <rect x="49" y="100" width="166" height="104" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="49" y="100" width="166" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="132" y="138" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">定义稳态</text>
+  <text x="132" y="164" font-size="11.5" fill="#55636F" text-anchor="middle">SLI · 业务指标</text>
+  <text x="132" y="184" font-size="11.5" fill="#55636F" text-anchor="middle">基线窗口与阈值</text>
+
+  <line x1="218" y1="152" x2="228" y2="152" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="236,152 228,147.5 228,156.5" fill="#2B3A47"/>
+
+  <rect x="240" y="100" width="166" height="104" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="240" y="100" width="166" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="323" y="138" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">提出假设</text>
+  <text x="323" y="164" font-size="11.5" fill="#55636F" text-anchor="middle">注入 X 后，成功率</text>
+  <text x="323" y="184" font-size="11.5" fill="#55636F" text-anchor="middle">仍 ≥ 99.9%</text>
+
+  <line x1="409" y1="152" x2="419" y2="152" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="427,152 419,147.5 419,156.5" fill="#2B3A47"/>
+
+  <rect x="431" y="100" width="166" height="104" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="431" y="100" width="166" height="7" rx="3.5" fill="#A83226"/>
+  <text x="514" y="138" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">注入故障</text>
+  <text x="514" y="164" font-size="11.5" fill="#55636F" text-anchor="middle">网络 · 实例 · 依赖</text>
+  <text x="514" y="184" font-size="11.5" fill="#55636F" text-anchor="middle">资源 · 延迟 · 异常</text>
+
+  <line x1="600" y1="152" x2="610" y2="152" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="618,152 610,147.5 610,156.5" fill="#2B3A47"/>
+
+  <rect x="622" y="100" width="166" height="104" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="622" y="100" width="166" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="705" y="138" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">观察对比</text>
+  <text x="705" y="164" font-size="11.5" fill="#55636F" text-anchor="middle">指标曲线 · 告警</text>
+  <text x="705" y="184" font-size="11.5" fill="#55636F" text-anchor="middle">值班是否及时发现</text>
+
+  <line x1="791" y1="152" x2="801" y2="152" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="809,152 801,147.5 801,156.5" fill="#2B3A47"/>
+
+  <rect x="813" y="100" width="138" height="104" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="813" y="100" width="138" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="882" y="138" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">中止或复盘</text>
+  <text x="882" y="164" font-size="11.5" fill="#55636F" text-anchor="middle">越线即停</text>
+  <text x="882" y="184" font-size="11.5" fill="#55636F" text-anchor="middle">发现转行动项</text>
+
+  <!-- Feedback loop -->
+  <path d="M 882 208 L 882 244 Q 882 260 866 260 L 148 260 Q 132 260 132 244 L 132 216" fill="none" stroke="#B0661A" stroke-width="2.2" stroke-linecap="round"/>
+  <polygon points="132,206 124,222 140,222" fill="#B0661A"/>
+  <rect x="330" y="238" width="340" height="44" rx="9" fill="#FBF0E2" stroke="#B0661A" stroke-width="1.4" filter="url(#soft)"/>
+  <text x="500" y="265" font-size="12.5" fill="#8A5114" font-weight="700" text-anchor="middle">持续小规模实验 → 扩大爆炸半径 → Game Day 演练</text>
+
+  <!-- Two cards -->
+  <rect x="40" y="306" width="446" height="166" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="306" width="446" height="8" rx="4" fill="#A83226"/>
+  <text x="60" y="346" font-size="15.5" fill="#16232E" font-weight="700">爆炸半径与安全护栏</text>
+  <text x="60" y="376" font-size="12.5" fill="#2B3A47">先低峰小比例，验证后再逐步扩大范围</text>
+  <text x="60" y="400" font-size="12.5" fill="#2B3A47">自动中止：指标越界立即恢复注入</text>
+  <text x="60" y="424" font-size="12.5" fill="#2B3A47">一次只注入一个主要变量，保留前后对比</text>
+  <text x="60" y="448" font-size="12.5" fill="#2B3A47">先测试/预发，再生产低风险；避开大促与发布窗口</text>
+
+  <rect x="514" y="306" width="446" height="166" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="306" width="446" height="8" rx="4" fill="#2F5F8F"/>
+  <text x="534" y="346" font-size="15.5" fill="#16232E" font-weight="700">实验能暴露什么</text>
+  <text x="534" y="376" font-size="12.5" fill="#2B3A47">超时、重试配置不合理与缺少背压</text>
+  <text x="534" y="400" font-size="12.5" fill="#2B3A47">单点故障、主备切换从未演练</text>
+  <text x="534" y="424" font-size="12.5" fill="#2B3A47">依赖降级开关缺失或未验证</text>
+  <text x="534" y="448" font-size="12.5" fill="#2B3A47">连接池 / 线程池耗尽；容量与限流阈值偏差</text>
+
+  <rect x="40" y="488" width="920" height="52" rx="10" fill="#16232E"/>
+  <text x="500" y="512" font-size="13.5" fill="#F6F1E4" text-anchor="middle">与事故演练互补：Game Day 验证监控够不够早、告警可不可执行、runbook 准不准</text>
+  <text x="500" y="532" font-size="12.5" fill="#E7DFC9" text-anchor="middle">混沌工程是「主动实验按假设推进」，不是「随机搞破坏」；每次实验都要有结论落地</text>
+</svg>

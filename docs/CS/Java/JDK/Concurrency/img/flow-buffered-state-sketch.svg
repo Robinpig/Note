@@ -1,156 +1,156 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="830" viewBox="0 0 960 830" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="830" viewBox="0 0 960 830" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>BufferedSubscription 的 ctl 状态位、环形缓冲区与消费循环</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="830" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">BufferedSubscription：环形缓冲区、ctl 位、消费循环与阻塞生产者握手</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · SubmissionPublisher.BufferedSubscription / ConsumerTask / ManagedBlocker</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">BufferedSubscription：环形缓冲区、ctl 位、消费循环与阻塞生产者握手</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · SubmissionPublisher.BufferedSubscription / ConsumerTask / ManagedBlocker</text>
 
   <!-- 左上：环形缓冲区 -->
-  <rect x="20" y="66" width="462" height="270" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 每订阅者独立 ring buffer：单生产者 / 单消费者</text>
+  <rect x="20" y="66" width="462" height="270" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① 每订阅者独立 ring buffer：单生产者 / 单消费者</text>
 
-  <rect x="34" y="98" width="76" height="52" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="116" font-size="7.5" fill="#1f2a3a">array[0]</text>
-  <text x="44" y="131" font-size="7" fill="#495057">已消费/空</text>
-  <rect x="114" y="98" width="76" height="52" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="124" y="116" font-size="7.5" fill="#1f2a3a">array[1]</text>
-  <text x="124" y="131" font-size="7" fill="#495057">待消费 item</text>
-  <rect x="194" y="98" width="76" height="52" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="204" y="116" font-size="7.5" fill="#1f2a3a">array[2]</text>
-  <text x="204" y="131" font-size="7" fill="#495057">待消费 item</text>
-  <rect x="274" y="98" width="76" height="52" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="4 3" filter="url(#rough)"/>
-  <text x="284" y="116" font-size="7.5" fill="#1f2a3a">…</text>
-  <text x="284" y="131" font-size="5.5" fill="#495057">cap - 1</text>
-  <rect x="354" y="98" width="114" height="52" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="364" y="116" font-size="7.5" fill="#1f2a3a">tail → 下一个写</text>
-  <text x="364" y="131" font-size="7.5" fill="#1f2a3a">head → 下一个读</text>
+  <rect x="34" y="98" width="76" height="52" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="116" font-size="11.4" fill="#111827">array[0]</text>
+  <text x="44" y="131" font-size="11.4" fill="#1f2937">已消费/空</text>
+  <rect x="114" y="98" width="76" height="52" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="124" y="116" font-size="11.4" fill="#111827">array[1]</text>
+  <text x="124" y="131" font-size="11.4" fill="#1f2937">待消费 item</text>
+  <rect x="194" y="98" width="76" height="52" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="204" y="116" font-size="11.4" fill="#111827">array[2]</text>
+  <text x="204" y="131" font-size="11.4" fill="#1f2937">待消费 item</text>
+  <rect x="274" y="98" width="76" height="52" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" stroke-dasharray="4 3" filter="url(#rough)"/>
+  <text x="284" y="116" font-size="11.4" fill="#111827">…</text>
+  <text x="284" y="131" font-size="11.4" fill="#1f2937">cap - 1</text>
+  <rect x="354" y="98" width="114" height="52" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="364" y="116" font-size="11.4" fill="#111827">tail → 下一个写</text>
+  <text x="364" y="131" font-size="11.4" fill="#111827">head → 下一个读</text>
 
-  <text x="34" y="169" font-size="7.6" fill="#1f2a3a">· cap 是 2 的幂（roundCapacity）；初始 min(max, 32)，满时翻倍到 max</text>
-  <text x="34" y="185" font-size="7.6" fill="#1f2a3a">· 索引：i = tail &amp; (cap - 1)；n = tail + 1 - head 是放入后的估计 lag</text>
-  <text x="34" y="201" font-size="7.6" fill="#1f2a3a">· 生产者：QA.setRelease（单源 owner 且未满）/ QA.CAS / growAndOffer</text>
-  <text x="34" y="217" font-size="7.6" fill="#1f2a3a">· 消费者：QA.getAndSet(a, h &amp; (cap - 1), null) 取出并清空槽位</text>
-  <text x="34" y="233" font-size="7.6" fill="#1f2a3a">· 空槽位的 QA.getAcquire 是阻塞生产者的“可释放”条件之一</text>
+  <text x="34" y="169" font-size="11.4" fill="#111827">· cap 是 2 的幂（roundCapacity）；初始 min(max, 32)，满时翻倍到 max</text>
+  <text x="34" y="185" font-size="11.4" fill="#111827">· 索引：i = tail &amp; (cap - 1)；n = tail + 1 - head 是放入后的估计 lag</text>
+  <text x="34" y="201" font-size="11.4" fill="#111827">· 生产者：QA.setRelease（单源 owner 且未满）/ QA.CAS / growAndOffer</text>
+  <text x="34" y="217" font-size="11.4" fill="#111827">· 消费者：QA.getAndSet(a, h &amp; (cap - 1), null) 取出并清空槽位</text>
+  <text x="34" y="233" font-size="11.4" fill="#111827">· 空槽位的 QA.getAcquire 是阻塞生产者的“可释放”条件之一</text>
 
-  <rect x="34" y="246" width="434" height="76" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="44" y="262" font-size="7.6" fill="#1f2a3a" font-weight="600">内存布局</text>
-  <text x="44" y="278" font-size="7.2" fill="#1f2a3a">@Contended 类级：多个 BufferedSubscription 实例之间防伪共享</text>
-  <text x="44" y="294" font-size="7.2" fill="#1f2a3a">@Contended("c") 隔离 volatile long demand 与 volatile int waiting</text>
-  <text x="44" y="310" font-size="7.1" fill="#495057">executor 在 closeOnError 时置 null；waiter 是唯一阻塞生产者线程</text>
+  <rect x="34" y="246" width="434" height="76" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="262" font-size="11.4" fill="#111827" font-weight="600">内存布局</text>
+  <text x="44" y="278" font-size="11.4" fill="#111827">@Contended 类级：多个 BufferedSubscription 实例之间防伪共享</text>
+  <text x="44" y="294" font-size="11.4" fill="#111827">@Contended("c") 隔离 volatile long demand 与 volatile int waiting</text>
+  <text x="44" y="310" font-size="11.4" fill="#1f2937">executor 在 closeOnError 时置 null；waiter 是唯一阻塞生产者线程</text>
 
   <!-- 右上：ctl 位 -->
-  <rect x="500" y="66" width="440" height="270" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="514" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② volatile int ctl：协议状态压进一个原子字</text>
+  <rect x="500" y="66" width="440" height="270" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="514" y="86" font-size="13.5" fill="#111827" font-weight="600">② volatile int ctl：协议状态压进一个原子字</text>
 
-  <rect x="514" y="98" width="90" height="30" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="522" y="118" font-size="7.2" fill="#1f2a3a">CLOSED 0x01</text>
-  <rect x="610" y="98" width="90" height="30" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="618" y="118" font-size="7.2" fill="#1f2a3a">ACTIVE 0x02</text>
-  <rect x="706" y="98" width="90" height="30" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="714" y="118" font-size="7.2" fill="#1f2a3a">REQS 0x04</text>
-  <rect x="802" y="98" width="124" height="30" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="810" y="118" font-size="7.2" fill="#1f2a3a">ERROR 0x08</text>
+  <rect x="514" y="98" width="90" height="30" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="522" y="118" font-size="11.4" fill="#111827">CLOSED 0x01</text>
+  <rect x="610" y="98" width="90" height="30" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="618" y="118" font-size="11.4" fill="#111827">ACTIVE 0x02</text>
+  <rect x="706" y="98" width="90" height="30" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="714" y="118" font-size="11.4" fill="#111827">REQS 0x04</text>
+  <rect x="802" y="98" width="124" height="30" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="810" y="118" font-size="11.4" fill="#111827">ERROR 0x08</text>
 
-  <rect x="514" y="134" width="90" height="30" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="522" y="154" font-size="7.2" fill="#1f2a3a">COMPLETE 0x10</text>
-  <rect x="610" y="134" width="90" height="30" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="618" y="154" font-size="7.2" fill="#1f2a3a">RUN 0x20</text>
-  <rect x="706" y="134" width="90" height="30" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="714" y="154" font-size="7.2" fill="#1f2a3a">OPEN 0x40</text>
-  <rect x="802" y="134" width="124" height="30" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="810" y="154" font-size="7.2" fill="#1f2a3a">INTERRUPTED = -1L（timeout）</text>
+  <rect x="514" y="134" width="90" height="30" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="522" y="154" font-size="10.2" fill="#111827">COMPLETE 0x10</text>
+  <rect x="610" y="134" width="90" height="30" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="618" y="154" font-size="11.4" fill="#111827">RUN 0x20</text>
+  <rect x="706" y="134" width="90" height="30" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="714" y="154" font-size="11.4" fill="#111827">OPEN 0x40</text>
+  <rect x="802" y="134" width="124" height="30" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="810" y="154" font-size="7.2" fill="#111827">INTERRUPTED = -1L（timeout）</text>
 
-  <text x="514" y="184" font-size="7.6" fill="#1f2a3a">· CLOSED：置位后其余位忽略；终态回调最多一次</text>
-  <text x="514" y="200" font-size="7.6" fill="#1f2a3a">· ACTIVE：消费任务 keep-alive；生产者可刷新，避免每条消息新建任务</text>
-  <text x="514" y="216" font-size="7.6" fill="#1f2a3a">· REQS：存在（可能）非零 demand；RUN：有任务在运行或已排队</text>
-  <text x="514" y="232" font-size="7.6" fill="#1f2a3a">· OPEN：保证 onSubscribe 只回调一次；ERROR/COMPLETE 是待发终态</text>
-  <text x="514" y="248" font-size="7.6" fill="#1f2a3a">· 三个 VarHandle：CTL(ctl) / DEMAND(demand) / QA(Object[] 元素)</text>
-  <text x="514" y="264" font-size="7.2" fill="#495057">· 静态块用 MhUtil.findVarHandle + MethodHandles.arrayElementVarHandle</text>
+  <text x="514" y="184" font-size="11.4" fill="#111827">· CLOSED：置位后其余位忽略；终态回调最多一次</text>
+  <text x="514" y="200" font-size="11.4" fill="#111827">· ACTIVE：消费任务 keep-alive；生产者可刷新，避免每条消息新建任务</text>
+  <text x="514" y="216" font-size="11.4" fill="#111827">· REQS：存在（可能）非零 demand；RUN：有任务在运行或已排队</text>
+  <text x="514" y="232" font-size="11.4" fill="#111827">· OPEN：保证 onSubscribe 只回调一次；ERROR/COMPLETE 是待发终态</text>
+  <text x="514" y="248" font-size="11.4" fill="#111827">· 三个 VarHandle：CTL(ctl) / DEMAND(demand) / QA(Object[] 元素)</text>
+  <text x="514" y="264" font-size="11.4" fill="#1f2937">· 静态块用 MhUtil.findVarHandle + MethodHandles.arrayElementVarHandle</text>
 
-  <rect x="514" y="276" width="412" height="46" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="524" y="292" font-size="7.5" fill="#1f2a3a" font-weight="600">ConsumerTask extends ForkJoinTask&lt;Void&gt; implements Runnable,</text>
-  <text x="524" y="306" font-size="7.5" fill="#1f2a3a">CompletableFuture.AsynchronousCompletionTask</text>
-  <text x="524" y="318" font-size="6.8" fill="#495057">exec() / run() 都调用 consume()；ForkJoinPool 不会额外包一层</text>
+  <rect x="514" y="276" width="412" height="46" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="524" y="292" font-size="11.4" fill="#111827" font-weight="600">ConsumerTask extends ForkJoinTask&lt;Void&gt; implements Runnable,</text>
+  <text x="524" y="306" font-size="11.4" fill="#111827">CompletableFuture.AsynchronousCompletionTask</text>
+  <text x="524" y="318" font-size="11.4" fill="#1f2937">exec() / run() 都调用 consume()；ForkJoinPool 不会额外包一层</text>
 
   <!-- 底部：consume 循环与阻塞握手 -->
-  <rect x="20" y="356" width="920" height="454" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="376" font-size="10.2" fill="#1f2a3a" font-weight="600">③ consume()：批量取出、需求同步、keep-alive 与终止；右侧：阻塞生产者握手</text>
+  <rect x="20" y="356" width="920" height="454" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="376" font-size="13.5" fill="#111827" font-weight="600">③ consume()：批量取出、需求同步、keep-alive 与终止；右侧：阻塞生产者握手</text>
 
-  <rect x="34" y="388" width="548" height="408" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="406" font-size="8.5" fill="#1f2a3a" font-weight="600">ConsumerTask 执行 consume() 的循环</text>
+  <rect x="34" y="388" width="548" height="408" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="406" font-size="11.4" fill="#111827" font-weight="600">ConsumerTask 执行 consume() 的循环</text>
 
-  <rect x="46" y="416" width="524" height="36" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="56" y="431" font-size="7.4" fill="#1f2a3a">1. subscribeOnOpen(s)：OPEN 位原子检查 → 至多一次 s.onSubscribe(this)</text>
-  <text x="56" y="445" font-size="7" fill="#495057">onSubscribe 抛异常 → closeOnError(s, ex) → 消费循环看到 ERROR 退出</text>
+  <rect x="46" y="416" width="524" height="36" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="56" y="431" font-size="11.4" fill="#111827">1. subscribeOnOpen(s)：OPEN 位原子检查 → 至多一次 s.onSubscribe(this)</text>
+  <text x="56" y="445" font-size="11.4" fill="#1f2937">onSubscribe 抛异常 → closeOnError(s, ex) → 消费循环看到 ERROR 退出</text>
 
-  <line x1="308" y1="452" x2="308" y2="462" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="308" y1="452" x2="308" y2="462" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="46" y="466" width="524" height="42" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="56" y="481" font-size="7.4" fill="#1f2a3a">2. 每轮先看 ERROR：closeOnError(s, null) → 立即终止，不再投递缓冲数据</text>
-  <text x="56" y="496" font-size="7" fill="#495057">closeOnError：取 pendingError；置 ERROR|CLOSED；executor=null；signalWaiter；按需 onError</text>
+  <rect x="46" y="466" width="524" height="42" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="56" y="481" font-size="11.4" fill="#111827">2. 每轮先看 ERROR：closeOnError(s, null) → 立即终止，不再投递缓冲数据</text>
+  <text x="56" y="496" font-size="10.7" fill="#1f2937">closeOnError：取 pendingError；置 ERROR|CLOSED；executor=null；signalWaiter；按需 onError</text>
 
-  <line x1="308" y1="508" x2="308" y2="518" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="308" y1="508" x2="308" y2="518" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="46" y="522" width="524" height="64" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="56" y="538" font-size="7.4" fill="#1f2a3a" font-weight="600">3. takeItems(s, d, h)：每批最多 b = (cap - 1) &gt;&gt;&gt; 3 + 1 = max(1, cap/8) 个</text>
-  <text x="56" y="553" font-size="7.2" fill="#1f2a3a">n = min(demand, b)；QA.getAndSet 取出并清空；取到 null 立即停止本批</text>
-  <text x="56" y="568" font-size="7.2" fill="#1f2a3a">每取一个检查 waiting != 0 → signalWaiter()；consumeNext → s.onNext(y)</text>
-  <text x="56" y="582" font-size="6.9" fill="#495057">onNext 抛异常 → onNextHandler（若有，先调）→ closeOnError(s, ex) → s.onError(ex)</text>
+  <rect x="46" y="522" width="524" height="64" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="56" y="538" font-size="11.4" fill="#111827" font-weight="600">3. takeItems(s, d, h)：每批最多 b = (cap - 1) &gt;&gt;&gt; 3 + 1 = max(1, cap/8) 个</text>
+  <text x="56" y="553" font-size="11.4" fill="#111827">n = min(demand, b)；QA.getAndSet 取出并清空；取到 null 立即停止本批</text>
+  <text x="56" y="568" font-size="11.4" fill="#111827">每取一个检查 waiting != 0 → signalWaiter()；consumeNext → s.onNext(y)</text>
+  <text x="56" y="582" font-size="11.4" fill="#1f2937">onNext 抛异常 → onNextHandler（若有，先调）→ closeOnError(s, ex) → s.onError(ex)</text>
 
-  <line x1="308" y1="586" x2="308" y2="596" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="308" y1="586" x2="308" y2="596" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="46" y="600" width="524" height="50" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="56" y="615" font-size="7.4" fill="#1f2a3a" font-weight="600">4. 批量结束：head = h += taken；d = subtractDemand(taken)</text>
-  <text x="56" y="630" font-size="7.2" fill="#1f2a3a">d == 0 且 REQS → weakCas 清 REQS；d != 0 且无 REQS → weakCas 置 REQS</text>
-  <text x="56" y="644" font-size="6.9" fill="#495057">→ 估计 lag/demand 至多滞后批大小（约 1/8 容量 = 12.5%）</text>
+  <rect x="46" y="600" width="524" height="50" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="56" y="615" font-size="11.4" fill="#111827" font-weight="600">4. 批量结束：head = h += taken；d = subtractDemand(taken)</text>
+  <text x="56" y="630" font-size="11.4" fill="#111827">d == 0 且 REQS → weakCas 清 REQS；d != 0 且无 REQS → weakCas 置 REQS</text>
+  <text x="56" y="644" font-size="11.4" fill="#1f2937">→ 估计 lag/demand 至多滞后批大小（约 1/8 容量 = 12.5%）</text>
 
-  <line x1="308" y1="650" x2="308" y2="660" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="308" y1="650" x2="308" y2="660" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="46" y="664" width="524" height="120" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="56" y="680" font-size="7.5" fill="#1f2a3a" font-weight="600">5. 稳定性检查：t == (t = tail) ？tail 变了就重新扫描，避免丢唤醒</text>
-  <text x="56" y="696" font-size="7.2" fill="#1f2a3a">· tail == head 且 COMPLETE → closeOnComplete(s) → 发 onComplete 并退出</text>
-  <text x="56" y="711" font-size="7.2" fill="#1f2a3a">· 队列空或 d == 0：若 ACTIVE 置位先清 ACTIVE（keep-alive 再转一圈）</text>
-  <text x="56" y="726" font-size="7.2" fill="#1f2a3a">· 否则清 RUN；weakCas 成功且清的是 RUN → 消费任务退出</text>
-  <text x="56" y="742" font-size="7.1" fill="#495057">· COMPLETE 要等缓冲排空且为空才发 onComplete；不 request 就一直等</text>
-  <text x="56" y="757" font-size="7.1" fill="#495057">· closeOnComplete / closeOnError 用 CLOSED 位保证终态最多回调一次</text>
-  <text x="56" y="772" font-size="7.1" fill="#495057">· onComplete / onError / onNextHandler 自身抛异常被吞；cancel = onError(null) 不回调 onError</text>
+  <rect x="46" y="664" width="524" height="120" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="56" y="680" font-size="11.4" fill="#111827" font-weight="600">5. 稳定性检查：t == (t = tail) ？tail 变了就重新扫描，避免丢唤醒</text>
+  <text x="56" y="696" font-size="11.4" fill="#111827">· tail == head 且 COMPLETE → closeOnComplete(s) → 发 onComplete 并退出</text>
+  <text x="56" y="711" font-size="11.4" fill="#111827">· 队列空或 d == 0：若 ACTIVE 置位先清 ACTIVE（keep-alive 再转一圈）</text>
+  <text x="56" y="726" font-size="11.4" fill="#111827">· 否则清 RUN；weakCas 成功且清的是 RUN → 消费任务退出</text>
+  <text x="56" y="742" font-size="11.4" fill="#1f2937">· COMPLETE 要等缓冲排空且为空才发 onComplete；不 request 就一直等</text>
+  <text x="56" y="757" font-size="11.4" fill="#1f2937">· closeOnComplete / closeOnError 用 CLOSED 位保证终态最多回调一次</text>
+  <text x="56" y="772" font-size="10.7" fill="#1f2937">· onComplete / onError / onNextHandler 自身抛异常被吞；cancel = onError(null) 不回调 onError</text>
 
-  <rect x="594" y="388" width="332" height="408" rx="6" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="606" y="406" font-size="8.5" fill="#1f2a3a" font-weight="600">阻塞生产者：awaitSpace / block</text>
+  <rect x="594" y="388" width="332" height="408" rx="6" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="606" y="406" font-size="11.4" fill="#111827" font-weight="600">阻塞生产者：awaitSpace / block</text>
 
-  <rect x="606" y="416" width="308" height="56" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="616" y="432" font-size="7.3" fill="#1f2a3a" font-weight="600">isReleasable()</text>
-  <text x="616" y="447" font-size="7.1" fill="#1f2a3a">CLOSED 已置位，或 tail 槽位 QA.getAcquire == null</text>
-  <text x="616" y="462" font-size="7" fill="#495057">满足则不必 park；失败后先 helpAsyncBlocker 帮助消费</text>
+  <rect x="606" y="416" width="308" height="56" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="616" y="432" font-size="11.4" fill="#111827" font-weight="600">isReleasable()</text>
+  <text x="616" y="447" font-size="11.4" fill="#111827">CLOSED 已置位，或 tail 槽位 QA.getAcquire == null</text>
+  <text x="616" y="462" font-size="11.4" fill="#1f2937">满足则不必 park；失败后先 helpAsyncBlocker 帮助消费</text>
 
-  <rect x="606" y="480" width="308" height="112" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="616" y="496" font-size="7.3" fill="#1f2a3a" font-weight="600">ManagedBlocker（BufferedSubscription 自身）</text>
-  <text x="616" y="512" font-size="7.1" fill="#1f2a3a">· awaitSpace：helpAsyncBlocker → managedBlock(this)</text>
-  <text x="616" y="527" font-size="7.1" fill="#1f2a3a">· block 循环：先 Thread.interrupted() / timed 检查</text>
-  <text x="616" y="542" font-size="7.1" fill="#1f2a3a">· waiter = currentThread；waiting = 1；park / parkNanos</text>
-  <text x="616" y="557" font-size="7.1" fill="#1f2a3a">· 消费者 takeItems 见 waiting != 0 → signalWaiter()</text>
-  <text x="616" y="572" font-size="7.1" fill="#1f2a3a">· 退出清 waiter/waiting 为 null/0</text>
-  <text x="616" y="586" font-size="6.8" fill="#495057">waiting/waiter 双重字段 + while 循环兜底丢唤醒</text>
+  <rect x="606" y="480" width="308" height="112" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="616" y="496" font-size="11.4" fill="#111827" font-weight="600">ManagedBlocker（BufferedSubscription 自身）</text>
+  <text x="616" y="512" font-size="10.4" fill="#111827">· awaitSpace：helpAsyncBlocker → managedBlock(this)</text>
+  <text x="616" y="527" font-size="11.4" fill="#111827">· block 循环：先 Thread.interrupted() / timed 检查</text>
+  <text x="616" y="542" font-size="10.2" fill="#111827">· waiter = currentThread；waiting = 1；park / parkNanos</text>
+  <text x="616" y="557" font-size="11.4" fill="#111827">· 消费者 takeItems 见 waiting != 0 → signalWaiter()</text>
+  <text x="616" y="572" font-size="11.4" fill="#111827">· 退出清 waiter/waiting 为 null/0</text>
+  <text x="616" y="586" font-size="11.4" fill="#1f2937">waiting/waiter 双重字段 + while 循环兜底丢唤醒</text>
 
-  <rect x="606" y="600" width="308" height="92" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="616" y="616" font-size="7.3" fill="#1f2a3a" font-weight="600">timeout 与中断策略</text>
-  <text x="616" y="632" font-size="7.1" fill="#1f2a3a">· submit：timeout = Long.MAX_VALUE → timed=false</text>
-  <text x="616" y="647" font-size="7.1" fill="#1f2a3a">  中断被清除并继续阻塞；返回前恢复中断位，不抛 IE</text>
-  <text x="616" y="662" font-size="7.1" fill="#1f2a3a">· 带超时 offer：timed=true；超时/中断 → break</text>
-  <text x="616" y="677" font-size="7.1" fill="#1f2a3a">  恢复中断位；onDrop 可用 isInterrupted 区分两种原因</text>
-  <text x="616" y="689" font-size="6.8" fill="#495057">timeout = INTERRUPTED(-1L) 作为哨兵</text>
+  <rect x="606" y="600" width="308" height="92" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="616" y="616" font-size="11.4" fill="#111827" font-weight="600">timeout 与中断策略</text>
+  <text x="616" y="632" font-size="11.2" fill="#111827">· submit：timeout = Long.MAX_VALUE → timed=false</text>
+  <text x="616" y="647" font-size="11.4" fill="#111827">  中断被清除并继续阻塞；返回前恢复中断位，不抛 IE</text>
+  <text x="616" y="662" font-size="11.4" fill="#111827">· 带超时 offer：timed=true；超时/中断 → break</text>
+  <text x="616" y="677" font-size="11.4" fill="#111827">  恢复中断位；onDrop 可用 isInterrupted 区分两种原因</text>
+  <text x="616" y="689" font-size="11.4" fill="#1f2937">timeout = INTERRUPTED(-1L) 作为哨兵</text>
 
-  <rect x="606" y="700" width="308" height="84" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="616" y="716" font-size="7.3" fill="#1f2a3a" font-weight="600">与 publisher 锁的关系</text>
-  <text x="616" y="732" font-size="7.1" fill="#1f2a3a">awaitSpace 在 doOffer 的 lock 内调用：</text>
-  <text x="616" y="747" font-size="7.1" fill="#1f2a3a">一个慢订阅者阻塞 submit 时，其它线程的</text>
-  <text x="616" y="762" font-size="7.1" fill="#1f2a3a">submit/offer/subscribe/close 也需等锁。</text>
-  <text x="616" y="777" font-size="6.8" fill="#495057">消费者不取 publisher 锁，通常可继续排空缓冲</text>
+  <rect x="606" y="700" width="308" height="84" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="616" y="716" font-size="11.4" fill="#111827" font-weight="600">与 publisher 锁的关系</text>
+  <text x="616" y="732" font-size="11.4" fill="#111827">awaitSpace 在 doOffer 的 lock 内调用：</text>
+  <text x="616" y="747" font-size="11.4" fill="#111827">一个慢订阅者阻塞 submit 时，其它线程的</text>
+  <text x="616" y="762" font-size="11.4" fill="#111827">submit/offer/subscribe/close 也需等锁。</text>
+  <text x="616" y="777" font-size="11.4" fill="#1f2937">消费者不取 publisher 锁，通常可继续排空缓冲</text>
 </svg>

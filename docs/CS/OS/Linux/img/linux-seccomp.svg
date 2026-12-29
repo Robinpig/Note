@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="105" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">seccomp：在系统调用入口执行一条 BPF 过滤链</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜每条 syscall 先把 seccomp_data 喂给所有 filter，取“最小权限”的返回值；动作决定放行、报错还是杀</text>
+<rect x="34" y="96" width="362" height="336" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 数据从哪来</text>
+<text x="52" y="160" font-size="14.8" fill="#1E2A35" text-anchor="start">struct seccomp_data:</text>
+<text x="52" y="186.5" font-size="14.8" fill="#1E2A35" text-anchor="start">  nr    系统调用号</text>
+<text x="52" y="213" font-size="14.8" fill="#1E2A35" text-anchor="start">  arch  调用约定 ABI</text>
+<text x="52" y="239.5" font-size="14.8" fill="#1E2A35" text-anchor="start">  instruction_pointer</text>
+<text x="52" y="266" font-size="14.8" fill="#1E2A35" text-anchor="start">  args[6] 六个参数（统一 64 位）</text>
+<text x="52" y="292.5" font-size="14.8" fill="#1E2A35" text-anchor="start">filter 不能读内核内存/指针内容</text>
+<text x="52" y="319" font-size="14.8" fill="#1E2A35" text-anchor="start">只能看参数的值本身：所以</text>
+<text x="52" y="345.5" font-size="14.8" fill="#1E2A35" text-anchor="start">  路径、长度等指针内容要提给</text>
+<text x="52" y="372" font-size="14.8" fill="#1E2A35" text-anchor="start">  user notification 或 LSM 去做</text>
+<rect x="418" y="96" width="362" height="336" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② filter 链怎么算</text>
+<text x="436" y="160" font-size="14.8" fill="#1E2A35" text-anchor="start">install：新 filter-&gt;prev = 旧链表</text>
+<text x="436" y="186.5" font-size="14.8" fill="#1E2A35" text-anchor="start">  头插；fork/继承共享节点</text>
+<text x="436" y="213" font-size="14.8" fill="#1E2A35" text-anchor="start">run：从当前 filter 往前遍历</text>
+<text x="436" y="239.5" font-size="14.8" fill="#1E2A35" text-anchor="start">  f = READ_ONCE(current-&gt;seccomp.filter)</text>
+<text x="436" y="266" font-size="14.8" fill="#1E2A35" text-anchor="start">  初始 ret = SECCOMP_RET_ALLOW</text>
+<text x="436" y="292.5" font-size="14.8" fill="#1E2A35" text-anchor="start">  逐个 bpf_prog_run_pin_on_cpu</text>
+<text x="436" y="319" font-size="14.8" fill="#1E2A35" text-anchor="start">  只比高 16 位 action，取最小</text>
+<text x="436" y="345.5" font-size="14.8" fill="#1E2A35" text-anchor="start">  action 数值越小越严格</text>
+<text x="436" y="372" font-size="14.8" fill="#1E2A35" text-anchor="start">match 记录胜出的 filter（用于日志）</text>
+<text x="436" y="398.5" font-size="14.8" fill="#1E2A35" text-anchor="start">cache 可把已知 ALLOW 的 syscall</text>
+<text x="436" y="425" font-size="14.8" fill="#1E2A35" text-anchor="start">  / arch 直接放行</text>
+<rect x="802" y="96" width="364" height="336" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 返回值（高 16 位动作）</text>
+<text x="820" y="160" font-size="14.8" fill="#1E2A35" text-anchor="start">KILL_PROCESS  0x80000000 杀进程</text>
+<text x="820" y="186.5" font-size="14.8" fill="#1E2A35" text-anchor="start">KILL_THREAD   0x00000000 杀线程</text>
+<text x="820" y="213" font-size="14.8" fill="#1E2A35" text-anchor="start">TRAP          0x00030000 发 SIGSYS</text>
+<text x="820" y="239.5" font-size="14.8" fill="#1E2A35" text-anchor="start">ERRNO         0x00050000 返回 errno</text>
+<text x="820" y="266" font-size="14.8" fill="#1E2A35" text-anchor="start">USER_NOTIF    0x7fc00000 交给用户态</text>
+<text x="820" y="292.5" font-size="14.8" fill="#1E2A35" text-anchor="start">TRACE         0x7ff00000 给 ptrace</text>
+<text x="820" y="319" font-size="14.8" fill="#1E2A35" text-anchor="start">LOG           0x7ffc0000 记日志后放行</text>
+<text x="820" y="345.5" font-size="14.8" fill="#1E2A35" text-anchor="start">ALLOW         0x7fff0000 放行</text>
+<text x="820" y="372" font-size="14.8" fill="#1E2A35" text-anchor="start">低 16 位 DATA：errno 值 / 信号数据 /</text>
+<text x="820" y="398.5" font-size="14.8" fill="#1E2A35" text-anchor="start">  ptrace 事件消息 / 通知 id 来源</text>
+<rect x="34" y="448" width="1132" height="196" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="484" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">安装路径与 TSYNC</text>
+<text x="54" y="518" font-size="15" fill="#1E2A35" text-anchor="start">seccomp_set_mode_filter()：校验 flags → seccomp_prepare_user_filter() 把 sock_fprog 用 bpf_prog_create_from_user()</text>
+<text x="54" y="550" font-size="15" fill="#1E2A35" text-anchor="start">验证并编译 → 持 siglock 调 seccomp_attach_filter() → seccomp_assign_mode() 打上 SECCOMP 系统调用标记。</text>
+<text x="54" y="582" font-size="14.8" fill="#1E2A35" text-anchor="start">TSYNC：先 seccomp_can_sync_threads() 检查所有线程可同步，再 seccomp_sync_threads() 把整组线程指向同一 filter 树；</text>
+<text x="54" y="612" font-size="14.8" fill="#1E2A35" text-anchor="start">需 cred_guard_mutex 防止和 exec 冲突；NEW_LISTENER 限制与 TSYNC 同时用，除非带 TSYNC_ESRCH。</text>
+<rect x="34" y="656" width="1132" height="88" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="686" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">user notification：慢路径，不是替代品</text>
+<text x="54" y="716" font-size="14.8" fill="#1E2A35" text-anchor="start">SECCOMP_RET_USER_NOTIF 让目标线程睡眠，监听者 read() 收到 seccomp_notif，处理后写 seccomp_notif_resp 并唤醒；</text>
+<text x="54" y="740" font-size="13.6" fill="#3E4C59" text-anchor="start">CONTINUE 存在 TOCTOU——用户态检查参数指针后、内核继续执行前，参数指向的内存可能被改；不能拿它当安全策略。</text>
+</svg>

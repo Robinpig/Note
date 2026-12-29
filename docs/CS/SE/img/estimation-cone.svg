@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="672" viewBox="0 0 1000 672" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4621" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4638" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="672" fill="#FDFCF8"/>
+  <rect width="1000" height="672" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">估算与计划：用区间和缓冲管理不确定性</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">不确定锥：越早越宽，随信息增加逐步收敛；估算不是承诺，承诺要谈范围与缓冲</text>
+
+  <!-- Cone -->
+  <polygon points="150,140 900,252 900,348 150,460" fill="#FBF0E2" fill-opacity="0.85" stroke="#B0661A" stroke-width="2.2" filter="url(#soft)"/>
+
+  <line x1="90" y1="300" x2="930" y2="300" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="940,300 926,293 926,307" fill="#2B3A47"/>
+
+  <line x1="150" y1="128" x2="150" y2="472" stroke="#B0661A" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="430" y1="200" x2="430" y2="400" stroke="#B0661A" stroke-width="1.4" stroke-dasharray="6 5" opacity="0.75"/>
+  <line x1="670" y1="245" x2="670" y2="355" stroke="#B0661A" stroke-width="1.4" stroke-dasharray="6 5" opacity="0.75"/>
+  <line x1="900" y1="252" x2="900" y2="348" stroke="#B0661A" stroke-width="1.6"/>
+
+  <text x="150" y="112" font-size="12.5" fill="#8A5114" font-weight="700" text-anchor="middle">立项</text>
+  <text x="430" y="176" font-size="12.5" fill="#8A5114" font-weight="700" text-anchor="middle">需求确认</text>
+  <text x="670" y="218" font-size="12.5" fill="#8A5114" font-weight="700" text-anchor="middle">设计完成</text>
+  <text x="900" y="240" font-size="12.5" fill="#8A5114" font-weight="700" text-anchor="middle">交付</text>
+
+  <text x="215" y="288" font-size="15" fill="#8A5114" font-weight="700" text-anchor="middle">约 4× 区间</text>
+  <text x="545" y="288" font-size="15" fill="#8A5114" font-weight="700" text-anchor="middle">约 2× 区间</text>
+  <text x="815" y="288" font-size="14" fill="#8A5114" font-weight="700" text-anchor="middle">±10%</text>
+
+  <text x="150" y="494" font-size="12" fill="#44515E" text-anchor="middle">信息最少</text>
+  <text x="900" y="370" font-size="12" fill="#44515E" text-anchor="middle">信息最多</text>
+
+  <!-- Cards -->
+  <rect x="40" y="516" width="446" height="128" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="516" width="446" height="8" rx="4" fill="#6B4FA3"/>
+  <text x="60" y="556" font-size="15.5" fill="#16232E" font-weight="700">三点估算（PERT）：用区间代替单点</text>
+  <text x="60" y="588" font-size="14" fill="#2B3A47" font-weight="700">E = (O + 4M + P) / 6　σ = (P − O) / 6</text>
+  <text x="60" y="616" font-size="12" fill="#55636F">O 乐观 · M 最可能 · P 悲观；E ± 2σ 约 95% 区间，用来排缓冲</text>
+
+  <rect x="514" y="516" width="446" height="128" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="516" width="446" height="8" rx="4" fill="#2F5F8F"/>
+  <text x="534" y="556" font-size="15.5" fill="#16232E" font-weight="700">计划纪律：三者只能锁两个</text>
+  <text x="534" y="586" font-size="12.5" fill="#2B3A47">固定日期 / 范围 / 质量 → 三者只能同时满足两个</text>
+  <text x="534" y="610" font-size="12.5" fill="#55636F">留缓冲；每轮迭代按实际速度重估；风险按概率 × 影响登记</text>
+</svg>

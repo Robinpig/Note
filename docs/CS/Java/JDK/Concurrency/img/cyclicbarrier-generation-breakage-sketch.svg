@@ -1,125 +1,125 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>CyclicBarrier：Generation 换代、破坏与 reset 的 all-or-none 语义</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="740" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Generation 换代、破坏与 reset：CyclicBarrier 的 all-or-none 模型</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · CyclicBarrier.java · 正常 trip 换新 Generation；失败只把当前代标 broken；reset = breakBarrier + nextGeneration</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">Generation 换代、破坏与 reset：CyclicBarrier 的 all-or-none 模型</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · CyclicBarrier.java · 正常 trip 换新 Generation；失败只把当前代标 broken；reset = breakBarrier + nextGeneration</text>
 
   <!-- 顶部：三种路径 -->
-  <rect x="20" y="66" width="920" height="198" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 一次 barrier 事件的三种结局：换新代 / 破坏当前代 / reset 同时做两件事</text>
+  <rect x="20" y="66" width="920" height="198" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① 一次 barrier 事件的三种结局：换新代 / 破坏当前代 / reset 同时做两件事</text>
 
-  <rect x="34" y="100" width="270" height="144" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="117" font-size="7.9" fill="#1f2a3a" font-weight="600">正常 trip（最后一次 await）</text>
-  <text x="44" y="134" font-size="7.1" fill="#1f2a3a">--count == 0 → 执行 barrierCommand（可选）</text>
-  <text x="44" y="150" font-size="7.1" fill="#1f2a3a">nextGeneration()：</text>
-  <text x="54" y="165" font-size="7.1" fill="#1f2a3a">• trip.signalAll()</text>
-  <text x="54" y="180" font-size="7.1" fill="#1f2a3a">• count = parties</text>
-  <text x="54" y="195" font-size="7.1" fill="#1f2a3a">• generation = new Generation()</text>
-  <text x="44" y="213" font-size="7.1" fill="#b23a3a">旧 g.broken 仍为 false：等待者靠 g != generation 判断换代</text>
-  <text x="44" y="231" font-size="7.1" fill="#495057">所有等待者 return index；新 await 进入 g+1</text>
+  <rect x="34" y="100" width="270" height="144" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="117" font-size="11.4" fill="#111827" font-weight="600">正常 trip（最后一次 await）</text>
+  <text x="44" y="134" font-size="11.4" fill="#111827">--count == 0 → 执行 barrierCommand（可选）</text>
+  <text x="44" y="150" font-size="11.4" fill="#111827">nextGeneration()：</text>
+  <text x="54" y="165" font-size="11.4" fill="#111827">• trip.signalAll()</text>
+  <text x="54" y="180" font-size="11.4" fill="#111827">• count = parties</text>
+  <text x="54" y="195" font-size="11.4" fill="#111827">• generation = new Generation()</text>
+  <text x="44" y="213" font-size="9.2" fill="#b23a3a">旧 g.broken 仍为 false：等待者靠 g != generation 判断换代</text>
+  <text x="44" y="231" font-size="11.4" fill="#1f2937">所有等待者 return index；新 await 进入 g+1</text>
 
-  <rect x="328" y="100" width="290" height="144" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="338" y="117" font-size="7.9" fill="#1f2a3a" font-weight="600">breakBarrier()：破坏当前代</text>
-  <text x="338" y="134" font-size="7.1" fill="#1f2a3a">generation.broken = true;</text>
-  <text x="338" y="150" font-size="7.1" fill="#1f2a3a">count = parties;</text>
-  <text x="338" y="166" font-size="7.1" fill="#1f2a3a">trip.signalAll();</text>
-  <text x="338" y="184" font-size="7.1" fill="#b23a3a">不创建新 Generation：g 仍是当前 generation 且 broken=true</text>
-  <text x="338" y="201" font-size="7.1" fill="#1f2a3a">等待者醒来先查 g.broken → BrokenBarrierException</text>
-  <text x="338" y="217" font-size="7.1" fill="#495057">此后新 await 一进来看到 g.broken，同样 BBE</text>
-  <text x="338" y="234" font-size="7.1" fill="#495057">直到 reset() 才重新可用；isBroken() 返回 true</text>
+  <rect x="328" y="100" width="290" height="144" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="338" y="117" font-size="11.4" fill="#111827" font-weight="600">breakBarrier()：破坏当前代</text>
+  <text x="338" y="134" font-size="11.4" fill="#111827">generation.broken = true;</text>
+  <text x="338" y="150" font-size="11.4" fill="#111827">count = parties;</text>
+  <text x="338" y="166" font-size="11.4" fill="#111827">trip.signalAll();</text>
+  <text x="338" y="184" font-size="9.4" fill="#b23a3a">不创建新 Generation：g 仍是当前 generation 且 broken=true</text>
+  <text x="338" y="201" font-size="10.9" fill="#111827">等待者醒来先查 g.broken → BrokenBarrierException</text>
+  <text x="338" y="217" font-size="11.4" fill="#1f2937">此后新 await 一进来看到 g.broken，同样 BBE</text>
+  <text x="338" y="234" font-size="11.4" fill="#1f2937">直到 reset() 才重新可用；isBroken() 返回 true</text>
 
-  <rect x="642" y="100" width="284" height="144" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="652" y="117" font-size="7.9" fill="#1f2a3a" font-weight="600">reset()：先破坏旧代，再开新代</text>
-  <text x="652" y="134" font-size="7.1" fill="#1f2a3a">lock.lock();</text>
-  <text x="652" y="150" font-size="7.1" fill="#1f2a3a">try { breakBarrier();      // 旧 g.broken=true，signalAll</text>
-  <text x="652" y="166" font-size="7.1" fill="#1f2a3a">      nextGeneration();  // 新 g，count=parties，再 signalAll</text>
-  <text x="652" y="182" font-size="7.1" fill="#1f2a3a">} finally { lock.unlock(); }</text>
-  <text x="652" y="200" font-size="7.1" fill="#b23a3a">旧等待者：先看到 g.broken → BBE（不是 return index）</text>
-  <text x="652" y="217" font-size="7.1" fill="#1f2a3a">reset 返回后新进入的 await 使用新 Generation，可正常 trip</text>
-  <text x="652" y="234" font-size="7.1" fill="#495057">Javadoc 提醒：已 break 后线程需另行同步，推荐直接 new 新 barrier</text>
+  <rect x="642" y="100" width="284" height="144" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="652" y="117" font-size="11.4" fill="#111827" font-weight="600">reset()：先破坏旧代，再开新代</text>
+  <text x="652" y="134" font-size="11.4" fill="#111827">lock.lock();</text>
+  <text x="652" y="150" font-size="9.7" fill="#111827">try { breakBarrier();      // 旧 g.broken=true，signalAll</text>
+  <text x="652" y="166" font-size="9.7" fill="#111827">      nextGeneration();  // 新 g，count=parties，再 signalAll</text>
+  <text x="652" y="182" font-size="11.4" fill="#111827">} finally { lock.unlock(); }</text>
+  <text x="652" y="200" font-size="10.2" fill="#b23a3a">旧等待者：先看到 g.broken → BBE（不是 return index）</text>
+  <text x="652" y="217" font-size="9.4" fill="#111827">reset 返回后新进入的 await 使用新 Generation，可正常 trip</text>
+  <text x="652" y="234" font-size="8.4" fill="#1f2937">Javadoc 提醒：已 break 后线程需另行同步，推荐直接 new 新 barrier</text>
 
   <!-- 左中：异常矩阵 -->
-  <rect x="20" y="278" width="450" height="302" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="298" font-size="10.2" fill="#1f2a3a" font-weight="600">② 失败路径矩阵：自己收到什么，其他人收到什么</text>
+  <rect x="20" y="278" width="450" height="302" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="298" font-size="13.5" fill="#111827" font-weight="600">② 失败路径矩阵：自己收到什么，其他人收到什么</text>
 
-  <rect x="34" y="310" width="422" height="254" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="327" font-size="6.9" fill="#1f2a3a" font-weight="600">触发源</text>
-  <text x="150" y="327" font-size="6.9" fill="#1f2a3a" font-weight="600">触发者收到</text>
-  <text x="245" y="327" font-size="6.9" fill="#1f2a3a" font-weight="600">其他等待者收到</text>
-  <text x="360" y="327" font-size="6.9" fill="#1f2a3a" font-weight="600">代际状态</text>
-  <line x1="44" y1="334" x2="446" y2="334" stroke="#1e1e1e" stroke-width="0.8"/>
-  <text x="44" y="351" font-size="6.7" fill="#1f2a3a">入口中断位已置位</text>
-  <text x="150" y="351" font-size="6.7" fill="#1f2a3a">IE</text>
-  <text x="245" y="351" font-size="6.7" fill="#1f2a3a">BBE</text>
-  <text x="360" y="351" font-size="6.7" fill="#1f2a3a">当前代 broken</text>
-  <text x="44" y="371" font-size="6.7" fill="#1f2a3a">等待中被中断</text>
-  <text x="150" y="371" font-size="6.7" fill="#1f2a3a">IE</text>
-  <text x="245" y="371" font-size="6.7" fill="#1f2a3a">BBE</text>
-  <text x="360" y="371" font-size="6.7" fill="#1f2a3a">当前代 broken</text>
-  <text x="44" y="391" font-size="6.7" fill="#1f2a3a">等待中超时</text>
-  <text x="150" y="391" font-size="6.7" fill="#1f2a3a">TimeoutException</text>
-  <text x="245" y="391" font-size="6.7" fill="#1f2a3a">BBE</text>
-  <text x="360" y="391" font-size="6.7" fill="#1f2a3a">当前代 broken</text>
-  <text x="44" y="411" font-size="6.7" fill="#1f2a3a">barrierAction 抛异常</text>
-  <text x="150" y="411" font-size="6.7" fill="#1f2a3a">原异常 ex</text>
-  <text x="245" y="411" font-size="6.7" fill="#1f2a3a">BBE</text>
-  <text x="360" y="411" font-size="6.7" fill="#1f2a3a">当前代 broken</text>
-  <text x="44" y="431" font-size="6.7" fill="#1f2a3a">另一线程 reset()</text>
-  <text x="150" y="431" font-size="6.7" fill="#1f2a3a">reset 正常返回</text>
-  <text x="245" y="431" font-size="6.7" fill="#1f2a3a">BBE</text>
-  <text x="360" y="431" font-size="6.7" fill="#1f2a3a">旧代 broken 已建新代</text>
-  <text x="44" y="451" font-size="6.7" fill="#1f2a3a">其他线程已 break</text>
-  <text x="150" y="451" font-size="6.7" fill="#1f2a3a">首次 BBE</text>
-  <text x="245" y="451" font-size="6.7" fill="#1f2a3a">BBE</text>
-  <text x="360" y="451" font-size="6.7" fill="#1f2a3a">当前代 broken</text>
-  <line x1="44" y1="461" x2="446" y2="461" stroke="#1e1e1e" stroke-width="0.8"/>
-  <text x="44" y="478" font-size="6.8" fill="#495057">IE = InterruptedException；BBE = BrokenBarrierException</text>
-  <text x="44" y="496" font-size="7.1" fill="#b23a3a">一旦有一个等待者以非正常方式离开屏障点，同代所有等待者都不能继续通过该屏障</text>
-  <text x="44" y="514" font-size="7.1" fill="#1f2a3a">最后到达线程自己中断/超时不会发生（它不等待）；但它的 barrierAction 失败会 break</text>
-  <text x="44" y="532" font-size="7.1" fill="#1f2a3a">reset() 调用者不抛异常；它主动打断当前等待者，等待者统一收到 BBE</text>
-  <text x="44" y="550" font-size="7.1" fill="#495057">若等待者同时被中断：可能收到 InterruptedException 而非 BBE（Javadoc 明确允许）</text>
+  <rect x="34" y="310" width="422" height="254" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="327" font-size="11.4" fill="#111827" font-weight="600">触发源</text>
+  <text x="150" y="327" font-size="11.4" fill="#111827" font-weight="600">触发者收到</text>
+  <text x="245" y="327" font-size="11.4" fill="#111827" font-weight="600">其他等待者收到</text>
+  <text x="360" y="327" font-size="11.4" fill="#111827" font-weight="600">代际状态</text>
+  <line x1="44" y1="334" x2="446" y2="334" stroke="#1e1e1e" stroke-width="0.94"/>
+  <text x="44" y="351" font-size="11.4" fill="#111827">入口中断位已置位</text>
+  <text x="150" y="351" font-size="11.4" fill="#111827">IE</text>
+  <text x="245" y="351" font-size="11.4" fill="#111827">BBE</text>
+  <text x="360" y="351" font-size="11.4" fill="#111827">当前代 broken</text>
+  <text x="44" y="371" font-size="11.4" fill="#111827">等待中被中断</text>
+  <text x="150" y="371" font-size="11.4" fill="#111827">IE</text>
+  <text x="245" y="371" font-size="11.4" fill="#111827">BBE</text>
+  <text x="360" y="371" font-size="11.4" fill="#111827">当前代 broken</text>
+  <text x="44" y="391" font-size="11.4" fill="#111827">等待中超时</text>
+  <text x="150" y="391" font-size="11.4" fill="#111827">TimeoutException</text>
+  <text x="245" y="391" font-size="9" fill="#111827">BBE</text>
+  <text x="360" y="391" font-size="11.4" fill="#111827">当前代 broken</text>
+  <text x="44" y="411" font-size="11.4" fill="#111827">barrierAction 抛异常</text>
+  <text x="150" y="411" font-size="9" fill="#111827">原异常 ex</text>
+  <text x="245" y="411" font-size="11.4" fill="#111827">BBE</text>
+  <text x="360" y="411" font-size="11.4" fill="#111827">当前代 broken</text>
+  <text x="44" y="431" font-size="11.4" fill="#111827">另一线程 reset()</text>
+  <text x="150" y="431" font-size="11.4" fill="#111827">reset 正常返回</text>
+  <text x="245" y="431" font-size="11.4" fill="#111827">BBE</text>
+  <text x="360" y="431" font-size="9.2" fill="#111827">旧代 broken 已建新代</text>
+  <text x="44" y="451" font-size="11.4" fill="#111827">其他线程已 break</text>
+  <text x="150" y="451" font-size="11.4" fill="#111827">首次 BBE</text>
+  <text x="245" y="451" font-size="11.4" fill="#111827">BBE</text>
+  <text x="360" y="451" font-size="11.4" fill="#111827">当前代 broken</text>
+  <line x1="44" y1="461" x2="446" y2="461" stroke="#1e1e1e" stroke-width="0.94"/>
+  <text x="44" y="478" font-size="11.4" fill="#1f2937">IE = InterruptedException；BBE = BrokenBarrierException</text>
+  <text x="44" y="496" font-size="10.9" fill="#b23a3a">一旦有一个等待者以非正常方式离开屏障点，同代所有等待者都不能继续通过该屏障</text>
+  <text x="44" y="514" font-size="10.2" fill="#111827">最后到达线程自己中断/超时不会发生（它不等待）；但它的 barrierAction 失败会 break</text>
+  <text x="44" y="532" font-size="11.4" fill="#111827">reset() 调用者不抛异常；它主动打断当前等待者，等待者统一收到 BBE</text>
+  <text x="44" y="550" font-size="10.2" fill="#1f2937">若等待者同时被中断：可能收到 InterruptedException 而非 BBE（Javadoc 明确允许）</text>
 
   <!-- 右中：中断恢复细节 -->
-  <rect x="482" y="278" width="458" height="302" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="496" y="298" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 中断语义的两个分支：何时破坏，何时把中断留给后续</text>
+  <rect x="482" y="278" width="458" height="302" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496" y="298" font-size="13.5" fill="#111827" font-weight="600">③ 中断语义的两个分支：何时破坏，何时把中断留给后续</text>
 
-  <rect x="496" y="310" width="430" height="96" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="327" font-size="7.8" fill="#1f2a3a" font-weight="600">catch (InterruptedException ie)</text>
-  <text x="506" y="344" font-size="7.2" fill="#1f2a3a">if (g == generation &amp;&amp; !g.broken) {</text>
-  <text x="506" y="360" font-size="7.2" fill="#1f2a3a">    breakBarrier();</text>
-  <text x="506" y="376" font-size="7.2" fill="#1f2a3a">    throw ie;</text>
-  <text x="506" y="392" font-size="7.2" fill="#1f2a3a">}</text>
+  <rect x="496" y="310" width="430" height="96" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="327" font-size="11.4" fill="#111827" font-weight="600">catch (InterruptedException ie)</text>
+  <text x="506" y="344" font-size="11.4" fill="#111827">if (g == generation &amp;&amp; !g.broken) {</text>
+  <text x="506" y="360" font-size="11.4" fill="#111827">    breakBarrier();</text>
+  <text x="506" y="376" font-size="11.4" fill="#111827">    throw ie;</text>
+  <text x="506" y="392" font-size="11.4" fill="#111827">}</text>
 
-  <rect x="496" y="416" width="430" height="88" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="433" font-size="7.8" fill="#1f2a3a" font-weight="600">else { Thread.currentThread().interrupt(); }</text>
-  <text x="506" y="450" font-size="7.2" fill="#1f2a3a">发生条件：等待期间已经换代（g != generation）或屏障已 broken</text>
-  <text x="506" y="466" font-size="7.2" fill="#1f2a3a">此时中断“不属于”本轮等待：恢复中断标志，让后续代码处理</text>
-  <text x="506" y="482" font-size="7.2" fill="#495057">随后若 g.broken → BBE；否则 g != generation → return index（标志保留）</text>
-  <text x="506" y="497" font-size="7.1" fill="#495057">若同时处于恢复中断后的超时分支，仍可能抛 TimeoutException</text>
+  <rect x="496" y="416" width="430" height="88" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="433" font-size="11.4" fill="#111827" font-weight="600">else { Thread.currentThread().interrupt(); }</text>
+  <text x="506" y="450" font-size="11.4" fill="#111827">发生条件：等待期间已经换代（g != generation）或屏障已 broken</text>
+  <text x="506" y="466" font-size="11.4" fill="#111827">此时中断“不属于”本轮等待：恢复中断标志，让后续代码处理</text>
+  <text x="506" y="482" font-size="11.4" fill="#1f2937">随后若 g.broken → BBE；否则 g != generation → return index（标志保留）</text>
+  <text x="506" y="497" font-size="11.4" fill="#1f2937">若同时处于恢复中断后的超时分支，仍可能抛 TimeoutException</text>
 
-  <rect x="496" y="514" width="430" height="52" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="531" font-size="7.8" fill="#1f2a3a" font-weight="600">为什么 Condition.await 被中断这里还能判断？</text>
-  <text x="506" y="548" font-size="7.1" fill="#1f2a3a">trip.await() 抛出 IE 前已清除中断位；若已换代，恢复标志后按正常返回处理，</text>
-  <text x="506" y="561" font-size="7.1" fill="#495057">避免“明明已放行，却因为迟到的中断把新一轮也破坏掉”。</text>
+  <rect x="496" y="514" width="430" height="52" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="531" font-size="11.4" fill="#111827" font-weight="600">为什么 Condition.await 被中断这里还能判断？</text>
+  <text x="506" y="548" font-size="11.4" fill="#111827">trip.await() 抛出 IE 前已清除中断位；若已换代，恢复标志后按正常返回处理，</text>
+  <text x="506" y="561" font-size="11.4" fill="#1f2937">避免“明明已放行，却因为迟到的中断把新一轮也破坏掉”。</text>
 
   <!-- 底部：观测与 reset 实践 -->
-  <rect x="20" y="594" width="920" height="132" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="614" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 观测、恢复与反模式</text>
-  <text x="34" y="634" font-size="7.3" fill="#1f2a3a">• isBroken()：lock.lock() 后返回 generation.broken；自构造或上次 reset 以来，只要出现中断/超时/命令异常就为 true，直到 reset()。</text>
-  <text x="34" y="651" font-size="7.3" fill="#1f2a3a">• getNumberWaiting()：lock.lock() 后 return parties - count；主要供调试与断言，不是控制信号。正常 trip 后或 broken 后 count=parties，返回值回到 0。</text>
-  <text x="34" y="668" font-size="7.3" fill="#1f2a3a">• reset() 只在你能保证没有线程还带着旧代语义继续调用时安全；barrier 已被 break 后，线程可能已走出 await 并继续执行，推荐换一个新的 CyclicBarrier。</text>
-  <text x="34" y="685" font-size="7.3" fill="#b23a3a">• 不要在 barrierAction 内调用同一 barrier 的 await() 或 reset()：此时 dowait 仍在外层执行且锁可重入，会破坏 count/Generation 的换代预期。</text>
-  <text x="34" y="702" font-size="7.3" fill="#495057">• 恢复后要保证每个线程重新对齐：固定线程数 = parties，每轮恰好 await 一次；否则下一次仍会在错误的位置阻塞或立即 trip。</text>
-  <text x="34" y="718" font-size="7.1" fill="#495057">对比：CountDownLatch 是一次性外部事件计数，countDown 不阻塞；CyclicBarrier 是固定 N 方每轮互相等待并自动开启下一代。</text>
+  <rect x="20" y="594" width="920" height="132" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="614" font-size="13.5" fill="#111827" font-weight="600">④ 观测、恢复与反模式</text>
+  <text x="34" y="634" font-size="11.4" fill="#111827">• isBroken()：lock.lock() 后返回 generation.broken；自构造或上次 reset 以来，只要出现中断/超时/命令异常就为 true，直到 reset()。</text>
+  <text x="34" y="651" font-size="11.4" fill="#111827">• getNumberWaiting()：lock.lock() 后 return parties - count；主要供调试与断言，不是控制信号。正常 trip 后或 broken 后 count=parties，返回值回到 0。</text>
+  <text x="34" y="668" font-size="11.4" fill="#111827">• reset() 只在你能保证没有线程还带着旧代语义继续调用时安全；barrier 已被 break 后，线程可能已走出 await 并继续执行，推荐换一个新的 CyclicBarrier。</text>
+  <text x="34" y="685" font-size="11.4" fill="#b23a3a">• 不要在 barrierAction 内调用同一 barrier 的 await() 或 reset()：此时 dowait 仍在外层执行且锁可重入，会破坏 count/Generation 的换代预期。</text>
+  <text x="34" y="702" font-size="11.4" fill="#1f2937">• 恢复后要保证每个线程重新对齐：固定线程数 = parties，每轮恰好 await 一次；否则下一次仍会在错误的位置阻塞或立即 trip。</text>
+  <text x="34" y="718" font-size="11.4" fill="#1f2937">对比：CountDownLatch 是一次性外部事件计数，countDown 不阻塞；CyclicBarrier 是固定 N 方每轮互相等待并自动开启下一代。</text>
 
-  <text x="24" y="735" font-size="6.9" fill="#495057">一句话：CyclicBarrier 用“当前 Generation 的 broken 位”区分“真换代”和“被破坏”，reset 是唯一把破坏状态归零并开启新代的入口。</text>
+  <text x="24" y="735" font-size="11.4" fill="#1f2937">一句话：CyclicBarrier 用“当前 Generation 的 broken 位”区分“真换代”和“被破坏”，reset 是唯一把破坏状态归零并开启新代的入口。</text>
 </svg>

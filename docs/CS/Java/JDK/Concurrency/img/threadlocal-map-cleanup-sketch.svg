@@ -1,113 +1,113 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>ThreadLocalMap 线性探测与过期条目清理</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="740" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">ThreadLocalMap：线性探测、run 内清理与 rehash</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · ThreadLocal.java · stale entry 没有后台线程清理，全部由 set/get/remove/rehash 触发</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">ThreadLocalMap：线性探测、run 内清理与 rehash</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · ThreadLocal.java · stale entry 没有后台线程清理，全部由 set/get/remove/rehash 触发</text>
 
   <!-- 顶部 replaceStaleEntry -->
-  <rect x="20" y="66" width="920" height="232" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① replaceStaleEntry：在 run（两个 null 之间的连续槽位）中定位与清理</text>
+  <rect x="20" y="66" width="920" height="232" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① replaceStaleEntry：在 run（两个 null 之间的连续槽位）中定位与清理</text>
 
-  <rect x="46" y="102" width="82" height="42" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="78" y="128" font-size="7.2" fill="#495057">null</text>
-  <rect x="132" y="102" width="82" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="148" y="120" font-size="7.2" fill="#1f2a3a">live A</text>
-  <text x="148" y="134" font-size="6.4" fill="#495057">home 槽</text>
-  <rect x="218" y="102" width="82" height="42" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="232" y="120" font-size="7.2" fill="#b23a3a">stale B</text>
-  <text x="232" y="134" font-size="6.4" fill="#b23a3a">staleSlot</text>
-  <rect x="304" y="102" width="82" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="320" y="120" font-size="7.2" fill="#1f2a3a">live C</text>
-  <text x="320" y="134" font-size="6.4" fill="#495057">探测链中</text>
-  <rect x="390" y="102" width="82" height="42" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="422" y="128" font-size="7.2" fill="#495057">null</text>
-  <rect x="476" y="102" width="82" height="42" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="488" y="120" font-size="7.2" fill="#1f2a3a">stale D</text>
-  <text x="488" y="134" font-size="6.4" fill="#495057">另一 run</text>
-  <rect x="562" y="102" width="82" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="578" y="128" font-size="7.2" fill="#1f2a3a">live E</text>
-  <rect x="648" y="102" width="82" height="42" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="680" y="128" font-size="7.2" fill="#495057">null</text>
-  <rect x="734" y="102" width="82" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="750" y="128" font-size="7.2" fill="#1f2a3a">live F</text>
-  <rect x="820" y="102" width="82" height="42" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="852" y="128" font-size="7.2" fill="#495057">null</text>
+  <rect x="46" y="102" width="82" height="42" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="78" y="128" font-size="11.4" fill="#1f2937">null</text>
+  <rect x="132" y="102" width="82" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="148" y="120" font-size="11.4" fill="#111827">live A</text>
+  <text x="148" y="134" font-size="11.4" fill="#1f2937">home 槽</text>
+  <rect x="218" y="102" width="82" height="42" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="232" y="120" font-size="11.4" fill="#b23a3a">stale B</text>
+  <text x="232" y="134" font-size="11.4" fill="#b23a3a">staleSlot</text>
+  <rect x="304" y="102" width="82" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="320" y="120" font-size="11.4" fill="#111827">live C</text>
+  <text x="320" y="134" font-size="11.4" fill="#1f2937">探测链中</text>
+  <rect x="390" y="102" width="82" height="42" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="422" y="128" font-size="11.4" fill="#1f2937">null</text>
+  <rect x="476" y="102" width="82" height="42" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="488" y="120" font-size="11.4" fill="#111827">stale D</text>
+  <text x="488" y="134" font-size="11.4" fill="#1f2937">另一 run</text>
+  <rect x="562" y="102" width="82" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="578" y="128" font-size="11.4" fill="#111827">live E</text>
+  <rect x="648" y="102" width="82" height="42" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="680" y="128" font-size="11.4" fill="#1f2937">null</text>
+  <rect x="734" y="102" width="82" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="750" y="128" font-size="11.4" fill="#111827">live F</text>
+  <rect x="820" y="102" width="82" height="42" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="852" y="128" font-size="11.4" fill="#1f2937">null</text>
 
-  <text x="46" y="164" font-size="7.2" fill="#1f2a3a">槽位下标：0 .. len-1；run = 从上一个 null 到下一个 null 之间连续的 entry 段（示例 1..3 与 5..6）</text>
-  <text x="46" y="183" font-size="7.4" fill="#1f2a3a" font-weight="600">replaceStaleEntry(key, value, staleSlot)：</text>
-  <text x="54" y="199" font-size="7.1" fill="#1f2a3a">1. 从 staleSlot 向前 prevIndex 扫描到 null：记录当前 run 中最早的 stale 槽 slotToExpunge。</text>
-  <text x="54" y="214" font-size="7.1" fill="#1f2a3a">2. 从 staleSlot 向后 nextIndex 扫描到 null：若找到同 key，把该项与 staleSlot 交换（维持探测链）并更新 value；</text>
-  <text x="64" y="228" font-size="7.1" fill="#1f2a3a">若没找到 key，清空 staleSlot.value 后放入新 Entry(key,value)，并记录扫描中遇到的第一个 stale。</text>
-  <text x="54" y="243" font-size="7.1" fill="#1f2a3a">3. 若 run 中还有 stale（slotToExpunge != staleSlot），调用 cleanSomeSlots(expungeStaleEntry(slotToExpunge), len) 一并清。</text>
-  <text x="54" y="260" font-size="7.1" fill="#b23a3a">一次 set 触发整个 run 的批量清理，避免 GC 集中释放 key 时持续发生增量 rehashing。</text>
-  <text x="54" y="277" font-size="7.1" fill="#495057">为什么交换而不是覆盖：线性探测要求同 hash 的项保持在从 home 到当前位置的连续链中，挪动会截断查找。</text>
+  <text x="46" y="164" font-size="11.4" fill="#111827">槽位下标：0 .. len-1；run = 从上一个 null 到下一个 null 之间连续的 entry 段（示例 1..3 与 5..6）</text>
+  <text x="46" y="183" font-size="11.4" fill="#111827" font-weight="600">replaceStaleEntry(key, value, staleSlot)：</text>
+  <text x="54" y="199" font-size="11.4" fill="#111827">1. 从 staleSlot 向前 prevIndex 扫描到 null：记录当前 run 中最早的 stale 槽 slotToExpunge。</text>
+  <text x="54" y="214" font-size="11.4" fill="#111827">2. 从 staleSlot 向后 nextIndex 扫描到 null：若找到同 key，把该项与 staleSlot 交换（维持探测链）并更新 value；</text>
+  <text x="64" y="228" font-size="11.4" fill="#111827">若没找到 key，清空 staleSlot.value 后放入新 Entry(key,value)，并记录扫描中遇到的第一个 stale。</text>
+  <text x="54" y="243" font-size="11.4" fill="#111827">3. 若 run 中还有 stale（slotToExpunge != staleSlot），调用 cleanSomeSlots(expungeStaleEntry(slotToExpunge), len) 一并清。</text>
+  <text x="54" y="260" font-size="11.4" fill="#b23a3a">一次 set 触发整个 run 的批量清理，避免 GC 集中释放 key 时持续发生增量 rehashing。</text>
+  <text x="54" y="277" font-size="11.4" fill="#1f2937">为什么交换而不是覆盖：线性探测要求同 hash 的项保持在从 home 到当前位置的连续链中，挪动会截断查找。</text>
 
   <!-- 左下 expungeStaleEntry -->
-  <rect x="20" y="314" width="460" height="300" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="334" font-size="10.2" fill="#1f2a3a" font-weight="600">② expungeStaleEntry：清槽 + 重散列探测链</text>
+  <rect x="20" y="314" width="460" height="300" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="334" font-size="13.5" fill="#111827" font-weight="600">② expungeStaleEntry：清槽 + 重散列探测链</text>
 
-  <rect x="34" y="346" width="432" height="150" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="363" font-size="7.8" fill="#1f2a3a" font-weight="600">源码步骤（JDK 25）</text>
-  <text x="44" y="379" font-size="7.1" fill="#1f2a3a">1. tab[staleSlot].value = null; tab[staleSlot] = null; size--;</text>
-  <text x="44" y="395" font-size="7.1" fill="#1f2a3a">2. 从 nextIndex(staleSlot) 向后遍历直到遇到 null：</text>
-  <text x="54" y="410" font-size="7.1" fill="#1f2a3a">· k = e.get()；若 k == null：e.value = null; tab[i] = null; size--;</text>
-  <text x="54" y="426" font-size="7.1" fill="#1f2a3a">· 否则 h = k.threadLocalHashCode &amp; (len - 1)</text>
-  <text x="64" y="440" font-size="7.1" fill="#1f2a3a">若 h != i：tab[i] = null；从 h 向后找第一个空槽 tab[h] = e</text>
-  <text x="54" y="456" font-size="7.1" fill="#1f2a3a">· 继续到下一个槽位，直到 null 才停</text>
-  <text x="44" y="473" font-size="7.1" fill="#1f2a3a">3. 返回遍历停下的 null 槽下标，供调用方继续 cleanSomeSlots。</text>
-  <text x="44" y="489" font-size="7" fill="#495057">Knuth 6.4 Algorithm R 的变体：因 run 内可能有多个 stale，必须扫描到 null 而非首个空位。</text>
+  <rect x="34" y="346" width="432" height="150" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="363" font-size="11.4" fill="#111827" font-weight="600">源码步骤（JDK 25）</text>
+  <text x="44" y="379" font-size="11.4" fill="#111827">1. tab[staleSlot].value = null; tab[staleSlot] = null; size--;</text>
+  <text x="44" y="395" font-size="11.4" fill="#111827">2. 从 nextIndex(staleSlot) 向后遍历直到遇到 null：</text>
+  <text x="54" y="410" font-size="11.4" fill="#111827">· k = e.get()；若 k == null：e.value = null; tab[i] = null; size--;</text>
+  <text x="54" y="426" font-size="11.4" fill="#111827">· 否则 h = k.threadLocalHashCode &amp; (len - 1)</text>
+  <text x="64" y="440" font-size="11.4" fill="#111827">若 h != i：tab[i] = null；从 h 向后找第一个空槽 tab[h] = e</text>
+  <text x="54" y="456" font-size="11.4" fill="#111827">· 继续到下一个槽位，直到 null 才停</text>
+  <text x="44" y="473" font-size="11.4" fill="#111827">3. 返回遍历停下的 null 槽下标，供调用方继续 cleanSomeSlots。</text>
+  <text x="44" y="489" font-size="9.7" fill="#1f2937">Knuth 6.4 Algorithm R 的变体：因 run 内可能有多个 stale，必须扫描到 null 而非首个空位。</text>
 
-  <rect x="34" y="506" width="432" height="94" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="523" font-size="7.8" fill="#1f2a3a" font-weight="600">示意：删除 stale 后，重排后面受影响的项</text>
-  <rect x="48" y="536" width="68" height="34" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="0.9" filter="url(#rough)"/>
-  <text x="72" y="558" font-size="6.8" fill="#495057">null</text>
-  <rect x="128" y="536" width="74" height="34" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="0.9" filter="url(#rough)"/>
-  <text x="138" y="551" font-size="6.6" fill="#b23a3a">staleSlot</text>
-  <text x="138" y="563" font-size="6.2" fill="#b23a3a">清为空</text>
-  <rect x="214" y="536" width="78" height="34" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="0.9" filter="url(#rough)"/>
-  <text x="224" y="551" font-size="6.6" fill="#1f2a3a">live X</text>
-  <text x="224" y="563" font-size="6.2" fill="#495057">h != i → 搬走</text>
-  <rect x="304" y="536" width="68" height="34" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="0.9" filter="url(#rough)"/>
-  <text x="328" y="558" font-size="6.8" fill="#495057">null</text>
-  <text x="390" y="549" font-size="6.8" fill="#495057">重插入后</text>
-  <text x="390" y="562" font-size="6.8" fill="#495057">探测链恢复</text>
+  <rect x="34" y="506" width="432" height="94" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="523" font-size="11.4" fill="#111827" font-weight="600">示意：删除 stale 后，重排后面受影响的项</text>
+  <rect x="48" y="536" width="68" height="34" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="72" y="558" font-size="11.4" fill="#1f2937">null</text>
+  <rect x="128" y="536" width="74" height="34" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="138" y="551" font-size="11.4" fill="#b23a3a">staleSlot</text>
+  <text x="138" y="563" font-size="11.4" fill="#b23a3a">清为空</text>
+  <rect x="214" y="536" width="78" height="34" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="224" y="551" font-size="11.4" fill="#111827">live X</text>
+  <text x="224" y="563" font-size="10.7" fill="#1f2937">h != i → 搬走</text>
+  <rect x="304" y="536" width="68" height="34" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="328" y="558" font-size="11.4" fill="#1f2937">null</text>
+  <text x="390" y="549" font-size="11.4" fill="#1f2937">重插入后</text>
+  <text x="390" y="562" font-size="11.4" fill="#1f2937">探测链恢复</text>
 
   <!-- 右下 clean / rehash -->
-  <rect x="496" y="314" width="444" height="300" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="510" y="334" font-size="10.2" fill="#1f2a3a" font-weight="600">③ cleanSomeSlots / rehash / resize</text>
+  <rect x="496" y="314" width="444" height="300" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="510" y="334" font-size="13.5" fill="#111827" font-weight="600">③ cleanSomeSlots / rehash / resize</text>
 
-  <rect x="510" y="346" width="416" height="86" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="520" y="363" font-size="7.8" fill="#1f2a3a" font-weight="600">cleanSomeSlots(i, n)：对数级启发式扫描</text>
-  <text x="520" y="379" font-size="7.1" fill="#1f2a3a">do { i = nextIndex(i,len); if (e != null &amp;&amp; e.refersTo(null)) {</text>
-  <text x="530" y="393" font-size="7.1" fill="#1f2a3a">n = len; removed = true; i = expungeStaleEntry(i); } }</text>
-  <text x="530" y="407" font-size="7.1" fill="#1f2a3a">while ((n &gt;&gt;&gt;= 1) != 0);   return removed;</text>
-  <text x="520" y="423" font-size="6.9" fill="#495057">正常扫描约 log2(n) 个槽；发现 stale 后额外扫描约 log2(len)-1 个槽</text>
+  <rect x="510" y="346" width="416" height="86" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="520" y="363" font-size="11.4" fill="#111827" font-weight="600">cleanSomeSlots(i, n)：对数级启发式扫描</text>
+  <text x="520" y="379" font-size="11.4" fill="#111827">do { i = nextIndex(i,len); if (e != null &amp;&amp; e.refersTo(null)) {</text>
+  <text x="530" y="393" font-size="11.4" fill="#111827">n = len; removed = true; i = expungeStaleEntry(i); } }</text>
+  <text x="530" y="407" font-size="11.4" fill="#111827">while ((n &gt;&gt;&gt;= 1) != 0);   return removed;</text>
+  <text x="520" y="423" font-size="11.4" fill="#1f2937">正常扫描约 log2(n) 个槽；发现 stale 后额外扫描约 log2(len)-1 个槽</text>
 
-  <rect x="510" y="440" width="416" height="78" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="520" y="457" font-size="7.8" fill="#1f2a3a" font-weight="600">rehash()：全表清 stale，再决定是否扩容</text>
-  <text x="520" y="473" font-size="7.1" fill="#1f2a3a">expungeStaleEntries(); // 扫描所有槽位，逐个 expungeStaleEntry</text>
-  <text x="520" y="489" font-size="7.1" fill="#1f2a3a">if (size &gt;= threshold - threshold / 4) resize();</text>
-  <text x="520" y="505" font-size="7.1" fill="#1f2a3a">threshold = len * 2 / 3；先清 stale 再判断，避免误扩容</text>
+  <rect x="510" y="440" width="416" height="78" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="520" y="457" font-size="11.4" fill="#111827" font-weight="600">rehash()：全表清 stale，再决定是否扩容</text>
+  <text x="520" y="473" font-size="11.4" fill="#111827">expungeStaleEntries(); // 扫描所有槽位，逐个 expungeStaleEntry</text>
+  <text x="520" y="489" font-size="11.4" fill="#111827">if (size &gt;= threshold - threshold / 4) resize();</text>
+  <text x="520" y="505" font-size="11.4" fill="#111827">threshold = len * 2 / 3；先清 stale 再判断，避免误扩容</text>
 
-  <rect x="510" y="526" width="416" height="74" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="520" y="543" font-size="7.8" fill="#1f2a3a" font-weight="600">resize()：容量翻倍，重建探测表</text>
-  <text x="520" y="559" font-size="7.1" fill="#1f2a3a">newTab = new Entry[oldLen * 2]；遍历旧表：</text>
-  <text x="520" y="574" font-size="7.1" fill="#1f2a3a">stale → e.value = null（帮助 GC）；live → 从 home 重新线性探测插入</text>
-  <text x="520" y="589" font-size="7.1" fill="#1f2a3a">setThreshold(newLen); size = count; table = newTab;</text>
+  <rect x="510" y="526" width="416" height="74" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="520" y="543" font-size="11.4" fill="#111827" font-weight="600">resize()：容量翻倍，重建探测表</text>
+  <text x="520" y="559" font-size="11.4" fill="#111827">newTab = new Entry[oldLen * 2]；遍历旧表：</text>
+  <text x="520" y="574" font-size="11.4" fill="#111827">stale → e.value = null（帮助 GC）；live → 从 home 重新线性探测插入</text>
+  <text x="520" y="589" font-size="11.4" fill="#111827">setThreshold(newLen); size = count; table = newTab;</text>
 
   <!-- 底部总结 -->
-  <rect x="20" y="626" width="920" height="88" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="646" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 清理语义总结</text>
-  <text x="34" y="665" font-size="7.2" fill="#1f2a3a">· 弱 key 只保证 key 可被 GC；value 仍是强引用，过期 Entry 不自动释放 value，长期存活线程尤其要 remove。</text>
-  <text x="34" y="681" font-size="7.2" fill="#1f2a3a">· 没有 ReferenceQueue、没有后台清理线程：清理发生在 set / get miss / remove / replaceStaleEntry / rehash 这些 map 操作上。</text>
-  <text x="34" y="697" font-size="7.2" fill="#495057">· 设计权衡：cleanSomeSlots 用对数扫描避免每次写入 O(n)；代价是某个 stale entry 可能在下一次操作或线程结束前一直留值。</text>
+  <rect x="20" y="626" width="920" height="88" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="646" font-size="13.5" fill="#111827" font-weight="600">④ 清理语义总结</text>
+  <text x="34" y="665" font-size="11.4" fill="#111827">· 弱 key 只保证 key 可被 GC；value 仍是强引用，过期 Entry 不自动释放 value，长期存活线程尤其要 remove。</text>
+  <text x="34" y="681" font-size="11.4" fill="#111827">· 没有 ReferenceQueue、没有后台清理线程：清理发生在 set / get miss / remove / replaceStaleEntry / rehash 这些 map 操作上。</text>
+  <text x="34" y="697" font-size="11.4" fill="#1f2937">· 设计权衡：cleanSomeSlots 用对数扫描避免每次写入 O(n)；代价是某个 stale entry 可能在下一次操作或线程结束前一直留值。</text>
 </svg>

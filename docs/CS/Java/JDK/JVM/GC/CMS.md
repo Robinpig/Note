@@ -49,7 +49,13 @@ Concurrent Sweep（并发）
     └─ 回收所有未标记为可达的老年代对象 → 分段空闲链表
 ```
 
-每个周期两次 STW。CMS 尝试把 Remark 暂停安排在两次 young GC 之间的**大致中点**，避免叠加暂停。Initial Mark 通常远短于 Remark，不做调度。
+每个周期两次 STW。
+
+下面把四个阶段、ParNew 插入点与 CMF 退化路径放进一张周期图：
+
+![CMS 老年代周期](./img/cms-cycle-sketch.svg)
+
+图 1. CMS 老年代周期：读法是上方四阶段主链，中间为 ParNew 与 CMF 旁路，下方对比增量更新与 SATB。CMS 尝试把 Remark 暂停安排在两次 young GC 之间的**大致中点**，避免叠加暂停。Initial Mark 通常远短于 Remark，不做调度。
 
 ### Key Design Choice：Incremental Update
 

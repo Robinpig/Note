@@ -42,6 +42,12 @@ public class Hello {
 
 ## Java calls native
 
+![JNI 调用边界：线程状态切换、句柄作用域与 GC 协作](./img/jni-call-boundary-sketch.svg)
+
+<p style="text-align: center;">图 1. JNI 调用边界：读法是 Java 进入 native 时由 ThreadToNativeFromVM 切到 _thread_in_native，native 回调 Java 时由 ThreadInVMfromNative 切回 _thread_in_java，返回后弹出局部引用并恢复线程状态</p>
+
+从 HotSpot 视角看，JNI 调用不是普通函数调用，而是一次线程状态切换：Java 线程离开 VM 前由 `ThreadToNativeFromVM` 把状态置为 `_thread_in_native`，进入 C/C++ 函数体；native 通过 `JNIEnv` 回调 Java 时，再由 `ThreadInVMfromNative` 回到 `_thread_in_java`，此时才会正常响应 safepoint 与挂起请求。局部引用落在每个线程的 `JNIHandleBlock` 链表上，`PopLocalFrame` 或 native 方法返回时整段弹出，这也是局部引用表溢出通常源于长循环未 `DeleteLocalRef` 的原因。
+
 ### Example
 
 ```shell

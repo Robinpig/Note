@@ -130,6 +130,12 @@ class LinuxNativeDispatcher extends UnixNativeDispatcher {
 
 `directCopy0` 是 `Files.copy(Path, Path)` 与 `FileChannel.transferTo` 在 Linux 上走"内核内复制"的底层。JDK 25 的 native 实现（`linux/native/libnio/fs/LinuxNativeDispatcher.c`）先把 `copy_file_range` 动态解析出来，优先使用：
 
+把这条拷贝链放在 JDK 到内核的分层里看，LinuxFileSystemProvider 只做平台差异的薄覆写，零拷贝决策与系统调用都在更下层：
+
+![NIO.2 copy_file_range 链路](./img/nio2-copy-range-sketch.svg)
+
+图 1. NIO.2 文件拷贝链路：读法是从上到下看 Java API 如何落到 LinuxNativeDispatcher 与内核 VFS，虚线是用户态回退路径。
+
 ```c
 // linux/native/libnio/fs/LinuxNativeDispatcher.c
 static copy_file_range_func* my_copy_file_range_func = NULL;

@@ -13,7 +13,9 @@ ZGC 的回收周期触发时机与其他 GC 算法略有不同：VM 内部有一
 - **rule_allocation_rate**：根据对象分配速率决定是否 GC
 - **rule_proactive**：主动控制策略，根据距离上次 GC 增长的堆空间和距离上次 GC 的时间判断是否触发 GC
 
-如果对象分配过快，以至于以上四种策略均无法及时回收对象，则在到达阈值后，STW 并行回收。
+如果对象分配过快，以至于以上策略都来不及回收，分配线程会在 `ZPageAllocator::alloc_page_stall` 中排队并等待 GC；调度器按「先 minor、仍不足则 major、最后清软引用后仍不足才 OOM」的顺序升级，而不是转入 STW 并行回收（详见 [Object Allocation](/docs/CS/Java/JDK/JVM/GC/ZGC/ObjectAllocation.md)）。
+
+分代 ZGC 中主决策分两套：`make_major_gc_decision` 与 `make_minor_gc_decision`。`start_gc` 先尝试 major（因为一次 major 本身就包含 young 收集），再检查 minor；如果 minor 条件命中且同时满足 `rule_major_allocation_rate`，会把 minor 合并进一次 major。
 
 ### ZDirector
 
@@ -103,6 +105,10 @@ static bool rule_minor_timer(const ZDirectorStats& stats) {
 ```
 
 ### GC Cause Routing
+
+![ZGC 回收周期调度：ZDirector、Driver 与阶段序列](./img/zgc-driver-thread-sketch.svg)
+
+<p style="text-align: center;">图 1. ZGC 回收周期调度：ZDirector、Driver 与阶段序列：ZDirector 每 100 ms 采样并决定触发哪类 GC，通过 port 把请求交给 ZDriverMinor 或 ZDriverMajor；两个 Driver 各自执行年轻代/老年代的并发阶段，并在结束后处理 allocation stall</p>
 
 根据传入的 `GCCause`，判断使用同步消息还是异步消息：ZGC 自身的触发策略都使用异步消息（rule_timer、rule_warmup、rule_allocation_rate、rule_proactive），metaspace GC 使用异步消息，其他情况使用同步消息。
 
@@ -254,6 +260,7 @@ void ZDriverMajor::collect_old() {
 
 ## References
 
-1. [ZGC source: zDirector.cpp](https://github.com/openjdk/jdk/blob/master/src/hotspot/share/gc/z/zDirector.cpp)
-2. [ZGC source: zDriver.cpp](https://github.com/openjdk/jdk/blob/master/src/hotspot/share/gc/z/zDriver.cpp)
-3. [Deep Dive into ZGC](https://dl.acm.org/doi/pdf/10.1145/3538532)
+1. [ZGC source: zDirector.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/z/zDirector.cpp)
+2. [ZGC source: zDriver.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/z/zDriver.cpp)
+3. [ZGC source: zGeneration.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/z/zGeneration.cpp)
+4. [Deep Dive into ZGC](https://dl.acm.org/doi/pdf/10.1145/3538532)

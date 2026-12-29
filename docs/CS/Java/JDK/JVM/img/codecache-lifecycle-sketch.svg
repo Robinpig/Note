@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="910" viewBox="0 0 1120 910" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="73" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="910" fill="#ffffff"/>
+  <text x="34" y="44" font-size="23" fill="#111827" text-anchor="start" font-weight="700">nmethod 生命周期与 GC 驱动回收：没有独立清扫线程定时巡逻</text>
+  <text x="34" y="74" font-size="13.2" fill="#374151" text-anchor="start">JDK 25 把失效判定、冷方法老化与卸载挂到标记周期和 GC 卸载阶段；清理结果回到 CodeHeap 的空闲链表</text>
+  <rect x="36" y="96" width="1048" height="220" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">① 五个阶段：从安装到归还空闲链表</text>
+  <rect x="54" y="140" width="180" height="96" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="144.0" y="178.0" font-size="13.0" fill="#111827" text-anchor="middle" font-weight="600">not_installed</text>
+  <text x="144.0" y="198.0" font-size="11.3" fill="#374151" text-anchor="middle">编译产物构造中</text>
+  <text x="144.0" y="214.3" font-size="11.3" fill="#374151" text-anchor="middle">尚未发布入口</text>
+  <rect x="272" y="140" width="185" height="96" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="364.5" y="178.0" font-size="13.0" fill="#111827" text-anchor="middle" font-weight="600">in_use</text>
+  <text x="364.5" y="198.0" font-size="11.3" fill="#374151" text-anchor="middle">入口可执行</text>
+  <text x="364.5" y="214.3" font-size="11.3" fill="#374151" text-anchor="middle">CodeCache::commit</text>
+  <rect x="510" y="140" width="205" height="96" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="612.5" y="176.0" font-size="13.0" fill="#111827" text-anchor="middle" font-weight="600">not_entrant</text>
+  <text x="612.5" y="195.0" font-size="11.3" fill="#374151" text-anchor="middle">入口补丁到</text>
+  <text x="612.5" y="211.3" font-size="11.3" fill="#374151" text-anchor="middle">handle_wrong_method</text>
+  <text x="612.5" y="227.6" font-size="11.3" fill="#374151" text-anchor="middle">活跃旧帧仍可走完</text>
+  <rect x="764" y="140" width="128" height="96" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="828.0" y="178.0" font-size="13.0" fill="#111827" text-anchor="middle" font-weight="600">unloading</text>
+  <text x="828.0" y="198.0" font-size="11.3" fill="#374151" text-anchor="middle">is_unloading 为真</text>
+  <text x="828.0" y="214.3" font-size="11.3" fill="#374151" text-anchor="middle">unlink 摘链</text>
+  <rect x="920" y="140" width="142" height="96" rx="10" fill="#fff0f0" stroke="#b04a4a" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="991.0" y="178.0" font-size="13.0" fill="#111827" text-anchor="middle" font-weight="600">purged / freed</text>
+  <text x="991.0" y="198.0" font-size="11.3" fill="#374151" text-anchor="middle">GC 卸载阶段 purge</text>
+  <text x="991.0" y="214.3" font-size="11.3" fill="#374151" text-anchor="middle">CodeCache::free</text>
+  <path d="M 234 188 L 266 188" stroke="#374151" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 457 188 L 504 188" stroke="#374151" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 715 188 L 758 188" stroke="#374151" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 892 188 L 914 188" stroke="#374151" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <text x="56" y="272" font-size="12.4" fill="#374151" text-anchor="start">进入 not_entrant：反优化（Deoptimization）、依赖失效（类加载 / CHA）、编译版本替换、JVMTI redefine 等。</text>
+  <text x="56" y="298" font-size="12.4" fill="#b04a4a" text-anchor="start">注意：not_entrant 只是「不能再从入口进入」；栈上仍可能有帧，必须等安全点 / 栈检查后才能回收。</text>
+  <rect x="36" y="334" width="536" height="350" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="364" font-size="15" fill="#111827" text-anchor="start" font-weight="600">② cold 判定与老化：nmethod::is_cold</text>
+  <text x="56" y="372" font-size="12.15" fill="#374151" text-anchor="start">前提：MethodFlushing、UseCodeCacheFlushing、</text>
+  <text x="56" y="396" font-size="12.15" fill="#374151" text-anchor="start">NmethodSweepActivity &gt; 0，且非 native、已安装。</text>
+  <text x="56" y="420" font-size="12.15" fill="#374151" text-anchor="start"></text>
+  <text x="56" y="444" font-size="12.15" fill="#374151" text-anchor="start">① 已 not_entrant 且不在任何栈上 → 直接判 cold。</text>
+  <text x="56" y="468" font-size="12.15" fill="#374151" text-anchor="start"></text>
+  <text x="56" y="492" font-size="12.15" fill="#374151" text-anchor="start">② 否则靠 nmethod entry barrier 记录 GC epoch：</text>
+  <text x="56" y="516" font-size="12.15" fill="#374151" text-anchor="start">   上一完成标记周期 &gt; 该 nmethod 的 _gc_epoch</text>
+  <text x="56" y="540" font-size="12.15" fill="#374151" text-anchor="start">   + 2 × CodeCache::cold_gc_count() 时判 cold。</text>
+  <text x="56" y="564" font-size="12.15" fill="#374151" text-anchor="start"></text>
+  <text x="56" y="588" font-size="12.15" fill="#374151" text-anchor="start">③ 每轮 GC 结束 update_cold_gc_count：</text>
+  <text x="56" y="612" font-size="12.15" fill="#374151" text-anchor="start">   按近 10 次 GC 的分配速率估算「到红线的时间」，</text>
+  <text x="56" y="636" font-size="12.15" fill="#374151" text-anchor="start">   除以 NmethodSweepActivity（默认 4）得 cold timeout，</text>
+  <text x="56" y="660" font-size="12.15" fill="#374151" text-anchor="start">   换算成 GC 次数并夹在 [2, INT_MAX]。</text>
+  <text x="56" y="684" font-size="12.15" fill="#374151" text-anchor="start"></text>
+  <text x="56" y="708" font-size="12.15" fill="#374151" text-anchor="start">④ 空闲小于 StartAggressiveSweepingAt 红线时</text>
+  <text x="56" y="732" font-size="12.15" fill="#374151" text-anchor="start">   _cold_gc_count 直接取 2，至少跨两轮 GC 才算冷。</text>
+  <rect x="590" y="334" width="494" height="350" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="610" y="364" font-size="15" fill="#111827" text-anchor="start" font-weight="600">③ 卸载与释放：GC 卸载阶段</text>
+  <text x="610" y="372" font-size="12.05" fill="#374151" text-anchor="start">• UnlinkingScope 推进 2-bit unloading_cycle；</text>
+  <text x="610" y="398" font-size="12.05" fill="#374151" text-anchor="start">  每个 nmethod 用 CAS 缓存本周期的 is_unloading 结果。</text>
+  <text x="610" y="424" font-size="12.05" fill="#374151" text-anchor="start">• 判定为卸载：引用对象/类已死，或 is_cold() 为真。</text>
+  <text x="610" y="450" font-size="12.05" fill="#374151" text-anchor="start">• nmethod::unlink：</text>
+  <text x="610" y="476" font-size="12.05" fill="#374151" text-anchor="start">  flush_dependencies → 从 Method 摘链 →</text>
+  <text x="610" y="502" font-size="12.05" fill="#374151" text-anchor="start">  post_compiled_method_unload →</text>
+  <text x="610" y="528" font-size="12.05" fill="#374151" text-anchor="start">  register_unlinked_nmethod 等待统一清理。</text>
+  <text x="610" y="554" font-size="12.05" fill="#374151" text-anchor="start">• ClassUnloadingContext::purge_nmethods：</text>
+  <text x="610" y="580" font-size="12.05" fill="#374151" text-anchor="start">  nm-&gt;purge() 释放 ExceptionCache、PcDesc 容器、</text>
+  <text x="610" y="606" font-size="12.05" fill="#374151" text-anchor="start">  _immutable_data 等；CodeBlob::purge 释放 mutable。</text>
+  <text x="610" y="632" font-size="12.05" fill="#374151" text-anchor="start">• free_nmethods：按地址升序 CodeCache::free，</text>
+  <text x="610" y="658" font-size="12.05" fill="#374151" text-anchor="start">  相邻块更容易合并，减少 CodeHeap 碎片。</text>
+  <rect x="36" y="702" width="1048" height="164" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="732" font-size="15" fill="#111827" text-anchor="start" font-weight="600">④ 观测与排障入口</text>
+  <text x="56" y="738" font-size="12.3" fill="#374151" text-anchor="start">• jcmd &lt;pid&gt; Compiler.codecache：各 CodeHeap 的 size / used / max_used / free、blob 与 nmethod 数、Compilation 状态。</text>
+  <text x="56" y="765" font-size="12.3" fill="#374151" text-anchor="start">• jcmd &lt;pid&gt; Compiler.codelist：活着的 nmethod 列表（compile id、level、状态、代码地址）。</text>
+  <text x="56" y="792" font-size="12.3" fill="#374151" text-anchor="start">• jcmd &lt;pid&gt; Compiler.CodeHeap_Analytics aggregate|MethodAge|MethodNames：看碎片与冷方法年龄分布。</text>
+  <text x="56" y="819" font-size="12.3" fill="#374151" text-anchor="start">• -Xlog:codecache=debug；-XX:+PrintCodeCache 退出汇总；-XX:+PrintCodeCacheOnCompilation 每次编译打印。</text>
+  <text x="56" y="842" font-size="12.1" fill="#b04a4a" text-anchor="start">旧资料里的「2% 告警」「后台清扫线程」在 JDK 25 源码中都不是直接对应的实现，排查应以这些命令与实际 flag 为准。</text>
+  <text x="34" y="893" font-size="11.5" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

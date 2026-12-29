@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="580" viewBox="0 0 1000 580" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="580" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">WatchService（Linux）：inotify + Poller 后台线程</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">LinuxFileSystem.newWatchService 直接构造 LinuxWatchService；事件循环把 inotify 事件翻译成 WatchEvent</text>
+  <rect x="50" y="96" width="220" height="58" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="160.0" y="123.0" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="700">WatchService.register(dir, kinds)</text>
+  <text x="160.0" y="140.0" font-size="11.4" fill="#1f2937" text-anchor="middle">注册目录与关注事件</text>
+  <path d="M 270 125 L 296 125" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="300" y="96" width="270" height="58" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="435.0" y="123.0" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="700">LinuxWatchService</text>
+  <text x="435.0" y="140.0" font-size="11.4" fill="#1f2937" text-anchor="middle">构造时 inotify_init → 非阻塞 fd</text>
+  <path d="M 570 125 L 596 125" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="600" y="96" width="350" height="58" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="775.0" y="123.0" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="700">Poller 后台线程</text>
+  <text x="775.0" y="140.0" font-size="11.4" fill="#1f2937" text-anchor="middle">poll(ifd, socketpair[0]) 等待事件或唤醒</text>
+  <rect x="50" y="190" width="900" height="190" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="68" y="218" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">Poller 事件循环</text>
+  <rect x="72" y="226" width="240" height="60" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="192.0" y="254.0" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">poll 返回可读</text>
+  <text x="192.0" y="271.0" font-size="11.4" fill="#1f2937" text-anchor="middle">inotify fd 或 socketpair 唤醒</text>
+  <path d="M 312 256 L 338 256" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="342" y="226" width="260" height="60" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="472.0" y="254.0" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">read(ifd, 8192 堆外缓冲)</text>
+  <text x="472.0" y="271.0" font-size="11.4" fill="#1f2937" text-anchor="middle">一次 read 批量取回 inotify_event</text>
+  <path d="M 602 256 L 628 256" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="632" y="226" width="290" height="60" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="777.0" y="254.0" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">解码 wd / mask / len / name</text>
+  <text x="777.0" y="271.0" font-size="11.4" fill="#1f2937" text-anchor="middle">按 eventSize/offset 从 Unsafe 读取</text>
+  <path d="M 777 286 C 777 326 190 326 190 292" stroke="#4B5B6B" stroke-width="1.89" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="480" y="318" font-size="12.9" fill="#374151" text-anchor="middle">processEvent：maskToEventKind 映射为 ENTRY_CREATE / DELETE / MODIFY，投递到 WatchKey</text>
+  <rect x="50" y="410" width="440" height="126" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="68" y="438" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">关键实现点</text>
+  <text x="68" y="442" font-size="9.2" fill="#111827" text-anchor="start">• 事件缓冲 8192 字节，堆外分配避免反复建 byte[]</text>
+  <text x="68" y="466" font-size="13.2" fill="#111827" text-anchor="start">• wd → WatchKey 通过哈希表关联</text>
+  <text x="68" y="490" font-size="13.2" fill="#111827" text-anchor="start">• socketpair 用于 close/register/cancel 唤醒 poll</text>
+  <text x="68" y="514" font-size="13.2" fill="#374151" text-anchor="start">• 此实现不依赖 epoll，使用 poll + 唤醒管道</text>
+  <rect x="510" y="410" width="440" height="126" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="528" y="438" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">回退与限制</text>
+  <text x="528" y="442" font-size="9.2" fill="#111827" text-anchor="start">• PollingWatchService：无原生支持平台的轮询回退</text>
+  <text x="528" y="466" font-size="13.2" fill="#111827" text-anchor="start">• inotify 有 max_user_watches / max_queued_events 限制</text>
+  <text x="528" y="490" font-size="13.2" fill="#111827" text-anchor="start">• 递归目录需每层单独注册；队列溢出会丢事件</text>
+  <text x="528" y="514" font-size="13.2" fill="#374151" text-anchor="start">• 跨挂载点 notify 行为依内核与文件系统而定</text>
+  <text x="34" y="562" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

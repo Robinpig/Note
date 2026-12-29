@@ -5,6 +5,12 @@
 > [!NOTE]
 > **版本口径**：启动链按 `main() → JVM_Init → init_globals → universe_init → initialize_heap → interpreter_init_code` 展开，主干长期稳定，但**各阶段的插入点随版本增删**（如 JVMCI 编译器的 `force_JVMCI_intialization`、容器感知 `UseContainerSupport` 自 JDK 8u191/10 起生效）。读旧版文章时注意函数名与顺序的细微差异。详见 [JVM 版本基线](/docs/CS/Java/JDK/JVM/JVM.md?id=version-baseline)。
 
+把启动链压缩成阶段图：从 launcher 到 `Threads::create_vm`，再到核心类初始化与 main 反射调用：
+
+![JVM 启动阶段](./img/jvm-startup-sketch.svg)
+
+图 1. JVM 启动阶段：读法是从上到下依次为 launcher、VM 创建、子系统初始化、核心类与 main。
+
 ## build
 
 [Building the JDK](https://github.com/openjdk/jdk/blob/master/doc/building.md)
@@ -30,7 +36,7 @@ Windows
 jvm.dll
 
 
-java.exe 或者 javaw.exe 最终都是调用到 main函数
+java.exe 或者 javaw.exe 最终都是调用到 main 函数
 
 
 
@@ -1000,7 +1006,7 @@ Once this list has been created, it must not change order (see class PackageInfo
 ## MainClass
 
 
-通过[JavaCalls::call()](/docs/CS/Java/JDK/JVM/JavaCall.md)函数来调用Java主类的main()方法
+通过[JavaCalls::call()](/docs/CS/Java/JDK/JVM/JavaCall.md)函数来调用 Java 主类的 main()方法
 
 ```cpp
 
@@ -1042,7 +1048,7 @@ Java 应用通常都是运行一段时间后将字节码编译成机器码之后
 
 如何能更好更快地做到呢?
 
-服务启动会进行缓存加载 或者本地一些共享编译类库代码加载 bean资源等等初始化 可以适当延迟暴露服务的时间 延迟注册服务 降低服务出错概率
+服务启动会进行缓存加载 或者本地一些共享编译类库代码加载 bean 资源等等初始化 可以适当延迟暴露服务的时间 延迟注册服务 降低服务出错概率
 
 服务可以在初次注册时候注册服务启动时间 这样可以在调用方进行负载均衡 对较新上线的服务分配较小的流量 逐渐预热 实现平滑上线
 
@@ -1052,7 +1058,7 @@ Java 应用通常都是运行一段时间后将字节码编译成机器码之后
 
 优雅关闭需要考虑的问题和处理的场景要比优雅启动要复杂的多，因为一个正常在线上运行的服务程序正在承担着生产的流量，同时也正在进行业务流程的处理
 
-服务提供方在下线前首先需要去注册中心取消注册 同时因为注册中心通常是AP的原因 调用方依然会进行新的调用 对于这类调用需要拒绝掉 调用方处理 剔除下线节点 重新选择新的节点
+服务提供方在下线前首先需要去注册中心取消注册 同时因为注册中心通常是 AP 的原因 调用方依然会进行新的调用 对于这类调用需要拒绝掉 调用方处理 剔除下线节点 重新选择新的节点
 
 注册中心和服务调用方的交互通常都是在心跳时 调用方感知下线节点会有延时 所以注册中心可以主动通知调用方下线节点信息 更快 
 

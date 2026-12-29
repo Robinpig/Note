@@ -1,106 +1,106 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>Vector API 执行链：Java 源码 → VectorSupport → C2 向量节点 → SIMD，或回退 defaultImpl</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="29" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
     <marker id="ahb" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#2f6fb3" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#2f6fb3" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
     <marker id="ahr" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#b4532a" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#b4532a" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
-  <text x="30" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">Vector API 执行链：Java 源码 → VectorSupport → C2 → SIMD</text>
-  <text x="30" y="52" font-size="10.2" fill="#495057">jdk-25.0.5-ga — 显式向量调用由 C2 内建函数替换为平台向量节点；不满足内建条件时回退 defaultImpl（语义不变，没有 SIMD 加速）</text>
+  <text x="30" y="32" font-size="19" fill="#1e1e1e" font-weight="600">Vector API 执行链：Java 源码 → VectorSupport → C2 → SIMD</text>
+  <text x="30" y="52" font-size="13.5" fill="#1f2937">jdk-25.0.5-ga — 显式向量调用由 C2 内建函数替换为平台向量节点；不满足内建条件时回退 defaultImpl（语义不变，没有 SIMD 加速）</text>
 
   <!-- ① 应用代码 -->
-  <rect x="44" y="76" width="872" height="64" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="62" y="97" font-size="10.6" fill="#1f2a3a" font-weight="600">① 应用代码：VectorSpecies&lt;Float&gt; sp = FloatVector.SPECIES_PREFERRED</text>
-  <text x="62" y="114" font-size="8.6" fill="#1f2a3a">主循环：vx = FloatVector.fromArray(sp, x, i) → vy = fromArray(...) → vx.fma(va, vy).intoArray(y, i)；边界=i &lt; sp.loopBound(n)</text>
-  <text x="62" y="130" font-size="8.6" fill="#1f2a3a">尾部：VectorMask&lt;Float&gt; m = sp.indexInRange(i, n)，带 m 的 fromArray / intoArray 只处理有效 lane；species = 元素类型 + shape，长度 = shape 位数 / 元素位数</text>
+  <rect x="44" y="76" width="872" height="64" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="62" y="97" font-size="12.5" fill="#111827" font-weight="600">① 应用代码：VectorSpecies&lt;Float&gt; sp = FloatVector.SPECIES_PREFERRED</text>
+  <text x="62" y="114" font-size="11.4" fill="#111827">主循环：vx = FloatVector.fromArray(sp, x, i) → vy = fromArray(...) → vx.fma(va, vy).intoArray(y, i)；边界=i &lt; sp.loopBound(n)</text>
+  <text x="62" y="130" font-size="11.4" fill="#111827">尾部：VectorMask&lt;Float&gt; m = sp.indexInRange(i, n)，带 m 的 fromArray / intoArray 只处理有效 lane；species = 元素类型 + shape，长度 = shape 位数 / 元素位数</text>
 
-  <line x1="480" y1="140" x2="480" y2="158" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="480" y1="140" x2="480" y2="158" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
 
   <!-- ② VectorSupport 桥 -->
-  <rect x="44" y="162" width="872" height="72" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="62" y="183" font-size="10.6" fill="#1f2a3a" font-weight="600">② Vector&lt;E&gt;.lanewise(op, args...) → jdk.internal.vm.vector.VectorSupport 的 @IntrinsicCandidate 方法</text>
-  <text x="62" y="200" font-size="8.6" fill="#1f2a3a">opCode(op) 取 VECTOR_OP_* 编号；参数带 vClass / eClass / length / 向量 / 掩码；最后一个参数固定是 defaultImpl（标量 lambda）</text>
-  <text x="62" y="217" font-size="8.2" fill="#1f2a3a">例：VectorSupport.binaryOp(opc, getClass(), null, byte.class, length(), this, that, null, BIN_IMPL.find(op, opc, ByteVector::binaryOperations))</text>
-  <text x="62" y="229" font-size="8.2" fill="#1f2a3a">同族桥接：unaryOp / ternaryOp / load / loadMasked / store / storeMasked / loadWithMap / compare / blend / rearrangeOp / convert / fromBitsCoerced</text>
+  <rect x="44" y="162" width="872" height="72" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="62" y="183" font-size="12.5" fill="#111827" font-weight="600">② Vector&lt;E&gt;.lanewise(op, args...) → jdk.internal.vm.vector.VectorSupport 的 @IntrinsicCandidate 方法</text>
+  <text x="62" y="200" font-size="11.4" fill="#111827">opCode(op) 取 VECTOR_OP_* 编号；参数带 vClass / eClass / length / 向量 / 掩码；最后一个参数固定是 defaultImpl（标量 lambda）</text>
+  <text x="62" y="217" font-size="11.4" fill="#111827">例：VectorSupport.binaryOp(opc, getClass(), null, byte.class, length(), this, that, null, BIN_IMPL.find(op, opc, ByteVector::binaryOperations))</text>
+  <text x="62" y="229" font-size="11.4" fill="#111827">同族桥接：unaryOp / ternaryOp / load / loadMasked / store / storeMasked / loadWithMap / compare / blend / rearrangeOp / convert / fromBitsCoerced</text>
 
   <!-- 分支箭头 -->
-  <line x1="480" y1="234" x2="480" y2="249" stroke="#1e1e1e" stroke-width="1.6"/>
-  <line x1="258" y1="249" x2="700" y2="249" stroke="#1e1e1e" stroke-width="1.6"/>
-  <line x1="258" y1="249" x2="258" y2="266" stroke="#2f6fb3" stroke-width="1.6" marker-end="url(#ahb)"/>
-  <line x1="700" y1="249" x2="700" y2="266" stroke="#b4532a" stroke-width="1.6" marker-end="url(#ahr)"/>
+  <line x1="480" y1="234" x2="480" y2="249" stroke="#1e1e1e" stroke-width="1.89"/>
+  <line x1="258" y1="249" x2="700" y2="249" stroke="#1e1e1e" stroke-width="1.89"/>
+  <line x1="258" y1="249" x2="258" y2="266" stroke="#2f6fb3" stroke-width="1.89" marker-end="url(#ahb)"/>
+  <line x1="700" y1="249" x2="700" y2="266" stroke="#b4532a" stroke-width="1.89" marker-end="url(#ahr)"/>
 
   <!-- 左：C2 内建路径 -->
-  <rect x="44" y="270" width="430" height="302" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#rough)"/>
-  <text x="60" y="290" font-size="10.4" fill="#1f2a3a" font-weight="600">C2 内建路径（C2 编译 + 平台能力满足）</text>
+  <rect x="44" y="270" width="430" height="302" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.65" stroke-dasharray="6 4" filter="url(#rough)"/>
+  <text x="60" y="290" font-size="13.7" fill="#111827" font-weight="600">C2 内建路径（C2 编译 + 平台能力满足）</text>
 
-  <rect x="62" y="300" width="394" height="64" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="78" y="319" font-size="9.8" fill="#1f2a3a" font-weight="600">③ LibraryCallKit::inline_vector_nary_operation(n)</text>
-  <text x="78" y="334" font-size="8.2" fill="#1f2a3a">实参必须编译期常量：opr / vClass / eClass / vlen；unbox_vector 解出 v1..v3</text>
-  <text x="78" y="348" font-size="8.2" fill="#1f2a3a">unaryOp n=1，binaryOp n=2，ternaryOp n=3；opr 决定 ideal opcode</text>
-  <text x="78" y="360" font-size="8.2" fill="#1f2a3a">入口同族：inline_vector_mem_operation / mem_masked / gather_scatter / mask_operation</text>
+  <rect x="62" y="300" width="394" height="64" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="78" y="319" font-size="12.9" fill="#111827" font-weight="600">③ LibraryCallKit::inline_vector_nary_operation(n)</text>
+  <text x="78" y="334" font-size="10.2" fill="#111827">实参必须编译期常量：opr / vClass / eClass / vlen；unbox_vector 解出 v1..v3</text>
+  <text x="78" y="348" font-size="11.4" fill="#111827">unaryOp n=1，binaryOp n=2，ternaryOp n=3；opr 决定 ideal opcode</text>
+  <text x="78" y="360" font-size="8.4" fill="#111827">入口同族：inline_vector_mem_operation / mem_masked / gather_scatter / mask_operation</text>
 
-  <line x1="259" y1="364" x2="259" y2="380" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="259" y1="364" x2="259" y2="380" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
 
-  <rect x="62" y="382" width="394" height="64" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="78" y="401" font-size="9.8" fill="#1f2a3a" font-weight="600">④ arch_supports_vector(sopc, num_elem, elem_bt, mask_use)</text>
-  <text x="78" y="416" font-size="8.2" fill="#1f2a3a">检查 CPU 特性、元素类型、lane 数是否覆盖该 opcode；不满足返回 false</text>
-  <text x="78" y="430" font-size="8.2" fill="#1f2a3a">掩码操作：优先 predicate；否则要求 Op_VectorBlend 可用，按 blend 组合</text>
-  <text x="78" y="442" font-size="8.2" fill="#1f2a3a">平台能力来源：x86 UseAVX / AArch64 NEON 等匹配器能力表</text>
+  <rect x="62" y="382" width="394" height="64" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="78" y="401" font-size="12.2" fill="#111827" font-weight="600">④ arch_supports_vector(sopc, num_elem, elem_bt, mask_use)</text>
+  <text x="78" y="416" font-size="11.2" fill="#111827">检查 CPU 特性、元素类型、lane 数是否覆盖该 opcode；不满足返回 false</text>
+  <text x="78" y="430" font-size="10.7" fill="#111827">掩码操作：优先 predicate；否则要求 Op_VectorBlend 可用，按 blend 组合</text>
+  <text x="78" y="442" font-size="11.4" fill="#111827">平台能力来源：x86 UseAVX / AArch64 NEON 等匹配器能力表</text>
 
-  <line x1="259" y1="446" x2="259" y2="462" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="259" y1="446" x2="259" y2="462" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
 
-  <rect x="62" y="464" width="394" height="92" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="78" y="483" font-size="9.8" fill="#1f2a3a" font-weight="600">⑤ vop2ideal(oprId) → VectorNode::make → box_vector</text>
-  <text x="78" y="498" font-size="8.2" fill="#1f2a3a">VECTOR_OP_ADD / MUL / MAX / FMA / LSHIFT / MASK_* … 映成 Ideal 节点</text>
-  <text x="78" y="512" font-size="8.2" fill="#1f2a3a">结果装入 vbox（box_vector），后续 PhaseVector::optimize_vector_boxes</text>
-  <text x="78" y="526" font-size="8.2" fill="#1f2a3a">消除临时装箱，最终由 Matcher 选择平台指令：</text>
-  <text x="78" y="540" font-size="8.2" fill="#1f2a3a">x64：AVX2 至 AVX-512（mask 寄存器未支持）；AArch64：NEON（SVE 未实现）</text>
+  <rect x="62" y="464" width="394" height="92" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="78" y="483" font-size="12.9" fill="#111827" font-weight="600">⑤ vop2ideal(oprId) → VectorNode::make → box_vector</text>
+  <text x="78" y="498" font-size="10.4" fill="#111827">VECTOR_OP_ADD / MUL / MAX / FMA / LSHIFT / MASK_* … 映成 Ideal 节点</text>
+  <text x="78" y="512" font-size="10.4" fill="#111827">结果装入 vbox（box_vector），后续 PhaseVector::optimize_vector_boxes</text>
+  <text x="78" y="526" font-size="11.4" fill="#111827">消除临时装箱，最终由 Matcher 选择平台指令：</text>
+  <text x="78" y="540" font-size="9.9" fill="#111827">x64：AVX2 至 AVX-512（mask 寄存器未支持）；AArch64：NEON（SVE 未实现）</text>
 
   <!-- 右：回退路径 -->
-  <rect x="518" y="270" width="398" height="302" rx="8" fill="#fff4e8" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#rough)"/>
-  <text x="534" y="290" font-size="10.4" fill="#1f2a3a" font-weight="600">回退路径（不替换调用，语义兜底）</text>
+  <rect x="518" y="270" width="398" height="302" rx="8" fill="#fff4e8" stroke="#1e1e1e" stroke-width="1.65" stroke-dasharray="6 4" filter="url(#rough)"/>
+  <text x="534" y="290" font-size="13.7" fill="#111827" font-weight="600">回退路径（不替换调用，语义兜底）</text>
 
-  <rect x="536" y="300" width="362" height="70" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="552" y="319" font-size="9.8" fill="#1f2a3a" font-weight="600">⑥ 内建条件不成立</text>
-  <text x="552" y="334" font-size="8.2" fill="#1f2a3a">opr / vClass / eClass / vlen 非常量、类未初始化、掩码为 null</text>
-  <text x="552" y="348" font-size="8.2" fill="#1f2a3a">解释器执行或 C1 编译（VectorSupport 只在 C2 内建）</text>
-  <text x="552" y="362" font-size="8.2" fill="#1f2a3a">或 arch_supports_vector 判定当前 CPU / 类型 / 宽度不支持</text>
+  <rect x="536" y="300" width="362" height="70" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="552" y="319" font-size="12.9" fill="#111827" font-weight="600">⑥ 内建条件不成立</text>
+  <text x="552" y="334" font-size="11.4" fill="#111827">opr / vClass / eClass / vlen 非常量、类未初始化、掩码为 null</text>
+  <text x="552" y="348" font-size="11.4" fill="#111827">解释器执行或 C1 编译（VectorSupport 只在 C2 内建）</text>
+  <text x="552" y="362" font-size="11.4" fill="#111827">或 arch_supports_vector 判定当前 CPU / 类型 / 宽度不支持</text>
 
-  <line x1="717" y1="370" x2="717" y2="386" stroke="#b4532a" stroke-width="1.6" marker-end="url(#ahr)"/>
+  <line x1="717" y1="370" x2="717" y2="386" stroke="#b4532a" stroke-width="1.89" marker-end="url(#ahr)"/>
 
-  <rect x="536" y="388" width="362" height="70" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="552" y="407" font-size="9.8" fill="#1f2a3a" font-weight="600">⑦ 原样执行 VectorSupport 方法体</text>
-  <text x="552" y="422" font-size="8.2" fill="#1f2a3a">return defaultImpl.apply(v1, v2, m);</text>
-  <text x="552" y="436" font-size="8.2" fill="#1f2a3a">defaultImpl 由各元素类型特化类的 ImplCache 提供</text>
-  <text x="552" y="450" font-size="8.2" fill="#1f2a3a">逐 lane 标量循环（ByteVector::binaryOperations 等）</text>
+  <rect x="536" y="388" width="362" height="70" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="552" y="407" font-size="12.9" fill="#111827" font-weight="600">⑦ 原样执行 VectorSupport 方法体</text>
+  <text x="552" y="422" font-size="11.4" fill="#111827">return defaultImpl.apply(v1, v2, m);</text>
+  <text x="552" y="436" font-size="11.4" fill="#111827">defaultImpl 由各元素类型特化类的 ImplCache 提供</text>
+  <text x="552" y="450" font-size="11.4" fill="#111827">逐 lane 标量循环（ByteVector::binaryOperations 等）</text>
 
-  <line x1="717" y1="458" x2="717" y2="474" stroke="#b4532a" stroke-width="1.6" marker-end="url(#ahr)"/>
+  <line x1="717" y1="458" x2="717" y2="474" stroke="#b4532a" stroke-width="1.89" marker-end="url(#ahr)"/>
 
-  <rect x="536" y="476" width="362" height="80" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="552" y="495" font-size="9.8" fill="#1f2a3a" font-weight="600">⑧ 语义保证与性能边界</text>
-  <text x="552" y="510" font-size="8.2" fill="#1f2a3a">无 SIMD 的平台也能正确运行；Vector API 写在普通 Java 代码里</text>
-  <text x="552" y="524" font-size="8.2" fill="#1f2a3a">能否吃到 ⑤ 的加速，取决于 C2 是否内建成功 + 循环是否被编译</text>
-  <text x="552" y="538" font-size="8.2" fill="#1f2a3a">这与 C2 SuperWord 自动向量化是两条独立路径（后者从计数循环出发）</text>
-  <text x="552" y="550" font-size="8.2" fill="#1f2a3a">故需实测 + 日志（-XX:+PrintIntrinsics / TraceOpto）确认</text>
+  <rect x="536" y="476" width="362" height="80" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="552" y="495" font-size="12.9" fill="#111827" font-weight="600">⑧ 语义保证与性能边界</text>
+  <text x="552" y="510" font-size="11.4" fill="#111827">无 SIMD 的平台也能正确运行；Vector API 写在普通 Java 代码里</text>
+  <text x="552" y="524" font-size="11.4" fill="#111827">能否吃到 ⑤ 的加速，取决于 C2 是否内建成功 + 循环是否被编译</text>
+  <text x="552" y="538" font-size="10.4" fill="#111827">这与 C2 SuperWord 自动向量化是两条独立路径（后者从计数循环出发）</text>
+  <text x="552" y="550" font-size="11.4" fill="#111827">故需实测 + 日志（-XX:+PrintIntrinsics / TraceOpto）确认</text>
 
   <!-- 底部：模块与编译开关 -->
-  <rect x="44" y="590" width="872" height="86" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="62" y="611" font-size="10.2" fill="#1f2a3a" font-weight="600">启动期开关：模块被定义时自动打开 VectorSupport 内建（hotspot/share/classfile/modules.cpp）</text>
-  <text x="62" y="628" font-size="8.4" fill="#1f2a3a">if (strcmp(module_name, "jdk.incubator.vector") == 0) { if (FLAG_IS_DEFAULT(EnableVectorSupport)) FLAG_SET_DEFAULT(EnableVectorSupport, true); ... }</text>
-  <text x="62" y="644" font-size="8.4" fill="#1f2a3a">随后按默认值连带打开 EnableVectorReboxing / EnableVectorAggressiveReboxing；未解析该模块时这些开关保持默认 false，内建不会发生</text>
-  <text x="62" y="660" font-size="8.4" fill="#1f2a3a">compile.cpp：EnableVectorSupport 且 has_vbox_nodes() → PhaseVector::optimize_vector_boxes() 消除 VectorBox/VectorUnbox，避免每轮循环分配临时 Vector</text>
+  <rect x="44" y="590" width="872" height="86" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="62" y="611" font-size="13.5" fill="#111827" font-weight="600">启动期开关：模块被定义时自动打开 VectorSupport 内建（hotspot/share/classfile/modules.cpp）</text>
+  <text x="62" y="628" font-size="10.7" fill="#111827">if (strcmp(module_name, "jdk.incubator.vector") == 0) { if (FLAG_IS_DEFAULT(EnableVectorSupport)) FLAG_SET_DEFAULT(EnableVectorSupport, true); ... }</text>
+  <text x="62" y="644" font-size="11.4" fill="#111827">随后按默认值连带打开 EnableVectorReboxing / EnableVectorAggressiveReboxing；未解析该模块时这些开关保持默认 false，内建不会发生</text>
+  <text x="62" y="660" font-size="10.7" fill="#111827">compile.cpp：EnableVectorSupport 且 has_vbox_nodes() → PhaseVector::optimize_vector_boxes() 消除 VectorBox/VectorUnbox，避免每轮循环分配临时 Vector</text>
 
-  <text x="30" y="700" font-size="7.8" fill="#6c757d">源码：jdk.incubator.vector/share/classes/jdk/incubator/vector/{Vector,FloatVector,ByteVector,VectorSpecies,VectorShape}.java · java.base/share/classes/jdk/internal/vm/vector/VectorSupport.java</text>
-  <text x="30" y="712" font-size="7.8" fill="#6c757d">hotspot/share/opto/{vectorIntrinsics,vector,compile}.cpp · hotspot/share/classfile/modules.cpp</text>
+  <text x="30" y="700" font-size="8.7" fill="#6c757d">源码：jdk.incubator.vector/share/classes/jdk/incubator/vector/{Vector,FloatVector,ByteVector,VectorSpecies,VectorShape}.java · java.base/share/classes/jdk/internal/vm/vector/VectorSupport.java</text>
+  <text x="30" y="712" font-size="11.4" fill="#6c757d">hotspot/share/opto/{vectorIntrinsics,vector,compile}.cpp · hotspot/share/classfile/modules.cpp</text>
 </svg>

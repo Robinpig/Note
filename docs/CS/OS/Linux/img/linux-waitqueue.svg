@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="101" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">等待队列：条件不满足就挂起，事件发生再唤醒</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜wait_queue_head = spinlock + 双向链表；等待者挂 entry，唤醒者遍历并回调 func</text>
+<rect x="34" y="96" width="362" height="410" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 等待者：先入队，再睡眠</text>
+<text x="52" y="160" font-size="15.2" fill="#1E2A35" text-anchor="start">prepare_to_wait(&amp;wq, &amp;wait, TASK_..)</text>
+<text x="52" y="186.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  → 加锁尾插；设 current 状态</text>
+<text x="52" y="213" font-size="15.2" fill="#1E2A35" text-anchor="start">prepare_to_wait_exclusive()</text>
+<text x="52" y="239.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  → 置 WQ_FLAG_EXCLUSIVE</text>
+<text x="52" y="266" font-size="15.2" fill="#1E2A35" text-anchor="start">关键：在循环里检查条件</text>
+<text x="52" y="292.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  if (!cond) schedule();</text>
+<text x="52" y="319" font-size="15.2" fill="#1E2A35" text-anchor="start">唤醒后 finish_wait() 摘链</text>
+<text x="52" y="345.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  set_current_state(TASK_RUNNING)</text>
+<text x="52" y="372" font-size="15.2" fill="#1E2A35" text-anchor="start">未被唤醒时由等待者自己清理</text>
+<text x="52" y="398.5" font-size="15.2" fill="#1E2A35" text-anchor="start">prepare_to_wait_event() 还会</text>
+<text x="52" y="425" font-size="15.2" fill="#1E2A35" text-anchor="start">  处理信号，返回 -ERESTARTSYS</text>
+<rect x="418" y="96" width="362" height="410" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② wait_queue_head：账本</text>
+<text x="436" y="160" font-size="15.2" fill="#1E2A35" text-anchor="start">struct wait_queue_head {</text>
+<text x="436" y="186.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  spinlock_t lock;</text>
+<text x="436" y="213" font-size="15.2" fill="#1E2A35" text-anchor="start">  struct list_head head;</text>
+<text x="436" y="239.5" font-size="15.2" fill="#1E2A35" text-anchor="start">}</text>
+<text x="436" y="266" font-size="15.2" fill="#1E2A35" text-anchor="start">每个 entry：flags / private / func</text>
+<text x="436" y="292.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  / entry</text>
+<text x="436" y="319" font-size="15.2" fill="#1E2A35" text-anchor="start">private 常是 current 任务</text>
+<text x="436" y="345.5" font-size="15.2" fill="#1E2A35" text-anchor="start">func 决定“被叫醒后干什么”</text>
+<text x="436" y="372" font-size="15.2" fill="#1E2A35" text-anchor="start">autoremove_wake_function 在</text>
+<text x="436" y="398.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  唤醒成功时把 entry 摘掉</text>
+<text x="436" y="425" font-size="15.2" fill="#1E2A35" text-anchor="start">wake_up 默认 nr_exclusive=1</text>
+<text x="436" y="451.5" font-size="15.2" fill="#1E2A35" text-anchor="start">wake_up_all 传 0：全叫醒</text>
+<rect x="802" y="96" width="364" height="410" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 唤醒者：遍历并回调</text>
+<text x="820" y="160" font-size="15.2" fill="#1E2A35" text-anchor="start">wake_up_interruptible(&amp;wq)</text>
+<text x="820" y="186.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  → __wake_up_common(...)</text>
+<text x="820" y="213" font-size="15.2" fill="#1E2A35" text-anchor="start">遍历链表，调用 curr-&gt;func()</text>
+<text x="820" y="239.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  普通 waiter 不计数</text>
+<text x="820" y="266" font-size="15.2" fill="#1E2A35" text-anchor="start">  独占 waiter 成功一次减 1</text>
+<text x="820" y="292.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  nr_exclusive 减到 0 就停</text>
+<text x="820" y="319" font-size="15.2" fill="#1E2A35" text-anchor="start">__wake_up_sync_key() 带 WF_SYNC</text>
+<text x="820" y="345.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  提示：唤醒者马上让出 CPU</text>
+<text x="820" y="372" font-size="15.2" fill="#1E2A35" text-anchor="start">  尽量避免被唤醒者跨核迁移</text>
+<text x="820" y="398.5" font-size="15.2" fill="#1E2A35" text-anchor="start">常见调用：wake_up_process、</text>
+<text x="820" y="425" font-size="15.2" fill="#1E2A35" text-anchor="start">  socket 数据就绪、NAPI 收包</text>
+<line x1="398" y1="300" x2="416" y2="300" stroke="#52606D" stroke-width="2.2" marker-end="url(#ar)"/>
+<line x1="782" y1="300" x2="800" y2="300" stroke="#52606D" stroke-width="2.2" marker-end="url(#ar)"/>
+<rect x="34" y="530" width="1132" height="196" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="566" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">三条必须记住的边界</text>
+<text x="54" y="602" font-size="15.2" fill="#1E2A35" text-anchor="start">• 永远在循环里检查条件：唤醒不等于条件成立，虚假唤醒、多唤醒、惊群都可能发生。</text>
+<text x="54" y="636" font-size="15.2" fill="#1E2A35" text-anchor="start">• 独占等待者（exclusive）用于“只叫一个就够”：互斥量、块层、epoll 都靠它避免惊群。</text>
+<text x="54" y="670" font-size="15.2" fill="#1E2A35" text-anchor="start">• wake_up 与条件修改通常受同一把锁保护；锁外改条件可能丢失唤醒，排障先看锁与内存序。</text>
+<text x="54" y="704" font-size="15" fill="#3E4C59" text-anchor="start">• 等待队列也是 epoll、futex、NAPI、块层、信号完成量共同的地基：看到 schedule() 前后先找它。</text>
+</svg>

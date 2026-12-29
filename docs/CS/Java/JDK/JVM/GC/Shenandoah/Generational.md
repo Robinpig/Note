@@ -1,161 +1,159 @@
 ## Introduction
 
-分代 Shenandoah 由 **[JEP 404](https://openjdk.org/jeps/404)**（JDK 24，实验性）引入，把 Java 堆分为 young / old 两代，利用"多数对象朝生夕死"的分代假设。在 **JDK 25 基线**上，**默认仍是 `satb` 非分代模式**（`ShenandoahGCMode` 默认 `"satb"`；分代需 `-XX:ShenandoahGCMode=generational` 显式启用，且仍为实验特性）；分代成为默认是 JDK 28 的目标（[JEP 535](https://openjdk.org/jeps/535)，Targeted）。
+分代 Shenandoah 在 JDK 24 作为 JEP 404 实验性引入，**JDK 25 由 [JEP 521](https://openjdk.org/jeps/521) 转为 product feature**：不再需要 `-XX:+UnlockExperimentalVMOptions`，但默认模式仍然是单代 `satb`，分代要显式选择 `-XX:ShenandoahGCMode=generational`。
 
-与非分代 Shenandoah 相比，分代模式的改进目标：
+它复用非分代的 LRB、SATB 标记、转发指针和并发疏散，只在这套底盘上增加：
 
-| 目标 | 非分代 Shenandoah 的问题 | 分代方案 |
-| --- | --- | --- |
-| 降低内存占用 | 不分代标记全堆 → 标记阶段堆冗余大 | GC 集中在 young 代（大多已死）→ 回收效率高 |
-| 降低 CPU 开销 | 每次标记都扫全堆 | young 收集只扫 young + old→young 引用 |
-| 减少退化 GC / Full GC | 分配尖峰容易把堆撑爆 → 退化或 Full GC | young 代回收频繁、空间释放及时 → 分配尖峰更稳 |
-| 维持压缩指针 | ✅ LRB 已支持 32-bit | ✅ 分代模式继续支持（ZGC 分代做不到） |
+- Region 的 `YOUNG_GENERATION` / `OLD_GENERATION` 归属（`ShenandoahAffiliation`）
+- 对象年龄与晋升策略（`ShenandoahAgeCensus`）
+- old→young 的卡表记录与并发 remembered set 扫描
+- young / old / global 三类收集周期，以及 mixed evacuation
 
 ## How to Enable
 
 ```shell
-# JDK 24+ 实验性分代模式（需解锁实验选项）
-java -XX:+UnlockExperimentalVMOptions -XX:ShenandoahGCMode=generational
+# JDK 25：分代模式是 product feature，无需 UnlockExperimentalVMOptions
+java -XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational ...
 
-# 确认模式
-java -XX:+UnlockExperimentalVMOptions -XX:ShenandoahGCMode=generational -Xlog:gc
-# 输出中应包含 "Shenandoah GC mode: generational"
+# 默认仍是单代 SATB
+java -XX:+UseShenandoahGC ...
 ```
 
-对比 ZGC 的分代启用：
+`shenandoah_globals.hpp` 中 `ShenandoahGCMode` 的可选值：
 
-```shell
-# ZGC 分代：JDK 21+ 默认就有（JDK 23 起已是默认）
-java -XX:+UseZGC
+```cpp
+product(ccstr, ShenandoahGCMode, "satb",
+        "GC mode to use.  Among other things, this defines which "
+        "barriers are in in use. Possible values are:"
+        " satb - snapshot-at-the-beginning concurrent GC (three pass mark-evac-update);"
+        " passive - stop the world GC only (either degenerated or full);"
+        " generational - generational concurrent GC")
 ```
 
-Shenandoah 分代比 ZGC 分代**晚了 3 个 JDK 版本**（JDK 24 vs JDK 21），且尚未成为默认。
+注意：`ShenandoahGCHeuristics` 在分代模式下只支持 `adaptive`（默认值）；传入其他值会被警告忽略。
 
-## Generation Layout
+## Generation Model
 
-分代 Shenandoah 仍使用 Region 堆布局，但每个 Region 有了代属：
+分代模式在 `ShenandoahHeap::initialize` 中根据 `ShenandoahGCMode` 选择具体堆实现：`satb` 用 `ShenandoahHeap`，`generational` 用 `ShenandoahGenerationalHeap`。Region 有归属：
 
-- 任一时刻，一个 Region 要么 free、要么专属于 young、要么专属于 old
-- **没有** Region 可以同时属两代，也没有 Region 可以部分转移代属
+```cpp
+enum ShenandoahAffiliation {
+  FREE,
+  YOUNG_GENERATION,
+  OLD_GENERATION,
+};
+```
 
-### Generation Size and Quota
+代类型由 `ShenandoahGenerationType` 枚举表达：
 
-每一代的大小 = 已占用 Region 数量 + 一部分**空闲 Region 配额**。两代配额之间可以**临时越界借用**，但越界会加速触发 GC：
+```cpp
+enum ShenandoahGenerationType {
+    NON_GEN,         // non-generational
+    GLOBAL,          // generational: Global
+    YOUNG,           // generational: Young
+    OLD              // generational: Old
+};
+```
 
-- young 代借用 old 配额 → 更早触发 young GC
-- old 代借用 young 配额 → 更早触发 old GC
+`GLOBAL` 是覆盖 young+old 的全局代（用于 full/global 周期或全局标记），`YOUNG` 与 `OLD` 分别对应单独的年轻代/老年代收集。这与 G1 的固定分区不同：Shenandoah 的 young/old 按 Region 动态归属，边界可以随周期调整。
 
-越界不会立即 OOM，但持续越界会把 GC 频率推到极致，最终可能退化或 Full GC。
+## Age Census and Tenuring
 
-### Comparison with G1 Generation Layout
+分代 Shenandoah 不是一次性把 `eden` 对象晋升到 old，而是维护每个对象的年龄，并用 `ShenandoahAgeCensus` 计算十进阈值：
 
-| 维度 | G1 Young/Old | Shenandoah Generational |
+```cpp
+class ShenandoahAgeCensus: public CHeapObj<mtGC> {
+  ...
+  AgeTable** _global_age_tables;      // Global age tables used for adapting tenuring threshold, one per snapshot
+  ...
+  uint* _tenuring_threshold;         // An array of the last N tenuring threshold values we
+  ...
+  bool is_tenurable(uint age) const {
+    return age >= tenuring_threshold();
+  }
+};
+```
+
+对象年龄存在哪？对象 mark word 的年龄位（`mark.age()`）；Region 也有年龄（`r->age()`）。疏散时：
+
+```cpp
+// Update the age of the evacuated object
+if (target_gen == YOUNG_GENERATION && is_aging_cycle()) {
+  ShenandoahHeap::increase_object_age(copy_val, from_region->age() + 1);
+}
+```
+
+而是否晋升到 old 由 `ShenandoahGenerationalHeap::evacuate_object` 判断：
+
+```cpp
+if (age_census()->is_tenurable(r->age() + mark.age())) {
+  oop result = try_evacuate_object(p, thread, r, OLD_GENERATION);
+  if (result != nullptr) {
+    return result;
+  }
+  // If we failed to promote this aged object, we'll fall through to code below and evacuate to young-gen.
+}
+```
+
+年龄阈值的边界由一组 EXPERIMENTAL 参数控制（需要 unlock 才能调）：`ShenandoahGenerationalMinTenuringAge`（默认 1）、`ShenandoahGenerationalMaxTenuringAge`（默认 15）、`ShenandoahGenerationalTenuringMortalityRateThreshold`、`ShenandoahGenerationalTenuringCohortPopulationThreshold`。`ShenandoahExpeditePromotionsThreshold`（默认 5）则用于「预计会晋升大量 young 对象时提前触发一次 young collection」，避免晋升压力堆积。
+
+## Remembered Set and Card Table
+
+分代模式必须追踪 **old → young** 的引用，否则 young GC 无法从 old 对象找到指向 young 的活对象。JDK 25 Shenandoah 用卡表实现：
+
+- 写屏障在 old 字段写入 young 引用时把 card 标脏（源码见 [Barriers](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Barriers.md) 的 `write_ref_field_post`）
+- 并发标记开始时 `entry_scan_remembered_set()` 扫描脏卡，把 old→young 引用推入标记队列
+- 扫描完成后清脏卡，等待下一轮写入重新标脏
+
+卡表是粗粒度（一个 card 覆盖多个字段），相比 ZGC 的字段级 remembered set 精度低，但实现与维护成本低；代价是扫描时会多读一些同卡上的非跨代字段。
+
+## Collection Types
+
+分代模式下的收集周期不是简单的「young 或 old 二选一」，常见三类：
+
+| 周期 | 回收范围 | 触发方式 |
 | --- | --- | --- |
-| Region 划分 | Young Region（Eden + Survivor）/ Old Region（按年龄） | Young Region / Old Region（每代专属 Region） |
-| 年龄追踪 | TLAB + age table + MaxTenuringThreshold | 内部年龄统计，tenuring 自动调优 |
-| 代间转移 | STW 做 tenuring | 并发 tenuring（GC 周期内自动） |
-| Mixed GC | Young + 部分 Old（STW 并发 CSet） | young/mixed 都**并发**，不 STW |
+| Young collection | 只回收 young 代 Region | young 代占用/分配速率达到阈值 |
+| Global cycle | young + old 一起标记与回收 | old 代需要回收或全局触发（full/global GC） |
+| Mixed evacuations | 在 old 周期中夹带一部分 young/old Region 疏散 | `ShenandoahExpediteMixedThreshold` 等策略驱动，old 状态机协调 |
 
-## Remembered Set (Cross-Generation References)
-
-分代 Shenandoah 的 RSet 有两个来源：
-
-### 1. Card Marking (Write Barrier + Card Table)
-
-借用 Parallel / CMS 的 card marking 代码：
-
-- Region 被切成固定大小的 card（通常 512 bytes）
-- 当 mutator 写 old generation Region 的一个字段时，SATB 写屏障顺便把该字段所在的 card 标记为 dirty
-- dirty card 集合就是 old→young 跨代引用的候选位置
-
-### 2. Concurrent RSet Scanning
-
-Shenandoah 相比 G1 独有的优势：RSet 扫描可以**与 mutator 并发执行**，不需要 STW。原因：
-
-- Shenandoah 的 Region bitmap + Brooks pointer 让 RSet 扫描线程能安全并发遍历
-- G1 的 RSet 扫描必须 STW（或 STW 部分），因为 G1 的 refinement 线程是并发**维护** RSet，而 young GC 必须 STW **扫描** RSet
-
-这直接导致 Shenandoah 的 young GC 也是并发的——G1 young GC 必须 STW。
-
-### Comparison with ZGC RSet
-
-| 维度 | Shenandoah Generational | Generational ZGC |
-| --- | --- | --- |
-| RSet 来源 | Card marking + SATB 写屏障 | Store barrier + metadata bits |
-| RSet 粒度 | Card（512 bytes，偏粗） | 具体字段地址（精确） |
-| RSet 维护 | 写屏障 + refinement 线程 | store barrier slow path act-once |
-| RSet 扫描 | **并发** | 并发 |
-| RSet 复杂度 | 低（复用成熟 card marking） | 高（双缓冲、与 metadata bits 深度耦合） |
-
-## Collection Modes
-
-分代 Shenandoah 有三种收集模式：
-
-### 1. Young Collection
-
-只回收 young generation，流程：
-
-1. Concurrent Mark young generation（satb + RSet 扫描 old→young 引用）
-2. Concurrent Evacuation young generation（speculative copy）
-3. 把存活对象 tenuring 到 old generation
-
-**全程并发，无 STW**。这是 Shenandoah 分代最大的卖点——G1 young GC 必须 STW。
-
-### 2. Mixed Collection
-
-回收 young generation + **部分** old generation（选存活数据最少的 old Region）。流程类似 young collection，但 old Region 也被纳入 CSet。
-
-G1 也有 mixed GC，但 **G1 mixed GC 的 young/mixed 切换必须 STW**。Shenandoah 的 young 和 mixed collection 都并发。
-
-### 3. Old Collection
-
-只回收 old generation。类似 G1 的 full marking cycle，但 Shenandoah 的 old marking **与 young marking 解耦**——old marking 在后台并发推进，young GC 多次发生后 old marking 才完成。
+`ShenandoahOldGeneration` 维护 old 回收的状态机：`FILLING` → `WAITING_FOR_BOOTSTRAP` → `BOOTSTRAPPING` → `MARKING`；`ShenandoahGenerationalControlThread` 在这些状态之间调度，并决定何时发起 old cycle 或 mixed evacuation。
 
 ## Reused Mechanisms
 
-分代 Shenandoah **最大程度复用了非分代 Shenandoah 的既有机制**：
+分代模式没有另起炉灶，以下几项直接复用非分代：
 
-| 机制 | 是否复用 | 说明 |
-| --- | --- | --- |
-| LRB（Load Reference Barrier） | ✅ 原样 | 32-bit LRB 压缩指针支持，分代不改变 LRB 语义 |
-| SATB 写屏障 | ✅ 广义化 | SATB 缓冲区后处理区分 old/young 引用，但 fast path 不变 |
-| Evacuator（疏散器） | ✅ 一个 evacuator 服务两代 | young 和 old 的 evacuation 用同一个 speculative copy 协议 |
-| Heuristics | ⚠️ 新增 young 相关启发 | young GC 触发频率、young 代 sizing、tenuring age |
-| Brooks Pointer | ✅ 原样 | 分代不改变对象布局和转发协议 |
+- **LRB**：转发解析与按需疏散逻辑不变，只是对象目标代可能是 old
+- **SATB 标记**：young/old 周期都使用 SATB，写屏障逻辑不变
+- **转发 mark word**：仍然由 `ShenandoahForwarding::try_update_forwardee` 安装
+- **Degenerated / Full GC**：取消点与退化流程共用，分代版本只是多了 old 代的分配失败处理（`handle_failed_promotion` / `handle_failed_evacuation`）
 
-复用是 Shenandoah 分代比 ZGC 分代**成本更低**的原因之一——ZGC 分代取消 multi-mapping、改低阶位 layout、加 store barrier，是破坏性变更。
+差异集中在「选择哪些 Region」「目标代是谁」「晋升失败怎么回退」这三件事上。
 
 ## Comparison with ZGC Generational
 
-| 维度 | Generational Shenandoah | Generational ZGC |
+| 维度 | Shenandoah Generational（JDK 25） | ZGC Generational（JDK 25） |
 | --- | --- | --- |
-| 引入版本 | JDK 24（实验，JEP 404） | JDK 21（JEP 439） |
-| 成为默认 | JDK 28 目标（JEP 535, Targeted） | JDK 23 已默认（JEP 474） |
-| 读屏障 | Brooks 指针 LRB（1 条 movptr，无 slow path） | 着色指针 load barrier（shift + test + self-heal） |
-| 写屏障 | SATB 写屏障 + 疏散写屏障 | store barrier（RSet + SATB） |
-| 并发重定位 | speculative copy（mutator 主动参与） | self-healing CAS（mutator 被动修复） |
-| 压缩指针 | ✅ 支持（32-bit LRB） | ❌ 不支持（指针 metadata 占用 bit） |
-| 最大堆 | 与 G1 相当（~4-8 TB 视配置） | TB 级（理论 ~16+ TB） |
-| RSet | Card marking（粗粒度） | metadata bits + 双缓冲（精确） |
-| young GC 模式 | **并发** | 并发 |
-| mixed GC young/mixed 切换 | **并发** | 并发 |
-| 对象布局开销 | 可选 extra word / mark word 编码 | 无 |
-
-> **对绝大多数堆 < 32 GB 的云负载**，Shenandoah 分代支持压缩指针是相对 ZGC 分代的**唯一显著优势**。ZGC 分代在大堆、超低停顿、最大堆等维度明显领先。
-
-## References
-
-1. [JEP 404: Generational Shenandoah](https://openjdk.org/jeps/404) — 分代 Shenandoah 原始设计
-2. [JEP 535: Shenandoah GC: Generational Mode by Default](https://openjdk.org/jeps/535) — JDK 28 目标（Targeted）
-3. [PPPJ 2016: Shenandoah](https://tech-notes.accel.dk/programming/java/java12/docs/PPPJ2016.pdf) — RSet 并发扫描
-4. [Deep Dive into ZGC](https://dl.acm.org/doi/pdf/10.1145/3538532) — ZGC Generational 可对比
-5. [JEP 439: Generational ZGC](https://openjdk.org/jeps/439) — ZGC Generational 设计，对比表来源
+| 模式地位 | product feature，默认仍是 satb | 唯一模式（非分代已移除） |
+| 代划分 | Region affiliation（FREE/YOUNG/OLD），可 mixed | Page age：eden/survivor1..15/old |
+| 年龄/晋升 | `ShenandoahAgeCensus` 年龄表 + `is_tenurable` | `ZTenuringThreshold` + `ZRelocate::compute_to_age` |
+| 跨代引用 | old→young 卡表（粗粒度）+ 并发 RSet 扫描 | 字段级 remembered 位 + 双缓冲位图 |
+| 屏障 | LRB + SATB pre-barrier + card post-barrier | load + store + mark + remset 屏障 |
+| 默认 | `UseShenandoahGC` 时默认 satb，需显式切 generational | 直接 `UseZGC` 即分代 |
 
 ## Links
 
 - [Shenandoah 枢纽页与知识地图](/docs/CS/Java/JDK/JVM/GC/Shenandoah.md)
-- [Shenandoah Brooks Pointer（分代模式复用的 LRB 基础）](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)
-- [Shenandoah Barriers（分代模式复用的 SATB 写屏障）](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Barriers.md)
-- [ZGC Generational（对比：着色指针 store barrier vs Shenandoah card marking）](/docs/CS/Java/JDK/JVM/GC/ZGC/Generational.md)
-- [Card Table（RSet 的基础实现）](/docs/CS/Java/JDK/JVM/GC/CardTable.md)
-- [G1 Garbage Collector（同为分代 GC，对比）](/docs/CS/Java/JDK/JVM/GC/G1.md)
+- [Shenandoah Evacuation](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Evacuation.md)
+- [Shenandoah Barriers](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Barriers.md)
+- [ZGC Generational](/docs/CS/Java/JDK/JVM/GC/ZGC/Generational.md)
+- [Card Table](/docs/CS/Java/JDK/JVM/GC/CardTable.md)
+
+## References
+
+1. [JEP 404: Generational Shenandoah (Experimental)](https://openjdk.org/jeps/404)
+2. [JEP 521: Generational Shenandoah (Product)](https://openjdk.org/jeps/521)
+3. [Shenandoah source: shenandoahGenerationalHeap.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoahGenerationalHeap.cpp)
+4. [Shenandoah source: shenandoahAgeCensus.hpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoahAgeCensus.hpp)
+5. [Shenandoah source: shenandoah_globals.hpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoah_globals.hpp)
+6. [Shenandoah source: shenandoahGenerationType.hpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoahGenerationType.hpp)

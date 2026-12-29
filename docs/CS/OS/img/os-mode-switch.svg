@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="401" result="n"/>
@@ -12,53 +12,53 @@
       <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
     </pattern>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#394755"/>
     </marker>
     <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B5D8C"/>
     </marker>
     <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#922B21"/>
     </marker>
     <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#1F6648"/>
     </marker>
     <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#9A6A14"/>
     </marker>
   </defs>
   <rect width="980" height="520" fill="#FCFBF6"/>
   <rect width="980" height="520" fill="url(#grid)"/>
   <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
-  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">用户态与内核态：一堵墙，两扇门</text>
-  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">同一颗 CPU 的两种模式；越过这堵墙只有两条固定通道</text>
+  <text x="48" y="39" font-size="19.9" fill="#111A22" text-anchor="start" font-weight="700">用户态与内核态：一堵墙，两扇门</text>
+  <text x="48" y="61" font-size="12.9" fill="#435261" text-anchor="start">同一颗 CPU 的两种模式；越过这堵墙只有两条固定通道</text>
   <rect x="96" y="80" width="788" height="136" rx="10" fill="#EEF4FB" stroke="#7A9CC0" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="114" y="108" font-size="14.5" fill="#2F5D8A" text-anchor="start" font-weight="700">用户态 User Mode</text>
-  <text x="114" y="132" font-size="10.8" fill="#33414F" text-anchor="start">· 普通指令随便跑：算术、跳转、读写自己的内存，都不受限</text>
-  <text x="114" y="153" font-size="10.8" fill="#33414F" text-anchor="start">· 想碰页表、关中断、直接操作设备 → 触发异常，转交内核处理</text>
-  <text x="114" y="174" font-size="10.8" fill="#33414F" text-anchor="start">· 想请内核办事，只有一条路：发起系统调用</text>
-  <text x="114" y="198" font-size="10.2" fill="#6C7A88" text-anchor="start" font-style="italic">它不是被关起来，而是被「不许碰特权」</text>
-  <line x1="40" y1="256" x2="958" y2="256" stroke="#8A94A0" stroke-width="1.8" stroke-dasharray="7 5"/>
-  <text x="40" y="248" font-size="10.2" fill="#6C7A88" text-anchor="start">用户态 / 内核态分界（硬件特权级）</text>
+  <text x="114" y="108" font-size="15.2" fill="#1F4E7A" text-anchor="start" font-weight="700">用户态 User Mode</text>
+  <text x="114" y="132" font-size="12.1" fill="#1E2A35" text-anchor="start">· 普通指令随便跑：算术、跳转、读写自己的内存，都不受限</text>
+  <text x="114" y="153" font-size="12.1" fill="#1E2A35" text-anchor="start">· 想碰页表、关中断、直接操作设备 → 触发异常，转交内核处理</text>
+  <text x="114" y="174" font-size="12.1" fill="#1E2A35" text-anchor="start">· 想请内核办事，只有一条路：发起系统调用</text>
+  <text x="114" y="198" font-size="11.4" fill="#435261" text-anchor="start" font-style="italic">它不是被关起来，而是被「不许碰特权」</text>
+  <line x1="40" y1="256" x2="958" y2="256" stroke="#6B7785" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <text x="40" y="248" font-size="11.4" fill="#435261" text-anchor="start">用户态 / 内核态分界</text>
   <rect x="96" y="304" width="788" height="132" rx="10" fill="#FBF1E3" stroke="#C8A06A" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="114" y="332" font-size="14.5" fill="#8A5A1F" text-anchor="start" font-weight="700">内核态 Kernel Mode</text>
-  <text x="114" y="356" font-size="10.8" fill="#33414F" text-anchor="start">· 任意指令、任意内存、任意设备都放行</text>
-  <text x="114" y="377" font-size="10.8" fill="#33414F" text-anchor="start">· 处理陷入：查参数、做检查、办事</text>
-  <text x="114" y="398" font-size="10.8" fill="#33414F" text-anchor="start">· 办完执行 return-from-trap：恢复现场，回到用户态</text>
-  <text x="114" y="420" font-size="10.2" fill="#6C7A88" text-anchor="start" font-style="italic">整台机器的共享状态（进程表、页表、缓存）都由它说了算</text>
-  <rect x="213" y="228" width="74" height="44" rx="10" fill="#FFFDF8" stroke="#B03A2E" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="250" y="255" font-size="12.5" fill="#B03A2E" text-anchor="middle" font-weight="700">门 ①</text>
-  <path d="M250 202 L250 225" fill="none" stroke="#B03A2E" stroke-width="2.1" marker-end="url(#ar3)"/>
-  <path d="M250 276 L250 300" fill="none" stroke="#B03A2E" stroke-width="2.1" marker-end="url(#ar3)"/>
-  <text x="304" y="233" font-size="11.5" fill="#B03A2E" text-anchor="start" font-weight="700">陷入 Trap：系统调用 / 异常 / 中断</text>
-  <text x="304" y="250" font-size="10.2" fill="#6C7A88" text-anchor="start">用户态 → 内核态，硬件切换特权级</text>
-  <rect x="693" y="228" width="74" height="44" rx="10" fill="#FFFDF8" stroke="#3C6E9F" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="730" y="255" font-size="12.5" fill="#2F5D8A" text-anchor="middle" font-weight="700">门 ②</text>
-  <path d="M730 300 L730 276" fill="none" stroke="#3C6E9F" stroke-width="2.1" marker-end="url(#ar2)"/>
-  <path d="M730 225 L730 202" fill="none" stroke="#3C6E9F" stroke-width="2.1" marker-end="url(#ar2)"/>
-  <text x="678" y="233" font-size="11.5" fill="#2F5D8A" text-anchor="end" font-weight="700">return-from-trap：恢复现场</text>
-  <text x="678" y="250" font-size="10.2" fill="#6C7A88" text-anchor="end">内核态 → 用户态，回到停下的地方</text>
+  <text x="114" y="332" font-size="15.2" fill="#6E4514" text-anchor="start" font-weight="700">内核态 Kernel Mode</text>
+  <text x="114" y="356" font-size="12.1" fill="#1E2A35" text-anchor="start">· 任意指令、任意内存、任意设备都放行</text>
+  <text x="114" y="377" font-size="12.1" fill="#1E2A35" text-anchor="start">· 处理陷入：查参数、做检查、办事</text>
+  <text x="114" y="398" font-size="12.1" fill="#1E2A35" text-anchor="start">· 办完执行 return-from-trap：恢复现场，回到用户态</text>
+  <text x="114" y="420" font-size="11.4" fill="#435261" text-anchor="start" font-style="italic">整台机器的共享状态（进程表、页表、缓存）都由它说了算</text>
+  <rect x="213" y="228" width="74" height="44" rx="10" fill="#FFFDF8" stroke="#922B21" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="250" y="255" font-size="13.1" fill="#922B21" text-anchor="middle" font-weight="700">门 ①</text>
+  <path d="M250 202 L250 225" fill="none" stroke="#922B21" stroke-width="2.1" marker-end="url(#ar3)"/>
+  <path d="M250 276 L250 300" fill="none" stroke="#922B21" stroke-width="2.1" marker-end="url(#ar3)"/>
+  <text x="304" y="233" font-size="12.9" fill="#922B21" text-anchor="start" font-weight="700">陷入 Trap：系统调用 / 异常 / 中断</text>
+  <text x="304" y="250" font-size="11.4" fill="#435261" text-anchor="start">用户态 → 内核态，硬件切换特权级</text>
+  <rect x="693" y="228" width="74" height="44" rx="10" fill="#FFFDF8" stroke="#2B5D8C" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="730" y="255" font-size="13.1" fill="#1F4E7A" text-anchor="middle" font-weight="700">门 ②</text>
+  <path d="M730 300 L730 276" fill="none" stroke="#2B5D8C" stroke-width="2.1" marker-end="url(#ar2)"/>
+  <path d="M730 225 L730 202" fill="none" stroke="#2B5D8C" stroke-width="2.1" marker-end="url(#ar2)"/>
+  <text x="678" y="233" font-size="12.9" fill="#1F4E7A" text-anchor="end" font-weight="700">返回：return-from-trap</text>
+  <text x="678" y="250" font-size="11.4" fill="#435261" text-anchor="end">内核态 → 用户态，回到停下的地方</text>
   <rect x="40" y="450" width="900" height="54" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="58" y="474" font-size="10.8" fill="#495057" text-anchor="start">读法：能进内核的只有三件事——系统调用（主动发起）、异常（正在跑的指令出错）、中断（外设或时钟引起）。</text>
-  <text x="58" y="493" font-size="10.5" fill="#8A6A4F" text-anchor="start">「陷入表」把这三件事都登记在案：发生哪一件，CPU 都知道该跳去哪里。</text>
+  <text x="58" y="474" font-size="12.1" fill="#34414E" text-anchor="start">读法：能进内核的只有三件事——系统调用（主动发起）、异常（正在跑的指令出错）、中断（外设或时钟引起）。</text>
+  <text x="58" y="493" font-size="11.8" fill="#6B4F36" text-anchor="start">「陷入表」把这三件事都登记在案：发生哪一件，CPU 都知道该跳去哪里。</text>
 </svg>

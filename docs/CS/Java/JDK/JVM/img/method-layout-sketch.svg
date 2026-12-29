@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="600" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">Method 与 ConstMethod：元数据、入口与元数据链接</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">Method 是元空间中的 Java 方法描述对象；运行时热点数据在 MethodData，入口缓存在 Method 字段，代码在 nmethod</text>
+  <rect x="36" y="92" width="300" height="470" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="54" y="120" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">Method 对象</text>
+  <rect x="56" y="124" width="260" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="145.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">ConstMethod*</text>
+  <text x="186.0" y="162.0" font-size="11.4" fill="#1f2937" text-anchor="middle">只读字节码、异常表、行号</text>
+  <rect x="56" y="182" width="260" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="203.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">MethodData*</text>
+  <text x="186.0" y="220.0" font-size="11.4" fill="#1f2937" text-anchor="middle">profile 数据（C2 基础）</text>
+  <rect x="56" y="240" width="260" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="261.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">MethodCounters*</text>
+  <text x="186.0" y="278.0" font-size="11.4" fill="#1f2937" text-anchor="middle">调用/回边计数器</text>
+  <rect x="56" y="298" width="260" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="319.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">AdapterHandlerEntry*</text>
+  <text x="186.0" y="336.0" font-size="11.4" fill="#1f2937" text-anchor="middle">i2c / c2i 入口</text>
+  <rect x="56" y="356" width="260" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="377.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">nmethod* _code</text>
+  <text x="186.0" y="394.0" font-size="11.4" fill="#1f2937" text-anchor="middle">当前已安装代码</text>
+  <rect x="56" y="414" width="260" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="435.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">_from_compiled_entry</text>
+  <text x="186.0" y="452.0" font-size="11.4" fill="#1f2937" text-anchor="middle">编译代码入口</text>
+  <rect x="56" y="472" width="260" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186.0" y="493.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">_from_interpreted_entry</text>
+  <text x="186.0" y="510.0" font-size="11.4" fill="#1f2937" text-anchor="middle">解释器入口（经 i2c）</text>
+  <rect x="356" y="92" width="280" height="470" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="374" y="120" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">ConstMethod</text>
+  <rect x="376" y="128" width="240" height="58" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496.0" y="155.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">bytecodes</text>
+  <text x="496.0" y="172.0" font-size="11.4" fill="#1f2937" text-anchor="middle">方法字节码</text>
+  <rect x="376" y="202" width="240" height="58" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496.0" y="229.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">exception_table</text>
+  <text x="496.0" y="246.0" font-size="11.4" fill="#1f2937" text-anchor="middle">异常处理器表</text>
+  <rect x="376" y="276" width="240" height="58" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496.0" y="303.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">line_number_table</text>
+  <text x="496.0" y="320.0" font-size="11.4" fill="#1f2937" text-anchor="middle">源码行号映射</text>
+  <rect x="376" y="350" width="240" height="58" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496.0" y="377.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">local_variable_table</text>
+  <text x="496.0" y="394.0" font-size="11.4" fill="#1f2937" text-anchor="middle">局部变量调试信息</text>
+  <rect x="376" y="424" width="240" height="92" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496.0" y="468.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">Metadata 指针</text>
+  <text x="496.0" y="485.0" font-size="8" fill="#1f2937" text-anchor="middle">Method 与 ConstMethod 都在元空间；由 ClassLoaderData 管理生命周期</text>
+  <path d="M 336 240 L 352 240" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="656" y="92" width="308" height="470" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="674" y="120" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">Klass 中的表</text>
+  <rect x="676" y="128" width="268" height="62" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="810.0" y="157.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">vtable / itable</text>
+  <text x="810.0" y="174.0" font-size="11.4" fill="#1f2937" text-anchor="middle">虚方法分派表，链接时填充（Link）</text>
+  <path d="M 810 190 L 810 218" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="676" y="222" width="268" height="62" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="810.0" y="251.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">Method::_code</text>
+  <text x="810.0" y="268.0" font-size="11.4" fill="#1f2937" text-anchor="middle">指向 nmethod；旧版本被替换后标记 not entrant</text>
+  <path d="M 810 284 L 810 312" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="676" y="316" width="268" height="74" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="810.0" y="351.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="700">入口切换</text>
+  <text x="810.0" y="368.0" font-size="8.1" fill="#1f2937" text-anchor="middle">解释器进入 → i2c → _from_compiled_entry；编译代码返回 → c2i（必要时）</text>
+  <text x="676" y="430" font-size="12.7" fill="#374151" text-anchor="start">Link 阶段解析符号、建立 vtable/itable，</text>
+  <text x="676" y="454" font-size="12.7" fill="#374151" text-anchor="start">并决定方法是否可被内联/覆盖。</text>
+  <text x="676" y="490" font-size="12.7" fill="#374151" text-anchor="start">CDS 可归档 Method 元数据以减少启动解析。</text>
+  <text x="34" y="582" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准（CMS 为历史参考）。</text>
+</svg>

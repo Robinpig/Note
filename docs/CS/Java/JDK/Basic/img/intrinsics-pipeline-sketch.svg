@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="600" viewBox="0 0 940 600" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <title>HotSpot Intrinsics 三层：库注解、VM 登记与 C1/C2 分派</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="331" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="19" fill="#1e1e1e" text-anchor="start" font-weight="600">HotSpot Intrinsics：库注解、VM 登记与 C1/C2 分派</text>
+  <text x="30" y="49" font-size="12.1" fill="#1f2937" text-anchor="start" font-weight="normal">一个方法能被 intrinsic，必须同时有 Java 库的 @IntrinsicCandidate、vmIntrinsics 表里的 ID，以及当前平台可用的编译器实现</text>
+  <rect x="30" y="66" width="880" height="172" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="470.0" y="85.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">① 声明与登记：Java 库注解 + vmIntrinsics 表 + 类加载校验</text>
+  <rect x="44" y="92" width="214" height="106" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="151.0" y="129.8" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="600">@IntrinsicCandidate</text>
+  <text x="151.0" y="143.7" font-size="11.4" fill="#111827" text-anchor="middle">jdk.internal.vm.annotation</text>
+  <text x="151.0" y="156.0" font-size="11.4" fill="#111827" text-anchor="middle">只表示“允许替换”，不保证</text>
+  <text x="151.0" y="168.3" font-size="11.4" fill="#111827" text-anchor="middle">方法修改必须同步改 VM intrinsic</text>
+  <line x1="260" y1="145" x2="282" y2="145" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <rect x="284" y="92" width="320" height="106" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="444.0" y="123.7" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="600">VM_INTRINSICS_DO 宏表</text>
+  <text x="444.0" y="137.6" font-size="11.4" fill="#111827" text-anchor="middle">(id, class, name, signature, FCODE)</text>
+  <text x="444.0" y="149.9" font-size="11.4" fill="#111827" text-anchor="middle">每个条目对应 vmIntrinsics::ID</text>
+  <text x="444.0" y="162.2" font-size="11.4" fill="#111827" text-anchor="middle">do_class / do_name / do_signature</text>
+  <text x="444.0" y="174.5" font-size="11.4" fill="#111827" text-anchor="middle">同时生成 vmSymbols 供 VM 查表</text>
+  <line x1="606" y1="145" x2="628" y2="145" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <rect x="630" y="92" width="266" height="106" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="763.0" y="123.9" font-size="11.6" fill="#111827" text-anchor="middle" font-weight="600">CheckIntrinsics（diagnostic，默认 true）</text>
+  <text x="763.0" y="137.2" font-size="11.4" fill="#111827" text-anchor="middle">① 有 ID 但没注解 → 告警</text>
+  <text x="763.0" y="149.3" font-size="11.4" fill="#111827" text-anchor="middle">② 有注解但没 ID → 告警</text>
+  <text x="763.0" y="161.4" font-size="11.4" fill="#111827" text-anchor="middle">debug 构建还会检查 orphan 并退出</text>
+  <text x="763.0" y="173.5" font-size="11.4" fill="#111827" text-anchor="middle">product 只提示，不阻断运行</text>
+  <text x="44" y="229" font-size="11.4" fill="#1f2937" text-anchor="start" font-weight="normal">注解负责“声明”，宏表负责“登记”，CheckIntrinsics 在类加载时核对两者一致；真正是否替换发生在 JIT 编译期。</text>
+  <rect x="30" y="254" width="880" height="214" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="470.0" y="273.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">② 编译期分派：C1 与 C2 各自查 vmIntrinsics::ID</text>
+  <rect x="44" y="282" width="196" height="130" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="142.0" y="319.8" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="600">字节码调用点</text>
+  <text x="142.0" y="333.7" font-size="11.4" fill="#111827" text-anchor="middle">invokestatic / invokevirtual</text>
+  <text x="142.0" y="345.9" font-size="11.4" fill="#111827" text-anchor="middle">Method 已在类加载时</text>
+  <text x="142.0" y="358.1" font-size="11.4" fill="#111827" text-anchor="middle">映射到 intrinsic_id</text>
+  <text x="142.0" y="370.3" font-size="11.4" fill="#111827" text-anchor="middle">C1：GraphBuilder / LIRGenerator</text>
+  <text x="142.0" y="382.5" font-size="11.4" fill="#111827" text-anchor="middle">C2：Parse → LibraryCallKit</text>
+  <line x1="242" y1="320" x2="284" y2="320" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="242" y1="386" x2="284" y2="386" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <rect x="286" y="280" width="286" height="62" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="429.0" y="302.1" font-size="12.1" fill="#111827" text-anchor="middle" font-weight="600">C1：编译器支持表</text>
+  <text x="429.0" y="315.8" font-size="11.4" fill="#111827" text-anchor="middle">Compiler::is_intrinsic_supported()</text>
+  <text x="429.0" y="327.9" font-size="11.4" fill="#111827" text-anchor="middle">Math / arraycopy / CAS / fence / CRC32</text>
+  <rect x="286" y="354" width="286" height="62" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="429.0" y="376.1" font-size="12.1" fill="#111827" text-anchor="middle" font-weight="600">C2：LibraryCallKit</text>
+  <text x="429.0" y="389.8" font-size="11.4" fill="#111827" text-anchor="middle">inline_math_native / inline_arraycopy 等</text>
+  <text x="429.0" y="401.9" font-size="11.4" fill="#111827" text-anchor="middle">Matcher 规则 + StubRoutines 检查</text>
+  <path d="M 574,311 L 592,311 L 592,330 L 610,330" fill="none" stroke="#1e1e1e" stroke-width="1.77" marker-end="url(#ah)"/>
+  <path d="M 574,385 L 592,385 L 592,372 L 610,372" fill="none" stroke="#1e1e1e" stroke-width="1.77" marker-end="url(#ah)"/>
+  <rect x="612" y="280" width="284" height="136" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="754.0" y="320.8" font-size="12.4" fill="#111827" text-anchor="middle" font-weight="600">三种落点</text>
+  <text x="754.0" y="334.7" font-size="11.4" fill="#111827" text-anchor="middle">① 内联 Ideal / LIR 节点</text>
+  <text x="754.0" y="346.9" font-size="11.4" fill="#111827" text-anchor="middle">   Math、CAS、fence、arraycopy</text>
+  <text x="754.0" y="359.1" font-size="11.4" fill="#111827" text-anchor="middle">② StubRoutine / Runtime 调用</text>
+  <text x="754.0" y="371.3" font-size="11.4" fill="#111827" text-anchor="middle">   sin、CRC32、AES、String 扫描</text>
+  <text x="754.0" y="383.5" font-size="11.4" fill="#111827" text-anchor="middle">③ 不支持或开关关闭 → 回退 Java 调用</text>
+  <text x="44" y="422" font-size="11.4" fill="#1f2937" text-anchor="start" font-weight="normal">C1 并非“不做 intrinsic”；C2 的 datan2 明确 return false，dsqrt 也要求 Matcher::match_rule_supported(Op_SqrtD) 为真。</text>
+  <text x="44" y="441" font-size="11.4" fill="#1f2937" text-anchor="start" font-weight="normal">inline_math_native 中 dsin 先找 StubRoutines::dsin()，否则退回 SharedRuntime::dsin；intrinsic 失败只是编译期回退，不是语义降级。</text>
+  <rect x="30" y="484" width="880" height="108" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="470.0" y="503.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">③ 运行前门控与观测：平台能力、VM 开关、PrintIntrinsics</text>
+  <rect x="44" y="506" width="408" height="72" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="248.0" y="533.1" font-size="11.6" fill="#111827" text-anchor="middle" font-weight="600">is_intrinsic_available(id)</text>
+  <text x="248.0" y="546.4" font-size="11.4" fill="#111827" text-anchor="middle">= VM_Version::is_intrinsic_supported(id) &amp;&amp; !is_disabled_by_flags(id)</text>
+  <text x="248.0" y="558.4" font-size="9.9" fill="#111827" text-anchor="middle">平台：Op_SqrtD / AES / CAS / float16；开关：ControlIntrinsic / DisableIntrinsic</text>
+  <rect x="470" y="506" width="426" height="72" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="683.0" y="527.1" font-size="11.6" fill="#111827" text-anchor="middle" font-weight="600">观测与调优</text>
+  <text x="683.0" y="540.4" font-size="11.4" fill="#111827" text-anchor="middle">-XX:+UnlockDiagnosticVMOptions -XX:+PrintIntrinsics</text>
+  <text x="683.0" y="552.4" font-size="11.4" fill="#111827" text-anchor="middle">-XX:DisableIntrinsic=&lt;name&gt;（优先级高于 ControlIntrinsic）</text>
+  <text x="683.0" y="564.4" font-size="11.4" fill="#111827" text-anchor="middle">关闭 intrinsic 只影响性能，不影响语义</text>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="650" fill="#ffffff"/>
+  <text x="34" y="44" font-size="23" fill="#111827" text-anchor="start" font-weight="700">TLAB 慢路径：剩余空间超过阈值就放弃 TLAB，否则整块换新</text>
+  <text x="34" y="72" font-size="13.5" fill="#374151" text-anchor="start">TLAB 是线程私有的 Eden 分配缓冲区：快路径只做一次 top 指针加法；慢路径才需要全局分配器</text>
+  <rect x="36" y="104" width="230" height="76" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="151.0" y="140.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">TLAB.allocate(word_size)</text>
+  <text x="151.0" y="160.0" font-size="12" fill="#374151" text-anchor="middle">top + size &gt; end？</text>
+  <text x="151.0" y="177.0" font-size="12" fill="#374151" text-anchor="middle">失败进入慢路径</text>
+  <path d="M 266 142 L 306 142" stroke="#374151" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="310" y="104" width="270" height="76" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="445.0" y="140.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">free &gt; refill_waste_limit ?</text>
+  <text x="445.0" y="160.0" font-size="12" fill="#374151" text-anchor="middle">剩余过多，丢掉可惜；</text>
+  <text x="445.0" y="177.0" font-size="12" fill="#374151" text-anchor="middle">本次直接从共享区分配</text>
+  <path d="M 580 142 L 620 142" stroke="#374151" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 445 180 L 445 228" stroke="#374151" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="620" y="104" width="246" height="76" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="743.0" y="140.0" font-size="14" fill="#111827" text-anchor="middle" font-weight="600">record_slow_allocation</text>
+  <text x="743.0" y="160.0" font-size="11.8" fill="#374151" text-anchor="middle">记一次慢分配；返回 nullptr</text>
+  <text x="743.0" y="177.0" font-size="11.8" fill="#374151" text-anchor="middle">（不换 TLAB，对象走 outside_tlab）</text>
+  <rect x="310" y="232" width="270" height="86" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="445.0" y="273.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">retire_tlab()</text>
+  <text x="445.0" y="293.0" font-size="12" fill="#374151" text-anchor="middle">在 TLAB 尾部填充 dummy int[] 对象</text>
+  <text x="445.0" y="310.0" font-size="12" fill="#374151" text-anchor="middle">保证 GC 在 Eden 顺序遍历时可直接跳过</text>
+  <path d="M 445 318 L 445 354" stroke="#374151" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="290" y="358" width="310" height="86" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="445.0" y="399.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">compute_size(word_size)</text>
+  <text x="445.0" y="419.0" font-size="12" fill="#374151" text-anchor="middle">按历史分配速率计算新 TLAB 大小</text>
+  <text x="445.0" y="436.0" font-size="12" fill="#374151" text-anchor="middle">（最后一个 TLAB 可能偏小以减碎片）</text>
+  <path d="M 600 401 L 640 401" stroke="#374151" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="644" y="358" width="280" height="86" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="784.0" y="399.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">allocate_new_tlab(min,max)</text>
+  <text x="784.0" y="419.0" font-size="12" fill="#374151" text-anchor="middle">G1 走 attempt_allocation(..., allow_gc=false)</text>
+  <text x="784.0" y="436.0" font-size="12" fill="#374151" text-anchor="middle">返回实际大小，fill 线程 TLAB</text>
+  <rect x="36" y="480" width="500" height="142" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="510" font-size="15" fill="#111827" text-anchor="start" font-weight="600">两条路径的取舍</text>
+  <text x="56" y="522" font-size="13" fill="#374151" text-anchor="start">• 剩余 &gt; refill_waste_limit：本次从共享区切分；</text>
+  <text x="56" y="552" font-size="13" fill="#374151" text-anchor="start">• 剩余 ≤ 阈值：旧 TLAB 退役并填 dummy 后换新；</text>
+  <text x="56" y="582" font-size="13" fill="#374151" text-anchor="start">• 阈值与 ThreadLocalAllocBuffer 的历史均值相关。</text>
+  <rect x="564" y="480" width="520" height="142" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="584" y="510" font-size="15" fill="#111827" text-anchor="start" font-weight="600">和 GC / 观测的关系</text>
+  <text x="584" y="522" font-size="13" fill="#374151" text-anchor="start">• dummy 对象让 Eden 线性遍历无需逐字节解析空洞；</text>
+  <text x="584" y="552" font-size="13" fill="#374151" text-anchor="start">• TLAB 过小 → 频繁 refill；过大 → 线程退出浪费 Eden；</text>
+  <text x="584" y="582" font-size="13" fill="#374151" text-anchor="start">• 用 -Xlog:gc+tlab=debug / JFR 可观测。</text>
+  <text x="36" y="664" font-size="13" fill="#374151" text-anchor="start">源码：gc/shared/memAllocator.cpp 的 MemAllocator::mem_allocate_inside_tlab_slow；线程侧辅助见 threadLocalAllocBuffer.cpp。</text>
+  <text x="34" y="632" font-size="11.5" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

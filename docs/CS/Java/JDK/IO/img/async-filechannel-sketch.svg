@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="560" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">AsynchronousFileChannel 在 Linux：线程池模拟的“异步”</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">打开走 FileSystemProvider，而非 AsynchronousChannelProvider；文件读写由 SimpleAsynchronousFileChannelImpl 提交给线程池</text>
+  <rect x="50" y="96" width="250" height="58" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="175.0" y="123.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="700">AsynchronousFileChannel.open</text>
+  <text x="175.0" y="140.0" font-size="11.4" fill="#1f2937" text-anchor="middle">Path + options + executor</text>
+  <path d="M 300 125 L 326 125" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="330" y="96" width="300" height="58" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="480.0" y="123.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="700">FileSystemProvider.newAsynchronousFileChannel</text>
+  <text x="480.0" y="140.0" font-size="11.4" fill="#1f2937" text-anchor="middle">LinuxFileSystemProvider 未覆写为内核 AIO</text>
+  <path d="M 630 125 L 656 125" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="660" y="96" width="290" height="58" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="805.0" y="123.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="700">SimpleAsynchronousFileChannelImpl</text>
+  <text x="805.0" y="140.0" font-size="11.4" fill="#1f2937" text-anchor="middle">跨平台通用实现</text>
+  <rect x="50" y="214" width="250" height="62" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="175.0" y="243.0" font-size="11.2" fill="#111827" text-anchor="middle" font-weight="700">read / write(dst, pos, attachment, handler)</text>
+  <text x="175.0" y="260.0" font-size="11.4" fill="#1f2937" text-anchor="middle">提交一个 PendingFuture 与任务</text>
+  <path d="M 300 245 L 330 245" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="334" y="214" width="300" height="62" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="484.0" y="243.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">线程池（默认 DefaultExecutorHolder）</text>
+  <text x="484.0" y="260.0" font-size="11.4" fill="#1f2937" text-anchor="middle">未指定 executor 时懒初始化默认线程池</text>
+  <path d="M 634 245 L 664 245" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="668" y="214" width="282" height="62" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="809.0" y="243.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">阻塞 read(2) / write(2)</text>
+  <text x="809.0" y="260.0" font-size="11.4" fill="#1f2937" text-anchor="middle">任务在池线程里执行真正的阻塞 I/O</text>
+  <path d="M 736 276 C 736 330 220 330 175 280" stroke="#4B5B6B" stroke-width="1.89" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="430" y="322" font-size="13.2" fill="#374151" text-anchor="middle">完成后回填 Future 并调用 CompletionHandler</text>
+  <rect x="50" y="356" width="900" height="140" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="68" y="384" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">对比：socket AIO 与文件 AIO</text>
+  <text x="68" y="392" font-size="9.3" fill="#111827" text-anchor="start">• socket / server-socket 侧：LinuxAsynchronousChannelProvider → EPollPort（epoll + 线程池）</text>
+  <text x="68" y="418" font-size="13.7" fill="#111827" text-anchor="start">• 文件侧：没有 Linux 专属异步实现，统一走 SimpleAsynchronousFileChannelImpl + 线程池</text>
+  <text x="68" y="444" font-size="13.7" fill="#1f2937" text-anchor="start">• 因此 Linux 上的 AIO 常不优于 NIO；Windows 才由 IOCP 提供原生异步文件 I/O</text>
+  <text x="68" y="472" font-size="13.5" fill="#374151" text-anchor="start">• executor 可自定义，但阻塞任务会占用池线程，容量需按并发文件操作数评估</text>
+  <text x="34" y="542" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

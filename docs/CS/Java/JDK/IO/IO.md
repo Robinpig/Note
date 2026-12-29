@@ -14,6 +14,12 @@ Java 的 I/O 体系横跨 `java.io`（流式 BIO）、`java.net`（网络端点�
 
 > NIO 在 Linux 上的网络 `Selector` 底层仍是 **epoll**（详见 [Uring](/docs/CS/Java/JDK/IO/Uring.md) 的「JDK Mainline Integration Status」）；AIO 在 Windows 用 **IOCP** 实现，在 Linux 由 epoll 模拟，实践中并未比 NIO 更快——这也是大型项目普遍直接用 Netty 而非原生 AIO 的原因。
 
+四种模型的核心差异不在 API 名字，而在「线程阻塞在哪」与「内核如何通知就绪」。下图把 BIO、NIO、Linux 下的 AIO 与 io_uring 放在同一张图里对比：
+
+![IO 模型对比](./img/io-models-sketch.svg)
+
+图 1. 四种 I/O 模型对比：读法是从上到下看每种模型把等待放在线程、Selector 还是共享环上。
+
 ## Networking (java.net)
 
 `java.net` 提供两套协议端点抽象：**TCP**（可靠、面向连接）与 **UDP**（无连接、数据报）。其上承载 `Socket` / `ServerSocket` / `DatagramSocket` 与 `InetAddress` 等。

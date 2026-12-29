@@ -1,128 +1,128 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="736" viewBox="0 0 960 736" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="736" viewBox="0 0 960 736" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>PlatformEvent 的 _event 三态与 ParkEvent 永生/FreeList 生命周期</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
     <marker id="ahb" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#495057" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#495057" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="736" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">PlatformEvent 的 _event 三态与 ParkEvent 的永生 / EventFreeList</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · park_posix.hpp / os_posix.cpp / park.hpp / park.cpp：monitor 与 Thread.sleep 的阻塞原语</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">PlatformEvent 的 _event 三态与 ParkEvent 的永生 / EventFreeList</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · park_posix.hpp / os_posix.cpp / park.hpp / park.cpp：monitor 与 Thread.sleep 的阻塞原语</text>
 
   <!-- 左上：PlatformEvent 三态 -->
-  <rect x="20" y="66" width="450" height="340" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① PlatformEvent._event 三态与转移</text>
+  <rect x="20" y="66" width="450" height="340" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① PlatformEvent._event 三态与转移</text>
 
-  <circle cx="120" cy="152" r="36" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="120" y="148" font-size="9.2" text-anchor="middle" fill="#1f2a3a" font-weight="600">0</text>
-  <text x="120" y="163" font-size="6.9" text-anchor="middle" fill="#495057">中性 / 无许可</text>
+  <circle cx="120" cy="152" r="36" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="120" y="148" font-size="12.1" text-anchor="middle" fill="#111827" font-weight="600">0</text>
+  <text x="120" y="163" font-size="11.4" text-anchor="middle" fill="#1f2937">中性 / 无许可</text>
 
-  <circle cx="350" cy="152" r="36" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="350" y="148" font-size="9.2" text-anchor="middle" fill="#1f2a3a" font-weight="600">1</text>
-  <text x="350" y="163" font-size="6.9" text-anchor="middle" fill="#495057">已 signaled</text>
+  <circle cx="350" cy="152" r="36" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="350" y="148" font-size="12.1" text-anchor="middle" fill="#111827" font-weight="600">1</text>
+  <text x="350" y="163" font-size="11.4" text-anchor="middle" fill="#1f2937">已 signaled</text>
 
-  <circle cx="238" cy="300" r="36" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="238" y="296" font-size="9.2" text-anchor="middle" fill="#1f2a3a" font-weight="600">-1</text>
-  <text x="238" y="311" font-size="6.9" text-anchor="middle" fill="#495057">阻塞 / 有 waiter</text>
+  <circle cx="238" cy="300" r="36" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="238" y="296" font-size="12.1" text-anchor="middle" fill="#111827" font-weight="600">-1</text>
+  <text x="238" y="311" font-size="11.4" text-anchor="middle" fill="#1f2937">阻塞 / 有 waiter</text>
 
-  <line x1="160" y1="140" x2="307" y2="140" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <text x="232" y="130" font-size="6.9" text-anchor="middle" fill="#495057">unpark: xchg(0→1) 直接返回</text>
+  <line x1="160" y1="140" x2="307" y2="140" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <text x="232" y="130" font-size="11.4" text-anchor="middle" fill="#1f2937">unpark: xchg(0→1) 直接返回</text>
 
-  <line x1="312" y1="166" x2="164" y2="166" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <text x="238" y="181" font-size="6.9" text-anchor="middle" fill="#495057">park: CAS v=1→0 立即返回</text>
+  <line x1="312" y1="166" x2="164" y2="166" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <text x="238" y="181" font-size="11.4" text-anchor="middle" fill="#1f2937">park: CAS v=1→0 立即返回</text>
 
-  <line x1="137" y1="188" x2="210" y2="265" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <text x="70" y="226" font-size="6.9" fill="#495057">park: CAS v=0→-1</text>
-  <text x="70" y="238" font-size="6.9" fill="#495057">_nParked=1 后等待</text>
+  <line x1="137" y1="188" x2="210" y2="265" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <text x="70" y="226" font-size="11.4" fill="#1f2937">park: CAS v=0→-1</text>
+  <text x="70" y="238" font-size="11.4" fill="#1f2937">_nParked=1 后等待</text>
 
-  <line x1="218" y1="271" x2="145" y2="193" stroke="#495057" stroke-width="1.2" marker-end="url(#ahb)" stroke-dasharray="4 3"/>
-  <text x="46" y="284" font-size="6.9" fill="#495057">超时 / 醒来</text>
-  <text x="46" y="296" font-size="6.9" fill="#495057">统一 _event=0</text>
+  <line x1="218" y1="271" x2="145" y2="193" stroke="#495057" stroke-width="1.42" marker-end="url(#ahb)" stroke-dasharray="4 3"/>
+  <text x="46" y="284" font-size="11.4" fill="#1f2937">超时 / 醒来</text>
+  <text x="46" y="296" font-size="11.4" fill="#1f2937">统一 _event=0</text>
 
-  <line x1="272" y1="278" x2="340" y2="187" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <text x="328" y="238" font-size="6.9" fill="#495057">unpark: xchg(-1→1)</text>
-  <text x="328" y="250" font-size="6.9" fill="#495057">锁内读 _nParked</text>
-  <text x="328" y="262" font-size="6.9" fill="#495057">解锁后 signal</text>
+  <line x1="272" y1="278" x2="340" y2="187" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <text x="328" y="238" font-size="11.4" fill="#1f2937">unpark: xchg(-1→1)</text>
+  <text x="328" y="250" font-size="11.4" fill="#1f2937">锁内读 _nParked</text>
+  <text x="328" y="262" font-size="11.4" fill="#1f2937">解锁后 signal</text>
 
-  <path d="M366 120 C 410 100, 420 145, 368 128" fill="none" stroke="#495057" stroke-width="1.2" marker-end="url(#ahb)"/>
-  <text x="378" y="108" font-size="6.6" fill="#495057">unpark(1→1) 幂等</text>
+  <path d="M366 120 C 410 100, 420 145, 368 128" fill="none" stroke="#495057" stroke-width="1.42" marker-end="url(#ahb)"/>
+  <text x="378" y="108" font-size="9.9" fill="#1f2937">unpark(1→1) 幂等</text>
 
-  <rect x="34" y="346" width="422" height="48" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="363" font-size="7.3" fill="#1f2a3a">· _nParked（0/1）标记关联线程阻塞；_mutex + 单个 _cond；_event 只允许 -1/0/1</text>
-  <text x="46" y="378" font-size="7.1" fill="#495057">· park_nanos 返回 OS_OK / OS_TIMEOUT；退出前 _event=0；-1→1 迫使连续两次 park 才阻塞</text>
+  <rect x="34" y="346" width="422" height="48" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="363" font-size="10.2" fill="#111827">· _nParked（0/1）标记关联线程阻塞；_mutex + 单个 _cond；_event 只允许 -1/0/1</text>
+  <text x="46" y="378" font-size="8.9" fill="#1f2937">· park_nanos 返回 OS_OK / OS_TIMEOUT；退出前 _event=0；-1→1 迫使连续两次 park 才阻塞</text>
 
   <!-- 右上：ParkEvent 生命周期 -->
-  <rect x="486" y="66" width="454" height="340" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="500" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② ParkEvent 生命周期与 EventFreeList</text>
+  <rect x="486" y="66" width="454" height="340" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="500" y="86" font-size="13.5" fill="#111827" font-weight="600">② ParkEvent 生命周期与 EventFreeList</text>
 
-  <rect x="500" y="96" width="426" height="44" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="512" y="113" font-size="7.8" fill="#1f2a3a" font-weight="600">Thread / JavaThread 构造</text>
-  <text x="512" y="129" font-size="7.2" fill="#1f2a3a">_ParkEvent、_SleepEvent = ParkEvent::Allocate(this)</text>
+  <rect x="500" y="96" width="426" height="44" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="512" y="113" font-size="11.4" fill="#111827" font-weight="600">Thread / JavaThread 构造</text>
+  <text x="512" y="129" font-size="11.4" fill="#111827">_ParkEvent、_SleepEvent = ParkEvent::Allocate(this)</text>
 
-  <line x1="713" y1="140" x2="713" y2="152" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="713" y1="140" x2="713" y2="152" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="500" y="156" width="426" height="70" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="512" y="173" font-size="7.8" fill="#1f2a3a" font-weight="600">ParkEvent::Allocate(Thread *t)</text>
-  <text x="512" y="188" font-size="7.1" fill="#1f2a3a">SpinAcquire(&amp;ListLock) 从 FreeList 弹出；空则 new ParkEvent()</text>
-  <text x="512" y="202" font-size="7.1" fill="#1f2a3a">operator new: (AllocateHeap(sz+256) + 256) &amp; -256（256B 对齐）</text>
-  <text x="512" y="217" font-size="7.1" fill="#1f2a3a">ev-&gt;reset()（_event=0）；AssociatedWith=t；FreeNext=nullptr</text>
+  <rect x="500" y="156" width="426" height="70" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="512" y="173" font-size="11.4" fill="#111827" font-weight="600">ParkEvent::Allocate(Thread *t)</text>
+  <text x="512" y="188" font-size="11.4" fill="#111827">SpinAcquire(&amp;ListLock) 从 FreeList 弹出；空则 new ParkEvent()</text>
+  <text x="512" y="202" font-size="11.4" fill="#111827">operator new: (AllocateHeap(sz+256) + 256) &amp; -256（256B 对齐）</text>
+  <text x="512" y="217" font-size="11.4" fill="#111827">ev-&gt;reset()（_event=0）；AssociatedWith=t；FreeNext=nullptr</text>
 
-  <line x1="713" y1="226" x2="713" y2="238" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="713" y1="226" x2="713" y2="238" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="500" y="242" width="426" height="42" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="512" y="259" font-size="7.8" fill="#1f2a3a" font-weight="600">运行期使用</text>
-  <text x="512" y="275" font-size="7.1" fill="#1f2a3a">关联线程可 park；任意线程可 unpark；_event / _nParked 走三态机</text>
+  <rect x="500" y="242" width="426" height="42" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="512" y="259" font-size="11.4" fill="#111827" font-weight="600">运行期使用</text>
+  <text x="512" y="275" font-size="11.4" fill="#111827">关联线程可 park；任意线程可 unpark；_event / _nParked 走三态机</text>
 
-  <line x1="713" y1="284" x2="713" y2="296" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="713" y1="284" x2="713" y2="296" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="500" y="300" width="426" height="64" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="512" y="317" font-size="7.8" fill="#1f2a3a" font-weight="600">线程析构：ParkEvent::Release(ParkEvent *e)</text>
-  <text x="512" y="332" font-size="7.1" fill="#1f2a3a">AssociatedWith=nullptr；SpinAcquire(&amp;ListLock) 压回 FreeList 复用</text>
-  <text x="512" y="347" font-size="7.1" fill="#1f2a3a">永不 delete：~ParkEvent() guarantee(false)；operator delete ShouldNotReachHere()</text>
-  <text x="512" y="360" font-size="6.8" fill="#495057">JDK25 只有 FreeNext / AssociatedWith；旧 ListNext/TState/Notified 已移除</text>
+  <rect x="500" y="300" width="426" height="64" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="512" y="317" font-size="11.4" fill="#111827" font-weight="600">线程析构：ParkEvent::Release(ParkEvent *e)</text>
+  <text x="512" y="332" font-size="11.4" fill="#111827">AssociatedWith=nullptr；SpinAcquire(&amp;ListLock) 压回 FreeList 复用</text>
+  <text x="512" y="347" font-size="9.4" fill="#111827">永不 delete：~ParkEvent() guarantee(false)；operator delete ShouldNotReachHere()</text>
+  <text x="512" y="360" font-size="10.7" fill="#1f2937">JDK25 只有 FreeNext / AssociatedWith；旧 ListNext/TState/Notified 已移除</text>
 
-  <text x="500" y="382" font-size="6.9" fill="#495057">· ParkEvent 地址低 8 位为 0；注释提醒过度对齐在部分平台可能影响缓存/内存 bank 访问</text>
+  <text x="500" y="382" font-size="10.4" fill="#1f2937">· ParkEvent 地址低 8 位为 0；注释提醒过度对齐在部分平台可能影响缓存/内存 bank 访问</text>
 
   <!-- 底部：源码步骤 -->
-  <rect x="20" y="420" width="920" height="268" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="440" font-size="10.2" fill="#1f2a3a" font-weight="600">③ PlatformEvent::park / park_nanos / unpark 源码步骤</text>
+  <rect x="20" y="420" width="920" height="268" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="440" font-size="13.5" fill="#111827" font-weight="600">③ PlatformEvent::park / park_nanos / unpark 源码步骤</text>
 
-  <rect x="34" y="452" width="426" height="220" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="470" font-size="8.2" fill="#1f2a3a" font-weight="600">park / park_nanos：原子减 _event</text>
-  <text x="46" y="488" font-size="7.1" fill="#1f2a3a">assert(_nParked == 0)；CAS 循环：v = _event; cmpxchg(&amp;_event, v, v - 1)</text>
-  <text x="46" y="504" font-size="7.1" fill="#1f2a3a">v == 1：1→0 立即返回；v == 0：0→-1 进入阻塞；v == -1 触发 guarantee</text>
-  <text x="46" y="520" font-size="7.1" fill="#1f2a3a">阻塞：lock(_mutex)；++_nParked；while (_event &lt; 0) cond_wait（忽略 OS 伪唤醒）</text>
-  <text x="46" y="536" font-size="7.1" fill="#1f2a3a">park_nanos(nanos)：to_abstime(&amp;abst, nanos, false, false)；cond_timedwait</text>
-  <text x="46" y="552" font-size="7.1" fill="#1f2a3a">ETIMEDOUT 退出循环；若 _event &gt;= 0 则 ret=OS_OK；超时则 OS_TIMEOUT</text>
-  <text x="46" y="568" font-size="7.1" fill="#1f2a3a">收尾：--_nParked；_event=0；unlock；OrderAccess::fence()</text>
-  <text x="46" y="584" font-size="7.1" fill="#1f2a3a">park(millis) = park_nanos(millis_to_nanos_bounded(millis))；要求 millis &gt; 0</text>
-  <text x="46" y="600" font-size="7.1" fill="#1f2a3a">MAX_SECS = 100000000 秒（约 3.17 年），超大超时被截断到上界</text>
-  <text x="46" y="616" font-size="7.1" fill="#1f2a3a">平台支持时，相对超时 cond 通过 _condAttr 使用 CLOCK_MONOTONIC</text>
-  <text x="46" y="632" font-size="7.1" fill="#495057">无参 park() 用唯一 _cond；醒来统一 _event=0、解锁、fence</text>
-  <text x="46" y="648" font-size="7.1" fill="#495057">ParkEvent 只有一个条件变量；Parker 有 REL/ABS 两个条件变量</text>
+  <rect x="34" y="452" width="426" height="220" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="470" font-size="11.4" fill="#111827" font-weight="600">park / park_nanos：原子减 _event</text>
+  <text x="46" y="488" font-size="11.2" fill="#111827">assert(_nParked == 0)；CAS 循环：v = _event; cmpxchg(&amp;_event, v, v - 1)</text>
+  <text x="46" y="504" font-size="11.4" fill="#111827">v == 1：1→0 立即返回；v == 0：0→-1 进入阻塞；v == -1 触发 guarantee</text>
+  <text x="46" y="520" font-size="10.2" fill="#111827">阻塞：lock(_mutex)；++_nParked；while (_event &lt; 0) cond_wait（忽略 OS 伪唤醒）</text>
+  <text x="46" y="536" font-size="10.7" fill="#111827">park_nanos(nanos)：to_abstime(&amp;abst, nanos, false, false)；cond_timedwait</text>
+  <text x="46" y="552" font-size="11.4" fill="#111827">ETIMEDOUT 退出循环；若 _event &gt;= 0 则 ret=OS_OK；超时则 OS_TIMEOUT</text>
+  <text x="46" y="568" font-size="11.4" fill="#111827">收尾：--_nParked；_event=0；unlock；OrderAccess::fence()</text>
+  <text x="46" y="584" font-size="11.2" fill="#111827">park(millis) = park_nanos(millis_to_nanos_bounded(millis))；要求 millis &gt; 0</text>
+  <text x="46" y="600" font-size="11.4" fill="#111827">MAX_SECS = 100000000 秒（约 3.17 年），超大超时被截断到上界</text>
+  <text x="46" y="616" font-size="11.4" fill="#111827">平台支持时，相对超时 cond 通过 _condAttr 使用 CLOCK_MONOTONIC</text>
+  <text x="46" y="632" font-size="11.4" fill="#1f2937">无参 park() 用唯一 _cond；醒来统一 _event=0、解锁、fence</text>
+  <text x="46" y="648" font-size="11.4" fill="#1f2937">ParkEvent 只有一个条件变量；Parker 有 REL/ABS 两个条件变量</text>
 
-  <rect x="486" y="452" width="440" height="220" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="498" y="470" font-size="8.2" fill="#1f2a3a" font-weight="600">unpark：xchg 置 1</text>
-  <text x="498" y="488" font-size="7.1" fill="#1f2a3a">if (Atomic::xchg(&amp;_event, 1) &gt;= 0) return; // 旧值 0 或 1</text>
-  <text x="498" y="504" font-size="7.1" fill="#1f2a3a">// 旧值 == -1：说明存在阻塞的关联线程</text>
-  <text x="498" y="520" font-size="7.1" fill="#1f2a3a">lock(_mutex); int anyWaiters = _nParked; unlock(_mutex);</text>
-  <text x="498" y="536" font-size="7.1" fill="#1f2a3a">if (anyWaiters != 0) pthread_cond_signal(_cond);</text>
-  <text x="498" y="558" font-size="7.1" fill="#1f2a3a">· -1→1 强制一次 unpark 后连续两次 park 才真正阻塞：</text>
-  <text x="498" y="574" font-size="7.1" fill="#1f2a3a">  第一次 park 消费许可并立即返回（spurious return），</text>
-  <text x="498" y="590" font-size="7.1" fill="#1f2a3a">  用于暴露调用方没有在循环里检查条件的 bug；</text>
-  <text x="498" y="606" font-size="7.1" fill="#1f2a3a">  ObjectMonitor / Mutex / JavaThread::sleep 都按循环写法。</text>
-  <text x="498" y="624" font-size="7.1" fill="#1f2a3a">· signal 在解锁后发出，避免无谓唤醒；极端提前返回是良性伪唤醒。</text>
-  <text x="498" y="642" font-size="7.1" fill="#495057">· ParkEvent 用 Thread::SpinAcquire(&amp;ListLock) 保护 FreeList push/pop；</text>
-  <text x="498" y="658" font-size="7.1" fill="#495057">  旧注释提到的 CAS-based freelist 是历史设计，JDK25 已改用自旋锁。</text>
+  <rect x="486" y="452" width="440" height="220" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="498" y="470" font-size="11.4" fill="#111827" font-weight="600">unpark：xchg 置 1</text>
+  <text x="498" y="488" font-size="11.4" fill="#111827">if (Atomic::xchg(&amp;_event, 1) &gt;= 0) return; // 旧值 0 或 1</text>
+  <text x="498" y="504" font-size="11.4" fill="#111827">// 旧值 == -1：说明存在阻塞的关联线程</text>
+  <text x="498" y="520" font-size="11.4" fill="#111827">lock(_mutex); int anyWaiters = _nParked; unlock(_mutex);</text>
+  <text x="498" y="536" font-size="11.4" fill="#111827">if (anyWaiters != 0) pthread_cond_signal(_cond);</text>
+  <text x="498" y="558" font-size="11.4" fill="#111827">· -1→1 强制一次 unpark 后连续两次 park 才真正阻塞：</text>
+  <text x="498" y="574" font-size="11.4" fill="#111827">  第一次 park 消费许可并立即返回（spurious return），</text>
+  <text x="498" y="590" font-size="11.4" fill="#111827">  用于暴露调用方没有在循环里检查条件的 bug；</text>
+  <text x="498" y="606" font-size="11.4" fill="#111827">  ObjectMonitor / Mutex / JavaThread::sleep 都按循环写法。</text>
+  <text x="498" y="624" font-size="11.4" fill="#111827">· signal 在解锁后发出，避免无谓唤醒；极端提前返回是良性伪唤醒。</text>
+  <text x="498" y="642" font-size="11.4" fill="#1f2937">· ParkEvent 用 Thread::SpinAcquire(&amp;ListLock) 保护 FreeList push/pop；</text>
+  <text x="498" y="658" font-size="11.4" fill="#1f2937">  旧注释提到的 CAS-based freelist 是历史设计，JDK25 已改用自旋锁。</text>
 
   <!-- 底部条 -->
-  <rect x="20" y="698" width="920" height="32" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="34" y="718" font-size="7.8" fill="#1f2a3a" font-weight="600">对比：Parker = 0/1 _counter + _cur_index + mutex + 2 condvar（JSR166/LockSupport）；ParkEvent = -1/0/1 _event + _nParked + mutex + 1 condvar（monitor/sleep，永生 + 256B 对齐 + FreeList）</text>
+  <rect x="20" y="698" width="920" height="32" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="34" y="718" font-size="9.2" fill="#111827" font-weight="600">对比：Parker = 0/1 _counter + _cur_index + mutex + 2 condvar（JSR166/LockSupport）；ParkEvent = -1/0/1 _event + _nParked + mutex + 1 condvar（monitor/sleep，永生 + 256B 对齐 + FreeList）</text>
 </svg>

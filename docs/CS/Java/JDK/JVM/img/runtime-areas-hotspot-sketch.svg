@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="47" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="790" fill="#ffffff"/>
+  <text x="34" y="44" font-size="23" fill="#111827" text-anchor="start" font-weight="700">JVM 运行时数据区：JVMS 抽象 vs HotSpot 载体</text>
+  <text x="34" y="74" font-size="13.5" fill="#374151" text-anchor="start">规范只定义逻辑区域；HotSpot 用 CollectedHeap、Metaspace、CodeCache 与每线程 OS 栈来落地</text>
+  <rect x="36" y="96" width="560" height="408" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">进程共享（一个 JVM 一份；native memory 由 C++ 运行时管理）</text>
+  <rect x="56" y="136" width="520" height="82" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="316.0" y="165.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">Heap（堆）</text>
+  <text x="316.0" y="185.0" font-size="11.8" fill="#374151" text-anchor="middle">CollectedHeap / G1 Region / oop + 数组</text>
+  <text x="316.0" y="202.0" font-size="11.8" fill="#374151" text-anchor="middle">JVM 启动创建；-Xms/-Xmx；OOM: Java heap space</text>
+  <rect x="56" y="230" width="520" height="82" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="316.0" y="259.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">Metaspace（方法区的 HotSpot 实现）</text>
+  <text x="316.0" y="279.0" font-size="11.8" fill="#374151" text-anchor="middle">InstanceKlass / Method / ConstantPool / 注解</text>
+  <text x="316.0" y="296.0" font-size="11.8" fill="#374151" text-anchor="middle">ClassSpace + non-class space；OOM: Metaspace</text>
+  <rect x="56" y="324" width="520" height="76" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="316.0" y="350.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">CodeCache（不属于 JVMS 五区）</text>
+  <text x="316.0" y="370.0" font-size="11.8" fill="#374151" text-anchor="middle">nmethod / 解释器桩 / i2c·c2i Adapter</text>
+  <text x="316.0" y="387.0" font-size="11.8" fill="#374151" text-anchor="middle">满后编译被禁用；jcmd Compiler.codecache</text>
+  <rect x="56" y="412" width="520" height="76" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="316.0" y="438.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">Direct Memory（不属于运行时数据区）</text>
+  <text x="316.0" y="458.0" font-size="11.8" fill="#374151" text-anchor="middle">DirectByteBuffer / FFM Arena / native 库</text>
+  <text x="316.0" y="475.0" font-size="11.8" fill="#374151" text-anchor="middle">MaxDirectMemorySize 只管 NIO 直接缓冲配额</text>
+  <rect x="612" y="96" width="472" height="408" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="632" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">每线程私有（随 JavaThread 创建/销毁）</text>
+  <rect x="632" y="136" width="432" height="92" rx="10" fill="#fff0f0" stroke="#b04a4a" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="848.0" y="170.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">合并的 OS 线程栈（-Xss）</text>
+  <text x="848.0" y="190.0" font-size="11.8" fill="#374151" text-anchor="middle">Java 帧（解释器/编译）+ JNI C 帧共享</text>
+  <text x="848.0" y="207.0" font-size="11.8" fill="#374151" text-anchor="middle">红/黄/保留/阴影保护区 → StackOverflowError</text>
+  <rect x="632" y="240" width="432" height="76" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="848.0" y="266.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">TLAB（线程本地分配缓冲区）</text>
+  <text x="848.0" y="286.0" font-size="11.8" fill="#374151" text-anchor="middle">年轻代 / G1 Eden region 的线程私有切片</text>
+  <text x="848.0" y="303.0" font-size="11.8" fill="#374151" text-anchor="middle">快路径指针碰撞；见 JVM.md / TLAB.md</text>
+  <rect x="632" y="328" width="432" height="76" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="848.0" y="354.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">PC / bcp / frame anchor</text>
+  <text x="848.0" y="374.0" font-size="11.8" fill="#374151" text-anchor="middle">解释器 bcp 寄存器 / 编译返回 PC</text>
+  <text x="848.0" y="391.0" font-size="11.8" fill="#374151" text-anchor="middle">JavaThread anchor 记录 last_Java_sp / pc</text>
+  <rect x="632" y="416" width="432" height="64" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="848.0" y="436.0" font-size="14" fill="#111827" text-anchor="middle" font-weight="600">JNIHandleBlock / 线程状态</text>
+  <text x="848.0" y="456.0" font-size="11.8" fill="#374151" text-anchor="middle">局部引用块、线程状态机与安全点状态</text>
+  <text x="848.0" y="473.0" font-size="11.8" fill="#374151" text-anchor="middle">见 Handles.md / Thread.md</text>
+  <rect x="36" y="528" width="1048" height="160" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="558" font-size="15" fill="#111827" text-anchor="start" font-weight="600">边界与术语校准</text>
+  <text x="56" y="566" font-size="13" fill="#374151" text-anchor="start">• 运行时常量池属于方法区：JVMS 把它描述为 per-type 结构；HotSpot 中由 ConstantPool / ConstantPoolCache 承载。</text>
+  <text x="56" y="598" font-size="13" fill="#374151" text-anchor="start">• Java 堆存对象与静态字段镜像（JDK 7 起）、interned String；符号 Symbol 与 StringTable 桶数组属于 native memory。</text>
+  <text x="56" y="630" font-size="13" fill="#374151" text-anchor="start">• CodeCache、Direct Memory、线程栈、Metaspace 都计入进程 native/RSS；容器内存上限要按堆 + 堆外整体估算。</text>
+  <text x="56" y="662" font-size="13" fill="#374151" text-anchor="start">• 五区共享性不同：Heap/Metaspace/CodeCache 共享，PC/栈/TLAB 线程私有；共享区需要同步，私有区随线程回收。</text>
+  <text x="34" y="773" font-size="11.5" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

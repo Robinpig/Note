@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="700" viewBox="0 0 960 700" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="700" viewBox="0 0 960 700" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="41" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -25,94 +25,94 @@
   </defs>
   <rect width="960" height="700" fill="#ffffff"/>
 
-  <text x="34" y="40" font-size="24" font-weight="700" fill="#22303C">获取、唤醒与取消：快路径 → 队列 / 读者组 → park / signal</text>
-  <text x="34" y="66" font-size="14" fill="#6C7A88">writeLock / readLock 先无锁 CAS 快路径；失败后写者入 CLH 队列，读者可挂到 tail ReaderNode 的 cowaiters 组</text>
+  <text x="34" y="40" font-size="28.3" font-weight="700" fill="#111827">获取、唤醒与取消：快路径 → 队列 / 读者组 → park / signal</text>
+  <text x="34" y="66" font-size="19" fill="#374151">writeLock / readLock 先无锁 CAS 快路径；失败后写者入 CLH 队列，读者可挂到 tail ReaderNode 的 cowaiters 组</text>
 
-  <rect x="34" y="88" width="430" height="96" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="50" y="112" font-size="12.2" font-weight="700" fill="#22303C">快路径：先 CAS 一次，失败才入队</text>
-  <text x="50" y="133" font-size="9.6" fill="#22303C">writeLock(): state &amp; ~ABITS → s | WBIT → storeStoreFence</text>
-  <text x="50" y="151" font-size="9.6" fill="#22303C">readLock(): state &amp; RSAFE → s + RUNIT（远离 RFULL / WBIT）</text>
-  <text x="50" y="170" font-size="9.0" fill="#6C7A88">tryWriteLock / tryReadLock 直接走 tryAcquireWrite / tryAcquireRead</text>
+  <rect x="34" y="88" width="430" height="96" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="50" y="112" font-size="14.4" font-weight="700" fill="#111827">快路径：先 CAS 一次，失败才入队</text>
+  <text x="50" y="133" font-size="12.7" fill="#111827">writeLock(): state &amp; ~ABITS → s | WBIT → storeStoreFence</text>
+  <text x="50" y="151" font-size="12.7" fill="#111827">readLock(): state &amp; RSAFE → s + RUNIT（远离 RFULL / WBIT）</text>
+  <text x="50" y="170" font-size="11.6" fill="#374151">tryWriteLock / tryReadLock 直接走 tryAcquireWrite / tryAcquireRead</text>
 
-  <rect x="496" y="88" width="430" height="96" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="512" y="112" font-size="12.2" font-weight="700" fill="#22303C">读计数溢出：用 state 的 RBITS 瞬态做自旋锁</text>
-  <text x="512" y="133" font-size="9.6" fill="#22303C">m == RFULL（126）→ CAS state | RBITS → ++readerOverflow → state = s</text>
-  <text x="512" y="151" font-size="9.6" fill="#22303C">释放溢出读者：tryDecReaderOverflow() 减 readerOverflow 或减 RUNIT</text>
-  <text x="512" y="170" font-size="9.0" fill="#6C7A88">m == RBITS（127）只是瞬态，不是合法用户锁状态</text>
+  <rect x="496" y="88" width="430" height="96" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="512" y="112" font-size="14.4" font-weight="700" fill="#111827">读计数溢出：用 state 的 RBITS 瞬态做自旋锁</text>
+  <text x="512" y="133" font-size="11.2" fill="#111827">m == RFULL（126）→ CAS state | RBITS → ++readerOverflow → state = s</text>
+  <text x="512" y="151" font-size="11.9" fill="#111827">释放溢出读者：tryDecReaderOverflow() 减 readerOverflow 或减 RUNIT</text>
+  <text x="512" y="170" font-size="11.9" fill="#374151">m == RBITS（127）只是瞬态，不是合法用户锁状态</text>
 
-  <path d="M 248 184 L 248 208" stroke="#3C6E9F" stroke-width="1.8" fill="none" marker-end="url(#arb)"/>
-  <text x="258" y="201" font-size="9.0" fill="#3C6E9F">CAS 失败 / 首次阻塞</text>
-  <path d="M 710 184 L 710 208" stroke="#3C6E9F" stroke-width="1.8" fill="none" marker-end="url(#arb)"/>
-  <text x="720" y="201" font-size="9.0" fill="#3C6E9F">读锁 / 写锁共用等待框架</text>
+  <path d="M 248 184 L 248 208" stroke="#3C6E9F" stroke-width="2.12" fill="none" marker-end="url(#arb)"/>
+  <text x="258" y="201" font-size="11.9" fill="#3C6E9F">CAS 失败 / 首次阻塞</text>
+  <path d="M 710 184 L 710 208" stroke="#3C6E9F" stroke-width="2.12" fill="none" marker-end="url(#arb)"/>
+  <text x="720" y="201" font-size="11.9" fill="#3C6E9F">读锁 / 写锁共用等待框架</text>
 
   <!-- writer flow -->
-  <rect x="34" y="214" width="430" height="340" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="50" y="240" font-size="12.8" font-weight="700" fill="#22303C">写者：acquireWrite(interruptible, timed, time)</text>
+  <rect x="34" y="214" width="430" height="340" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="50" y="240" font-size="15.1" font-weight="700" fill="#111827">写者：acquireWrite(interruptible, timed, time)</text>
 
-  <rect x="50" y="254" width="188" height="58" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="62" y="273" font-size="10.0" font-weight="700" fill="#22303C">① 检查前驱 / 是否队首</text>
-  <text x="62" y="290" font-size="8.8" fill="#22303C">pred.status &lt; 0 → cleanQueue()</text>
-  <text x="62" y="304" font-size="8.8" fill="#22303C">pred.prev == null → onSpinWait()</text>
+  <rect x="50" y="254" width="188" height="58" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="62" y="273" font-size="13.2" font-weight="700" fill="#111827">① 检查前驱 / 是否队首</text>
+  <text x="62" y="290" font-size="10.9" fill="#111827">pred.status &lt; 0 → cleanQueue()</text>
+  <text x="62" y="304" font-size="10.4" fill="#111827">pred.prev == null → onSpinWait()</text>
 
-  <path d="M 240 283 L 260 283" stroke="#4F8A5B" stroke-width="1.5" fill="none" marker-end="url(#arg)"/>
+  <path d="M 240 283 L 260 283" stroke="#4F8A5B" stroke-width="1.77" fill="none" marker-end="url(#arg)"/>
 
-  <rect x="264" y="254" width="184" height="58" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="276" y="273" font-size="10.0" font-weight="700" fill="#22303C">② 队首/无前驱 CAS state</text>
-  <text x="276" y="290" font-size="8.8" fill="#22303C">(state &amp; ABITS)==0 → s | WBIT</text>
-  <text x="276" y="304" font-size="8.8" fill="#4F8A5B">storeStoreFence(); head = node</text>
+  <rect x="264" y="254" width="184" height="58" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="276" y="273" font-size="13.2" font-weight="700" fill="#111827">② 队首/无前驱 CAS state</text>
+  <text x="276" y="290" font-size="11.1" fill="#111827">(state &amp; ABITS)==0 → s | WBIT</text>
+  <text x="276" y="304" font-size="10.4" fill="#4F8A5B">storeStoreFence(); head = node</text>
 
-  <path d="M 356 314 L 356 332" stroke="#4F8A5B" stroke-width="1.5" fill="none" marker-end="url(#arg)"/>
-  <text x="366" y="327" font-size="8.6" fill="#4F8A5B">成功返回写 stamp</text>
+  <path d="M 356 314 L 356 332" stroke="#4F8A5B" stroke-width="1.77" fill="none" marker-end="url(#arg)"/>
+  <text x="366" y="327" font-size="11.4" fill="#4F8A5B">成功返回写 stamp</text>
 
-  <rect x="50" y="338" width="398" height="60" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="62" y="357" font-size="10.0" font-weight="700" fill="#22303C">③ 入队：new WriterNode → setPrevRelaxed(t) → casTail(t, node)</text>
-  <text x="62" y="374" font-size="8.8" fill="#22303C">tail 为空先 tryInitializeHead(dummy WriterNode)；CAS 失败清 prev 重试</text>
-  <text x="62" y="389" font-size="8.8" fill="#D9822B">new 抛 OOME → spinLockOnOOME(true, ...) 自旋兜底</text>
+  <rect x="50" y="338" width="398" height="60" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="62" y="357" font-size="11.7" font-weight="700" fill="#111827">③ 入队：new WriterNode → setPrevRelaxed(t) → casTail(t, node)</text>
+  <text x="62" y="374" font-size="10.9" fill="#111827">tail 为空先 tryInitializeHead(dummy WriterNode)；CAS 失败清 prev 重试</text>
+  <text x="62" y="389" font-size="11.6" fill="#D9822B">new 抛 OOME → spinLockOnOOME(true, ...) 自旋兜底</text>
 
-  <path d="M 248 400 L 248 416" stroke="#4F8A5B" stroke-width="1.5" fill="none" marker-end="url(#arg)"/>
+  <path d="M 248 400 L 248 416" stroke="#4F8A5B" stroke-width="1.77" fill="none" marker-end="url(#arg)"/>
 
-  <rect x="50" y="420" width="398" height="62" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="62" y="439" font-size="10.0" font-weight="700" fill="#22303C">④ 自旋 → 设置 WAITING → park / parkNanos → 循环</text>
-  <text x="62" y="456" font-size="8.8" fill="#22303C">队首先做 spins 次 onSpinWait；park 返回 clearStatus() 并记录 Thread.interrupted()</text>
-  <text x="62" y="471" font-size="8.8" fill="#22303C">interruptible 中断 / 超时 → 退出循环；否则重试前驱检查与 CAS</text>
+  <rect x="50" y="420" width="398" height="62" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="62" y="439" font-size="13.2" font-weight="700" fill="#111827">④ 自旋 → 设置 WAITING → park / parkNanos → 循环</text>
+  <text x="62" y="456" font-size="9.1" fill="#111827">队首先做 spins 次 onSpinWait；park 返回 clearStatus() 并记录 Thread.interrupted()</text>
+  <text x="62" y="471" font-size="11.6" fill="#111827">interruptible 中断 / 超时 → 退出循环；否则重试前驱检查与 CAS</text>
 
-  <path d="M 248 424 C 28 438 26 492 48 500" stroke="#B64D4D" stroke-width="1.5" fill="none" marker-end="url(#arx)"/>
-  <rect x="50" y="492" width="398" height="46" rx="8" fill="#fbeceb" stroke="#B64D4D" stroke-width="1.2"/>
-  <text x="62" y="511" font-size="9.8" font-weight="700" fill="#B64D4D">⑤ 取消：cancelAcquire(node) → status=CANCELLED, waiter=null</text>
-  <text x="62" y="528" font-size="8.8" fill="#22303C">cleanQueue() 摘除取消节点并唤醒后继；ReaderNode 额外 signalCowaiters</text>
+  <path d="M 248 424 C 28 438 26 492 48 500" stroke="#B64D4D" stroke-width="1.77" fill="none" marker-end="url(#arx)"/>
+  <rect x="50" y="492" width="398" height="46" rx="8" fill="#fbeceb" stroke="#B64D4D" stroke-width="1.42"/>
+  <text x="62" y="511" font-size="11.9" font-weight="700" fill="#B64D4D">⑤ 取消：cancelAcquire(node) → status=CANCELLED, waiter=null</text>
+  <text x="62" y="528" font-size="10.9" fill="#111827">cleanQueue() 摘除取消节点并唤醒后继；ReaderNode 额外 signalCowaiters</text>
 
   <!-- reader flow -->
-  <rect x="496" y="214" width="430" height="340" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
-  <text x="512" y="240" font-size="12.8" font-weight="700" fill="#22303C">读者：acquireRead(interruptible, timed, time)</text>
+  <rect x="496" y="214" width="430" height="340" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="512" y="240" font-size="15.1" font-weight="700" fill="#111827">读者：acquireRead(interruptible, timed, time)</text>
 
-  <rect x="512" y="254" width="398" height="58" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.2"/>
-  <text x="524" y="273" font-size="10.0" font-weight="700" fill="#22303C">① 空队列先 tryAcquireRead()；tail 为空创建 dummy head</text>
-  <text x="524" y="290" font-size="8.8" fill="#22303C">tail 不是 ReaderNode → 自己作为 leader 新建 ReaderNode 入队</text>
-  <text x="524" y="304" font-size="8.8" fill="#A8577D">tail 是存活 ReaderNode → 尝试 cowait 挂到它下面</text>
+  <rect x="512" y="254" width="398" height="58" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.42"/>
+  <text x="524" y="273" font-size="13.2" font-weight="700" fill="#111827">① 空队列先 tryAcquireRead()；tail 为空创建 dummy head</text>
+  <text x="524" y="290" font-size="11.6" fill="#111827">tail 不是 ReaderNode → 自己作为 leader 新建 ReaderNode 入队</text>
+  <text x="524" y="304" font-size="11.6" fill="#A8577D">tail 是存活 ReaderNode → 尝试 cowait 挂到它下面</text>
 
-  <path d="M 711 314 L 711 330" stroke="#A8577D" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+  <path d="M 711 314 L 711 330" stroke="#A8577D" stroke-width="1.77" fill="none" marker-end="url(#arr)"/>
 
-  <rect x="512" y="336" width="398" height="72" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.2"/>
-  <text x="524" y="355" font-size="10.0" font-weight="700" fill="#22303C">② cowait：node 挂到 leader.cowaiters（弱 CAS）后 park</text>
-  <text x="524" y="372" font-size="8.8" fill="#22303C">唤醒后记录 Thread.interrupted()；interruptible 中断或 timed 超时 → cancelCowaiter</text>
-  <text x="524" y="387" font-size="8.8" fill="#22303C">leader 取消/失效 → 退出 cowait 循环，重新 tryAcquireRead() 或重新入队</text>
-  <text x="524" y="401" font-size="8.8" fill="#4F8A5B">leader 获锁后 signalCowaiters(node) 逐个摘除并 unpark 组员</text>
+  <rect x="512" y="336" width="398" height="72" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.42"/>
+  <text x="524" y="355" font-size="13.2" font-weight="700" fill="#111827">② cowait：node 挂到 leader.cowaiters（弱 CAS）后 park</text>
+  <text x="524" y="372" font-size="9.1" fill="#111827">唤醒后记录 Thread.interrupted()；interruptible 中断或 timed 超时 → cancelCowaiter</text>
+  <text x="524" y="387" font-size="10.9" fill="#111827">leader 取消/失效 → 退出 cowait 循环，重新 tryAcquireRead() 或重新入队</text>
+  <text x="524" y="401" font-size="11.6" fill="#4F8A5B">leader 获锁后 signalCowaiters(node) 逐个摘除并 unpark 组员</text>
 
-  <path d="M 711 410 L 711 426" stroke="#A8577D" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+  <path d="M 711 410 L 711 426" stroke="#A8577D" stroke-width="1.77" fill="none" marker-end="url(#arr)"/>
 
-  <rect x="512" y="430" width="398" height="56" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.2"/>
-  <text x="524" y="449" font-size="10.0" font-weight="700" fill="#22303C">③ leader 等待：与写者相同的前驱检查 + tryAcquireRead + park</text>
-  <text x="524" y="466" font-size="8.8" fill="#22303C">成功：head = node，signalCowaiters(node)，返回读 stamp</text>
-  <text x="524" y="479" font-size="8.8" fill="#22303C">取消：cancelAcquire(node) → cleanQueue() + signalCowaiters(node)</text>
+  <rect x="512" y="430" width="398" height="56" rx="8" fill="#ffffff" stroke="#A8577D" stroke-width="1.42"/>
+  <text x="524" y="449" font-size="12.5" font-weight="700" fill="#111827">③ leader 等待：与写者相同的前驱检查 + tryAcquireRead + park</text>
+  <text x="524" y="466" font-size="11.6" fill="#111827">成功：head = node，signalCowaiters(node)，返回读 stamp</text>
+  <text x="524" y="479" font-size="11.1" fill="#111827">取消：cancelAcquire(node) → cleanQueue() + signalCowaiters(node)</text>
 
-  <rect x="512" y="498" width="398" height="44" rx="8" fill="#fbeceb" stroke="#B64D4D" stroke-width="1.2"/>
-  <text x="524" y="516" font-size="9.8" font-weight="700" fill="#B64D4D">取消 cowait：unlinkCowaiter(node, leader) 从链表摘除</text>
-  <text x="524" y="532" font-size="8.8" fill="#22303C">不修改 leader.status；若 leader 自身取消，则由其 signalCowaiters 唤醒组员</text>
+  <rect x="512" y="498" width="398" height="44" rx="8" fill="#fbeceb" stroke="#B64D4D" stroke-width="1.42"/>
+  <text x="524" y="516" font-size="12.9" font-weight="700" fill="#B64D4D">取消 cowait：unlinkCowaiter(node, leader) 从链表摘除</text>
+  <text x="524" y="532" font-size="10.4" fill="#111827">不修改 leader.status；若 leader 自身取消，则由其 signalCowaiters 唤醒组员</text>
 
   <!-- release bar -->
-  <rect x="34" y="574" width="892" height="102" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="50" y="598" font-size="12.0" font-weight="700" fill="#22303C">释放与信号</text>
-  <text x="50" y="618" font-size="9.6" fill="#22303C">unlockWrite(stamp)：state == stamp &amp;&amp; (stamp &amp; WBIT) != 0 → releaseWrite：state = unlockWriteState(s)（s += WBIT；回绕到 0 则 ORIGIN）→ signalNext(head)</text>
-  <text x="50" y="636" font-size="9.6" fill="#22303C">unlockRead(stamp)：版本匹配且 m != 0 → CAS s - RUNIT；若 m == RUNIT 则 signalNext(head)；m &gt;= RFULL 走 tryDecReaderOverflow</text>
-  <text x="50" y="655" font-size="9.2" fill="#6C7A88">signalNext(h)：h.next 存在且 status &gt; 0 → getAndUnsetStatus(WAITING) → LockSupport.unpark(next.waiter)；signalCowaiters 用于读者组</text>
+  <rect x="34" y="574" width="892" height="102" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="50" y="598" font-size="14.2" font-weight="700" fill="#111827">释放与信号</text>
+  <text x="50" y="618" font-size="10.9" fill="#111827">unlockWrite(stamp)：state == stamp &amp;&amp; (stamp &amp; WBIT) != 0 → releaseWrite：state = unlockWriteState(s)（s += WBIT；回绕到 0 则 ORIGIN）→ signalNext(head)</text>
+  <text x="50" y="636" font-size="12.7" fill="#111827">unlockRead(stamp)：版本匹配且 m != 0 → CAS s - RUNIT；若 m == RUNIT 则 signalNext(head)；m &gt;= RFULL 走 tryDecReaderOverflow</text>
+  <text x="50" y="655" font-size="12.1" fill="#374151">signalNext(h)：h.next 存在且 status &gt; 0 → getAndUnsetStatus(WAITING) → LockSupport.unpark(next.waiter)；signalCowaiters 用于读者组</text>
 </svg>

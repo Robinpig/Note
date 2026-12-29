@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="610" viewBox="0 0 940 610" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-weight="500">
+  <title>预训练管线：从数据到 base model</title>
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="36" y="34" font-size="22.5" font-weight="600" fill="#111827" text-anchor="start">预训练管线：从原始语料到 base model</text>
+<text x="36" y="58" font-size="12.4" font-weight="500" fill="#374151" text-anchor="start">目标几乎只有一件事——在海量无标注文本上做 next-token 预测；规模化靠数据质量、并行训练与 Scaling Law</text>
+<rect x="40" y="86" width="200" height="138" rx="12" fill="#e8f0fe" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="56" y="114" font-size="14.5" font-weight="600" fill="#111827" text-anchor="start">Data</text>
+<text x="56" y="142" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">网页·书籍·代码·论文</text>
+<text x="56" y="161" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">语言识别与质量过滤</text>
+<text x="56" y="180" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">精确去重 + 模糊去重</text>
+<text x="56" y="199" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">测试集去污染</text>
+<line x1="244" y1="155" x2="252" y2="155" stroke="#1e1e1e" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="258" y="86" width="190" height="138" rx="12" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="274" y="114" font-size="14.5" font-weight="600" fill="#111827" text-anchor="start">Tokenizer</text>
+<text x="274" y="142" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">BPE / byte-level</text>
+<text x="274" y="161" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">词表 32K–150K+</text>
+<text x="274" y="180" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">训练后冻结</text>
+<text x="274" y="199" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">文本 → token ids</text>
+<line x1="452" y1="155" x2="460" y2="155" stroke="#1e1e1e" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="466" y="86" width="200" height="138" rx="12" fill="#e6f4ea" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="482" y="114" font-size="14.5" font-weight="600" fill="#111827" text-anchor="start">CLM 目标</text>
+<text x="482" y="142" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">P(next | prefix)</text>
+<text x="482" y="161" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">因果掩码 + padding mask</text>
+<text x="482" y="180" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">teacher forcing</text>
+<text x="482" y="199" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">交叉熵损失</text>
+<line x1="670" y1="155" x2="678" y2="155" stroke="#1e1e1e" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="684" y="86" width="216" height="138" rx="12" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="700" y="114" font-size="14.5" font-weight="600" fill="#111827" text-anchor="start">Parallel Training</text>
+<text x="700" y="142" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">数据并行 DP / ZeRO / FSDP</text>
+<text x="700" y="161" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">张量并行 TP</text>
+<text x="700" y="180" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">流水线并行 PP</text>
+<text x="700" y="199" font-size="11.6" font-weight="500" fill="#1f2937" text-anchor="start">BF16 / FP8 + 梯度累积</text>
+<rect x="40" y="250" width="720" height="122" rx="12" fill="#eef2ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="58" y="278" font-size="14.5" font-weight="600" fill="#111827" text-anchor="start">Scaling Law 与训练配方</text>
+<text x="58" y="303" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">Kaplan 2020：损失随参数量、数据量、算力呈幂律下降</text>
+<text x="58" y="323" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">Chinchilla 2022：给定算力，参数与数据同步放大，约 20 token / 参数</text>
+<text x="58" y="343" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">后来的实践：小模型多训 token（过训练）以换取更低推理成本；数据墙推动合成数据与配比优化</text>
+<rect x="780" y="250" width="120" height="122" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="840" y="290" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">base</text>
+<text x="840" y="314" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">model</text>
+<text x="840" y="342" font-size="11.4" font-weight="500" fill="#374151" text-anchor="middle">只会续写</text>
+<line x1="766" y1="311" x2="776" y2="311" stroke="#1e1e1e" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="40" y="402" width="428" height="118" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="58" y="430" font-size="14.2" font-weight="600" fill="#111827" text-anchor="start">稳定训练：把 loss spike 管住</text>
+<text x="58" y="456" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">AdamW + warmup + 余弦/线性衰减</text>
+<text x="58" y="476" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">梯度裁剪、梯度累积、激活重计算</text>
+<text x="58" y="496" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">监控 loss / 梯度范数 / 吞吐，异常从 checkpoint 回滚</text>
+<rect x="488" y="402" width="412" height="118" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="506" y="430" font-size="14.2" font-weight="600" fill="#111827" text-anchor="start">长上下文与 MoE 扩展</text>
+<text x="506" y="456" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">RoPE 插值 / 长文继续预训练 / FlashAttention</text>
+<text x="506" y="476" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">MoE：router top-k + 负载均衡损失</text>
+<text x="506" y="496" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">总参数大、激活参数小；显存与路由是服务难点</text>
+<rect x="40" y="542" width="860" height="44" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="58" y="569" font-size="11.8" font-weight="500" fill="#1f2937" text-anchor="start">产出：base model（只会续写）→ 去向 Post-Training：SFT / 偏好优化 / RLVR → chat / reasoning model</text>
+</svg>

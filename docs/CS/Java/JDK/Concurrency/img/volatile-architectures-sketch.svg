@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="610" viewBox="0 0 1100 610" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="610" viewBox="0 0 1100 610" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="31" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -22,80 +22,80 @@
   </defs>
   <rect width="1100" height="610" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">volatile 在不同架构上的落地：x86、aarch64 与 OrderAccess</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">同一条 Java volatile 语句在各架构对应不同指令与屏障，但 JMM 语义一致；缓存一致与内存序是正交概念</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">volatile 在不同架构上的落地：x86、aarch64 与 OrderAccess</text>
+  <text x="34" y="70" font-size="19" fill="#374151">同一条 Java volatile 语句在各架构对应不同指令与屏障，但 JMM 语义一致；缓存一致与内存序是正交概念</text>
 
-  <rect x="34" y="94" width="332" height="330" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="200" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">x86（TSO）</text>
+  <rect x="34" y="94" width="332" height="330" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="200" y="120" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">x86（TSO）</text>
 
-  <rect x="50" y="136" width="300" height="46" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="64" y="154" font-size="10.2" font-weight="700" fill="#22303C">load_acquire：普通 &lt;load&gt;</text>
-  <text x="64" y="171" font-size="9" fill="#6C7A88">TSO 保证 load-load / load-store 不重排</text>
+  <rect x="50" y="136" width="300" height="46" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="64" y="154" font-size="13.5" font-weight="700" fill="#111827">load_acquire：普通 &lt;load&gt;</text>
+  <text x="64" y="171" font-size="11.9" fill="#374151">TSO 保证 load-load / load-store 不重排</text>
 
-  <rect x="50" y="190" width="300" height="46" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="64" y="208" font-size="10.2" font-weight="700" fill="#22303C">release_store_fence：xchg</text>
-  <text x="64" y="225" font-size="9" fill="#6C7A88">隐式 lock，兼作 StoreLoad 屏障</text>
+  <rect x="50" y="190" width="300" height="46" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="64" y="208" font-size="13.5" font-weight="700" fill="#111827">release_store_fence：xchg</text>
+  <text x="64" y="225" font-size="11.9" fill="#374151">隐式 lock，兼作 StoreLoad 屏障</text>
 
-  <rect x="50" y="244" width="300" height="48" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.2"/>
-  <text x="64" y="262" font-size="10.2" font-weight="700" fill="#22303C">fence：lock; addl $0,0(%rsp)</text>
-  <text x="64" y="280" font-size="9" fill="#6C7A88">代码注释：mfence 有时更贵</text>
+  <rect x="50" y="244" width="300" height="48" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.42"/>
+  <text x="64" y="262" font-size="13.5" font-weight="700" fill="#111827">fence：lock; addl $0,0(%rsp)</text>
+  <text x="64" y="280" font-size="11.9" fill="#374151">代码注释：mfence 有时更贵</text>
 
-  <rect x="50" y="300" width="300" height="52" rx="8" fill="#ffffff" stroke="#8BA3B5" stroke-width="1.2"/>
-  <text x="64" y="318" font-size="9.6" fill="#22303C">loadload / storestore / loadstore</text>
-  <text x="64" y="334" font-size="9.6" fill="#22303C">acquire / release：compiler_barrier()</text>
-  <text x="64" y="348" font-size="8.8" fill="#6C7A88">只有 StoreLoad 需要真正硬件屏障</text>
+  <rect x="50" y="300" width="300" height="52" rx="8" fill="#ffffff" stroke="#8BA3B5" stroke-width="1.42"/>
+  <text x="64" y="318" font-size="12.7" fill="#111827">loadload / storestore / loadstore</text>
+  <text x="64" y="334" font-size="12.7" fill="#111827">acquire / release：compiler_barrier()</text>
+  <text x="64" y="348" font-size="11.6" fill="#374151">只有 StoreLoad 需要真正硬件屏障</text>
 
-  <text x="50" y="378" font-size="9.2" fill="#4F8A5B">volatile 读成本低；volatile 写付 xchg/lock 代价</text>
-  <text x="50" y="398" font-size="9.2" fill="#6C7A88">写缓冲延迟提交导致 StoreLoad 重排，非缓存不一致</text>
+  <text x="50" y="378" font-size="12.1" fill="#4F8A5B">volatile 读成本低；volatile 写付 xchg/lock 代价</text>
+  <text x="50" y="398" font-size="12.1" fill="#374151">写缓冲延迟提交导致 StoreLoad 重排，非缓存不一致</text>
 
-  <rect x="382" y="94" width="332" height="330" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="548" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">aarch64（弱内存模型）</text>
+  <rect x="382" y="94" width="332" height="330" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="548" y="120" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">aarch64（弱内存模型）</text>
 
-  <rect x="398" y="136" width="300" height="50" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
-  <text x="412" y="154" font-size="10" font-weight="700" fill="#22303C">acquire()</text>
-  <text x="412" y="171" font-size="8.8" fill="#3C6E9F">__atomic_thread_fence(__ATOMIC_ACQUIRE)</text>
+  <rect x="398" y="136" width="300" height="50" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.42"/>
+  <text x="412" y="154" font-size="13.2" font-weight="700" fill="#111827">acquire()</text>
+  <text x="412" y="171" font-size="11.6" fill="#3C6E9F">__atomic_thread_fence(__ATOMIC_ACQUIRE)</text>
 
-  <rect x="398" y="194" width="300" height="50" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
-  <text x="412" y="212" font-size="10" font-weight="700" fill="#22303C">release()</text>
-  <text x="412" y="229" font-size="8.8" fill="#3C6E9F">__atomic_thread_fence(__ATOMIC_RELEASE)</text>
+  <rect x="398" y="194" width="300" height="50" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.42"/>
+  <text x="412" y="212" font-size="13.2" font-weight="700" fill="#111827">release()</text>
+  <text x="412" y="229" font-size="11.6" fill="#3C6E9F">__atomic_thread_fence(__ATOMIC_RELEASE)</text>
 
-  <rect x="398" y="252" width="300" height="48" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.2"/>
-  <text x="412" y="270" font-size="10" font-weight="700" fill="#22303C">fence()</text>
-  <text x="412" y="287" font-size="8.8" fill="#3C6E9F">__sync_synchronize()</text>
+  <rect x="398" y="252" width="300" height="48" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.42"/>
+  <text x="412" y="270" font-size="13.2" font-weight="700" fill="#111827">fence()</text>
+  <text x="412" y="287" font-size="11.6" fill="#3C6E9F">__sync_synchronize()</text>
 
-  <rect x="398" y="308" width="300" height="48" rx="8" fill="#ffffff" stroke="#8BA3B5" stroke-width="1.2"/>
-  <text x="412" y="326" font-size="9.3" fill="#22303C">loadload / loadstore → acquire</text>
-  <text x="412" y="343" font-size="9.3" fill="#22303C">storestore → release</text>
+  <rect x="398" y="308" width="300" height="48" rx="8" fill="#ffffff" stroke="#8BA3B5" stroke-width="1.42"/>
+  <text x="412" y="326" font-size="12.3" fill="#111827">loadload / loadstore → acquire</text>
+  <text x="412" y="343" font-size="12.3" fill="#111827">storestore → release</text>
 
-  <text x="398" y="380" font-size="9.2" fill="#3C6E9F">弱模型下 load/store 都可能被重排，</text>
-  <text x="398" y="398" font-size="9.2" fill="#6C7A88">需要独立 acquire/release/full fence</text>
+  <text x="398" y="380" font-size="12.1" fill="#3C6E9F">弱模型下 load/store 都可能被重排，</text>
+  <text x="398" y="398" font-size="12.1" fill="#374151">需要独立 acquire/release/full fence</text>
 
-  <rect x="730" y="94" width="336" height="330" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="898" y="120" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">OrderAccess 抽象与对照</text>
+  <rect x="730" y="94" width="336" height="330" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="898" y="120" font-size="15.9" font-weight="700" fill="#111827" text-anchor="middle">OrderAccess 抽象与对照</text>
 
-  <rect x="746" y="136" width="304" height="104" rx="8" fill="#ffffff" stroke="#B59B4C" stroke-width="1.2"/>
-  <text x="760" y="156" font-size="9.8" fill="#22303C">四项屏障：LoadLoad / StoreStore /</text>
-  <text x="760" y="173" font-size="9.8" fill="#22303C">LoadStore / StoreLoad</text>
-  <text x="760" y="193" font-size="9.8" fill="#22303C">组合操作：acquire / release / fence</text>
-  <text x="760" y="211" font-size="9.8" fill="#22303C">绑定操作：load_acquire / release_store /</text>
-  <text x="760" y="227" font-size="9.8" fill="#22303C">release_store_fence</text>
+  <rect x="746" y="136" width="304" height="104" rx="8" fill="#ffffff" stroke="#B59B4C" stroke-width="1.42"/>
+  <text x="760" y="156" font-size="12.9" fill="#111827">四项屏障：LoadLoad / StoreStore /</text>
+  <text x="760" y="173" font-size="12.9" fill="#111827">LoadStore / StoreLoad</text>
+  <text x="760" y="193" font-size="12.9" fill="#111827">组合操作：acquire / release / fence</text>
+  <text x="760" y="211" font-size="12.9" fill="#111827">绑定操作：load_acquire / release_store /</text>
+  <text x="760" y="227" font-size="12.9" fill="#111827">release_store_fence</text>
 
-  <rect x="746" y="250" width="304" height="82" rx="8" fill="#ffffff" stroke="#B59B4C" stroke-width="1.2"/>
-  <text x="760" y="270" font-size="9.8" fill="#22303C">OrderAccess 表注：</text>
-  <text x="760" y="288" font-size="9.4" fill="#22303C">x86：release_store_fence = xchg</text>
-  <text x="760" y="305" font-size="9.4" fill="#22303C">sparc TSO：store + membar #StoreLoad</text>
-  <text x="760" y="322" font-size="9.4" fill="#22303C">ppc：lwsync + store + sync</text>
+  <rect x="746" y="250" width="304" height="82" rx="8" fill="#ffffff" stroke="#B59B4C" stroke-width="1.42"/>
+  <text x="760" y="270" font-size="12.9" fill="#111827">OrderAccess 表注：</text>
+  <text x="760" y="288" font-size="12.4" fill="#111827">x86：release_store_fence = xchg</text>
+  <text x="760" y="305" font-size="12.4" fill="#111827">sparc TSO：store + membar #StoreLoad</text>
+  <text x="760" y="322" font-size="12.4" fill="#111827">ppc：lwsync + store + sync</text>
 
-  <rect x="746" y="342" width="304" height="66" rx="8" fill="#ffffff" stroke="#8BA3B5" stroke-width="1.2"/>
-  <text x="760" y="360" font-size="9.4" fill="#22303C">缓存一致 ≠ 内存序</text>
-  <text x="760" y="378" font-size="9.2" fill="#6C7A88">MESI 只管同一地址副本一致；volatile 约束</text>
-  <text x="760" y="394" font-size="9.2" fill="#6C7A88">跨地址访问顺序，不是刷缓存</text>
+  <rect x="746" y="342" width="304" height="66" rx="8" fill="#ffffff" stroke="#8BA3B5" stroke-width="1.42"/>
+  <text x="760" y="360" font-size="12.4" fill="#111827">缓存一致 ≠ 内存序</text>
+  <text x="760" y="378" font-size="12.1" fill="#374151">MESI 只管同一地址副本一致；volatile 约束</text>
+  <text x="760" y="394" font-size="12.1" fill="#374151">跨地址访问顺序，不是刷缓存</text>
 
-  <rect x="34" y="444" width="1032" height="150" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="550" y="470" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">MO_SEQ_CST 的加载路径与 IRIW 边界</text>
-  <text x="52" y="496" font-size="10" fill="#22303C">load_internal：若 support_IRIW_for_not_multiple_copy_atomic_cpu 则先 OrderAccess::fence()，再 Atomic::load_acquire</text>
-  <text x="52" y="518" font-size="10" fill="#22303C">store_internal：Atomic::release_store_fence —— 同时提供 release 语义与（对 volatile 顺序一致所需的）StoreLoad 屏障</text>
-  <text x="52" y="540" font-size="10" fill="#22303C">IRIW：两个线程分别写独立变量，两个读线程以相反顺序观察；多副本非原子平台需要额外 fence 防矛盾顺序</text>
-  <text x="52" y="562" font-size="9.5" fill="#6C7A88">C++ volatile 只防编译器重排；Java volatile 需要 release + acquire + seq_cst 全局顺序，HotSpot 用 MO_SEQ_CST 实现</text>
-  <text x="52" y="582" font-size="9.5" fill="#6C7A88">具体指令是实现策略，不是 JLS 的唯一形态；跨架构正确性来自统一的 hb / so 语义</text>
+  <rect x="34" y="444" width="1032" height="150" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="550" y="470" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">MO_SEQ_CST 的加载路径与 IRIW 边界</text>
+  <text x="52" y="496" font-size="13.2" fill="#111827">load_internal：若 support_IRIW_for_not_multiple_copy_atomic_cpu 则先 OrderAccess::fence()，再 Atomic::load_acquire</text>
+  <text x="52" y="518" font-size="13.2" fill="#111827">store_internal：Atomic::release_store_fence —— 同时提供 release 语义与（对 volatile 顺序一致所需的）StoreLoad 屏障</text>
+  <text x="52" y="540" font-size="13.2" fill="#111827">IRIW：两个线程分别写独立变量，两个读线程以相反顺序观察；多副本非原子平台需要额外 fence 防矛盾顺序</text>
+  <text x="52" y="562" font-size="12.5" fill="#374151">C++ volatile 只防编译器重排；Java volatile 需要 release + acquire + seq_cst 全局顺序，HotSpot 用 MO_SEQ_CST 实现</text>
+  <text x="52" y="582" font-size="12.5" fill="#374151">具体指令是实现策略，不是 JLS 的唯一形态；跨架构正确性来自统一的 hb / so 语义</text>
 </svg>

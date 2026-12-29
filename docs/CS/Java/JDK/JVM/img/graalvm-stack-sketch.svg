@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="660" viewBox="0 0 1000 660" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="660" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">GraalVM 的分层：JVMCI 插件、Graal 编译器、Truffle 与 Native Image</text>
+  <text x="34" y="68" font-size="14.8" fill="#374151" text-anchor="start">Graal 既是可替换 C2 的 JIT 编译器，也是 Truffle 语言实现与 Native Image 的优化底座</text>
+  <rect x="36" y="96" width="300" height="336" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="56" y="124" font-size="19" fill="#111827" text-anchor="start" font-weight="700">HotSpot（JDK 25）</text>
+  <rect x="56" y="142" width="260" height="48" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="186.0" y="164.0" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">解释器 / C1 / C2</text>
+  <text x="186.0" y="181.0" font-size="11.6" fill="#1f2937" text-anchor="middle">Java 方法先按热度进入白盒编译</text>
+  <path d="M 186 190 L 186 212" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="216" width="260" height="62" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="186.0" y="245.0" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">JVMCI 接口</text>
+  <text x="186.0" y="262.0" font-size="10.4" fill="#1f2937" text-anchor="middle">jdk.internal.vm.ci + jvmciRuntime / CodeInstaller</text>
+  <path d="M 186 278 L 186 300" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="304" width="260" height="48" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="186.0" y="326.0" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">CompileBroker</text>
+  <text x="186.0" y="343.0" font-size="11.6" fill="#1f2937" text-anchor="middle">L4 请求交给 JVMCICompiler，而非内置 C2</text>
+  <rect x="56" y="368" width="260" height="46" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="186.0" y="389.0" font-size="13" fill="#111827" text-anchor="middle" font-weight="700">nmethod 安装与反优化</text>
+  <text x="186.0" y="406.0" font-size="10.7" fill="#1f2937" text-anchor="middle">CodeInstaller 回装；假设失效仍走 uncommon trap</text>
+  <rect x="380" y="96" width="584" height="210" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="402" y="124" font-size="19" fill="#111827" text-anchor="start" font-weight="700">Graal 编译器（Java 实现，可 AOT 为 libgraal）</text>
+  <rect x="404" y="142" width="164" height="56" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="486.0" y="168.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">字节码解析</text>
+  <text x="486.0" y="185.0" font-size="11.4" fill="#1f2937" text-anchor="middle">生成 Sea-of-Nodes 图</text>
+  <rect x="596" y="142" width="164" height="56" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="678.0" y="168.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">高阶优化</text>
+  <text x="678.0" y="185.0" font-size="11.4" fill="#1f2937" text-anchor="middle">内联 / 逃逸分析 / 去虚拟化</text>
+  <rect x="788" y="142" width="154" height="56" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="865.0" y="168.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">低阶与代码生成</text>
+  <text x="865.0" y="185.0" font-size="11.4" fill="#1f2937" text-anchor="middle">调度 / 寄存器分配 / 汇编</text>
+  <path d="M 568 170 L 592 170" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <path d="M 760 170 L 784 170" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <text x="402" y="224" font-size="12.4" fill="#1f2937" text-anchor="start">经 JVMCI 读写 HotSpot 元数据与代码缓存，不依赖 HotSpot 内部 C++ API</text>
+  <text x="402" y="248" font-size="12.1" fill="#1f2937" text-anchor="start">同一份 Graal 编译器被三种场景复用：JIT（JVMCI）、Truffle（部分求值）、Native Image（AOT）</text>
+  <text x="402" y="276" font-size="12.4" fill="#1f2937" text-anchor="start">JIT 模式默认替换的是 L4；解释器与 C1 仍在，用于冷方法与启动</text>
+  <rect x="36" y="476" width="300" height="124" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="186.0" y="542.0" font-size="15.3" fill="#111827" text-anchor="middle" font-weight="700">Truffle：语言实现框架</text>
+  <text x="56" y="508" font-size="13.6" fill="#111827" text-anchor="start">AST 解释器 + @Specialization 自特化</text>
+  <text x="56" y="532" font-size="9.2" fill="#111827" text-anchor="start">Graal 部分求值把解释器按程序特化</text>
+  <text x="56" y="556" font-size="13.6" fill="#111827" text-anchor="start">消除分派与节点开销，产出等价机器码</text>
+  <text x="56" y="580" font-size="13.6" fill="#374151" text-anchor="start">GraalJS / GraalPy / TruffleRuby</text>
+  <path d="M 336 538 L 400 538 L 400 306 L 462 306" stroke="#A8577D" stroke-width="1.65" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <rect x="380" y="454" width="340" height="146" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="550.0" y="531.0" font-size="15.3" fill="#111827" text-anchor="middle" font-weight="700">Native Image：闭世界 AOT</text>
+  <text x="402" y="488" font-size="13.6" fill="#111827" text-anchor="start">构建期做可达性分析（points-to）</text>
+  <text x="402" y="512" font-size="13.6" fill="#111827" text-anchor="start">只保留可达类/方法，整程序编译为可执行文件</text>
+  <text x="402" y="536" font-size="9.2" fill="#111827" text-anchor="start">反射 / 代理 / JNI / 资源需显式配置</text>
+  <text x="402" y="560" font-size="13.6" fill="#111827" text-anchor="start">启动快、内存低；峰值与动态性受限</text>
+  <text x="402" y="584" font-size="13.6" fill="#374151" text-anchor="start">GraalVM Native Image + 框架 AOT 支持</text>
+  <path d="M 720 520 L 790 520 L 790 314" stroke="#4F8A5B" stroke-width="1.65" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <rect x="790" y="454" width="174" height="146" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="804" y="482" font-size="14.8" fill="#111827" text-anchor="start" font-weight="700">怎么选？</text>
+  <text x="804" y="508" font-size="13.3" fill="#111827" text-anchor="start">• 峰值吞吐</text>
+  <text x="804" y="528" font-size="13.3" fill="#1f2937" text-anchor="start">  C2/长稳 JIT</text>
+  <text x="804" y="552" font-size="13.3" fill="#111827" text-anchor="start">• 启动/内存</text>
+  <text x="804" y="572" font-size="13.3" fill="#1f2937" text-anchor="start">  Native Image</text>
+  <text x="804" y="594" font-size="13.3" fill="#374151" text-anchor="start">• 多语言嵌入</text>
+  <text x="34" y="634" font-size="13.5" fill="#374151" text-anchor="start">图注：JVMCI 是 HotSpot 与 Java 编译器之间的稳定接口；Truffle 与 Native Image 都复用 Graal 的优化能力。</text>
+</svg>

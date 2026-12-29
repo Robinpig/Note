@@ -1,129 +1,129 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>Phaser 的到达、推进与分层传播流程</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="720" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Phaser 到达路径：最后到达者负责 onAdvance、推进阶段与释放等待者</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · doArrive / arriveAndAwaitAdvance / onAdvance / 分层传播</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">Phaser 到达路径：最后到达者负责 onAdvance、推进阶段与释放等待者</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · doArrive / arriveAndAwaitAdvance / onAdvance / 分层传播</text>
 
   <!-- 左侧：doArrive 流程 -->
-  <rect x="20" y="66" width="600" height="516" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① doArrive(adjust)：到达路径只在“最后一人”处分叉</text>
+  <rect x="20" y="66" width="600" height="516" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① doArrive(adjust)：到达路径只在“最后一人”处分叉</text>
 
-  <rect x="44" y="98" width="552" height="34" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="56" y="119" font-size="8.4" fill="#1f2a3a">doArrive(adjust)：adjust = ONE_ARRIVAL(1) 或 ONE_DEREGISTER(0x10001)</text>
-  <line x1="320" y1="132" x2="320" y2="148" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <rect x="44" y="98" width="552" height="34" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="56" y="119" font-size="11.4" fill="#111827">doArrive(adjust)：adjust = ONE_ARRIVAL(1) 或 ONE_DEREGISTER(0x10001)</text>
+  <line x1="320" y1="132" x2="320" y2="148" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="44" y="150" width="552" height="44" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="56" y="168" font-size="8.2" fill="#1f2a3a">s = (root == this) ? state : reconcileState()；phase = (int)(s &gt;&gt;&gt; 32)</text>
-  <text x="56" y="185" font-size="8.2" fill="#1f2a3a">phase &lt; 0 → return phase（已终止）；unarrived &lt;= 0（含 EMPTY）→ IllegalStateException</text>
-  <line x1="320" y1="194" x2="320" y2="208" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <rect x="44" y="150" width="552" height="44" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="56" y="168" font-size="11.4" fill="#111827">s = (root == this) ? state : reconcileState()；phase = (int)(s &gt;&gt;&gt; 32)</text>
+  <text x="56" y="185" font-size="11.4" fill="#111827">phase &lt; 0 → return phase（已终止）；unarrived &lt;= 0（含 EMPTY）→ IllegalStateException</text>
+  <line x1="320" y1="194" x2="320" y2="208" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="44" y="210" width="552" height="38" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="56" y="226" font-size="8.2" fill="#1f2a3a">STATE.CAS(this, s, s - adjust)：扣减 unarrived 16 位</text>
-  <text x="56" y="241" font-size="8.2" fill="#1f2a3a">arriveAndDeregister 走 ONE_DEREGISTER：parties 与 unarrived 同时各减 1</text>
-  <line x1="320" y1="248" x2="320" y2="262" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <rect x="44" y="210" width="552" height="38" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="56" y="226" font-size="11.4" fill="#111827">STATE.CAS(this, s, s - adjust)：扣减 unarrived 16 位</text>
+  <text x="56" y="241" font-size="11.4" fill="#111827">arriveAndDeregister 走 ONE_DEREGISTER：parties 与 unarrived 同时各减 1</text>
+  <line x1="320" y1="248" x2="320" y2="262" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="190" y="264" width="260" height="34" rx="17" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
-  <text x="222" y="285" font-size="8.6" fill="#1f2a3a" font-weight="600">unarrived == 1 ?（最后到达者）</text>
-  <line x1="450" y1="281" x2="474" y2="281" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <text x="482" y="277" font-size="8" fill="#495057">否：return phase（旧阶段号）</text>
-  <text x="482" y="293" font-size="7.6" fill="#495057">不碰阶段号、不调 onAdvance</text>
-  <line x1="320" y1="298" x2="320" y2="316" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
-  <text x="330" y="312" font-size="7.5" fill="#495057">是（root 或子 phaser 分别处理）</text>
+  <rect x="190" y="264" width="260" height="34" rx="17" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="222" y="285" font-size="11.4" fill="#111827" font-weight="600">unarrived == 1 ?（最后到达者）</text>
+  <line x1="450" y1="281" x2="474" y2="281" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <text x="482" y="277" font-size="9.2" fill="#1f2937">否：return phase（旧阶段号）</text>
+  <text x="482" y="293" font-size="9.9" fill="#1f2937">不碰阶段号、不调 onAdvance</text>
+  <line x1="320" y1="298" x2="320" y2="316" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
+  <text x="330" y="312" font-size="11.4" fill="#1f2937">是（root 或子 phaser 分别处理）</text>
 
-  <rect x="34" y="328" width="276" height="190" rx="6" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="346" font-size="8.8" fill="#1f2a3a" font-weight="600">root == this：根的最后到达者推进阶段</text>
-  <text x="44" y="363" font-size="7.5" fill="#1f2a3a">n = s &amp; PARTIES_MASK</text>
-  <text x="44" y="378" font-size="7.5" fill="#1f2a3a">nextUnarrived = (int)n &gt;&gt;&gt; PARTIES_SHIFT</text>
-  <text x="44" y="393" font-size="7.5" fill="#1f2a3a">if onAdvance(phase, nextUnarrived)</text>
-  <text x="52" y="408" font-size="7.5" fill="#1f2a3a">n |= TERMINATION_BIT</text>
-  <text x="44" y="423" font-size="7.5" fill="#1f2a3a">else if nextUnarrived == 0  n |= EMPTY</text>
-  <text x="44" y="438" font-size="7.5" fill="#1f2a3a">else  n |= nextUnarrived</text>
-  <text x="44" y="453" font-size="7.5" fill="#1f2a3a">nextPhase = (phase + 1) &amp; MAX_PHASE</text>
-  <text x="44" y="468" font-size="7.5" fill="#1f2a3a">n |= (long)nextPhase &lt;&lt; PHASE_SHIFT</text>
-  <text x="44" y="483" font-size="7.5" fill="#1f2a3a">CAS(s → n)  // 可能被 forceTermination 抢掉</text>
-  <text x="44" y="498" font-size="7.5" fill="#1f2a3a">releaseWaiters(phase)</text>
-  <text x="44" y="511" font-size="7.4" fill="#495057">return phase（旧阶段；本次触发终止也返回正数）</text>
+  <rect x="34" y="328" width="276" height="190" rx="6" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="346" font-size="11.6" fill="#111827" font-weight="600">root == this：根的最后到达者推进阶段</text>
+  <text x="44" y="363" font-size="11.4" fill="#111827">n = s &amp; PARTIES_MASK</text>
+  <text x="44" y="378" font-size="11.4" fill="#111827">nextUnarrived = (int)n &gt;&gt;&gt; PARTIES_SHIFT</text>
+  <text x="44" y="393" font-size="11.4" fill="#111827">if onAdvance(phase, nextUnarrived)</text>
+  <text x="52" y="408" font-size="11.4" fill="#111827">n |= TERMINATION_BIT</text>
+  <text x="44" y="423" font-size="11.4" fill="#111827">else if nextUnarrived == 0  n |= EMPTY</text>
+  <text x="44" y="438" font-size="11.4" fill="#111827">else  n |= nextUnarrived</text>
+  <text x="44" y="453" font-size="11.4" fill="#111827">nextPhase = (phase + 1) &amp; MAX_PHASE</text>
+  <text x="44" y="468" font-size="11.4" fill="#111827">n |= (long)nextPhase &lt;&lt; PHASE_SHIFT</text>
+  <text x="44" y="483" font-size="11.4" fill="#111827">CAS(s → n)  // 可能被 forceTermination 抢掉</text>
+  <text x="44" y="498" font-size="11.4" fill="#111827">releaseWaiters(phase)</text>
+  <text x="44" y="511" font-size="11.2" fill="#1f2937">return phase（旧阶段；本次触发终止也返回正数）</text>
 
-  <rect x="328" y="328" width="276" height="98" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="338" y="346" font-size="8.6" fill="#1f2a3a" font-weight="600">root != this 且 nextUnarrived == 0</text>
-  <text x="338" y="363" font-size="7.5" fill="#1f2a3a">最后一人注销 → 子 phaser 注册数变 0</text>
-  <text x="338" y="378" font-size="7.5" fill="#1f2a3a">phase = parent.doArrive(ONE_DEREGISTER)</text>
-  <text x="338" y="393" font-size="7.5" fill="#1f2a3a">STATE.CAS(this, s, s | EMPTY)</text>
-  <text x="338" y="410" font-size="7.4" fill="#495057">保留本地阶段位，低位设 EMPTY；返回父的 phase</text>
+  <rect x="328" y="328" width="276" height="98" rx="6" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="338" y="346" font-size="11.4" fill="#111827" font-weight="600">root != this 且 nextUnarrived == 0</text>
+  <text x="338" y="363" font-size="11.4" fill="#111827">最后一人注销 → 子 phaser 注册数变 0</text>
+  <text x="338" y="378" font-size="11.4" fill="#111827">phase = parent.doArrive(ONE_DEREGISTER)</text>
+  <text x="338" y="393" font-size="11.4" fill="#111827">STATE.CAS(this, s, s | EMPTY)</text>
+  <text x="338" y="410" font-size="11.4" fill="#1f2937">保留本地阶段位，低位设 EMPTY；返回父的 phase</text>
 
-  <rect x="328" y="436" width="276" height="82" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="338" y="454" font-size="8.6" fill="#1f2a3a" font-weight="600">root != this 且 nextUnarrived &gt; 0</text>
-  <text x="338" y="470" font-size="7.5" fill="#1f2a3a">phase = parent.doArrive(ONE_ARRIVAL)</text>
-  <text x="338" y="485" font-size="7.5" fill="#1f2a3a">父只减 1 个 unarrived（子算父的 1 个参与方）</text>
-  <text x="338" y="500" font-size="7.5" fill="#1f2a3a">本地 phase 不推进 → 等 reconcileState() 追平</text>
-  <text x="338" y="513" font-size="7.4" fill="#495057">返回值来自父 doArrive（或终止负值）</text>
+  <rect x="328" y="436" width="276" height="82" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="338" y="454" font-size="11.4" fill="#111827" font-weight="600">root != this 且 nextUnarrived &gt; 0</text>
+  <text x="338" y="470" font-size="11.4" fill="#111827">phase = parent.doArrive(ONE_ARRIVAL)</text>
+  <text x="338" y="485" font-size="11.4" fill="#111827">父只减 1 个 unarrived（子算父的 1 个参与方）</text>
+  <text x="338" y="500" font-size="11.4" fill="#111827">本地 phase 不推进 → 等 reconcileState() 追平</text>
+  <text x="338" y="513" font-size="11.4" fill="#1f2937">返回值来自父 doArrive（或终止负值）</text>
 
-  <text x="34" y="542" font-size="7.9" fill="#1f2a3a">· 子 phaser 的 N 个参与方先在本地竞争，只有最后一人跨层向父报告 1 次 arrival，这就是 tiering 降竞争的核心。</text>
-  <text x="34" y="559" font-size="7.9" fill="#1f2a3a">· 让子 phaser 注册数归零的最后一人改传 ONE_DEREGISTER：父同时把该子 phaser 从 parties 与 unarrived 中注销。</text>
-  <text x="34" y="576" font-size="7.9" fill="#1f2a3a">· 子 phaser 自己从不写下一阶段号：根推进后，子 state 在下一次访问时由 reconcileState() 把 unarrived 重置为 parties。</text>
+  <text x="34" y="542" font-size="10.9" fill="#111827">· 子 phaser 的 N 个参与方先在本地竞争，只有最后一人跨层向父报告 1 次 arrival，这就是 tiering 降竞争的核心。</text>
+  <text x="34" y="559" font-size="10.4" fill="#111827">· 让子 phaser 注册数归零的最后一人改传 ONE_DEREGISTER：父同时把该子 phaser 从 parties 与 unarrived 中注销。</text>
+  <text x="34" y="576" font-size="9.9" fill="#111827">· 子 phaser 自己从不写下一阶段号：根推进后，子 state 在下一次访问时由 reconcileState() 把 unarrived 重置为 parties。</text>
 
   <!-- 右上：arriveAndAwaitAdvance -->
-  <rect x="636" y="66" width="304" height="186" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="650" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② arriveAndAwaitAdvance：合并到达与等待</text>
-  <text x="650" y="105" font-size="7.8" fill="#1f2a3a">· if (phase &lt; 0) return phase；unarrived &lt;= 0 → ISE</text>
-  <text x="650" y="121" font-size="7.8" fill="#1f2a3a">· CAS(state: s → s - ONE_ARRIVAL)</text>
-  <text x="650" y="137" font-size="7.8" fill="#1f2a3a">· unarrived &gt; 1 → root.internalAwaitAdvance(phase, null)</text>
-  <text x="650" y="153" font-size="7.8" fill="#1f2a3a">· 子最后一人（root != this）→ parent.arriveAndAwaitAdvance()</text>
-  <text x="650" y="169" font-size="7.8" fill="#1f2a3a">· 根最后一人 → onAdvance → 构造 n → CAS(s → n)</text>
-  <text x="650" y="185" font-size="7.8" fill="#1f2a3a">· 成功：releaseWaiters(phase); return nextPhase</text>
-  <text x="650" y="201" font-size="7.8" fill="#1f2a3a">· 最终 CAS 失败（terminated）：return (int)(state &gt;&gt;&gt; 32)</text>
-  <text x="650" y="217" font-size="7.6" fill="#495057">· 本次 onAdvance 返回 true 仍走成功路径：返回 nextPhase 正数，</text>
-  <text x="656" y="232" font-size="7.6" fill="#495057">isTerminated() 已为 true；被唤醒的等待者才返回负数</text>
+  <rect x="636" y="66" width="304" height="186" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="650" y="86" font-size="13.5" fill="#111827" font-weight="600">② arriveAndAwaitAdvance：合并到达与等待</text>
+  <text x="650" y="105" font-size="10.7" fill="#111827">· if (phase &lt; 0) return phase；unarrived &lt;= 0 → ISE</text>
+  <text x="650" y="121" font-size="11.4" fill="#111827">· CAS(state: s → s - ONE_ARRIVAL)</text>
+  <text x="650" y="137" font-size="9.7" fill="#111827">· unarrived &gt; 1 → root.internalAwaitAdvance(phase, null)</text>
+  <text x="650" y="153" font-size="8.9" fill="#111827">· 子最后一人（root != this）→ parent.arriveAndAwaitAdvance()</text>
+  <text x="650" y="169" font-size="11.4" fill="#111827">· 根最后一人 → onAdvance → 构造 n → CAS(s → n)</text>
+  <text x="650" y="185" font-size="11.4" fill="#111827">· 成功：releaseWaiters(phase); return nextPhase</text>
+  <text x="650" y="201" font-size="9.4" fill="#111827">· 最终 CAS 失败（terminated）：return (int)(state &gt;&gt;&gt; 32)</text>
+  <text x="650" y="217" font-size="8.9" fill="#1f2937">· 本次 onAdvance 返回 true 仍走成功路径：返回 nextPhase 正数，</text>
+  <text x="656" y="232" font-size="10.9" fill="#1f2937">isTerminated() 已为 true；被唤醒的等待者才返回负数</text>
 
   <!-- 右下：onAdvance -->
-  <rect x="636" y="266" width="304" height="316" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="650" y="286" font-size="10.2" fill="#1f2a3a" font-weight="600">③ onAdvance：唯一可重写的阶段钩子</text>
-  <text x="650" y="304" font-size="7.8" fill="#1f2a3a">· 只在 root phaser 上调用；由最后到达者线程同步执行</text>
-  <text x="650" y="320" font-size="7.8" fill="#1f2a3a">· 参数：当前 phase、过渡后的 registeredParties</text>
-  <text x="650" y="336" font-size="7.8" fill="#1f2a3a">· 默认 return registeredParties == 0：最后一人注销即终止</text>
-  <text x="650" y="352" font-size="7.8" fill="#1f2a3a">· 返回 true：同一次 CAS 写 TERMINATION_BIT + nextPhase</text>
-  <text x="650" y="368" font-size="7.8" fill="#1f2a3a">· 抛 unchecked 异常：传给最后到达者，阶段不推进</text>
-  <text x="657" y="383" font-size="7.6" fill="#495057">  但 unarrived 已经 CAS 成 0 → 后续 arrive 抛 ISE，</text>
-  <text x="657" y="398" font-size="7.6" fill="#495057">  register 可能卡在等待推进（只能 forceTermination 救场）</text>
-  <text x="650" y="414" font-size="7.8" fill="#1f2a3a">· 不要在 onAdvance 内调用本 phaser 的同步方法（未定义）</text>
-  <text x="650" y="430" font-size="7.8" fill="#1f2a3a">· 最后到达者触发终止时：arrive 返回旧 phase，</text>
-  <text x="657" y="445" font-size="7.6" fill="#495057">  arriveAndAwaitAdvance 返回 nextPhase，二者都是正数</text>
-  <text x="650" y="461" font-size="7.8" fill="#1f2a3a">· 终止之后的新调用 + 被唤醒的等待者才看到负数</text>
-  <text x="650" y="477" font-size="7.8" fill="#1f2a3a">· 等某个阶段用 awaitAdvance(oldPhase)，不要用 p &lt; target</text>
-  <text x="657" y="492" font-size="7.6" fill="#495057">  做循环条件：阶段号到 Integer.MAX_VALUE 后会回绕到 0</text>
+  <rect x="636" y="266" width="304" height="316" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="650" y="286" font-size="13.5" fill="#111827" font-weight="600">③ onAdvance：唯一可重写的阶段钩子</text>
+  <text x="650" y="304" font-size="10.9" fill="#111827">· 只在 root phaser 上调用；由最后到达者线程同步执行</text>
+  <text x="650" y="320" font-size="11.4" fill="#111827">· 参数：当前 phase、过渡后的 registeredParties</text>
+  <text x="650" y="336" font-size="9.9" fill="#111827">· 默认 return registeredParties == 0：最后一人注销即终止</text>
+  <text x="650" y="352" font-size="9.9" fill="#111827">· 返回 true：同一次 CAS 写 TERMINATION_BIT + nextPhase</text>
+  <text x="650" y="368" font-size="11.4" fill="#111827">· 抛 unchecked 异常：传给最后到达者，阶段不推进</text>
+  <text x="657" y="383" font-size="11.4" fill="#1f2937">  但 unarrived 已经 CAS 成 0 → 后续 arrive 抛 ISE，</text>
+  <text x="657" y="398" font-size="9.9" fill="#1f2937">  register 可能卡在等待推进（只能 forceTermination 救场）</text>
+  <text x="650" y="414" font-size="10.2" fill="#111827">· 不要在 onAdvance 内调用本 phaser 的同步方法（未定义）</text>
+  <text x="650" y="430" font-size="11.4" fill="#111827">· 最后到达者触发终止时：arrive 返回旧 phase，</text>
+  <text x="657" y="445" font-size="10.7" fill="#1f2937">  arriveAndAwaitAdvance 返回 nextPhase，二者都是正数</text>
+  <text x="650" y="461" font-size="11.4" fill="#111827">· 终止之后的新调用 + 被唤醒的等待者才看到负数</text>
+  <text x="650" y="477" font-size="9.7" fill="#111827">· 等某个阶段用 awaitAdvance(oldPhase)，不要用 p &lt; target</text>
+  <text x="657" y="492" font-size="10.7" fill="#1f2937">  做循环条件：阶段号到 Integer.MAX_VALUE 后会回绕到 0</text>
 
-  <rect x="650" y="506" width="276" height="62" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="660" y="522" font-size="7.8" fill="#1f2a3a" font-weight="600">awaitAdvance(phase) 的精确语义</text>
-  <text x="660" y="537" font-size="7.5" fill="#1f2a3a">当前阶段 == 入参 → 等推进；不同 → 立即返回当前阶段</text>
-  <text x="660" y="552" font-size="7.5" fill="#1f2a3a">入参为负 → 原样返回；中断/超时只改 QNode，不改 phaser</text>
+  <rect x="650" y="506" width="276" height="62" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="660" y="522" font-size="11.4" fill="#111827" font-weight="600">awaitAdvance(phase) 的精确语义</text>
+  <text x="660" y="537" font-size="10.4" fill="#111827">当前阶段 == 入参 → 等推进；不同 → 立即返回当前阶段</text>
+  <text x="660" y="552" font-size="9.7" fill="#111827">入参为负 → 原样返回；中断/超时只改 QNode，不改 phaser</text>
 
   <!-- 底部：返回值速查 -->
-  <rect x="20" y="596" width="920" height="100" rx="8" fill="#f6f1f4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="34" y="616" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 返回值速查：到达阶段、下一阶段与终止负值不要混用</text>
-  <line x1="326" y1="628" x2="326" y2="684" stroke="#c7c7c7" stroke-width="1.1"/>
-  <line x1="634" y1="628" x2="634" y2="684" stroke="#c7c7c7" stroke-width="1.1"/>
+  <rect x="20" y="596" width="920" height="100" rx="8" fill="#f6f1f4" stroke="#1e1e1e" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="34" y="616" font-size="13.5" fill="#111827" font-weight="600">④ 返回值速查：到达阶段、下一阶段与终止负值不要混用</text>
+  <line x1="326" y1="628" x2="326" y2="684" stroke="#c7c7c7" stroke-width="1.35"/>
+  <line x1="634" y1="628" x2="634" y2="684" stroke="#c7c7c7" stroke-width="1.35"/>
 
-  <text x="34" y="638" font-size="8.2" fill="#1f2a3a" font-weight="600">arrive() / arriveAndDeregister()</text>
-  <text x="34" y="655" font-size="7.7" fill="#1f2a3a">返回本次到达所应用的旧 phase</text>
-  <text x="34" y="671" font-size="7.7" fill="#1f2a3a">进入时已终止 → 负值；本次触发终止 → 仍返回旧 phase 正数</text>
-  <text x="34" y="686" font-size="7.4" fill="#495057">不等待；只负责扣减计数，最后由最后一人推进</text>
+  <text x="34" y="638" font-size="11.4" fill="#111827" font-weight="600">arrive() / arriveAndDeregister()</text>
+  <text x="34" y="655" font-size="11.4" fill="#111827">返回本次到达所应用的旧 phase</text>
+  <text x="34" y="671" font-size="11.4" fill="#111827">进入时已终止 → 负值；本次触发终止 → 仍返回旧 phase 正数</text>
+  <text x="34" y="686" font-size="11.4" fill="#1f2937">不等待；只负责扣减计数，最后由最后一人推进</text>
 
-  <text x="340" y="638" font-size="8.2" fill="#1f2a3a" font-weight="600">arriveAndAwaitAdvance()</text>
-  <text x="340" y="655" font-size="7.7" fill="#1f2a3a">返回推进后的 nextPhase（本次触发终止也返回它）</text>
-  <text x="340" y="671" font-size="7.7" fill="#1f2a3a">进入时已终止 → 负值；子最后一人委托父递归</text>
-  <text x="340" y="686" font-size="7.4" fill="#495057">中断不会提前返回，返回后中断位仍置位</text>
+  <text x="340" y="638" font-size="11.4" fill="#111827" font-weight="600">arriveAndAwaitAdvance()</text>
+  <text x="340" y="655" font-size="11.4" fill="#111827">返回推进后的 nextPhase（本次触发终止也返回它）</text>
+  <text x="340" y="671" font-size="9" fill="#111827">进入时已终止 → 负值；子最后一人委托父递归</text>
+  <text x="340" y="686" font-size="11.4" fill="#1f2937">中断不会提前返回，返回后中断位仍置位</text>
 
-  <text x="648" y="638" font-size="8.2" fill="#1f2a3a" font-weight="600">awaitAdvance(phase) / awaitAdvanceInterruptibly</text>
-  <text x="648" y="655" font-size="7.7" fill="#1f2a3a">当前阶段 == phase → 等；否则立即返回当前 phase</text>
-  <text x="648" y="671" font-size="7.7" fill="#1f2a3a">入参 &lt; 0 原样返回；中断/超时不改变 phaser 状态</text>
-  <text x="648" y="686" font-size="7.4" fill="#495057">带超时重载先 unit.toNanos(timeout)，再判断 phase &lt; 0</text>
+  <text x="648" y="638" font-size="11.4" fill="#111827" font-weight="600">awaitAdvance(phase) / awaitAdvanceInterruptibly</text>
+  <text x="648" y="655" font-size="11.4" fill="#111827">当前阶段 == phase → 等；否则立即返回当前 phase</text>
+  <text x="648" y="671" font-size="11.4" fill="#111827">入参 &lt; 0 原样返回；中断/超时不改变 phaser 状态</text>
+  <text x="648" y="686" font-size="10.9" fill="#1f2937">带超时重载先 unit.toNanos(timeout)，再判断 phase &lt; 0</text>
 </svg>

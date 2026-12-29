@@ -2,15 +2,15 @@
 
 Fedora 是 Red Hat 赞助、社区主导的**上游发行版**：新内核、新工具链（GCC / systemd / Wayland 等）总是先在 Fedora 落地验证，成熟后再进入 RHEL。
 
-版本事实（2026-10 核实）：
+版本事实（2026-12 核实）：
 
 | 项 | 值 |
 | :-- | :-- |
-| 当前版本 | **Fedora 44**（2026-04-28） |
-| 内核 | **6.19** |
-| 桌面 | **GNOME 50**（Wayland-only）/ KDE Plasma 6.6 |
+| 当前版本 | **Fedora 45**（2026-11-03 发布） |
+| 内核 | **Linux 7.2** 系列（更新仓库已到 7.3.x） |
+| 桌面 | **GNOME 51** / KDE Plasma 6.8（Wayland） |
 | 支持期 | 约 **13 个月**（无 LTS） |
-| 工具链 | DNF 5（Fedora 41 起默认） |
+| 工具链 | GCC 16.2、glibc 2.44、systemd 262、Podman 6；DNF 5 为默认，DNF 4 与 yum 已退役 |
 
 **它最重要的定位**是 RHEL 的上游：`Fedora（试验田）→ RHEL（企业稳定版）→ Rocky / Alma / CentOS Stream（免费生态）`。想在第一时间用上最新内核特性（EEVDF、sched_ext、io_uring 演进，见 [sche](/docs/CS/OS/Linux/proc/sche.md) 与 [io_uring](/docs/CS/OS/Linux/IO/io_uring.md)），Fedora 和 [Arch](/docs/CS/OS/Linux/Distribution/Arch.md) 是最方便的两个选择。
 
@@ -20,15 +20,22 @@ Fedora 是 Red Hat 赞助、社区主导的**上游发行版**：新内核、新
 
 这个数字的含义：**你每年要升两次系统**。对服务器不是问题（因为服务器用 [RHEL 兼容系](/docs/CS/OS/Linux/Distribution/CentOS.md)）；对桌面也合理（新特性红利值得频繁升级）。
 
-## Fedora 44's Three "Firsts"
+## Fedora 45 and 44 Highlights
 
-Fedora 44 是个里程碑版本：
+Fedora 45（2026-11-03）带来：
+
+- **Linux 7.2 + GNOME 51 / KDE Plasma 6.8**，工具链更新到 GCC 16.2、glibc 2.44（shadow stack 默认开启）、systemd 262；
+- **Anaconda 支持 Stratis 存储**，图形界面与 Kickstart 都能把系统装到 Stratis 池上；
+- **RPM 签名校验默认强制**：未签名或签名无效的包默认拒绝安装；非特权用户的 ptrace 也默认收紧；
+- **Podman 6 移除 slirp4netns 与 BoltDB**，DNF 4 / yum 彻底退役，升级脚本要改用 DNF 5 命令；
+- 桌面密码/令牌存储切到 Rust 实现的 **oo7**，替代旧的 GNOME Keyring 后端。
+
+Fedora 44 则是一个里程碑版本：
 
 - **彻底移除 i686** —— 不再支持 32 位 x86（i686 是最后一批有意义的 32 位架构之一）；
 - **首个 Wayland-only 桌面变体** —— GNOME 50 去掉了 X11 会话（**XWayland 仍在**，所以 X11 应用能跑，但不再有 X11 会话本身）；
-- **NTSYNC 默认启用** —— 显著改善 Windows 游戏在 Proton 下的表现（减少 CPU 占用与卡顿）。
-
-另有 **COSMIC 成为官方 spin**（System76 捐给 Fedora 的 Rust 桌面），以及 **Nix system extension 实验支持** —— 想在 Fedora 上试 Nix 而不换系统。
+- **NTSYNC 默认启用** —— 显著改善 Windows 游戏在 Proton 下的表现（减少 CPU 占用与卡顿）；
+- **COSMIC 成为官方 spin**（System76 捐给 Fedora 的 Rust 桌面），以及 **Nix system extension 实验支持**。
 
 ## Six Editions
 

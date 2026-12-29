@@ -1,40 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
     </marker>
   </defs>
   <rect width="960" height="560" fill="#ffffff"/>
-  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">内部迭代（Internal Iteration）：把遍历交给 Stream / 集合实现</text>
-  <text x="34" y="68" font-size="13" fill="#6C7A88">应用只声明“要什么”，遍历、过滤、短路与并行拆分由库内部完成</text>
-  <rect x="36" y="112" width="300" height="300" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="186" y="142" font-size="13.5" fill="#22303C" text-anchor="middle" font-weight="700">应用代码（声明流水线）</text>
-  <text x="56" y="178" font-size="12" fill="#22303C" text-anchor="start">long count = all.stream()</text>
-  <text x="78" y="202" font-size="11.5" fill="#22303C" text-anchor="start">.filter(a -&gt; a.isFrom(&quot;London&quot;))</text>
-  <text x="78" y="226" font-size="11.5" fill="#22303C" text-anchor="start">.count();</text>
-  <rect x="56" y="270" width="260" height="112" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="186" y="296" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">filter 是惰性操作</text>
-  <text x="186" y="318" font-size="10.5" fill="#22303C" text-anchor="middle">只构建操作链，不立刻遍历</text>
-  <text x="186" y="340" font-size="10.5" fill="#22303C" text-anchor="middle">count() 是终结操作，</text>
-  <text x="186" y="360" font-size="10.5" fill="#22303C" text-anchor="middle">触发整条流水线执行</text>
-  <rect x="640" y="112" width="280" height="300" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="780" y="142" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">Stream / 集合实现（内部循环）</text>
-  <rect x="670" y="174" width="220" height="46" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="780" y="202" font-size="11" fill="#22303C" text-anchor="middle">遍历数据源（内部迭代）</text>
-  <rect x="670" y="246" width="220" height="46" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="780" y="274" font-size="11" fill="#22303C" text-anchor="middle">对每个元素应用 predicate</text>
-  <rect x="670" y="318" width="220" height="46" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.3" filter="url(#rough)"/>
-  <text x="780" y="346" font-size="11" fill="#22303C" text-anchor="middle">匹配则计数，可提前短路</text>
-  <path d="M 640 420 L 336 420" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
-  <text x="488" y="408" font-size="10.5" fill="#22303C" text-anchor="middle">返回结果 count（eager）</text>
-  <path d="M 336 236 L 638 200" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
-  <text x="488" y="204" font-size="10.5" fill="#22303C" text-anchor="middle">提交操作链</text>
-  <rect x="36" y="452" width="884" height="58" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="56" y="476" font-size="11" fill="#22303C" text-anchor="start">读法：内部迭代把循环藏进库中——调用方只提交 filter/count 这类操作；</text>
-  <text x="56" y="496" font-size="11" fill="#22303C" text-anchor="start">何时推进、是否短路、能否并行切分，由 Stream 实现决定，因此库更容易做融合与优化。</text>
-<text x="34" y="544" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+  <text x="34" y="42" font-size="27.1" font-weight="700" fill="#111827">内部迭代（Internal Iteration）：把遍历交给 Stream / 集合实现</text>
+  <text x="34" y="68" font-size="15.3" fill="#374151">应用只声明“要什么”，遍历、过滤、短路与并行拆分由库内部完成</text>
+  <rect x="36" y="112" width="300" height="300" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="186" y="142" font-size="15.9" fill="#111827" text-anchor="middle" font-weight="700">应用代码（声明流水线）</text>
+  <text x="56" y="178" font-size="14.2" fill="#111827" text-anchor="start">long count = all.stream()</text>
+  <text x="78" y="202" font-size="13.6" fill="#111827" text-anchor="start">.filter(a -&gt; a.isFrom(&quot;London&quot;))</text>
+  <text x="78" y="226" font-size="13.6" fill="#111827" text-anchor="start">.count();</text>
+  <rect x="56" y="270" width="260" height="112" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="186" y="296" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">filter 是惰性操作</text>
+  <text x="186" y="318" font-size="12.4" fill="#111827" text-anchor="middle">只构建操作链，不立刻遍历</text>
+  <text x="186" y="340" font-size="12.4" fill="#111827" text-anchor="middle">count() 是终结操作，</text>
+  <text x="186" y="360" font-size="12.4" fill="#111827" text-anchor="middle">触发整条流水线执行</text>
+  <rect x="640" y="112" width="280" height="300" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="780" y="142" font-size="15.3" fill="#111827" text-anchor="middle" font-weight="700">Stream / 集合实现（内部循环）</text>
+  <rect x="670" y="174" width="220" height="46" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="780" y="202" font-size="13" fill="#111827" text-anchor="middle">遍历数据源（内部迭代）</text>
+  <rect x="670" y="246" width="220" height="46" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="780" y="274" font-size="13" fill="#111827" text-anchor="middle">对每个元素应用 predicate</text>
+  <rect x="670" y="318" width="220" height="46" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.53" filter="url(#rough)"/>
+  <text x="780" y="346" font-size="13" fill="#111827" text-anchor="middle">匹配则计数，可提前短路</text>
+  <path d="M 640 420 L 336 420" stroke="#4B5B6B" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
+  <text x="488" y="408" font-size="12.4" fill="#111827" text-anchor="middle">返回结果 count（eager）</text>
+  <path d="M 336 236 L 638 200" stroke="#4B5B6B" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
+  <text x="488" y="204" font-size="12.4" fill="#111827" text-anchor="middle">提交操作链</text>
+  <rect x="36" y="452" width="884" height="58" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="56" y="476" font-size="13" fill="#111827" text-anchor="start">读法：内部迭代把循环藏进库中——调用方只提交 filter/count 这类操作；</text>
+  <text x="56" y="496" font-size="13" fill="#111827" text-anchor="start">何时推进、是否短路、能否并行切分，由 Stream 实现决定，因此库更容易做融合与优化。</text>
+<text x="34" y="544" font-size="12.4" fill="#374151">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
 </svg>

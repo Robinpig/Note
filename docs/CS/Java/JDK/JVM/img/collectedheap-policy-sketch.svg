@@ -1,46 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
     </marker>
   </defs>
   <rect width="960" height="560" fill="#ffffff"/>
-  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">CollectedHeap 与分配 / GC 策略的接口关系</text>
-  <text x="34" y="68" font-size="13" fill="#6C7A88">HotSpot 用 CollectedHeap 统一堆抽象；分配请求经接口落到具体 Heap，GC 策略驱动回收</text>
-  <rect x="340" y="110" width="280" height="78" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="480" y="140" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">CollectedHeap</text>
-  <text x="480" y="162" font-size="9.6" fill="#22303C" text-anchor="middle">GC 无关的堆接口：mem_allocate / collect</text>
-  <rect x="340" y="250" width="280" height="66" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="480" y="278" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">具体 Heap 实现</text>
-  <text x="480" y="298" font-size="8.8" fill="#22303C" text-anchor="middle">G1CollectedHeap / ZCollectedHeap / SerialHeap 等</text>
-  <path d="M 480 188 L 480 246" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
-  <rect x="40" y="230" width="210" height="70" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="145" y="258" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">Manager interface</text>
-  <text x="145" y="278" font-size="9.2" fill="#22303C" text-anchor="middle">分配/回收统一入口</text>
-  <path d="M 256 265 L 336 265" stroke="#4B5B6B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
-  <rect x="40" y="128" width="210" height="66" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="145" y="154" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Allocate Request</text>
-  <text x="145" y="174" font-size="9" fill="#22303C" text-anchor="middle">TLAB / mem_allocate / 大对象</text>
-  <path d="M 250 166 L 270 166 L 270 252 L 336 252" stroke="#4B5B6B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
-  <rect x="710" y="128" width="210" height="66" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="815" y="154" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Active GC Request</text>
-  <text x="815" y="174" font-size="9.2" fill="#22303C" text-anchor="middle">VM_GC_Operation 触发</text>
-  <path d="M 706 166 L 686 166 L 686 252 L 624 252" stroke="#4B5B6B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
-  <rect x="710" y="322" width="210" height="76" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="815" y="350" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">CollectPolicy</text>
-  <text x="815" y="370" font-size="9.2" fill="#22303C" text-anchor="middle">G1Policy / ZPolicy 等</text>
-  <text x="815" y="388" font-size="9.2" fill="#22303C" text-anchor="middle">决定何时触发 GC</text>
-  <path d="M 710 360 L 686 360 L 686 302 L 624 288" stroke="#4B5B6B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
-  <rect x="340" y="388" width="280" height="76" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="480" y="416" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">GC 线程 / VMThread</text>
-  <text x="480" y="438" font-size="9.1" fill="#22303C" text-anchor="middle">执行标记、回收与整理；分配请求同步等待</text>
-  <path d="M 480 316 L 480 384" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
-  <rect x="36" y="486" width="884" height="52" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="52" y="508" font-size="10.4" fill="#22303C" text-anchor="start">读法：Allocate_Request 与 Active_GC_Request 都经 Manager interface 进入 CollectedHeap；具体 Heap 实现负责分配路径，</text>
-  <text x="52" y="528" font-size="10.4" fill="#22303C" text-anchor="start">CollectPolicy 观察堆占用并触发 GC；GC 由 VMThread 在安全点执行，停顿时 Mutator 线程必须在安全点等待。</text>
-<text x="34" y="544" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+  <text x="34" y="42" font-size="27.1" font-weight="700" fill="#111827">CollectedHeap 与分配 / GC 策略的接口关系</text>
+  <text x="34" y="68" font-size="15.3" fill="#374151">HotSpot 用 CollectedHeap 统一堆抽象；分配请求经接口落到具体 Heap，GC 策略驱动回收</text>
+  <rect x="340" y="110" width="280" height="78" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="480" y="140" font-size="19" fill="#111827" text-anchor="middle" font-weight="700">CollectedHeap</text>
+  <text x="480" y="162" font-size="12.7" fill="#111827" text-anchor="middle">GC 无关的堆接口：mem_allocate / collect</text>
+  <rect x="340" y="250" width="280" height="66" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="480" y="278" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">具体 Heap 实现</text>
+  <text x="480" y="298" font-size="10.9" fill="#111827" text-anchor="middle">G1CollectedHeap / ZCollectedHeap / SerialHeap 等</text>
+  <path d="M 480 188 L 480 246" stroke="#4B5B6B" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
+  <rect x="40" y="230" width="210" height="70" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="145" y="258" font-size="12.7" fill="#111827" text-anchor="middle" font-weight="700">Manager interface</text>
+  <text x="145" y="278" font-size="12.1" fill="#111827" text-anchor="middle">分配/回收统一入口</text>
+  <path d="M 256 265 L 336 265" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="40" y="128" width="210" height="66" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="145" y="154" font-size="13" fill="#111827" text-anchor="middle" font-weight="700">Allocate Request</text>
+  <text x="145" y="174" font-size="11.9" fill="#111827" text-anchor="middle">TLAB / mem_allocate / 大对象</text>
+  <path d="M 250 166 L 270 166 L 270 252 L 336 252" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="710" y="128" width="210" height="66" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="815" y="154" font-size="13" fill="#111827" text-anchor="middle" font-weight="700">Active GC Request</text>
+  <text x="815" y="174" font-size="12.1" fill="#111827" text-anchor="middle">VM_GC_Operation 触发</text>
+  <path d="M 706 166 L 686 166 L 686 252 L 624 252" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="710" y="322" width="210" height="76" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="815" y="350" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">CollectPolicy</text>
+  <text x="815" y="370" font-size="12.1" fill="#111827" text-anchor="middle">G1Policy / ZPolicy 等</text>
+  <text x="815" y="388" font-size="12.1" fill="#111827" text-anchor="middle">决定何时触发 GC</text>
+  <path d="M 710 360 L 686 360 L 686 302 L 624 288" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="340" y="388" width="280" height="76" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="480" y="416" font-size="14.2" fill="#111827" text-anchor="middle" font-weight="700">GC 线程 / VMThread</text>
+  <text x="480" y="438" font-size="12" fill="#111827" text-anchor="middle">执行标记、回收与整理；分配请求同步等待</text>
+  <path d="M 480 316 L 480 384" stroke="#4B5B6B" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
+  <rect x="36" y="486" width="884" height="52" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="52" y="508" font-size="13.7" fill="#111827" text-anchor="start">读法：Allocate_Request 与 Active_GC_Request 都经 Manager interface 进入 CollectedHeap；具体 Heap 实现负责分配路径，</text>
+  <text x="52" y="528" font-size="13.7" fill="#111827" text-anchor="start">CollectPolicy 观察堆占用并触发 GC；GC 由 VMThread 在安全点执行，停顿时 Mutator 线程必须在安全点等待。</text>
+<text x="34" y="544" font-size="12.4" fill="#374151">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
 </svg>

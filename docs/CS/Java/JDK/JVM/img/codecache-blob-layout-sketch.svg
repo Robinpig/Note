@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="67" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#ffffff"/>
+  <text x="34" y="44" font-size="23" fill="#111827" text-anchor="start" font-weight="700">JDK 25 的 CodeBlob 布局：CodeCache 内只留 header、指令与 oop 引用</text>
+  <text x="34" y="74" font-size="13.5" fill="#374151" text-anchor="start">relocation 与 nmethod 只读元数据挪到 CodeCache 之外单独 malloc，容量统计要分清两本账</text>
+  <rect x="36" y="96" width="1048" height="258" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">① CodeCache 内的一段连续分配：allocation_size(header) + align(content) + align(oops)</text>
+  <rect x="64" y="152" width="196" height="92" rx="8" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="162.0" y="189" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="600">header</text>
+  <text x="162.0" y="208" font-size="11.8" fill="#374151" text-anchor="middle">CodeBlob 子类字段</text>
+  <rect x="260" y="152" width="392" height="92" rx="8" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="456.0" y="180" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="600">content space（指令为主）</text>
+  <text x="456.0" y="199" font-size="11.8" fill="#374151" text-anchor="middle">code_begin 可能晚于 content_begin</text>
+  <text x="456.0" y="218" font-size="11.8" fill="#374151" text-anchor="middle">code_end == content_end</text>
+  <rect x="652" y="152" width="248" height="92" rx="8" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="776.0" y="189" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="600">data space</text>
+  <text x="776.0" y="208" font-size="11.8" fill="#374151" text-anchor="middle">oop 引用数组</text>
+  <path d="M 64 152 L 64 252" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 3" fill="none"/>
+  <text x="64" y="272" font-size="11.6" fill="#374151" text-anchor="start">header_begin = this</text>
+  <path d="M 260 152 L 260 252" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 3" fill="none"/>
+  <text x="260" y="272" font-size="11.6" fill="#374151" text-anchor="start">content_begin</text>
+  <path d="M 350 152 L 350 252" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 3" fill="none"/>
+  <text x="350" y="272" font-size="11.6" fill="#374151" text-anchor="start">code_begin</text>
+  <path d="M 652 152 L 652 252" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 3" fill="none"/>
+  <text x="652" y="272" font-size="11.6" fill="#374151" text-anchor="middle">data_begin = code_end</text>
+  <path d="M 900 152 L 900 252" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 3" fill="none"/>
+  <text x="900" y="272" font-size="11.6" fill="#374151" text-anchor="end">blob_end = header_begin+_size</text>
+  <text x="56" y="306" font-size="12.4" fill="#374151" text-anchor="start">code 区在 content 末尾；data 区从 _data_offset 到 blob_end，nmethod 的 oop 数组（oops_begin..oops_end）就在这里。</text>
+  <text x="56" y="332" font-size="12.4" fill="#374151" text-anchor="start">GC 的 OopMapSet 另分配；CodeCache 只计入这段 blob 自身的 size。</text>
+  <rect x="36" y="374" width="512" height="338" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="404" font-size="15" fill="#111827" text-anchor="start" font-weight="600">② mutable_data：重定位与元数据（CodeCache 外）</text>
+  <rect x="58" y="414" width="468" height="72" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="292.0" y="440.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="600">os::malloc(_mutable_data_size, mtCode)</text>
+  <text x="292.0" y="460.0" font-size="11.6" fill="#374151" text-anchor="middle">CodeBlob 构造函数在 _mutable_data_size &gt; 0 时单独分配</text>
+  <text x="292.0" y="476.6" font-size="11.6" fill="#374151" text-anchor="middle">relocation_begin() 直接指向 _mutable_data</text>
+  <text x="58" y="518" font-size="12.8" fill="#111827" text-anchor="start" font-weight="600">_mutable_data 内部：</text>
+  <rect x="58" y="532" width="214" height="64" rx="8" fill="#faf5ff" stroke="#6b4fa0" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="165" y="557" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">relocInfo 重定位表</text>
+  <text x="165" y="580" font-size="11.5" fill="#374151" text-anchor="middle">调用点 / 内嵌 oop / 常量</text>
+  <rect x="278" y="532" width="248" height="64" rx="8" fill="#faf5ff" stroke="#6b4fa0" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="402" y="557" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">Metadata* 元数据数组</text>
+  <text x="402" y="580" font-size="11.5" fill="#374151" text-anchor="middle">Klass* / Method* 等 + JVMCI data</text>
+  <text x="58" y="628" font-size="12.3" fill="#374151" text-anchor="start">作用：GC / 反优化扫描代码中的引用；</text>
+  <text x="58" y="654" font-size="12.3" fill="#374151" text-anchor="start">CodeBlob::purge() 时 os::free(_mutable_data) 并清空 relocation。</text>
+  <rect x="562" y="374" width="522" height="338" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="582" y="404" font-size="15" fill="#111827" text-anchor="start" font-weight="600">③ immutable_data：nmethod 只读元数据（CodeCache 外）</text>
+  <rect x="584" y="414" width="478" height="66" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="823.0" y="443.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="600">nmethod 构造时 os::malloc(immutable_data_size, mtCode)</text>
+  <text x="823.0" y="462.0" font-size="11.6" fill="#374151" text-anchor="middle">生命周期内只读；purge 时与 _immutable_data 一起释放</text>
+  <text x="584" y="514" font-size="12.8" fill="#111827" text-anchor="start" font-weight="600">按偏移排布（典型顺序）：</text>
+  <text x="584" y="542" font-size="12.2" fill="#374151" text-anchor="start">• dependencies 依赖表：类加载 / CHA / 常量假设</text>
+  <text x="584" y="567" font-size="12.2" fill="#374151" text-anchor="start">• nul_chk_table：隐式空指针检查表</text>
+  <text x="584" y="592" font-size="12.2" fill="#374151" text-anchor="start">• handler_table：异常处理器表</text>
+  <text x="584" y="617" font-size="12.2" fill="#374151" text-anchor="start">• scopes_pcs（PcDesc 数组）：PC → 作用域描述</text>
+  <text x="584" y="642" font-size="12.2" fill="#374151" text-anchor="start">• scopes_data：反优化重建解释器帧所需的局部变量信息</text>
+  <text x="584" y="667" font-size="12.2" fill="#374151" text-anchor="start">• speculations：推测性优化记录（按配置）</text>
+  <text x="584" y="696" font-size="12.1" fill="#374151" text-anchor="start">这些数据把「代码地址」翻译成「栈回溯 / 反优化状态」。</text>
+  <rect x="36" y="726" width="1048" height="84" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="756" font-size="15" fill="#111827" text-anchor="start" font-weight="600">④ 记账口径</text>
+  <text x="56" y="764" font-size="12.8" fill="#374151" text-anchor="start">jcmd Compiler.codecache 只统计 CodeCache 内 blob 的 size；mutable / immutable / OopMap 等走 os::malloc 的 mtCode。</text>
+  <text x="56" y="790" font-size="12.8" fill="#b04a4a" text-anchor="start">所以「CodeCache 没满但 native 内存高」可能来自编译辅助数据；必须把 CodeCache 报表与 NMT 的 Code 分项一起看。</text>
+  <text x="34" y="843" font-size="11.5" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

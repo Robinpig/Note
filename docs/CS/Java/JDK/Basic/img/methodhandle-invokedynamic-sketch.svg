@@ -1,106 +1,106 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>invokedynamic 链接链：常量池 → LinkResolver → SystemDictionary → MethodHandleNatives.linkCallSite → BSM → CallSite</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="29" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
     <marker id="ahb" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#2f6fb3" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#2f6fb3" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
-  <text x="30" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">invokedynamic 链接链：从字节码到 CallSite</text>
-  <text x="30" y="52" font-size="10.2" fill="#495057">jdk-25.0.5-ga — 首次解析走完整链路；之后命中常量池缓存 ResolvedIndyEntry 直接短路</text>
+  <text x="30" y="32" font-size="19" fill="#1e1e1e" font-weight="600">invokedynamic 链接链：从字节码到 CallSite</text>
+  <text x="30" y="52" font-size="13.5" fill="#1f2937">jdk-25.0.5-ga — 首次解析走完整链路；之后命中常量池缓存 ResolvedIndyEntry 直接短路</text>
 
   <!-- 分区标注 -->
-  <rect x="24" y="68" width="520" height="470" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#rough)"/>
-  <text x="40" y="90" font-size="10.6" fill="#1f2a3a" font-weight="600">HotSpot（C++）</text>
-  <rect x="560" y="68" width="376" height="470" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#rough)"/>
-  <text x="576" y="90" font-size="10.6" fill="#1f2a3a" font-weight="600">java.base / java.lang.invoke（Java）</text>
+  <rect x="24" y="68" width="520" height="470" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.65" stroke-dasharray="6 4" filter="url(#rough)"/>
+  <text x="40" y="90" font-size="12.5" fill="#111827" font-weight="600">HotSpot（C++）</text>
+  <rect x="560" y="68" width="376" height="470" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.65" stroke-dasharray="6 4" filter="url(#rough)"/>
+  <text x="576" y="90" font-size="12.5" fill="#111827" font-weight="600">java.base / java.lang.invoke（Java）</text>
 
   <!-- 左列 -->
-  <rect x="44" y="104" width="480" height="54" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="60" y="124" font-size="10.4" fill="#1f2a3a" font-weight="600">① 字节码：invokedynamic #index</text>
-  <text x="60" y="141" font-size="8.4" fill="#1f2a3a">常量池 BootstrapMethods：BSM MethodHandle + 静态参数；NameAndType 给出调用点名字与 MethodType</text>
+  <rect x="44" y="104" width="480" height="54" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="60" y="124" font-size="13.7" fill="#111827" font-weight="600">① 字节码：invokedynamic #index</text>
+  <text x="60" y="141" font-size="9.2" fill="#111827">常量池 BootstrapMethods：BSM MethodHandle + 静态参数；NameAndType 给出调用点名字与 MethodType</text>
 
-  <rect x="44" y="176" width="480" height="60" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="60" y="196" font-size="10.4" fill="#1f2a3a" font-weight="600">② LinkResolver::resolve_invokedynamic</text>
-  <text x="60" y="212" font-size="8.4" fill="#1f2a3a">BootstrapInfo bootstrap_specifier(pool, pool_index, indy_index)</text>
-  <text x="60" y="227" font-size="8.4" fill="#1f2a3a">先 resolve_previously_linked_invokedynamic：已链好 / 已失败 → 直接返回</text>
+  <rect x="44" y="176" width="480" height="60" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="60" y="196" font-size="13.7" fill="#111827" font-weight="600">② LinkResolver::resolve_invokedynamic</text>
+  <text x="60" y="212" font-size="11.4" fill="#111827">BootstrapInfo bootstrap_specifier(pool, pool_index, indy_index)</text>
+  <text x="60" y="227" font-size="11.4" fill="#111827">先 resolve_previously_linked_invokedynamic：已链好 / 已失败 → 直接返回</text>
 
-  <rect x="44" y="254" width="480" height="58" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="60" y="274" font-size="10.4" fill="#1f2a3a" font-weight="600">③ resolve_dynamic_call → SystemDictionary::invoke_bootstrap_method</text>
-  <text x="60" y="290" font-size="8.4" fill="#1f2a3a">resolve_bsm() + 解析静态参数；为 indy 准备 appendix_box = new Object[1]</text>
-  <text x="60" y="304" font-size="8.4" fill="#1f2a3a">JavaCalls::call_static(MethodHandleNatives.linkCallSite / linkDynamicConstant)</text>
+  <rect x="44" y="254" width="480" height="58" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="60" y="274" font-size="13" fill="#111827" font-weight="600">③ resolve_dynamic_call → SystemDictionary::invoke_bootstrap_method</text>
+  <text x="60" y="290" font-size="11.4" fill="#111827">resolve_bsm() + 解析静态参数；为 indy 准备 appendix_box = new Object[1]</text>
+  <text x="60" y="304" font-size="11.4" fill="#111827">JavaCalls::call_static(MethodHandleNatives.linkCallSite / linkDynamicConstant)</text>
 
-  <rect x="44" y="330" width="480" height="44" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="60" y="348" font-size="9.6" fill="#1f2a3a" font-weight="600">LinkageError？→ save_and_throw_indy_exc（JVMS 5.4.3：后续解析永远得到同一错误）</text>
-  <text x="60" y="364" font-size="8.4" fill="#1f2a3a">其它 Throwable 原样冒出，不记录失败</text>
+  <rect x="44" y="330" width="480" height="44" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="60" y="348" font-size="10.9" fill="#111827" font-weight="600">LinkageError？→ save_and_throw_indy_exc（JVMS 5.4.3：后续解析永远得到同一错误）</text>
+  <text x="60" y="364" font-size="11.4" fill="#111827">其它 Throwable 原样冒出，不记录失败</text>
 
-  <rect x="44" y="392" width="480" height="52" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="60" y="412" font-size="10.4" fill="#1f2a3a" font-weight="600">④ unpack_method_and_appendix(value, caller, appendix_box)</text>
-  <text x="60" y="428" font-size="8.4" fill="#1f2a3a">拆出 MemberName（真正调用形状）+ appendix（CallSite 或 MethodHandle）</text>
+  <rect x="44" y="392" width="480" height="52" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="60" y="412" font-size="13.7" fill="#111827" font-weight="600">④ unpack_method_and_appendix(value, caller, appendix_box)</text>
+  <text x="60" y="428" font-size="11.4" fill="#111827">拆出 MemberName（真正调用形状）+ appendix（CallSite 或 MethodHandle）</text>
 
-  <rect x="44" y="462" width="480" height="56" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="60" y="482" font-size="10.4" fill="#1f2a3a" font-weight="600">⑤ 写回 ResolvedIndyEntry</text>
-  <text x="60" y="498" font-size="8.4" fill="#1f2a3a">调用方通过 CPC::set_dynamic_call 在 ObjectLocker 下做最终序列化检查</text>
-  <text x="60" y="512" font-size="8.4" fill="#1f2a3a">同一线程/其它线程并发解析时只有一个链接结果生效</text>
+  <rect x="44" y="462" width="480" height="56" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="60" y="482" font-size="13.7" fill="#111827" font-weight="600">⑤ 写回 ResolvedIndyEntry</text>
+  <text x="60" y="498" font-size="11.4" fill="#111827">调用方通过 CPC::set_dynamic_call 在 ObjectLocker 下做最终序列化检查</text>
+  <text x="60" y="512" font-size="11.4" fill="#111827">同一线程/其它线程并发解析时只有一个链接结果生效</text>
 
-  <line x1="284" y1="158" x2="284" y2="172" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="284" y1="236" x2="284" y2="250" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="284" y1="312" x2="284" y2="326" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="284" y1="374" x2="284" y2="388" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="284" y1="444" x2="284" y2="458" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="284" y1="158" x2="284" y2="172" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="284" y1="236" x2="284" y2="250" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="284" y1="312" x2="284" y2="326" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="284" y1="374" x2="284" y2="388" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="284" y1="444" x2="284" y2="458" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
 
   <!-- 跨区箭头：③ → Java 侧 -->
-  <line x1="524" y1="283" x2="592" y2="283" stroke="#2f6fb3" stroke-width="1.6" marker-end="url(#ahb)"/>
-  <text x="558" y="275" font-size="7.6" fill="#2f6fb3" text-anchor="middle">call_static</text>
+  <line x1="524" y1="283" x2="592" y2="283" stroke="#2f6fb3" stroke-width="1.89" marker-end="url(#ahb)"/>
+  <text x="558" y="275" font-size="11.4" fill="#2f6fb3" text-anchor="middle">call_static</text>
 
   <!-- 右列 Java 侧 -->
-  <rect x="594" y="104" width="326" height="54" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="610" y="124" font-size="10.2" fill="#1f2a3a" font-weight="600">MethodHandleNatives.linkCallSite</text>
-  <text x="610" y="140" font-size="8.3" fill="#1f2a3a">(caller, bsm, name, type, staticArguments, appendixResult)</text>
-  <text x="610" y="153" font-size="8.3" fill="#1f2a3a">TRACE_METHOD_LINKAGE 时包一层 linkCallSiteTracing</text>
+  <rect x="594" y="104" width="326" height="54" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="610" y="124" font-size="13.5" fill="#111827" font-weight="600">MethodHandleNatives.linkCallSite</text>
+  <text x="610" y="140" font-size="10.4" fill="#111827">(caller, bsm, name, type, staticArguments, appendixResult)</text>
+  <text x="610" y="153" font-size="11.4" fill="#111827">TRACE_METHOD_LINKAGE 时包一层 linkCallSiteTracing</text>
 
-  <rect x="594" y="176" width="326" height="54" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="610" y="196" font-size="10.2" fill="#1f2a3a" font-weight="600">CallSite.makeSite(...)</text>
-  <text x="610" y="212" font-size="8.3" fill="#1f2a3a">BootstrapMethodInvoker.invoke(CallSite.class, bsm, ...)</text>
-  <text x="610" y="226" font-size="8.3" fill="#1f2a3a">异常包装为 BootstrapMethodError（JVMS 6.5）</text>
+  <rect x="594" y="176" width="326" height="54" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="610" y="196" font-size="13.5" fill="#111827" font-weight="600">CallSite.makeSite(...)</text>
+  <text x="610" y="212" font-size="11.2" fill="#111827">BootstrapMethodInvoker.invoke(CallSite.class, bsm, ...)</text>
+  <text x="610" y="226" font-size="11.4" fill="#111827">异常包装为 BootstrapMethodError（JVMS 6.5）</text>
 
-  <rect x="594" y="246" width="326" height="66" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="610" y="266" font-size="10.2" fill="#1f2a3a" font-weight="600">BSM（Lookup = IMPL_LOOKUP.in(callerClass)）</text>
-  <text x="610" y="282" font-size="8.3" fill="#1f2a3a">LambdaMetafactory.metafactory → InnerClassLambdaMetafactory</text>
-  <text x="610" y="296" font-size="8.3" fill="#1f2a3a">StringConcatFactory.makeConcatWithConstants → 句柄树 / 隐藏类</text>
-  <text x="610" y="309" font-size="8.3" fill="#1f2a3a">ObjectMethods / SwitchBootstraps / 自定义 BSM</text>
+  <rect x="594" y="246" width="326" height="66" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="610" y="266" font-size="13.2" fill="#111827" font-weight="600">BSM（Lookup = IMPL_LOOKUP.in(callerClass)）</text>
+  <text x="610" y="282" font-size="9.2" fill="#111827">LambdaMetafactory.metafactory → InnerClassLambdaMetafactory</text>
+  <text x="610" y="296" font-size="9.2" fill="#111827">StringConcatFactory.makeConcatWithConstants → 句柄树 / 隐藏类</text>
+  <text x="610" y="309" font-size="11.4" fill="#111827">ObjectMethods / SwitchBootstraps / 自定义 BSM</text>
 
-  <rect x="594" y="328" width="326" height="80" rx="8" fill="#e8eefc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="610" y="348" font-size="10.2" fill="#1f2a3a" font-weight="600">linkCallSiteImpl 决定 appendix 与调用形状</text>
-  <text x="610" y="365" font-size="8.3" fill="#1f2a3a" font-weight="600">ConstantCallSite：</text>
-  <text x="610" y="379" font-size="8.3" fill="#1f2a3a">appendix = callSite.dynamicInvoker()</text>
-  <text x="610" y="392" font-size="8.3" fill="#1f2a3a">return Invokers.linkToTargetMethod(type)（快路径）</text>
-  <text x="610" y="405" font-size="8.3" fill="#1f2a3a">其它 CallSite：appendix = callSite，linkToCallSiteMethod(type)</text>
+  <rect x="594" y="328" width="326" height="80" rx="8" fill="#e8eefc" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="610" y="348" font-size="13.5" fill="#111827" font-weight="600">linkCallSiteImpl 决定 appendix 与调用形状</text>
+  <text x="610" y="365" font-size="11.4" fill="#111827" font-weight="600">ConstantCallSite：</text>
+  <text x="610" y="379" font-size="11.4" fill="#111827">appendix = callSite.dynamicInvoker()</text>
+  <text x="610" y="392" font-size="11.4" fill="#111827">return Invokers.linkToTargetMethod(type)（快路径）</text>
+  <text x="610" y="405" font-size="9.7" fill="#111827">其它 CallSite：appendix = callSite，linkToCallSiteMethod(type)</text>
 
-  <rect x="594" y="424" width="326" height="54" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="610" y="444" font-size="9.8" fill="#1f2a3a" font-weight="600">动态常量（condy）走另一条 upcall</text>
-  <text x="610" y="460" font-size="8.3" fill="#1f2a3a">linkDynamicConstant → ConstantBootstraps.makeConstant →</text>
-  <text x="610" y="473" font-size="8.3" fill="#1f2a3a">BootstrapMethodInvoker.invoke(type, bsm, ...)，结果缓存进常量池</text>
+  <rect x="594" y="424" width="326" height="54" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="610" y="444" font-size="12.9" fill="#111827" font-weight="600">动态常量（condy）走另一条 upcall</text>
+  <text x="610" y="460" font-size="9.9" fill="#111827">linkDynamicConstant → ConstantBootstraps.makeConstant →</text>
+  <text x="610" y="473" font-size="9.4" fill="#111827">BootstrapMethodInvoker.invoke(type, bsm, ...)，结果缓存进常量池</text>
 
-  <line x1="750" y1="158" x2="750" y2="172" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="750" y1="230" x2="750" y2="242" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="750" y1="312" x2="750" y2="324" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="750" y1="158" x2="750" y2="172" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="750" y1="230" x2="750" y2="242" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
+  <line x1="750" y1="312" x2="750" y2="324" stroke="#1e1e1e" stroke-width="1.89" marker-end="url(#ah)"/>
 
   <!-- 返回箭头 -->
-  <line x1="594" y1="366" x2="540" y2="366" stroke="#2f6fb3" stroke-width="1.6" marker-end="url(#ahb)"/>
-  <line x1="594" y1="283" x2="540" y2="283" stroke="#2f6fb3" stroke-width="1.6" marker-end="url(#ahb)"/>
-  <text x="566" y="352" font-size="7.6" fill="#2f6fb3" text-anchor="middle">MemberName + appendix</text>
+  <line x1="594" y1="366" x2="540" y2="366" stroke="#2f6fb3" stroke-width="1.89" marker-end="url(#ahb)"/>
+  <line x1="594" y1="283" x2="540" y2="283" stroke="#2f6fb3" stroke-width="1.89" marker-end="url(#ahb)"/>
+  <text x="566" y="352" font-size="9" fill="#2f6fb3" text-anchor="middle">MemberName + appendix</text>
 
   <!-- 底部说明 -->
-  <rect x="24" y="552" width="912" height="66" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="40" y="574" font-size="10.2" fill="#1f2a3a" font-weight="600">之后每次执行：调用点形状 + appendix → 直接进入目标 MethodHandle（form.vmentry），不再回调 BSM</text>
-  <text x="40" y="592" font-size="8.6" fill="#1f2a3a">· 相关源码：hotspot/share/interpreter/linkResolver.cpp、hotspot/share/classfile/systemDictionary.cpp、java.base/share/classes/java/lang/invoke/{MethodHandleNatives,CallSite,BootstrapMethodInvoker,LambdaMetafactory,StringConcatFactory,ConstantBootstraps}.java</text>
-  <text x="40" y="608" font-size="8.6" fill="#1f2a3a">· ResolvedIndyEntry 保存在常量池缓存（CPCache）里，一条 invokedynamic 指令对应一项；JIT 之后调用点可被内联/去虚化</text>
+  <rect x="24" y="552" width="912" height="66" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="40" y="574" font-size="13.5" fill="#111827" font-weight="600">之后每次执行：调用点形状 + appendix → 直接进入目标 MethodHandle（form.vmentry），不再回调 BSM</text>
+  <text x="40" y="592" font-size="8.6" fill="#111827">· 相关源码：hotspot/share/interpreter/linkResolver.cpp、hotspot/share/classfile/systemDictionary.cpp、java.base/share/classes/java/lang/invoke/{MethodHandleNatives,CallSite,BootstrapMethodInvoker,LambdaMetafactory,StringConcatFactory,ConstantBootstraps}.java</text>
+  <text x="40" y="608" font-size="11.4" fill="#111827">· ResolvedIndyEntry 保存在常量池缓存（CPCache）里，一条 invokedynamic 指令对应一项；JIT 之后调用点可被内联/去虚化</text>
 </svg>

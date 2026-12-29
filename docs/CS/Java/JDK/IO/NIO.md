@@ -24,6 +24,12 @@ The same is true for writing data to channels.
 
 In NIO you work with channels and buffers. Data is always read from a channel into a buffer, or written from a buffer to a channel.
 
+Buffer 存数据、Channel 连内核、Selector 管就绪，三者构成 NIO 的职责分工。下图先给出整体结构，后文按 Channel → Buffer → Selector 顺序展开：
+
+![NIO 三件套](./img/nio-core-sketch.svg)
+
+图 1. NIO 三件套结构：读法是从左到右看 Buffer 的数据载体、Channel 的系统调用入口与 Selector 的就绪通知。
+
 ## Channels
 
 Java NIO Channels are similar to streams with a few differences:
@@ -242,7 +248,7 @@ JDK 会首先将 HeapByteBuffer 中的待写入数据拷贝到临时的 DirectBy
 
 HeapByteBuffer 是位于 JVM 堆中的内存，那么它必然会受到 GC 的管理 GC执行过程中会移动存活对象 内存地址会发生变化
 
-内存从HeapByteBuffer拷贝到临时DirectByteBuffer过程调用的是Unsafe#copyMemory 不在safepoint中 拷贝过程不会执行GC
+内存从HeapByteBuffer拷贝到临时DirectByteBuffer过程调用的是Unsafe#copyMemory 不在 safepoint 中 拷贝过程不会执行GC
 
 ```java
 @IntrinsicCandidate
@@ -565,7 +571,7 @@ Using a `Buffer` to read and write data typically follows this little 4-step pro
 3. Read data out of the Buffer
 4. Call** **`buffer.clear()` or** **`buffer.compact()`
 
-调用flip切换到read
+调用 flip 切换到read
 ```java
 public Buffer flip() {
     limit = position;
@@ -715,8 +721,8 @@ public abstract class ByteBuffer extends Buffer implements Comparable<ByteBuffer
 
 A direct byte buffer whose content is a memory-mapped region of a file.
 
-MappedByteBuffer属于映射buffer（自己看看虚拟内存），但是DirectByteBuffer只是说明该部分内存是JVＭ在直接内存区分配的连续缓冲区，并不一是映射的。也就是说MappedByteBuffer应该是DirectByteBuffer的子类，但是为了方便和优化，把MappedByteBuffer作为了DirectByteBuffer的父类。另外，虽然MappedByteBuffer在逻辑上应该是DirectByteBuffer的子类，而且MappedByteBuffer的内存的GC和直接内存的GC类似（和堆GC不同），但是分配的MappedByteBuffer的大小不受-XX:MaxDirectMemorySize参数影响。
-MappedByteBuffer封装的是内存映射文件操作，也就是只能进行文件IO操作。MappedByteBuffer是根据mmap产生的映射缓冲区，这部分缓冲区被映射到对应的文件页上，属于直接内存在用户态，通过MappedByteBuffer可以直接操作映射缓冲区，而这部分缓冲区又被映射到文件页上，操作系统通过对应内存页的调入和调出完成文件的写入和写出
+MappedByteBuffer属于映射buffer（自己看看虚拟内存），但是DirectByteBuffer只是说明该部分内存是 JVM 在直接内存区分配的连续缓冲区，并不一是映射的。也就是说MappedByteBuffer应该是DirectByteBuffer的子类，但是为了方便和优化，把MappedByteBuffer作为了DirectByteBuffer的父类。另外，虽然MappedByteBuffer在逻辑上应该是DirectByteBuffer的子类，而且MappedByteBuffer的内存的 GC 和直接内存的 GC 类似（和堆 GC 不同），但是分配的MappedByteBuffer的大小不受-XX:MaxDirectMemorySize参数影响。
+MappedByteBuffer封装的是内存映射文件操作，也就是只能进行文件 IO 操作。MappedByteBuffer是根据 mmap 产生的映射缓冲区，这部分缓冲区被映射到对应的文件页上，属于直接内存在用户态，通过MappedByteBuffer可以直接操作映射缓冲区，而这部分缓冲区又被映射到文件页上，操作系统通过对应内存页的调入和调出完成文件的写入和写出
 
 
 
@@ -740,7 +746,7 @@ public abstract class MappedByteBuffer
 
 Mapped byte buffers are created via the FileChannel.map method.
 
-映射信息封装到Unmapper中
+映射信息封装到 Unmapper 中
 ```java
 public MappedByteBuffer map(MapMode mode, long position, long size) throws IOException {
         if (size > Integer.MAX_VALUE)
@@ -768,7 +774,7 @@ public MappedByteBuffer map(MapMode mode, long position, long size) throws IOExc
         }
     }
 ```
-调用到native方法 map0 若捕获到的OOM 会先尝试触发一次 System.gc 再重试 map0 若依旧 OOM 则将以 IOException(Map failed) 的形式抛出
+调用到 native 方法 map0 若捕获到的OOM 会先尝试触发一次 System.gc 再重试 map0 若依旧 OOM 则将以 IOException(Map failed) 的形式抛出
 
 ```java
 private Unmapper mapInternal(MapMode mode, long position, long size, int prot, boolean isSync)
@@ -1342,10 +1348,10 @@ EXPORT_SYMBOL(filemap_fault);
 A selector is an object that can monitor multiple channels for events (like: connection opened, data arrived etc.). 
 Thus, a single thread can monitor multiple channels for data.
 
-轮询注册的channel状态
+轮询注册的 channel 状态
 SelectorProvider sychronized 单例
-依据不同JDK生成不同的Selector实现类
-调用OS的接口创建FD
+依据不同 JDK 生成不同的 Selector 实现类
+调用 OS 的接口创建FD
 
 A selectable channel's registration with a selector is represented by a SelectionKey object. A selector maintains three sets of selection keys:
 

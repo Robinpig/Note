@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="104" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">Direct I/O：绕过 Page Cache，但绕不过对齐与一致性</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜iomap 是文件系统主干；Direct 读写把页锁在内存里直接发 bio，旧 fs/direct-io.c 仍存在</text>
+<rect x="34" y="96" width="550" height="236" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="522" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">Buffered I/O：默认路径</text>
+<text x="52" y="160" font-size="14.8" fill="#1E2A35" text-anchor="start">read/write → 页缓存命中直接拷贝；缺页读磁盘</text>
+<text x="52" y="189" font-size="14.8" fill="#1E2A35" text-anchor="start">写先改页缓存并标 dirty，由回写线程刷盘</text>
+<text x="52" y="218" font-size="14.8" fill="#1E2A35" text-anchor="start">优点：简单、合并、缓存复用；缺点：多一次拷贝和内存占用</text>
+<text x="52" y="247" font-size="14.8" fill="#1E2A35" text-anchor="start">O_DIRECT 打开文件，read/write 走 direct_io 分支</text>
+<rect x="616" y="96" width="550" height="236" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="630" y="97" width="522" height="4" rx="3" fill="#1E7A55"/>
+<text x="634" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">Direct I/O：O_DIRECT 路径</text>
+<text x="634" y="160" font-size="14.8" fill="#1E2A35" text-anchor="start">目标：数据直接进出用户缓冲区，不经 Page Cache</text>
+<text x="634" y="189" font-size="14.8" fill="#1E2A35" text-anchor="start">先 invalidate 冲突页缓存，再锁住用户页拿 bio 发盘</text>
+<text x="634" y="218" font-size="14.8" fill="#1E2A35" text-anchor="start">约束：偏移与长度按块对齐；文件系统分配块要互斥</text>
+<text x="634" y="247" font-size="14.8" fill="#1E2A35" text-anchor="start">异步完成返回 -EIOCBQUEUED，完成后在回调里收尾</text>
+<rect x="34" y="356" width="1132" height="226" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="392" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">iomap direct I/O 主链</text>
+<rect x="54" y="414" width="184" height="120" rx="14" fill="#FFFFFF" stroke="#21618C" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="66" y="415" width="160" height="4" rx="3" fill="#21618C"/>
+<text x="70" y="452" font-size="16" fill="#111A22" text-anchor="start" font-weight="700">iomap_dio_rw</text>
+<text x="70" y="484" font-size="13.6" fill="#1E2A35" text-anchor="start">__iomap_dio_rw 设</text>
+<text x="70" y="511" font-size="13.6" fill="#1E2A35" text-anchor="start">IOMAP_DIRECT</text>
+<line x1="242" y1="474" x2="270" y2="474" stroke="#52606D" stroke-width="2.2" marker-end="url(#ar)"/>
+<rect x="276" y="414" width="184" height="120" rx="14" fill="#FFFFFF" stroke="#21618C" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="288" y="415" width="160" height="4" rx="3" fill="#21618C"/>
+<text x="292" y="452" font-size="16" fill="#111A22" text-anchor="start" font-weight="700">检查与失效</text>
+<text x="292" y="484" font-size="13.6" fill="#1E2A35" text-anchor="start">invalidate 页缓存；</text>
+<text x="292" y="511" font-size="13.6" fill="#1E2A35" text-anchor="start">写扩展先锁 inode</text>
+<line x1="464" y1="474" x2="492" y2="474" stroke="#52606D" stroke-width="2.2" marker-end="url(#ar)"/>
+<rect x="496" y="414" width="184" height="120" rx="14" fill="#FFFFFF" stroke="#A45F0A" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="508" y="415" width="160" height="4" rx="3" fill="#A45F0A"/>
+<text x="512" y="452" font-size="16" fill="#111A22" text-anchor="start" font-weight="700">对齐检查</text>
+<text x="512" y="484" font-size="13.6" fill="#1E2A35" text-anchor="start">(pos|len) &amp; (align-1)</text>
+<text x="512" y="511" font-size="13.6" fill="#1E2A35" text-anchor="start">→ -EINVAL</text>
+<line x1="684" y1="474" x2="712" y2="474" stroke="#52606D" stroke-width="2.2" marker-end="url(#ar)"/>
+<rect x="716" y="414" width="184" height="120" rx="14" fill="#FFFFFF" stroke="#1E7A55" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="728" y="415" width="160" height="4" rx="3" fill="#1E7A55"/>
+<text x="732" y="452" font-size="16" fill="#111A22" text-anchor="start" font-weight="700">发 bio</text>
+<text x="732" y="484" font-size="13.6" fill="#1E2A35" text-anchor="start">iomap_dio_bio_iter</text>
+<text x="732" y="511" font-size="13.6" fill="#1E2A35" text-anchor="start">可能走 bounce</text>
+<line x1="904" y1="474" x2="932" y2="474" stroke="#52606D" stroke-width="2.2" marker-end="url(#ar)"/>
+<rect x="936" y="414" width="184" height="120" rx="14" fill="#FFFFFF" stroke="#A93226" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="948" y="415" width="160" height="4" rx="3" fill="#A93226"/>
+<text x="952" y="452" font-size="16" fill="#111A22" text-anchor="start" font-weight="700">完成收尾</text>
+<text x="952" y="484" font-size="13.6" fill="#1E2A35" text-anchor="start">同步直接返回</text>
+<text x="952" y="511" font-size="13.6" fill="#1E2A35" text-anchor="start">异步走 completion</text>
+<text x="54" y="640" font-size="15" fill="#1E2A35" text-anchor="start">对齐粒度：IOMAP_DIO_FSBLOCK_ALIGNED 用文件系统块大小 i_blocksize；否则用块设备逻辑扇区 bdev_logical_block_size。</text>
+<text x="54" y="674" font-size="14.8" fill="#1E2A35" text-anchor="start">常见问题：返回 -EINVAL 先查 512/4096 对齐与缓冲区地址；写必须走 O_DIRECT 且文件系统需支持；失败回退 buffered 只在特定条件（-ENOTBLK）。</text>
+<text x="54" y="708" font-size="14.8" fill="#3E4C59" text-anchor="start">块设备：blkdev_read_iter / blkdev_write_iter 检查 IOCB_DIRECT 后进 blkdev_direct_IO，按 iov 选 simple/async 路径。</text>
+</svg>

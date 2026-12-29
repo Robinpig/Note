@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="670" viewBox="0 0 1000 670" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="670" viewBox="0 0 1000 670" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -16,95 +16,95 @@
   </defs>
   <rect width="1000" height="670" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">虚拟线程的三层结构：堆上的 VirtualThread 与少数载体线程</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">虚拟线程是 Thread 子类（BaseVirtualThread），执行状态挂在 Continuation / StackChunk 上；载体是 ForkJoinPool 里的 CarrierThread</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">虚拟线程的三层结构：堆上的 VirtualThread 与少数载体线程</text>
+  <text x="34" y="70" font-size="19" fill="#374151">虚拟线程是 Thread 子类（BaseVirtualThread），执行状态挂在 Continuation / StackChunk 上；载体是 ForkJoinPool 里的 CarrierThread</text>
 
-  <rect x="36" y="100" width="238" height="106" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="155" y="126" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">VirtualThread #1 · RUNNING</text>
-  <text x="50" y="148" font-size="10.5" fill="#22303C">state = RUNNING；carrierThread = C1</text>
-  <text x="50" y="168" font-size="10.5" fill="#22303C">cont = VThreadContinuation</text>
-  <text x="50" y="188" font-size="10.5" fill="#6C7A88">scheduler = DEFAULT_SCHEDULER</text>
+  <rect x="36" y="100" width="238" height="106" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="155" y="126" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">VirtualThread #1 · RUNNING</text>
+  <text x="50" y="148" font-size="11.6" fill="#111827">state = RUNNING；carrierThread = C1</text>
+  <text x="50" y="168" font-size="12.4" fill="#111827">cont = VThreadContinuation</text>
+  <text x="50" y="188" font-size="12.4" fill="#374151">scheduler = DEFAULT_SCHEDULER</text>
 
-  <rect x="36" y="220" width="238" height="106" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="155" y="246" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">VirtualThread #2 · PARKED</text>
-  <text x="50" y="268" font-size="10.5" fill="#22303C">state = PARKED；carrierThread = null</text>
-  <text x="50" y="288" font-size="10.5" fill="#22303C">栈帧在堆上 StackChunk 里</text>
-  <text x="50" y="308" font-size="10.5" fill="#6C7A88">等待 unpark 后重新入队</text>
+  <rect x="36" y="220" width="238" height="106" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="155" y="246" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">VirtualThread #2 · PARKED</text>
+  <text x="50" y="268" font-size="11.6" fill="#111827">state = PARKED；carrierThread = null</text>
+  <text x="50" y="288" font-size="12.4" fill="#111827">栈帧在堆上 StackChunk 里</text>
+  <text x="50" y="308" font-size="12.4" fill="#374151">等待 unpark 后重新入队</text>
 
-  <rect x="36" y="340" width="238" height="106" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
-  <text x="155" y="366" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">VirtualThread #N · WAIT</text>
-  <text x="50" y="388" font-size="10.5" fill="#22303C">Object.wait 中等 notify / interrupt</text>
-  <text x="50" y="408" font-size="10.5" fill="#22303C">monitor 归属虚拟线程（JEP 491）</text>
-  <text x="50" y="428" font-size="10.5" fill="#6C7A88">notify 后进入 BLOCKED 等重入</text>
+  <rect x="36" y="340" width="238" height="106" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="155" y="366" font-size="15.3" font-weight="700" fill="#111827" text-anchor="middle">VirtualThread #N · WAIT</text>
+  <text x="50" y="388" font-size="12.4" fill="#111827">Object.wait 中等 notify / interrupt</text>
+  <text x="50" y="408" font-size="12.4" fill="#111827">monitor 归属虚拟线程（JEP 491）</text>
+  <text x="50" y="428" font-size="12.4" fill="#374151">notify 后进入 BLOCKED 等重入</text>
 
-  <rect x="340" y="100" width="330" height="250" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="505" y="126" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">DEFAULT_SCHEDULER（ForkJoinPool）</text>
-  <rect x="360" y="146" width="290" height="48" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.5"/>
-  <text x="505" y="166" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">CarrierThread C1（extends ForkJoinWorkerThread）</text>
-  <text x="505" y="184" font-size="10" fill="#6C7A88" text-anchor="middle">当前 mount：VirtualThread #1；currentThread() 返回 #1</text>
-  <rect x="360" y="204" width="290" height="48" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.5"/>
-  <text x="505" y="224" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">CarrierThread C2（无载体占用时扫描任务）</text>
-  <text x="505" y="242" font-size="10" fill="#6C7A88" text-anchor="middle">FIFO 本地队列；空则 steal / park</text>
-  <rect x="360" y="262" width="290" height="48" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.5"/>
-  <text x="505" y="282" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">CarrierThread C3</text>
-  <text x="505" y="300" font-size="10" fill="#6C7A88" text-anchor="middle">carrier 是平台线程，不是虚拟线程</text>
+  <rect x="340" y="100" width="330" height="250" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="505" y="126" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">DEFAULT_SCHEDULER（ForkJoinPool）</text>
+  <rect x="360" y="146" width="290" height="48" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.77"/>
+  <text x="505" y="166" font-size="11.5" font-weight="700" fill="#111827" text-anchor="middle">CarrierThread C1（extends ForkJoinWorkerThread）</text>
+  <text x="505" y="184" font-size="10.2" fill="#374151" text-anchor="middle">当前 mount：VirtualThread #1；currentThread() 返回 #1</text>
+  <rect x="360" y="204" width="290" height="48" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.77"/>
+  <text x="505" y="224" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">CarrierThread C2（无载体占用时扫描任务）</text>
+  <text x="505" y="242" font-size="13.2" fill="#374151" text-anchor="middle">FIFO 本地队列；空则 steal / park</text>
+  <rect x="360" y="262" width="290" height="48" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.77"/>
+  <text x="505" y="282" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">CarrierThread C3</text>
+  <text x="505" y="300" font-size="13.2" fill="#374151" text-anchor="middle">carrier 是平台线程，不是虚拟线程</text>
   <text x="505" y="332" font-size="10" fill="#3C6E9F" text-anchor="middle">同一时刻最多 parallelism 个 carrier 运行 runContinuation（除非补偿扩容）</text>
 
-  <rect x="712" y="100" width="252" height="250" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="838" y="126" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">堆上的执行状态</text>
-  <text x="726" y="152" font-size="11" font-weight="700" fill="#B59B4C">Continuation cont</text>
-  <text x="726" y="174" font-size="10.5" fill="#22303C">VThreadContinuation extends Continuation</text>
-  <text x="726" y="194" font-size="10.5" fill="#22303C">scope = VTHREAD_SCOPE</text>
-  <text x="726" y="214" font-size="10.5" fill="#22303C">target = wrap(vthread, task)</text>
-  <text x="726" y="240" font-size="11" font-weight="700" fill="#B59B4C">StackChunk tail</text>
-  <text x="726" y="262" font-size="10.5" fill="#22303C">freeze：帧从 carrier 栈搬到堆</text>
-  <text x="726" y="282" font-size="10.5" fill="#22303C">thaw：从堆搬回某个 carrier 栈</text>
-  <text x="726" y="302" font-size="10.5" fill="#6C7A88">可能换一个 carrier 继续运行</text>
-  <text x="726" y="330" font-size="10" fill="#B59B4C">yield 不复制整个栈，只保存活跃帧</text>
+  <rect x="712" y="100" width="252" height="250" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="838" y="126" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">堆上的执行状态</text>
+  <text x="726" y="152" font-size="13" font-weight="700" fill="#B59B4C">Continuation cont</text>
+  <text x="726" y="174" font-size="10.9" fill="#111827">VThreadContinuation extends Continuation</text>
+  <text x="726" y="194" font-size="12.4" fill="#111827">scope = VTHREAD_SCOPE</text>
+  <text x="726" y="214" font-size="12.4" fill="#111827">target = wrap(vthread, task)</text>
+  <text x="726" y="240" font-size="13" font-weight="700" fill="#B59B4C">StackChunk tail</text>
+  <text x="726" y="262" font-size="12.4" fill="#111827">freeze：帧从 carrier 栈搬到堆</text>
+  <text x="726" y="282" font-size="12.4" fill="#111827">thaw：从堆搬回某个 carrier 栈</text>
+  <text x="726" y="302" font-size="12.4" fill="#374151">可能换一个 carrier 继续运行</text>
+  <text x="726" y="330" font-size="13.2" fill="#B59B4C">yield 不复制整个栈，只保存活跃帧</text>
 
-  <path d="M 274 153 C 310 153, 320 170, 360 170" stroke="#4F8A5B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
-  <text x="316" y="146" font-size="10" fill="#4F8A5B">mount</text>
-  <path d="M 274 250 C 305 250, 315 238, 355 238" stroke="#D9822B" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
-  <text x="305" y="266" font-size="10" fill="#D9822B">堆上等待</text>
-  <path d="M 670 170 C 695 170, 700 185, 712 190" stroke="#3C6E9F" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#arb)"/>
-  <text x="690" y="160" font-size="10" fill="#3C6E9F">cont</text>
+  <path d="M 274 153 C 310 153, 320 170, 360 170" stroke="#4F8A5B" stroke-width="2.36" fill="none" marker-end="url(#ar)"/>
+  <text x="316" y="146" font-size="13.2" fill="#4F8A5B">mount</text>
+  <path d="M 274 250 C 305 250, 315 238, 355 238" stroke="#D9822B" stroke-width="2.12" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="305" y="266" font-size="13.2" fill="#D9822B">堆上等待</text>
+  <path d="M 670 170 C 695 170, 700 185, 712 190" stroke="#3C6E9F" stroke-width="2.12" fill="none" stroke-dasharray="5 4" marker-end="url(#arb)"/>
+  <text x="690" y="160" font-size="13.2" fill="#3C6E9F">cont</text>
 
-  <rect x="36" y="470" width="928" height="180" rx="10" fill="#f7f9fb" stroke="#33414F" stroke-width="2" filter="url(#rough)"/>
-  <text x="500" y="498" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">一次 runContinuation 的边界：mount → cont.run() → unmount</text>
+  <rect x="36" y="470" width="928" height="180" rx="10" fill="#f7f9fb" stroke="#33414F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="500" y="498" font-size="19" font-weight="700" fill="#111827" text-anchor="middle">一次 runContinuation 的边界：mount → cont.run() → unmount</text>
   <g font-size="10.5" text-anchor="middle">
-    <rect x="54" y="518" width="150" height="96" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.5"/>
+    <rect x="54" y="518" width="150" height="96" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.77"/>
     <text x="129" y="542" font-weight="700" fill="#22303C">1. CAS RUNNING</text>
     <text x="129" y="562" fill="#6C7A88">仅接受 STARTED /</text>
     <text x="129" y="578" fill="#6C7A88">UNPARKED / UNBLOCKED /</text>
     <text x="129" y="594" fill="#6C7A88">YIELDED；消耗 permit</text>
 
-    <rect x="224" y="518" width="164" height="96" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.5"/>
+    <rect x="224" y="518" width="164" height="96" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.77"/>
     <text x="306" y="542" font-weight="700" fill="#22303C">2. mount()</text>
     <text x="306" y="562" fill="#6C7A88">carrier = currentCarrierThread</text>
     <text x="306" y="578" fill="#6C7A88">同步 interrupt 位</text>
     <text x="306" y="594" fill="#6C7A88">carrier.setCurrentThread(this)</text>
 
-    <rect x="408" y="518" width="150" height="96" rx="8" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.5"/>
+    <rect x="408" y="518" width="150" height="96" rx="8" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.77"/>
     <text x="483" y="542" font-weight="700" fill="#22303C">3. cont.run()</text>
     <text x="483" y="562" fill="#6C7A88">进入 run(task)</text>
     <text x="483" y="578" fill="#6C7A88">执行到 park / block /</text>
     <text x="483" y="594" fill="#6C7A88">yield 时内部 yield</text>
 
-    <rect x="578" y="518" width="164" height="96" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.5"/>
+    <rect x="578" y="518" width="164" height="96" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.77"/>
     <text x="660" y="542" font-weight="700" fill="#22303C">4. unmount()</text>
     <text x="660" y="562" fill="#6C7A88">carrier.setCurrentThread(carrier)</text>
     <text x="660" y="578" fill="#6C7A88">interruptLock 下置 carrier=null</text>
     <text x="660" y="594" fill="#6C7A88">carrier.clearInterrupt()</text>
 
-    <rect x="762" y="518" width="184" height="96" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.5"/>
+    <rect x="762" y="518" width="184" height="96" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.77"/>
     <text x="854" y="542" font-weight="700" fill="#22303C">5. afterYield / afterDone</text>
     <text x="854" y="562" fill="#6C7A88">afterYield：更新 PARKED /</text>
     <text x="854" y="578" fill="#6C7A88">BLOCKED / YIELDED 等状态</text>
     <text x="854" y="594" fill="#6C7A88">afterDone：TERMINATED + countDown</text>
   </g>
-  <path d="M 204 566 L 220 566" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
-  <path d="M 388 566 L 404 566" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
-  <path d="M 558 566 L 574 566" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
-  <path d="M 742 566 L 758 566" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
-  <text x="500" y="636" font-size="10" fill="#6C7A88" text-anchor="middle">run() 中的线程身份由 mount/unmount 切换：Thread.currentThread() 在虚拟线程执行时返回 VirtualThread，否则返回平台线程</text>
+  <path d="M 204 566 L 220 566" stroke="#4B5B6B" stroke-width="2.12" marker-end="url(#ar)"/>
+  <path d="M 388 566 L 404 566" stroke="#4B5B6B" stroke-width="2.12" marker-end="url(#ar)"/>
+  <path d="M 558 566 L 574 566" stroke="#4B5B6B" stroke-width="2.12" marker-end="url(#ar)"/>
+  <path d="M 742 566 L 758 566" stroke="#4B5B6B" stroke-width="2.12" marker-end="url(#ar)"/>
+  <text x="500" y="636" font-size="13.2" fill="#374151" text-anchor="middle">run() 中的线程身份由 mount/unmount 切换：Thread.currentThread() 在虚拟线程执行时返回 VirtualThread，否则返回平台线程</text>
 </svg>

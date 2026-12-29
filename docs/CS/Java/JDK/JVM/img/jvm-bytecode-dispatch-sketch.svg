@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="43" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="790" fill="#ffffff"/>
+  <text x="34" y="44" font-size="23" fill="#111827" text-anchor="start" font-weight="700">字节码与方法分派：.class 结构、指令与五类 invoke</text>
+  <text x="34" y="74" font-size="13.5" fill="#374151" text-anchor="start">javac 只负责生成字节码；类加载链接把常量池引用解析为运行时元数据，执行引擎再按指令语义分派</text>
+  <rect x="36" y="98" width="500" height="300" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="128" font-size="15" fill="#111827" text-anchor="start" font-weight="600">① .class 文件布局（ClassFile）</text>
+  <rect x="58" y="140" width="456" height="44" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="286.0" y="156.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="600">magic / minor_major</text>
+  <text x="286.0" y="178.0" font-size="11.5" fill="#374151" text-anchor="middle">0xCAFEBABE + class major（52/55/61/65/69）</text>
+  <rect x="58" y="192" width="456" height="54" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="286.0" y="207.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="600">constant_pool</text>
+  <text x="286.0" y="229.0" font-size="11.5" fill="#374151" text-anchor="middle">CONSTANT_Class / Methodref / InterfaceMethodref /</text>
+  <text x="286.0" y="247.0" font-size="11.5" fill="#374151" text-anchor="middle">InvokeDynamic / Utf8 / NameAndType ...</text>
+  <rect x="58" y="254" width="456" height="38" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="286.0" y="267.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="600">access_flags / this / super / interfaces</text>
+  <text x="286.0" y="289.0" font-size="11.5" fill="#374151" text-anchor="middle">访问标志、本类与父类索引、接口表</text>
+  <rect x="58" y="300" width="456" height="36" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="286.0" y="312.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="600">fields / methods</text>
+  <text x="286.0" y="334.0" font-size="11.5" fill="#374151" text-anchor="middle">每个 field/method 带 name、descriptor 与 attributes</text>
+  <rect x="58" y="342" width="456" height="54" rx="10" fill="#fff0f0" stroke="#b04a4a" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="286.0" y="357.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="600">attributes</text>
+  <text x="286.0" y="379.0" font-size="11.5" fill="#374151" text-anchor="middle">Code / BootstrapMethods / StackMapTable / InnerClasses</text>
+  <text x="286.0" y="397.0" font-size="11.5" fill="#374151" text-anchor="middle">NestHost / Record / PermittedSubclasses / ConstantValue</text>
+  <rect x="556" y="98" width="528" height="300" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="576" y="128" font-size="15" fill="#111827" text-anchor="start" font-weight="600">② Code 属性与指令模型</text>
+  <text x="578" y="140" font-size="12.5" fill="#374151" text-anchor="start">Code 属性：max_stack / max_locals / code[] / exception_table / StackMapTable</text>
+  <rect x="578" y="166" width="88" height="42" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="622.0" y="192.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">常量加载</text>
+  <rect x="676" y="166" width="88" height="42" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="720.0" y="192.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">局部变量</text>
+  <rect x="774" y="166" width="88" height="42" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="818.0" y="192.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">栈操作</text>
+  <rect x="872" y="166" width="88" height="42" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="916.0" y="192.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">字段访问</text>
+  <rect x="970" y="166" width="88" height="42" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="1014.0" y="192.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">方法调用</text>
+  <rect x="578" y="230" width="88" height="42" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="622.0" y="256.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">控制转移</text>
+  <rect x="676" y="230" width="88" height="42" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="720.0" y="256.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">对象与数组</text>
+  <rect x="774" y="230" width="88" height="42" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="818.0" y="256.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">监视器</text>
+  <rect x="872" y="230" width="88" height="42" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="916.0" y="256.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">异常处理</text>
+  <rect x="970" y="230" width="88" height="42" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="1014.0" y="256.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">返回</text>
+  <text x="578" y="322" font-size="12.5" fill="#374151" text-anchor="start">• 栈式执行：局部变量表 + 操作数栈，long/double 占两个槽</text>
+  <text x="578" y="350" font-size="12.5" fill="#374151" text-anchor="start">• 异常表按 [start_pc, end_pc) 区间匹配 handler_pc 与 catch_type</text>
+  <text x="578" y="378" font-size="12.5" fill="#374151" text-anchor="start">• StackMapTable 在类加载验证时提供类型状态，供解释器/编译栈使用</text>
+  <text x="40" y="430" font-size="16" fill="#111827" text-anchor="start" font-weight="600">③ 五类 invoke 指令的分派策略</text>
+  <rect x="36" y="454" width="200" height="102" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="136.0" y="493.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="600">invokestatic</text>
+  <text x="136.0" y="515.0" font-size="11.5" fill="#374151" text-anchor="middle">静态方法</text>
+  <text x="136.0" y="533.0" font-size="11.5" fill="#374151" text-anchor="middle">链接期解析后直接调用</text>
+  <rect x="250" y="454" width="200" height="102" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="350.0" y="493.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="600">invokespecial</text>
+  <text x="350.0" y="515.0" font-size="11.5" fill="#374151" text-anchor="middle">构造 &lt;init&gt; / private /</text>
+  <text x="350.0" y="533.0" font-size="11.5" fill="#374151" text-anchor="middle">super 调用，静态选择</text>
+  <rect x="464" y="454" width="200" height="102" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="564.0" y="493.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="600">invokevirtual</text>
+  <text x="564.0" y="515.0" font-size="11.5" fill="#374151" text-anchor="middle">按接收者实际类型</text>
+  <text x="564.0" y="533.0" font-size="11.5" fill="#374151" text-anchor="middle">查 vtable 动态分派</text>
+  <rect x="678" y="454" width="200" height="102" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="778.0" y="493.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="600">invokeinterface</text>
+  <text x="778.0" y="515.0" font-size="11.5" fill="#374151" text-anchor="middle">按接收者类实现</text>
+  <text x="778.0" y="533.0" font-size="11.5" fill="#374151" text-anchor="middle">查 itable 分派</text>
+  <rect x="892" y="454" width="200" height="102" rx="10" fill="#fff0f0" stroke="#b04a4a" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="992.0" y="493.0" font-size="13.5" fill="#111827" text-anchor="middle" font-weight="600">invokedynamic</text>
+  <text x="992.0" y="515.0" font-size="11.5" fill="#374151" text-anchor="middle">引导方法返回 CallSite /</text>
+  <text x="992.0" y="533.0" font-size="11.5" fill="#374151" text-anchor="middle">MethodHandle，按调用点链接</text>
+  <rect x="36" y="584" width="1048" height="120" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="614" font-size="15" fill="#111827" text-anchor="start" font-weight="600">读图要点</text>
+  <text x="56" y="622" font-size="13" fill="#374151" text-anchor="start">• 常量池里的 Methodref/InterfaceMethodref 先解析为方法元数据并做访问检查，再按 invoke 语义选择目标方法。</text>
+  <text x="56" y="652" font-size="13" fill="#374151" text-anchor="start">• invokevirtual 依赖 vtable/CHA 内联假设；invokeinterface 走 itable；JIT 可依据类层次分析把两者都内联成直接调用。</text>
+  <text x="56" y="682" font-size="13" fill="#374151" text-anchor="start">• invokedynamic 由 BootstrapMethods 属性指向引导方法（如 LambdaMetafactory），首次执行完成链接，后续复用 CallSite。</text>
+  <text x="34" y="772" font-size="11.5" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）与 JVMS SE 25 为准。</text>
+</svg>

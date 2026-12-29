@@ -6,6 +6,8 @@
 
 本页的组织方式也说明了另一件事：**模型名不能代表能力顺序**。OpenAI 用 Astra／Sol／Terra／Luna，Anthropic 用 Fable／Opus／Sonnet／Haiku，Google 用 Pro／Flash／Flash-Lite，DeepSeek 直接用 Flash／Pro——四套命名体系里只有「越贵越强」这个方向是一致的。所以下面的排序一律**按能力档位**而不是按名字。
 
+本页只比「选哪个模型」；模型是怎样造出来的，先看 [Pre-Training](/docs/CS/AI/LLM/Model/Pretraining.md)（底座、数据、并行与 Scaling Law）与 [Post-Training](/docs/CS/AI/LLM/Model/Post_Training.md)（SFT、偏好优化、PEFT），要拿业务数据继续训练看 [Fine-Tuning](/docs/CS/AI/LLM/Model/Fine_Tuning.md)，行业下一程看 [Future](/docs/CS/AI/LLM/Future.md)。
+
 ## How to Read This Table
 
 先说清楚三个维度，否则表格会被误读：
@@ -115,6 +117,10 @@
 
 ## Links
 
+- [Pre-Training：模型底座是怎样训练的](/docs/CS/AI/LLM/Model/Pretraining.md)
+- [Post-Training：模型是怎么造出来的](/docs/CS/AI/LLM/Model/Post_Training.md)
+- [Fine-Tuning：模型微调的工程落地](/docs/CS/AI/LLM/Model/Fine_Tuning.md)
+- [Future：LLM 的未来方向](/docs/CS/AI/LLM/Future.md)
 - [DeepSeek](/docs/CS/AI/LLM/Model/DeepSeek.md)
 - [OpenAI](/docs/CS/AI/LLM/Model/OpenAI.md)
 - [Claude](/docs/CS/AI/LLM/Model/Claude.md)
@@ -122,7 +128,6 @@
 - [Qwen](/docs/CS/AI/LLM/Model/Qwen.md)
 - [开源模型全景](/docs/CS/AI/LLM/Model/Open_Model.md)
 - [本地部署与推理引擎](/docs/CS/AI/LLM/Model/Inference.md)
-- [Post-Training：模型是怎么造出来的](/docs/CS/AI/LLM/Model/Post_Training.md)
 - [Jev](/docs/CS/AI/LLM/Model/Jev.md)
 - [StepFun](/docs/CS/AI/LLM/Model/StepFun.md)
 - [Kev](/docs/CS/AI/LLM/Model/Kev.md)

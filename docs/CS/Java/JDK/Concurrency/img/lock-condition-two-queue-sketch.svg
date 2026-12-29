@@ -1,143 +1,143 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>ConditionObject 条件队列与同步队列的两段式交接</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="740" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">ConditionObject：条件队列与 AQS 同步队列的两段式交接</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · Condition.java / AbstractQueuedSynchronizer.java · await 保存 state 并完全释放，signal 转移节点后重新竞争锁</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">ConditionObject：条件队列与 AQS 同步队列的两段式交接</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · Condition.java / AbstractQueuedSynchronizer.java · await 保存 state 并完全释放，signal 转移节点后重新竞争锁</text>
 
   <!-- 左侧 await -->
-  <rect x="20" y="66" width="430" height="336" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① await()：检查中断 → 释放锁 → 等待 → 重入获取</text>
+  <rect x="20" y="66" width="430" height="336" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① await()：检查中断 → 释放锁 → 等待 → 重入获取</text>
 
-  <rect x="34" y="98" width="402" height="94" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">1. 入口与 enableWait(node)</text>
-  <text x="44" y="131" font-size="7.1" fill="#1f2a3a">· Thread.interrupted() → 抛 IE（在释放锁之前就检查）</text>
-  <text x="44" y="146" font-size="7.1" fill="#1f2a3a">· newConditionNode()：若 new 触发 OOME，release(savedState)</text>
-  <text x="44" y="160" font-size="7.1" fill="#1f2a3a">  → park 10ms → acquireOnOOME → 返回 null，等待提前返回</text>
-  <text x="44" y="175" font-size="7.1" fill="#1f2a3a">· enableWait：校验 isHeldExclusively；node.status=COND|WAITING</text>
-  <text x="44" y="188" font-size="7.1" fill="#1f2a3a">  追加条件队列；savedState=getState()；release(savedState) 全部释放</text>
+  <rect x="34" y="98" width="402" height="94" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="11.4" fill="#111827" font-weight="600">1. 入口与 enableWait(node)</text>
+  <text x="44" y="131" font-size="11.4" fill="#111827">· Thread.interrupted() → 抛 IE（在释放锁之前就检查）</text>
+  <text x="44" y="146" font-size="11.4" fill="#111827">· newConditionNode()：若 new 触发 OOME，release(savedState)</text>
+  <text x="44" y="160" font-size="11.4" fill="#111827">  → park 10ms → acquireOnOOME → 返回 null，等待提前返回</text>
+  <text x="44" y="175" font-size="11.4" fill="#111827">· enableWait：校验 isHeldExclusively；node.status=COND|WAITING</text>
+  <text x="44" y="188" font-size="11.2" fill="#111827">  追加条件队列；savedState=getState()；release(savedState) 全部释放</text>
 
-  <line x1="235" y1="192" x2="235" y2="198" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="235" y1="192" x2="235" y2="198" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="34" y="198" width="402" height="110" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="215" font-size="7.8" fill="#1f2a3a" font-weight="600">2. while (!canReacquire(node)) 等待循环</text>
-  <text x="44" y="231" font-size="7.1" fill="#1f2a3a">· canReacquire 检查 prev/next 链指针，不只看 status（避免入队竞态）</text>
-  <text x="44" y="246" font-size="7.1" fill="#1f2a3a">· 中断：getAndUnsetStatus(COND) 判断 signal 与中断谁先赢</text>
-  <text x="54" y="260" font-size="7.1" fill="#b23a3a">旧状态含 COND → 标记取消、break；reacquire 后摘链并抛 IE</text>
-  <text x="54" y="274" font-size="7.1" fill="#1f2a3a">旧状态无 COND → signal 已入同步队列；继续获取，末尾恢复中断标志</text>
-  <text x="44" y="289" font-size="7.1" fill="#1f2a3a">· 无超时：ForkJoinPool.managedBlock(node)，拒绝时退回 node.block()</text>
-  <text x="44" y="303" font-size="7.1" fill="#1f2a3a">· 定时：LockSupport.parkNanos(this, ..) / parkUntil(this, abstime)</text>
+  <rect x="34" y="198" width="402" height="110" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="215" font-size="11.4" fill="#111827" font-weight="600">2. while (!canReacquire(node)) 等待循环</text>
+  <text x="44" y="231" font-size="11.2" fill="#111827">· canReacquire 检查 prev/next 链指针，不只看 status（避免入队竞态）</text>
+  <text x="44" y="246" font-size="11.4" fill="#111827">· 中断：getAndUnsetStatus(COND) 判断 signal 与中断谁先赢</text>
+  <text x="54" y="260" font-size="11.4" fill="#b23a3a">旧状态含 COND → 标记取消、break；reacquire 后摘链并抛 IE</text>
+  <text x="54" y="274" font-size="11.4" fill="#111827">旧状态无 COND → signal 已入同步队列；继续获取，末尾恢复中断标志</text>
+  <text x="44" y="289" font-size="11.2" fill="#111827">· 无超时：ForkJoinPool.managedBlock(node)，拒绝时退回 node.block()</text>
+  <text x="44" y="303" font-size="11.4" fill="#111827">· 定时：LockSupport.parkNanos(this, ..) / parkUntil(this, abstime)</text>
 
-  <line x1="235" y1="308" x2="235" y2="318" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="235" y1="308" x2="235" y2="318" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="34" y="318" width="402" height="70" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="335" font-size="7.8" fill="#1f2a3a" font-weight="600">3. reacquire(node, savedState) 与返回</text>
-  <text x="44" y="351" font-size="7.1" fill="#1f2a3a">· 以 savedState 重新获取锁，恢复进入 await 前的重入层数</text>
-  <text x="44" y="366" font-size="7.1" fill="#1f2a3a">· cancelled=true → unlinkCancelledWaiters；若同时中断则抛 IE</text>
-  <text x="44" y="380" font-size="7.1" fill="#495057">· awaitUninterruptibly() 不抛 IE，但结束时仍恢复中断标志</text>
+  <rect x="34" y="318" width="402" height="70" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="335" font-size="11.4" fill="#111827" font-weight="600">3. reacquire(node, savedState) 与返回</text>
+  <text x="44" y="351" font-size="11.4" fill="#111827">· 以 savedState 重新获取锁，恢复进入 await 前的重入层数</text>
+  <text x="44" y="366" font-size="11.4" fill="#111827">· cancelled=true → unlinkCancelledWaiters；若同时中断则抛 IE</text>
+  <text x="44" y="380" font-size="11.4" fill="#1f2937">· awaitUninterruptibly() 不抛 IE，但结束时仍恢复中断标志</text>
 
   <!-- 右侧 signal -->
-  <rect x="456" y="66" width="484" height="336" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="470" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② signal() / signalAll()：条件队列 → 同步队列</text>
+  <rect x="456" y="66" width="484" height="336" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="470" y="86" font-size="13.5" fill="#111827" font-weight="600">② signal() / signalAll()：条件队列 → 同步队列</text>
 
-  <rect x="470" y="98" width="456" height="94" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="480" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">条件队列：firstWaiter → … → lastWaiter（单向 nextWaiter，仅持锁访问）</text>
+  <rect x="470" y="98" width="456" height="94" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="480" y="115" font-size="11.4" fill="#111827" font-weight="600">条件队列：firstWaiter → … → lastWaiter（单向 nextWaiter，仅持锁访问）</text>
 
-  <rect x="482" y="128" width="112" height="44" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="492" y="146" font-size="7.4" fill="#1f2a3a" font-weight="600">n1：COND | WAITING</text>
-  <text x="492" y="161" font-size="6.8" fill="#495057">等待最久（firstWaiter）</text>
+  <rect x="482" y="128" width="112" height="44" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="492" y="146" font-size="10.4" fill="#111827" font-weight="600">n1：COND | WAITING</text>
+  <text x="492" y="161" font-size="8.4" fill="#1f2937">等待最久（firstWaiter）</text>
 
-  <rect x="624" y="128" width="112" height="44" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="634" y="146" font-size="7.4" fill="#1f2a3a" font-weight="600">n2：COND | WAITING</text>
-  <text x="634" y="161" font-size="6.8" fill="#495057">nextWaiter 链</text>
+  <rect x="624" y="128" width="112" height="44" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="634" y="146" font-size="10.4" fill="#111827" font-weight="600">n2：COND | WAITING</text>
+  <text x="634" y="161" font-size="11.4" fill="#1f2937">nextWaiter 链</text>
 
-  <rect x="766" y="128" width="146" height="44" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="776" y="146" font-size="7.4" fill="#1f2a3a" font-weight="600">n3：已取消（COND 清 0）</text>
-  <text x="776" y="161" font-size="6.8" fill="#495057">signal 会跳过它找下一个</text>
+  <rect x="766" y="128" width="146" height="44" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="776" y="146" font-size="11.2" fill="#111827" font-weight="600">n3：已取消（COND 清 0）</text>
+  <text x="776" y="161" font-size="11.4" fill="#1f2937">signal 会跳过它找下一个</text>
 
-  <line x1="594" y1="150" x2="622" y2="150" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
-  <line x1="736" y1="150" x2="764" y2="150" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
-  <text x="482" y="185" font-size="6.9" fill="#495057">节点 status 位：WAITING=1，COND=2，CANCELLED=0x80000000</text>
-  <line x1="698" y1="192" x2="698" y2="212" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="594" y1="150" x2="622" y2="150" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
+  <line x1="736" y1="150" x2="764" y2="150" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
+  <text x="482" y="185" font-size="11.4" fill="#1f2937">节点 status 位：WAITING=1，COND=2，CANCELLED=0x80000000</text>
+  <line x1="698" y1="192" x2="698" y2="212" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="470" y="214" width="456" height="82" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="480" y="231" font-size="7.8" fill="#1f2a3a" font-weight="600">doSignal(first, all)：持锁校验 + 摘节点 + 清 COND + enqueue</text>
-  <text x="480" y="247" font-size="7.1" fill="#1f2a3a">1. signal() 先检查 isHeldExclusively()；否则抛 IllegalMonitorStateException</text>
-  <text x="480" y="262" font-size="7.1" fill="#1f2a3a">2. 从 firstWaiter 摘节点；getAndUnsetStatus(COND) 检查旧状态是否含 COND</text>
-  <text x="480" y="277" font-size="7.1" fill="#1f2a3a">3. 含 COND → enqueue(first) 到 AQS 同步队列；signal 只处理 1 个，signalAll 遍历全部</text>
-  <text x="480" y="290" font-size="7" fill="#b23a3a">4. COND 已清 0（等待线程已取消）→ 跳过并重定向到下一个等待者</text>
+  <rect x="470" y="214" width="456" height="82" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="480" y="231" font-size="11.4" fill="#111827" font-weight="600">doSignal(first, all)：持锁校验 + 摘节点 + 清 COND + enqueue</text>
+  <text x="480" y="247" font-size="11.4" fill="#111827">1. signal() 先检查 isHeldExclusively()；否则抛 IllegalMonitorStateException</text>
+  <text x="480" y="262" font-size="11.4" fill="#111827">2. 从 firstWaiter 摘节点；getAndUnsetStatus(COND) 检查旧状态是否含 COND</text>
+  <text x="480" y="277" font-size="10.7" fill="#111827">3. 含 COND → enqueue(first) 到 AQS 同步队列；signal 只处理 1 个，signalAll 遍历全部</text>
+  <text x="480" y="290" font-size="11.4" fill="#b23a3a">4. COND 已清 0（等待线程已取消）→ 跳过并重定向到下一个等待者</text>
 
-  <line x1="698" y1="296" x2="698" y2="310" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <line x1="698" y1="296" x2="698" y2="310" stroke="#1e1e1e" stroke-width="1.53" marker-end="url(#ah)"/>
 
-  <rect x="470" y="312" width="456" height="76" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="480" y="329" font-size="7.8" fill="#1f2a3a" font-weight="600">AQS 同步队列：head → n1 → n2 → tail</text>
-  <rect x="490" y="338" width="82" height="34" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="500" y="359" font-size="7.4" fill="#1f2a3a">head（哨兵）</text>
-  <rect x="612" y="338" width="104" height="34" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="622" y="353" font-size="7.4" fill="#1f2a3a">被转移的节点 n1</text>
-  <text x="622" y="366" font-size="6.7" fill="#495057">status=COND 已清</text>
-  <rect x="756" y="338" width="96" height="34" rx="5" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="766" y="359" font-size="7.4" fill="#1f2a3a">后续等待者</text>
-  <rect x="872" y="338" width="44" height="34" rx="5" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="881" y="359" font-size="7.4" fill="#1f2a3a">tail</text>
-  <line x1="572" y1="355" x2="610" y2="355" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
-  <line x1="716" y1="355" x2="754" y2="355" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
-  <line x1="852" y1="355" x2="870" y2="355" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
-  <text x="480" y="383" font-size="6.8" fill="#495057">转移只给竞争资格；等待线程必须在 reacquire 后才从 await 返回</text>
+  <rect x="470" y="312" width="456" height="76" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="480" y="329" font-size="11.4" fill="#111827" font-weight="600">AQS 同步队列：head → n1 → n2 → tail</text>
+  <rect x="490" y="338" width="82" height="34" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="500" y="359" font-size="10.9" fill="#111827">head（哨兵）</text>
+  <rect x="612" y="338" width="104" height="34" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="622" y="353" font-size="11.4" fill="#111827">被转移的节点 n1</text>
+  <text x="622" y="366" font-size="10.2" fill="#1f2937">status=COND 已清</text>
+  <rect x="756" y="338" width="96" height="34" rx="5" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="766" y="359" font-size="11.4" fill="#111827">后续等待者</text>
+  <rect x="872" y="338" width="44" height="34" rx="5" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="881" y="359" font-size="11.4" fill="#111827">tail</text>
+  <line x1="572" y1="355" x2="610" y2="355" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
+  <line x1="716" y1="355" x2="754" y2="355" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
+  <line x1="852" y1="355" x2="870" y2="355" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
+  <text x="480" y="383" font-size="11.4" fill="#1f2937">转移只给竞争资格；等待线程必须在 reacquire 后才从 await 返回</text>
 
   <!-- 底部表 -->
-  <rect x="20" y="416" width="920" height="300" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="436" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 五种等待方法的返回、超时与中断契约</text>
+  <rect x="20" y="416" width="920" height="300" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="436" font-size="13.5" fill="#111827" font-weight="600">③ 五种等待方法的返回、超时与中断契约</text>
 
-  <rect x="34" y="448" width="892" height="24" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="0.9" filter="url(#rough)"/>
-  <text x="44" y="464" font-size="7.4" fill="#1f2a3a" font-weight="600">方法</text>
-  <text x="190" y="464" font-size="7.4" fill="#1f2a3a" font-weight="600">返回值</text>
-  <text x="382" y="464" font-size="7.4" fill="#1f2a3a" font-weight="600">超时 / 截止语义</text>
-  <text x="582" y="464" font-size="7.4" fill="#1f2a3a" font-weight="600">中断语义与实现要点</text>
+  <rect x="34" y="448" width="892" height="24" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="464" font-size="11.4" fill="#111827" font-weight="600">方法</text>
+  <text x="190" y="464" font-size="11.4" fill="#111827" font-weight="600">返回值</text>
+  <text x="382" y="464" font-size="11.4" fill="#111827" font-weight="600">超时 / 截止语义</text>
+  <text x="582" y="464" font-size="11.4" fill="#111827" font-weight="600">中断语义与实现要点</text>
 
-  <rect x="34" y="478" width="892" height="44" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.8" filter="url(#rough)"/>
-  <text x="44" y="496" font-size="7.5" fill="#1f2a3a" font-weight="600">await()</text>
-  <text x="190" y="496" font-size="7.2" fill="#1f2a3a">void</text>
-  <text x="382" y="496" font-size="7.2" fill="#1f2a3a">无超时；可被 signal / signalAll / 中断 / 伪唤醒唤醒</text>
-  <text x="582" y="496" font-size="7.1" fill="#1f2a3a">入口先 Thread.interrupted()；中断抛 IE 并清标志（若中断赢得竞争）</text>
-  <text x="190" y="511" font-size="6.9" fill="#495057">返回时必然已重新持有锁</text>
-  <text x="582" y="511" font-size="6.9" fill="#495057">signal 已抢先入队时，不取消、不抛 IE，返回后恢复中断标志</text>
+  <rect x="34" y="478" width="892" height="44" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.94" filter="url(#rough)"/>
+  <text x="44" y="496" font-size="11.4" fill="#111827" font-weight="600">await()</text>
+  <text x="190" y="496" font-size="11.4" fill="#111827">void</text>
+  <text x="382" y="496" font-size="11.4" fill="#111827">无超时；可被 signal / signalAll / 中断 / 伪唤醒唤醒</text>
+  <text x="582" y="496" font-size="9.2" fill="#111827">入口先 Thread.interrupted()；中断抛 IE 并清标志（若中断赢得竞争）</text>
+  <text x="190" y="511" font-size="11.4" fill="#1f2937">返回时必然已重新持有锁</text>
+  <text x="582" y="511" font-size="11.4" fill="#1f2937">signal 已抢先入队时，不取消、不抛 IE，返回后恢复中断标志</text>
 
-  <rect x="34" y="526" width="892" height="32" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.8" filter="url(#rough)"/>
-  <text x="44" y="546" font-size="7.5" fill="#1f2a3a" font-weight="600">awaitUninterruptibly()</text>
-  <text x="190" y="546" font-size="7.2" fill="#1f2a3a">void</text>
-  <text x="382" y="546" font-size="7.2" fill="#1f2a3a">无超时；等到被 signal 转移并重新持锁</text>
-  <text x="582" y="546" font-size="7.1" fill="#1f2a3a">不抛 IE；等待中记录中断，reacquire 后 Thread.currentThread().interrupt()</text>
+  <rect x="34" y="526" width="892" height="32" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.94" filter="url(#rough)"/>
+  <text x="44" y="546" font-size="11.4" fill="#111827" font-weight="600">awaitUninterruptibly()</text>
+  <text x="190" y="546" font-size="11.4" fill="#111827">void</text>
+  <text x="382" y="546" font-size="11.4" fill="#111827">无超时；等到被 signal 转移并重新持锁</text>
+  <text x="582" y="546" font-size="9.2" fill="#111827">不抛 IE；等待中记录中断，reacquire 后 Thread.currentThread().interrupt()</text>
 
-  <rect x="34" y="562" width="892" height="44" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.8" filter="url(#rough)"/>
-  <text x="44" y="580" font-size="7.5" fill="#1f2a3a" font-weight="600">awaitNanos(long n)</text>
-  <text x="190" y="580" font-size="7.2" fill="#1f2a3a">估计剩余纳秒；&lt;=0 超时</text>
-  <text x="382" y="580" font-size="7.2" fill="#1f2a3a">相对超时；n&lt;=0 钳为 0，deadline=now+n</text>
-  <text x="582" y="580" font-size="7.1" fill="#1f2a3a">中断抛 IE；返回可继续传回循环累计剩余时间</text>
-  <text x="190" y="595" font-size="6.9" fill="#495057">时间戳回绕防御：异常剩余返回 Long.MIN_VALUE</text>
-  <text x="582" y="595" font-size="6.9" fill="#495057">循环内 parkNanos(this, nanos)；超时取消需清 COND 位</text>
+  <rect x="34" y="562" width="892" height="44" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.94" filter="url(#rough)"/>
+  <text x="44" y="580" font-size="11.4" fill="#111827" font-weight="600">awaitNanos(long n)</text>
+  <text x="190" y="580" font-size="11.4" fill="#111827">估计剩余纳秒；&lt;=0 超时</text>
+  <text x="382" y="580" font-size="11.4" fill="#111827">相对超时；n&lt;=0 钳为 0，deadline=now+n</text>
+  <text x="582" y="580" font-size="9" fill="#111827">中断抛 IE；返回可继续传回循环累计剩余时间</text>
+  <text x="190" y="595" font-size="11.4" fill="#1f2937">时间戳回绕防御：异常剩余返回 Long.MIN_VALUE</text>
+  <text x="582" y="595" font-size="11.4" fill="#1f2937">循环内 parkNanos(this, nanos)；超时取消需清 COND 位</text>
 
-  <rect x="34" y="610" width="892" height="32" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.8" filter="url(#rough)"/>
-  <text x="44" y="630" font-size="7.5" fill="#1f2a3a" font-weight="600">await(long, TimeUnit)</text>
-  <text x="190" y="630" font-size="7.2" fill="#1f2a3a">boolean；false=超时</text>
-  <text x="382" y="630" font-size="7.2" fill="#1f2a3a">相对超时；等价 awaitNanos(unit.toNanos(time)) &gt; 0</text>
-  <text x="582" y="630" font-size="7.1" fill="#1f2a3a">中断抛 IE；返回 <tspan font-weight="600">false</tspan> 只代表检测到超时或取消，仍需复检谓词</text>
+  <rect x="34" y="610" width="892" height="32" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.94" filter="url(#rough)"/>
+  <text x="44" y="630" font-size="11.4" fill="#111827" font-weight="600">await(long, TimeUnit)</text>
+  <text x="190" y="630" font-size="11.4" fill="#111827">boolean；false=超时</text>
+  <text x="382" y="630" font-size="11.4" fill="#111827">相对超时；等价 awaitNanos(unit.toNanos(time)) &gt; 0</text>
+  <text x="582" y="630" font-size="9" fill="#111827">中断抛 IE；返回 <tspan font-weight="600">false</tspan> 只代表检测到超时或取消，仍需复检谓词</text>
 
-  <rect x="34" y="646" width="892" height="44" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.8" filter="url(#rough)"/>
-  <text x="44" y="664" font-size="7.5" fill="#1f2a3a" font-weight="600">awaitUntil(Date)</text>
-  <text x="190" y="664" font-size="7.2" fill="#1f2a3a">boolean；false=到截止时间</text>
-  <text x="382" y="664" font-size="7.2" fill="#1f2a3a">绝对时间；比较 System.currentTimeMillis()</text>
-  <text x="582" y="664" font-size="7.1" fill="#1f2a3a">中断抛 IE；deadline 为 null 抛 NPE；循环内 parkUntil(this, abstime)</text>
-  <text x="190" y="679" font-size="6.9" fill="#495057">返回 true 仍需 while 复检条件</text>
-  <text x="582" y="679" font-size="6.9" fill="#495057">与 awaitNanos 同样通过 COND 位裁决 signal/中断/超时竞争</text>
+  <rect x="34" y="646" width="892" height="44" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.94" filter="url(#rough)"/>
+  <text x="44" y="664" font-size="11.4" fill="#111827" font-weight="600">awaitUntil(Date)</text>
+  <text x="190" y="664" font-size="11.4" fill="#111827">boolean；false=到截止时间</text>
+  <text x="382" y="664" font-size="11.4" fill="#111827">绝对时间；比较 System.currentTimeMillis()</text>
+  <text x="582" y="664" font-size="9.2" fill="#111827">中断抛 IE；deadline 为 null 抛 NPE；循环内 parkUntil(this, abstime)</text>
+  <text x="190" y="679" font-size="11.4" fill="#1f2937">返回 true 仍需 while 复检条件</text>
+  <text x="582" y="679" font-size="11.4" fill="#1f2937">与 awaitNanos 同样通过 COND 位裁决 signal/中断/超时竞争</text>
 
-  <text x="34" y="706" font-size="7.1" fill="#b23a3a">三条底线：await 必须持锁并在 while 中复检谓词；signal 不保存许可；Condition 对象的 monitor 与绑定 Lock 无关</text>
+  <text x="34" y="706" font-size="11.4" fill="#b23a3a">三条底线：await 必须持锁并在 while 中复检谓词；signal 不保存许可；Condition 对象的 monitor 与绑定 Lock 无关</text>
 </svg>

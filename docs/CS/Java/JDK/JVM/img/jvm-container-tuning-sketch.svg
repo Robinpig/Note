@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="660" viewBox="0 0 1120 660" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="660" fill="#ffffff"/>
+  <text x="34" y="44" font-size="23" fill="#111827" text-anchor="start" font-weight="700">云原生 JVM 调优地图：从容器约束到观测证据</text>
+  <text x="34" y="72" font-size="13.5" fill="#374151" text-anchor="start">JDK 25 默认 UseContainerSupport；容器 CPU/内存限制会被识别并影响 GC 线程数与默认最大堆</text>
+  <rect x="36" y="96" width="330" height="330" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">① 容器边界</text>
+  <rect x="56" y="132" width="290" height="76" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="201.0" y="168.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">内存上限</text>
+  <text x="201.0" y="188.0" font-size="12" fill="#374151" text-anchor="middle">Memory.max / memory.limit_in_bytes</text>
+  <text x="201.0" y="205.0" font-size="12" fill="#374151" text-anchor="middle">→ 默认 MaxRAMPercentage=25</text>
+  <rect x="56" y="224" width="290" height="76" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="201.0" y="260.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">CPU 配额</text>
+  <text x="201.0" y="280.0" font-size="12" fill="#374151" text-anchor="middle">cpu.max / cpuset</text>
+  <text x="201.0" y="297.0" font-size="12" fill="#374151" text-anchor="middle">→ ActiveProcessorCount → GC 线程数</text>
+  <rect x="56" y="316" width="290" height="76" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="201.0" y="352.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">显式覆盖</text>
+  <text x="201.0" y="372.0" font-size="12" fill="#374151" text-anchor="middle">-XX:ActiveProcessorCount=N</text>
+  <text x="201.0" y="389.0" font-size="12" fill="#374151" text-anchor="middle">-XX:MaxRAMPercentage=70</text>
+  <rect x="390" y="96" width="330" height="330" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="410" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">② 先看证据</text>
+  <rect x="410" y="132" width="290" height="76" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="555.0" y="168.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">GC 日志</text>
+  <text x="555.0" y="188.0" font-size="12" fill="#374151" text-anchor="middle">-Xlog:gc*,gc+phases=debug</text>
+  <text x="555.0" y="205.0" font-size="12" fill="#374151" text-anchor="middle">看停顿分布、晋升、Full GC</text>
+  <rect x="410" y="224" width="290" height="76" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="555.0" y="260.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">JFR / JVM 指标</text>
+  <text x="555.0" y="280.0" font-size="12" fill="#374151" text-anchor="middle">jcmd JFR.start duration=60s</text>
+  <text x="555.0" y="297.0" font-size="12" fill="#374151" text-anchor="middle">分配热点、TLAB、锁竞争</text>
+  <rect x="410" y="316" width="290" height="76" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="555.0" y="352.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">Native 内存</text>
+  <text x="555.0" y="372.0" font-size="12" fill="#374151" text-anchor="middle">-XX:NativeMemoryTracking=summary</text>
+  <text x="555.0" y="389.0" font-size="12" fill="#374151" text-anchor="middle">jcmd VM.native_memory summary</text>
+  <rect x="744" y="96" width="340" height="330" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="764" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">③ 再调开关</text>
+  <rect x="764" y="132" width="300" height="76" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="914.0" y="168.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">堆大小</text>
+  <text x="914.0" y="188.0" font-size="12" fill="#374151" text-anchor="middle">-Xms / -Xmx 固定或 -XX:MaxRAMPercentage</text>
+  <text x="914.0" y="205.0" font-size="12" fill="#374151" text-anchor="middle">避免频繁扩缩堆</text>
+  <rect x="764" y="224" width="300" height="76" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="914.0" y="260.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">收集器选择</text>
+  <text x="914.0" y="280.0" font-size="12" fill="#374151" text-anchor="middle">默认 G1；大堆低延迟评估 ZGC</text>
+  <text x="914.0" y="297.0" font-size="12" fill="#374151" text-anchor="middle">小堆吞吐评估 Parallel</text>
+  <rect x="764" y="316" width="300" height="76" rx="10" fill="#fff0f0" stroke="#b04a4a" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="914.0" y="352.0" font-size="14.5" fill="#111827" text-anchor="middle" font-weight="600">OOM 留证</text>
+  <text x="914.0" y="372.0" font-size="12" fill="#374151" text-anchor="middle">-XX:+HeapDumpOnOutOfMemoryError</text>
+  <text x="914.0" y="389.0" font-size="12" fill="#374151" text-anchor="middle">-XX:HeapDumpPath=/path（需可写）</text>
+  <text x="36" y="462" font-size="16" fill="#111827" text-anchor="start" font-weight="600">默认值速查（JDK 25）</text>
+  <text x="44" y="494" font-size="13" fill="#374151" text-anchor="start">• 默认收集器：G1；容器内受限 CPU/内存场景仍可能回落 Serial（27 起由 JEP 523 取消该回退）。</text>
+  <text x="44" y="524" font-size="13" fill="#374151" text-anchor="start">• 堆初始/上限：未显式设置时按容器/物理内存的 1/64 与 1/4 估算（MaxRAMPercentage=25）。</text>
+  <text x="44" y="554" font-size="13" fill="#374151" text-anchor="start">• 容器支持：UseContainerSupport 默认开启；CPU 配额影响 ParallelGCThreads/ConcGCThreads 等默认值。</text>
+  <text x="44" y="584" font-size="13" fill="#374151" text-anchor="start">• 启动性能：CDS / 动态归档 / AOT 见 Startup_Acceleration.md；不要把调优全押在缩短启动时间上。</text>
+  <text x="36" y="630" font-size="13" fill="#374151" text-anchor="start">排查顺序：先量容器 cgroup 限制 → 看 GC 日志与 JFR → 用 NMT 排除堆外泄漏 → 最后才改 -Xmx 或收集器。</text>
+  <text x="34" y="642" font-size="11.5" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

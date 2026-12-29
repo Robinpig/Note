@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="602" viewBox="0 0 1100 602" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="602" viewBox="0 0 1100 602" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="31" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
@@ -22,84 +22,84 @@
   </defs>
   <rect width="1100" height="602" fill="#ffffff"/>
 
-  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">volatile 从源码到屏障的降级链</text>
-  <text x="34" y="70" font-size="14" fill="#6C7A88">ACC_VOLATILE 字段标志贯穿解释器与 JIT；C1/C2 最终统一映射为 MO_SEQ_CST，再交给 Atomic / OrderAccess</text>
+  <text x="34" y="42" font-size="28.3" font-weight="700" fill="#111827">volatile 从源码到屏障的降级链</text>
+  <text x="34" y="70" font-size="19" fill="#374151">ACC_VOLATILE 字段标志贯穿解释器与 JIT；C1/C2 最终统一映射为 MO_SEQ_CST，再交给 Atomic / OrderAccess</text>
 
-  <rect x="34" y="98" width="186" height="194" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="127" y="124" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">Java 源码</text>
-  <text x="50" y="150" font-size="9.8" fill="#22303C">volatile boolean flag;</text>
-  <text x="50" y="172" font-size="9.8" fill="#22303C">flag = true;</text>
-  <text x="50" y="194" font-size="9.8" fill="#22303C">if (flag) { ... }</text>
-  <text x="50" y="228" font-size="9.4" fill="#6C7A88">没有专用 volatile 指令；</text>
-  <text x="50" y="246" font-size="9.4" fill="#6C7A88">仍是 getfield / putfield</text>
-  <text x="50" y="264" font-size="9.4" fill="#6C7A88">（静态字段 getstatic/putstatic）</text>
+  <rect x="34" y="98" width="186" height="194" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="127" y="124" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">Java 源码</text>
+  <text x="50" y="150" font-size="12.9" fill="#111827">volatile boolean flag;</text>
+  <text x="50" y="172" font-size="12.9" fill="#111827">flag = true;</text>
+  <text x="50" y="194" font-size="12.9" fill="#111827">if (flag) { ... }</text>
+  <text x="50" y="228" font-size="12.4" fill="#374151">没有专用 volatile 指令；</text>
+  <text x="50" y="246" font-size="12.4" fill="#374151">仍是 getfield / putfield</text>
+  <text x="50" y="264" font-size="9.9" fill="#374151">（静态字段 getstatic/putstatic）</text>
 
-  <path d="M 224 195 L 240 195" stroke="#4F8A5B" stroke-width="1.8" fill="none" marker-end="url(#arg)"/>
+  <path d="M 224 195 L 240 195" stroke="#4F8A5B" stroke-width="2.12" fill="none" marker-end="url(#arg)"/>
 
-  <rect x="246" y="98" width="196" height="194" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
-  <text x="344" y="124" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">ClassFile / 解析</text>
-  <text x="262" y="150" font-size="9.6" fill="#22303C">field_info.access_flags</text>
-  <text x="262" y="172" font-size="9.6" fill="#B59B4C">ACC_VOLATILE = 0x0040</text>
-  <text x="262" y="194" font-size="9.6" fill="#22303C">classFileParser 校验：</text>
-  <text x="262" y="212" font-size="9.4" fill="#22303C">· 接口字段不能 volatile</text>
-  <text x="262" y="230" font-size="9.4" fill="#22303C">· final + volatile 非法</text>
-  <text x="262" y="256" font-size="9.3" fill="#6C7A88">解析后写入 ResolvedFieldEntry</text>
-  <text x="262" y="274" font-size="9.3" fill="#6C7A88">的 is_volatile 标志位</text>
+  <rect x="246" y="98" width="196" height="194" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="344" y="124" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">ClassFile / 解析</text>
+  <text x="262" y="150" font-size="12.7" fill="#111827">field_info.access_flags</text>
+  <text x="262" y="172" font-size="12.7" fill="#B59B4C">ACC_VOLATILE = 0x0040</text>
+  <text x="262" y="194" font-size="12.7" fill="#111827">classFileParser 校验：</text>
+  <text x="262" y="212" font-size="12.4" fill="#111827">· 接口字段不能 volatile</text>
+  <text x="262" y="230" font-size="12.4" fill="#111827">· final + volatile 非法</text>
+  <text x="262" y="256" font-size="11.8" fill="#374151">解析后写入 ResolvedFieldEntry</text>
+  <text x="262" y="274" font-size="12.3" fill="#374151">的 is_volatile 标志位</text>
 
-  <path d="M 446 195 L 462 195" stroke="#B59B4C" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 446 195 L 462 195" stroke="#B59B4C" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
 
-  <rect x="468" y="98" width="196" height="194" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
-  <text x="566" y="124" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">Interpreter / C1 / C2</text>
-  <text x="484" y="150" font-size="9.6" fill="#22303C">ResolvedFieldEntry</text>
-  <text x="484" y="168" font-size="9.6" fill="#3C6E9F">entry->is_volatile()</text>
-  <text x="484" y="190" font-size="9.6" fill="#22303C">解释器：*_field_acquire</text>
-  <text x="484" y="208" font-size="9.6" fill="#22303C">           release_*_field_put</text>
-  <text x="484" y="226" font-size="9.6" fill="#22303C">           + storeload()</text>
-  <text x="484" y="248" font-size="9.6" fill="#22303C">C1/C2：</text>
+  <rect x="468" y="98" width="196" height="194" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="566" y="124" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">Interpreter / C1 / C2</text>
+  <text x="484" y="150" font-size="12.7" fill="#111827">ResolvedFieldEntry</text>
+  <text x="484" y="168" font-size="12.7" fill="#3C6E9F">entry->is_volatile()</text>
+  <text x="484" y="190" font-size="12.7" fill="#111827">解释器：*_field_acquire</text>
+  <text x="484" y="208" font-size="12.7" fill="#111827">           release_*_field_put</text>
+  <text x="484" y="226" font-size="12.7" fill="#111827">           + storeload()</text>
+  <text x="484" y="248" font-size="12.7" fill="#111827">C1/C2：</text>
   <text x="484" y="266" font-size="9.6" fill="#3C6E9F">is_vol ? MO_SEQ_CST : MO_UNORDERED</text>
 
-  <path d="M 668 195 L 684 195" stroke="#3C6E9F" stroke-width="1.8" fill="none" marker-end="url(#arb)"/>
+  <path d="M 668 195 L 684 195" stroke="#3C6E9F" stroke-width="2.12" fill="none" marker-end="url(#arb)"/>
 
-  <rect x="690" y="98" width="180" height="194" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
-  <text x="780" y="124" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">MO_SEQ_CST</text>
-  <text x="706" y="150" font-size="9.6" fill="#22303C">accessDecorators.hpp：</text>
-  <text x="706" y="170" font-size="9.3" fill="#A8577D">MO_SEQ_CST ≡ JMM volatile</text>
-  <text x="706" y="194" font-size="9.5" fill="#22303C">RawAccessBarrier：</text>
-  <text x="706" y="212" font-size="9.2" fill="#22303C">load → load_acquire</text>
-  <text x="706" y="230" font-size="9.2" fill="#22303C">store → release_store_fence</text>
-  <text x="706" y="252" font-size="9.2" fill="#6C7A88">IRIW 平台 load 前</text>
-  <text x="706" y="268" font-size="9.2" fill="#6C7A88">先补 OrderAccess::fence()</text>
+  <rect x="690" y="98" width="180" height="194" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="780" y="124" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">MO_SEQ_CST</text>
+  <text x="706" y="150" font-size="12.7" fill="#111827">accessDecorators.hpp：</text>
+  <text x="706" y="170" font-size="11.5" fill="#A8577D">MO_SEQ_CST ≡ JMM volatile</text>
+  <text x="706" y="194" font-size="12.5" fill="#111827">RawAccessBarrier：</text>
+  <text x="706" y="212" font-size="12.1" fill="#111827">load → load_acquire</text>
+  <text x="706" y="230" font-size="10.6" fill="#111827">store → release_store_fence</text>
+  <text x="706" y="252" font-size="12.1" fill="#374151">IRIW 平台 load 前</text>
+  <text x="706" y="268" font-size="12.1" fill="#374151">先补 OrderAccess::fence()</text>
 
-  <path d="M 874 195 L 890 195" stroke="#A8577D" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <path d="M 874 195 L 890 195" stroke="#A8577D" stroke-width="2.12" fill="none" marker-end="url(#arr)"/>
 
-  <rect x="896" y="98" width="170" height="194" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
-  <text x="981" y="124" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">Atomic / OrderAccess</text>
-  <text x="910" y="150" font-size="9.3" fill="#22303C">Atomic::load_acquire</text>
-  <text x="910" y="172" font-size="9.3" fill="#22303C">Atomic::release_store_fence</text>
-  <text x="910" y="198" font-size="9.3" fill="#4F8A5B">x86 / aarch64</text>
-  <text x="910" y="216" font-size="9.3" fill="#4F8A5B">sparc / ppc ...</text>
-  <text x="910" y="242" font-size="9.2" fill="#6C7A88">具体指令由 CPU 端口</text>
-  <text x="910" y="258" font-size="9.2" fill="#6C7A88">实现，JMM 语义一致</text>
+  <rect x="896" y="98" width="170" height="194" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="981" y="124" font-size="13.6" font-weight="700" fill="#111827" text-anchor="middle">Atomic / OrderAccess</text>
+  <text x="910" y="150" font-size="12.3" fill="#111827">Atomic::load_acquire</text>
+  <text x="910" y="172" font-size="10.5" fill="#111827">Atomic::release_store_fence</text>
+  <text x="910" y="198" font-size="12.3" fill="#4F8A5B">x86 / aarch64</text>
+  <text x="910" y="216" font-size="12.3" fill="#4F8A5B">sparc / ppc ...</text>
+  <text x="910" y="242" font-size="12.1" fill="#374151">具体指令由 CPU 端口</text>
+  <text x="910" y="258" font-size="12.1" fill="#374151">实现，JMM 语义一致</text>
 
-  <rect x="34" y="314" width="510" height="150" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="289" y="340" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">Unsafe / VarHandle 也汇合到 MO_SEQ_CST</text>
-  <text x="52" y="364" font-size="9.8" fill="#22303C">Unsafe.getIntVolatile → MemoryAccess::get_volatile()</text>
-  <text x="52" y="384" font-size="9.8" fill="#3C6E9F">  → RawAccess&lt;MO_SEQ_CST&gt;::load(addr())</text>
-  <text x="52" y="406" font-size="9.8" fill="#22303C">VarHandle.getVolatile → X-VarHandle 模板</text>
-  <text x="52" y="426" font-size="9.8" fill="#3C6E9F">  → UNSAFE.get$Type$Volatile(...)</text>
-  <text x="52" y="448" font-size="9.2" fill="#6C7A88">VarHandle 访问模式覆盖字段声明：get/set 是 plain，getVolatile/setVolatile 才是 volatile</text>
+  <rect x="34" y="314" width="510" height="150" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="289" y="340" font-size="14.2" font-weight="700" fill="#111827" text-anchor="middle">Unsafe / VarHandle 也汇合到 MO_SEQ_CST</text>
+  <text x="52" y="364" font-size="12.9" fill="#111827">Unsafe.getIntVolatile → MemoryAccess::get_volatile()</text>
+  <text x="52" y="384" font-size="12.9" fill="#3C6E9F">  → RawAccess&lt;MO_SEQ_CST&gt;::load(addr())</text>
+  <text x="52" y="406" font-size="12.9" fill="#111827">VarHandle.getVolatile → X-VarHandle 模板</text>
+  <text x="52" y="426" font-size="12.9" fill="#3C6E9F">  → UNSAFE.get$Type$Volatile(...)</text>
+  <text x="52" y="448" font-size="11.1" fill="#374151">VarHandle 访问模式覆盖字段声明：get/set 是 plain，getVolatile/setVolatile 才是 volatile</text>
 
-  <rect x="560" y="314" width="506" height="150" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="813" y="340" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">C++ volatile ≠ Java volatile</text>
-  <text x="578" y="364" font-size="9.8" fill="#22303C">C++ volatile：只约束编译器重排，不阻止硬件重排</text>
-  <text x="578" y="386" font-size="9.8" fill="#22303C">Java volatile：需要顺序一致语义，HotSpot 用 MO_SEQ_CST</text>
-  <text x="578" y="408" font-size="9.8" fill="#3C6E9F">AccessBackend 中 volatile T* 且无显式装饰器 → MO_RELAXED</text>
-  <text x="578" y="430" font-size="9.5" fill="#6C7A88">OrderAccess.hpp：C++ volatile 与 compiler barrier 都不阻止硬件重排</text>
-  <text x="578" y="450" font-size="9.5" fill="#6C7A88">Java volatile 的 load/store 不能直接用 C++ volatile 指针替代</text>
+  <rect x="560" y="314" width="506" height="150" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="813" y="340" font-size="14.2" font-weight="700" fill="#111827" text-anchor="middle">C++ volatile ≠ Java volatile</text>
+  <text x="578" y="364" font-size="12.9" fill="#111827">C++ volatile：只约束编译器重排，不阻止硬件重排</text>
+  <text x="578" y="386" font-size="12.9" fill="#111827">Java volatile：需要顺序一致语义，HotSpot 用 MO_SEQ_CST</text>
+  <text x="578" y="408" font-size="12.9" fill="#3C6E9F">AccessBackend 中 volatile T* 且无显式装饰器 → MO_RELAXED</text>
+  <text x="578" y="430" font-size="12.5" fill="#374151">OrderAccess.hpp：C++ volatile 与 compiler barrier 都不阻止硬件重排</text>
+  <text x="578" y="450" font-size="12.5" fill="#374151">Java volatile 的 load/store 不能直接用 C++ volatile 指针替代</text>
 
-  <rect x="34" y="486" width="1032" height="98" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
-  <text x="550" y="512" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">为什么 volatile 读/写都需要约束，而不是只在写后插 StoreLoad</text>
-  <text x="52" y="536" font-size="10" fill="#22303C">volatile 写是 release（写前动作不能越过写）并额外要求顺序一致；volatile 读是 acquire（读后动作不能越过读）并进入 so 全序</text>
-  <text x="52" y="558" font-size="10" fill="#22303C">JDK 25 通过 MO_SEQ_CST 同时覆盖两侧：load_acquire 负责 acquire 侧，release_store_fence 负责 release + StoreLoad 侧</text>
-  <text x="52" y="578" font-size="9.4" fill="#6C7A88">support_IRIW_for_not_multiple_copy_atomic_cpu 时，MO_SEQ_CST load 在 load_acquire 前再补 OrderAccess::fence()</text>
+  <rect x="34" y="486" width="1032" height="98" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.36" filter="url(#rough)"/>
+  <text x="550" y="512" font-size="14.8" font-weight="700" fill="#111827" text-anchor="middle">为什么 volatile 读/写都需要约束，而不是只在写后插 StoreLoad</text>
+  <text x="52" y="536" font-size="13.2" fill="#111827">volatile 写是 release（写前动作不能越过写）并额外要求顺序一致；volatile 读是 acquire（读后动作不能越过读）并进入 so 全序</text>
+  <text x="52" y="558" font-size="13.2" fill="#111827">JDK 25 通过 MO_SEQ_CST 同时覆盖两侧：load_acquire 负责 acquire 侧，release_store_fence 负责 release + StoreLoad 侧</text>
+  <text x="52" y="578" font-size="12.4" fill="#374151">support_IRIW_for_not_multiple_copy_atomic_cpu 时，MO_SEQ_CST load 在 load_acquire 前再补 OrderAccess::fence()</text>
 </svg>

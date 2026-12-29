@@ -30,7 +30,7 @@
 | 文件系统 | mount namespace、pivot_root、overlayfs | `fs/namespace.c`、`fs/pnode.c` | [LXC](/docs/CS/OS/Linux/LXC.md) |
 | 网络 | net namespace、veth、bridge | `net/core/net_namespace.c`、`drivers/net/veth.c` | [namespace](/docs/CS/OS/Linux/namespace.md)、[网络](/docs/CS/OS/Linux/net/README.md) |
 | 资源账本 | cgroup v2 单层级树 | `kernel/cgroup/cgroup.c` | [cgroup](/docs/CS/OS/Linux/cgroup/README.md) |
-| 系统调用过滤 | seccomp、no_new_privs | `kernel/seccomp.c` | [capabilities-seccomp](/docs/CS/OS/Linux/Security/capabilities-seccomp.md) |
+| 系统调用过滤 | seccomp、no_new_privs | `kernel/seccomp.c` | [seccomp](/docs/CS/OS/Linux/Security/seccomp.md) |
 | 强制访问控制 | LSM + AppArmor/SELinux profile | `security/security.c` | [LSM](/docs/CS/OS/Linux/Security/LSM.md) |
 | 运行时 | OCI runtime spec、runc/LXC | 用户态 | [LXC](/docs/CS/OS/Linux/LXC.md) |
 
@@ -82,6 +82,7 @@
 - [LXC](/docs/CS/OS/Linux/LXC.md)
 - [cgroup](/docs/CS/OS/Linux/cgroup/README.md)
 - [capabilities-seccomp](/docs/CS/OS/Linux/Security/capabilities-seccomp.md)
+- [seccomp](/docs/CS/OS/Linux/Security/seccomp.md)
 - [LSM](/docs/CS/OS/Linux/Security/LSM.md)
 
 ## References

@@ -4,6 +4,12 @@
 
 内核侧的 `epoll` 机制、红黑树与就绪链表见 [epoll](/docs/CS/OS/Linux/IO/epoll.md)；本页只看 **JDK 如何封装并调用它**。
 
+先把 Selector 在 Linux 上的完整调用链摆出来：打开、注册 fd、等待就绪、唤醒四步分别落到哪个类与哪个系统调用：
+
+![Selector 到 epoll 链路](./img/selector-epoll-sketch.svg)
+
+图 1. Selector 到 epoll 的调用链：读法是从上到下依次为打开 Selector、注册 Channel、select 等待与 eventfd 唤醒。
+
 ## SelectorProvider Resolution
 
 `SelectorProvider.provider()` 是静态单例，按 OS 在类加载期选定实现，而非运行时探测：

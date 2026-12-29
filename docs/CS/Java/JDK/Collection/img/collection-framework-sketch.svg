@@ -1,64 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="680" viewBox="0 0 960 680" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="680" viewBox="0 0 960 680" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
     </marker>
   </defs>
   <rect width="960" height="680" fill="#ffffff"/>
-  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">Java 集合框架：Collection 与 Map 两条主干</text>
-  <text x="34" y="68" font-size="13" fill="#6C7A88">Collection 管单个元素序列，Map 管键值映射；实现类按底层结构与并发语义分组</text>
-  <rect x="430" y="86" width="120" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="490" y="115" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">Iterable</text>
-  <path d="M 490 132 L 490 146" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
-  <rect x="410" y="146" width="160" height="46" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="490" y="175" font-size="13.5" fill="#22303C" text-anchor="middle" font-weight="700">Collection</text>
-  <rect x="36" y="230" width="170" height="56" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="121" y="254" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">List</text>
-  <text x="121" y="274" font-size="10" fill="#22303C" text-anchor="middle">有序、可重复</text>
-  <rect x="240" y="230" width="170" height="56" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="325" y="254" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">Set</text>
-  <text x="325" y="274" font-size="10" fill="#22303C" text-anchor="middle">不重复</text>
-  <rect x="444" y="230" width="170" height="56" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="529" y="254" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">Queue</text>
-  <text x="529" y="274" font-size="10" fill="#22303C" text-anchor="middle">先进先出 / 优先级</text>
-  <path d="M 490 192 L 490 210 L 121 210 L 121 226" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
-  <path d="M 490 192 L 490 210 L 325 210 L 325 226" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
-  <path d="M 490 192 L 490 210 L 529 210 L 529 226" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
-  <rect x="36" y="330" width="210" height="92" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="141" y="356" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">List 实现</text>
-  <text x="141" y="378" font-size="10" fill="#22303C" text-anchor="middle">ArrayList / LinkedList</text>
-  <text x="141" y="396" font-size="9.2" fill="#22303C" text-anchor="middle">Vector / Stack / CopyOnWriteArrayList</text>
-  <path d="M 121 286 L 121 326" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
-  <rect x="270" y="330" width="250" height="92" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="395" y="356" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Set 实现</text>
-  <text x="395" y="378" font-size="10" fill="#22303C" text-anchor="middle">HashSet / LinkedHashSet / TreeSet</text>
-  <text x="395" y="396" font-size="9.5" fill="#22303C" text-anchor="middle">EnumSet / ConcurrentSkipListSet</text>
-  <path d="M 325 286 L 325 326" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
-  <rect x="544" y="330" width="210" height="92" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="649" y="356" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Queue / Deque 实现</text>
-  <text x="649" y="378" font-size="10" fill="#22303C" text-anchor="middle">ArrayDeque / LinkedList</text>
-  <text x="649" y="396" font-size="9.5" fill="#22303C" text-anchor="middle">PriorityQueue / BlockingQueue</text>
-  <path d="M 529 286 L 529 326" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
-  <rect x="776" y="230" width="150" height="192" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.8" filter="url(#rough)"/>
-  <text x="851" y="260" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">Map</text>
-  <text x="851" y="282" font-size="10.5" fill="#22303C" text-anchor="middle">键值映射</text>
-  <text x="851" y="308" font-size="10.2" fill="#22303C" text-anchor="middle">HashMap</text>
-  <text x="851" y="326" font-size="10.2" fill="#22303C" text-anchor="middle">LinkedHashMap</text>
-  <text x="851" y="344" font-size="10.2" fill="#22303C" text-anchor="middle">TreeMap / Hashtable</text>
-  <text x="851" y="362" font-size="10.2" fill="#22303C" text-anchor="middle">ConcurrentHashMap</text>
-  <text x="851" y="380" font-size="9" fill="#22303C" text-anchor="middle">WeakHashMap / IdentityHashMap</text>
-  <text x="851" y="400" font-size="8.8" fill="#22303C" text-anchor="middle">EnumMap / ConcurrentSkipListMap</text>
-  <path d="M 570 169 L 760 169" stroke="#4B5B6B" stroke-width="1.5" fill="none" stroke-dasharray="6 4"/>
-  <text x="665" y="160" font-size="10" fill="#22303C" text-anchor="middle">独立于 Collection：Map 不继承 Collection</text>
-  <rect x="36" y="462" width="880" height="130" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.5" filter="url(#rough)"/>
-  <text x="56" y="490" font-size="10.5" fill="#22303C" text-anchor="start">JDK 21 的 SequencedCollection/SequencedSet/SequencedMap 统一了“首尾操作 + 反转视图”：List、Deque、LinkedHashSet、TreeSet、SequencedMap 实现可 reversed()。</text>
-  <text x="56" y="514" font-size="10.5" fill="#22303C" text-anchor="start">选择主线：需要索引/顺序用 List；需要去重用 Set；需要排队用 Queue/Deque；需要键值映射用 Map；</text>
-  <text x="56" y="536" font-size="10.5" fill="#22303C" text-anchor="start">并发场景优先 ConcurrentHashMap / CopyOnWriteArrayList / BlockingQueue，不要用 Hashtable 或同步包装器代替。</text>
-  <text x="56" y="558" font-size="10.5" fill="#22303C" text-anchor="start">底层结构决定复杂度：ArrayList 连续数组、LinkedList 双向链表、HashMap 数组+链表/红黑树、TreeMap 红黑树。</text>
-  <text x="56" y="580" font-size="10.5" fill="#22303C" text-anchor="start">JDK 25 口径：List.of/Set.of/Map.of 返回不可变集合；Collections.unmodifiable* 返回只读视图（原集合仍可变）。</text>
-<text x="34" y="664" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+  <text x="34" y="42" font-size="27.1" font-weight="700" fill="#111827">Java 集合框架：Collection 与 Map 两条主干</text>
+  <text x="34" y="68" font-size="15.3" fill="#374151">Collection 管单个元素序列，Map 管键值映射；实现类按底层结构与并发语义分组</text>
+  <rect x="430" y="86" width="120" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="490" y="115" font-size="15.3" fill="#111827" text-anchor="middle" font-weight="700">Iterable</text>
+  <path d="M 490 132 L 490 146" stroke="#4B5B6B" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
+  <rect x="410" y="146" width="160" height="46" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="490" y="175" font-size="15.9" fill="#111827" text-anchor="middle" font-weight="700">Collection</text>
+  <rect x="36" y="230" width="170" height="56" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="121" y="254" font-size="15.3" fill="#111827" text-anchor="middle" font-weight="700">List</text>
+  <text x="121" y="274" font-size="13.2" fill="#111827" text-anchor="middle">有序、可重复</text>
+  <rect x="240" y="230" width="170" height="56" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="325" y="254" font-size="15.3" fill="#111827" text-anchor="middle" font-weight="700">Set</text>
+  <text x="325" y="274" font-size="13.2" fill="#111827" text-anchor="middle">不重复</text>
+  <rect x="444" y="230" width="170" height="56" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.89" filter="url(#rough)"/>
+  <text x="529" y="254" font-size="15.3" fill="#111827" text-anchor="middle" font-weight="700">Queue</text>
+  <text x="529" y="274" font-size="13.2" fill="#111827" text-anchor="middle">先进先出 / 优先级</text>
+  <path d="M 490 192 L 490 210 L 121 210 L 121 226" stroke="#4B5B6B" stroke-width="1.77" fill="none" marker-end="url(#ar)"/>
+  <path d="M 490 192 L 490 210 L 325 210 L 325 226" stroke="#4B5B6B" stroke-width="1.77" fill="none" marker-end="url(#ar)"/>
+  <path d="M 490 192 L 490 210 L 529 210 L 529 226" stroke="#4B5B6B" stroke-width="1.77" fill="none" marker-end="url(#ar)"/>
+  <rect x="36" y="330" width="210" height="92" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="141" y="356" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">List 实现</text>
+  <text x="141" y="378" font-size="13.2" fill="#111827" text-anchor="middle">ArrayList / LinkedList</text>
+  <text x="141" y="396" font-size="10.1" fill="#111827" text-anchor="middle">Vector / Stack / CopyOnWriteArrayList</text>
+  <path d="M 121 286 L 121 326" stroke="#4B5B6B" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
+  <rect x="270" y="330" width="250" height="92" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="395" y="356" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">Set 实现</text>
+  <text x="395" y="378" font-size="13.2" fill="#111827" text-anchor="middle">HashSet / LinkedHashSet / TreeSet</text>
+  <text x="395" y="396" font-size="12.5" fill="#111827" text-anchor="middle">EnumSet / ConcurrentSkipListSet</text>
+  <path d="M 325 286 L 325 326" stroke="#4B5B6B" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
+  <rect x="544" y="330" width="210" height="92" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="649" y="356" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">Queue / Deque 实现</text>
+  <text x="649" y="378" font-size="13.2" fill="#111827" text-anchor="middle">ArrayDeque / LinkedList</text>
+  <text x="649" y="396" font-size="12.5" fill="#111827" text-anchor="middle">PriorityQueue / BlockingQueue</text>
+  <path d="M 529 286 L 529 326" stroke="#4B5B6B" stroke-width="2.12" fill="none" marker-end="url(#ar)"/>
+  <rect x="776" y="230" width="150" height="192" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="2.12" filter="url(#rough)"/>
+  <text x="851" y="260" font-size="19" fill="#111827" text-anchor="middle" font-weight="700">Map</text>
+  <text x="851" y="282" font-size="12.4" fill="#111827" text-anchor="middle">键值映射</text>
+  <text x="851" y="308" font-size="13.5" fill="#111827" text-anchor="middle">HashMap</text>
+  <text x="851" y="326" font-size="13.5" fill="#111827" text-anchor="middle">LinkedHashMap</text>
+  <text x="851" y="344" font-size="13.5" fill="#111827" text-anchor="middle">TreeMap / Hashtable</text>
+  <text x="851" y="362" font-size="13.5" fill="#111827" text-anchor="middle">ConcurrentHashMap</text>
+  <text x="851" y="380" font-size="9.1" fill="#111827" text-anchor="middle">WeakHashMap / IdentityHashMap</text>
+  <text x="851" y="400" font-size="8.8" fill="#111827" text-anchor="middle">EnumMap / ConcurrentSkipListMap</text>
+  <path d="M 570 169 L 760 169" stroke="#4B5B6B" stroke-width="1.77" fill="none" stroke-dasharray="6 4"/>
+  <text x="665" y="160" font-size="13.2" fill="#111827" text-anchor="middle">独立于 Collection：Map 不继承 Collection</text>
+  <rect x="36" y="462" width="880" height="130" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.77" filter="url(#rough)"/>
+  <text x="56" y="490" font-size="10.5" fill="#111827" text-anchor="start">JDK 21 的 SequencedCollection/SequencedSet/SequencedMap 统一了“首尾操作 + 反转视图”：List、Deque、LinkedHashSet、TreeSet、SequencedMap 实现可 reversed()。</text>
+  <text x="56" y="514" font-size="12.4" fill="#111827" text-anchor="start">选择主线：需要索引/顺序用 List；需要去重用 Set；需要排队用 Queue/Deque；需要键值映射用 Map；</text>
+  <text x="56" y="536" font-size="12.4" fill="#111827" text-anchor="start">并发场景优先 ConcurrentHashMap / CopyOnWriteArrayList / BlockingQueue，不要用 Hashtable 或同步包装器代替。</text>
+  <text x="56" y="558" font-size="12.4" fill="#111827" text-anchor="start">底层结构决定复杂度：ArrayList 连续数组、LinkedList 双向链表、HashMap 数组+链表/红黑树、TreeMap 红黑树。</text>
+  <text x="56" y="580" font-size="12.4" fill="#111827" text-anchor="start">JDK 25 口径：List.of/Set.of/Map.of 返回不可变集合；Collections.unmodifiable* 返回只读视图（原集合仍可变）。</text>
+<text x="34" y="664" font-size="12.4" fill="#374151">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
 </svg>

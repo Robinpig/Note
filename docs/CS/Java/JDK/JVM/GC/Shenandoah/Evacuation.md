@@ -1,168 +1,177 @@
 ## Introduction
 
-Shenandoah 的并发疏散（evacuation / concurrent compaction）是它与 G1 young GC / Full GC、ZGC relocation 的核心差异点。G1 和 ZGC 的 evacuation 本质上是**GC 线程自己做**——G1 young GC 是 STW 并行 Cheney 复制，ZGC relocation 是 GC 线程并发搬运 + mutator 被动 self-healing。Shenandoah 则引入了 **speculative copy 协议**，让 mutator 在**写入 from-region 对象时主动参与**疏散。
+Shenandoah 的疏散（evacuation）发生在 Final Mark 之后：此时 CSet 已敲定，所有存活对象都已被标记。并发疏散线程把 CSet 中仍存活的对象拷贝到 to-region，并通过 `ShenandoahForwarding::try_update_forwardee` 在原对象 mark word 中安装 forwardee。拷贝与转发完成之后，再进入独立的 **Concurrent Update Refs** 与 **Final Update Refs** 阶段修正引用。
 
-疏散的核心约束：
-1. 全程与 mutator 并发，不暂停
-2. 维持 from-region 不变式：写入不发生在 from-region
-3. CSet（collection set）里的对象必须最终全部被疏散到 to-region
-4. 引用更新（remap）在**下一轮并发标记期间**顺带完成，不单独做
+与 G1 的疏散相比，Shenandoah 的疏散没有「STW 拷贝」这一步：mutator 继续运行，读到旧对象时由 LRB 负责解析到新副本；需要时 mutator 线程也可以调用 `evacuate_object` 亲自搬对象。JDK 25 中这套流程在基础 `ShenandoahHeap` 与分代子类 `ShenandoahGenerationalHeap` 中各有一份实现。
 
-## CSet Selection（Choosing the Collection Set）
+## CSet Selection
 
-CSet = 本轮要疏散的 from-region 集合。Shenandoah 的 CSet 选择遵循两个目标：
+CSet 选择发生在 Final Mark 结束时，由各代对应的启发式决定：
 
-### Goal 1: Keep Up with Allocation Rate
+- **非分代**：`ShenandoahGarbageThreshold`（默认 25，EXPERIMENTAL）作为 Region 入选的垃圾比例参考
+- **分代 young**：`shenandoahYoungHeuristics.cpp` 按 `young_generation()->get_evacuation_reserve()` 与 `ShenandoahEvacWaste` 计算 `max_cset`
+- **分代 global/old**：`shenandoahGlobalHeuristics.cpp` / `shenandoahOldHeuristics.cpp` 结合 evacuation reserve、old 区域垃圾比例选择
 
-必须回收的空间至少要跟上**上一个 GC 周期内 mutator 新分配的空间**。如果 CSet 太小，堆会持续增长直到耗尽。
-
-### Goal 2: Efficiency First
-
-挑选**存活数据最少**（垃圾占比最高）的 Region。理由：
-
-- 如果一个 Region 里活对象只占 10%，搬 10% 就能释放 90% 空间——效率最高
-- 暂停时间（Final Mark STW）与**根集大小**成正比，与 CSet 大小**无关**——Shenandoah 不需要在 STW 里处理 CSet 引用
-
-这与 G1 young GC 的 CSet 选择完全不同：G1 young GC 只回收 Young Region，Mixed GC 才会加 Old Region，且 young GC 的暂停时间**随 Young Gen 大小线性增长**。
-
-### Default Heuristics
-
-Shenandoah 提供多种启发式，默认的规则大致是：
-
-1. Initial Mark STW 时**初步**选一批垃圾占比 ≥ 60% 的 Region
-2. Final Mark STW 时**最终**确定 CSet，加上存活统计更精确后的 Region
-3. 已分配 Region 比例 ≥ 75% 时**启动**并发标记周期
-
-Shenandoah 有完整的启发式接口（`ShenandoahHeuristics`），不同启发式可插拔替换——基于堆占用率、Region 密度、pace 等指标灵活选择。
-
-## Speculative Copy Protocol
-
-CSet 确定后，GC 线程开始并发疏散。核心是 **speculative copy（推测性拷贝）**：
-
-### Steps
-
-```
-并发 GC 线程：
-  1. 从 CSet 中取一个 from-region
-  2. 遍历 from-region 的所有对象：
-     a. 把对象"推测性"拷贝到自己的线程本地分配缓冲区（TLAB）
-     b. CAS 更新对象的 Brooks pointer word，从指向自身 → 指向推测副本的 Brooks pointer word
-     c. CAS 成功：拿到了权威副本，继续下一个对象
-     d. CAS 失败：另一个线程（GC 或 mutator）抢先拷贝 → 回滚自己的副本，继续
-
-mutator 线程（写入 from-region 对象时）：
-  1. 疏散写屏障检查：evacuation in progress? 对象在 CSet 中?
-  2. 如果是：同样用 speculative copy 协议，拷贝 + CAS
-  3. CAS 成功：得到副本，在副本上执行写入
-  4. CAS 失败：另一个线程抢先 → 回滚，改用对方副本
-```
-
-### CAS Loop Pseudocode
-
-> 以下为**简化伪代码**，非 OpenJDK 实际源码。核心意图是传达 speculation copy + CAS retry 协议。
+预留空间的公式在代码里很直接：`ShenandoahEvacReserve` 控制保留多少堆用于疏散，`ShenandoahEvacWaste` 放大预留量以应对拷贝后体积膨胀。比如 `shenandoahAdaptiveHeuristics.cpp` 中：
 
 ```cpp
-oop ShenandoahEvacuator::speculation_copy(oop from) {
-  address from_fwdptr = (address)from - 8;
+size_t max_cset = (size_t)((1.0 * capacity / 100 * ShenandoahEvacReserve) / ShenandoahEvacWaste);
+```
 
-  for (;;) {
-    // 1. 读当前 Brooks pointer
-    address cur_fwdptr = *from_fwdptr;
-    if (cur_fwdptr != from_fwdptr) {
-      // Brooks pointer 已经不在指向自己 → 对象已被拷贝过
-      // 解引用得到真实副本地址
-      oop real_copy = (oop)cur_fwdptr + 8;
-      return real_copy;
+CSet 太大会导致并发疏散期间没有空闲 Region 可分配，触发 `handle_alloc_failure_evac` 并退化到 STW；因此选择逻辑要在「多回收」与「留足疏散空间」之间平衡。
+
+## Evacuation Protocol
+
+单个对象的疏散核心在 `ShenandoahGenerationalHeap::try_evacuate_object`（非分代版的差异只在目标代恒为 young）。它的步骤是：
+
+1. 从 GCLAB 或共享内存分配 `size` 字节的副本空间
+2. 若分配失败，按目标代处理失败：晋升失败则回退到 young 再试；彻底失败则走 evacuation OOM 协议
+3. `Copy::aligned_disjoint_words` 拷贝对象内容
+4. 拷贝时如果目标为 young 且处于 aging 周期，调用 `increase_object_age(copy_val, from_region->age() + 1)`
+5. 发布前对 stack chunk 做 `relativize_stack_chunk`（避免转发后 mutator 通过快路径看到未处理的 stack chunk）
+6. `ShenandoahForwarding::try_update_forwardee(p, copy_val)` 竞争安装转发指针
+7. 成功返回副本；失败则撤销这次分配（LAB 回退指针 / 非 LAB 用 filler 覆盖），返回竞争者的 forwardee
+
+关键源码：
+
+```cpp
+oop ShenandoahGenerationalHeap::evacuate_object(oop p, Thread* thread) {
+  assert(thread == Thread::current(), "Expected thread parameter to be current thread.");
+  if (ShenandoahThreadLocalData::is_oom_during_evac(thread)) {
+    // This thread went through the OOM during evac protocol. It is safe to return
+    // the forward pointer. It must not attempt to evacuate any other objects.
+    return ShenandoahBarrierSet::resolve_forwarded(p);
+  }
+
+  assert(ShenandoahThreadLocalData::is_evac_allowed(thread), "must be enclosed in oom-evac scope");
+
+  ShenandoahHeapRegion* r = heap_region_containing(p);
+  assert(!r->is_humongous(), "never evacuate humongous objects");
+
+  ShenandoahAffiliation target_gen = r->affiliation();
+  // gc_generation() can change asynchronously and should not be used here.
+  assert(active_generation() != nullptr, "Error");
+  if (active_generation()->is_young() && target_gen == YOUNG_GENERATION) {
+    markWord mark = p->mark();
+    if (mark.is_marked()) {
+      // Already forwarded.
+      return ShenandoahBarrierSet::resolve_forwarded(p);
     }
 
-    // 2. 推测性拷贝
-    oop speculation = (oop)_tlab->alloc(oop_size(from));
-    Copy::aligned_disjoint_words((HeapWord*)from, (HeapWord*)speculation, obj_size);
-    address spec_fwdptr = (address)speculation - 8;
-
-    // 3. CAS 更新 Brooks pointer
-    address prev = Atomic::cmpxchg(from_fwdptr, spec_fwdptr, cur_fwdptr);
-    if (prev == cur_fwdptr) {
-      // CAS 成功！我们的副本成了权威副本
-      return speculation;
+    if (mark.has_displaced_mark_helper()) {
+      // We don't want to deal with MT here just to ensure we read the right mark word.
+      // Skip the potential promotion attempt for this one.
+    } else if (age_census()->is_tenurable(r->age() + mark.age())) {
+      oop result = try_evacuate_object(p, thread, r, OLD_GENERATION);
+      if (result != nullptr) {
+        return result;
+      }
+      // If we failed to promote this aged object, we'll fall through to code below and evacuate to young-gen.
     }
+  }
+  return try_evacuate_object(p, thread, target_gen);
+}
+```
 
-    // CAS 失败：别人抢先了
-    _tlab->undo_alloc(obj_size);  // 回滚推测副本
-    // 用 prev 里的 Brooks pointer 继续尝试
+这段代码同时说明了分代疏散的晋升决策：
+
+- **先看对象年龄**：`age_census()->is_tenurable(r->age() + mark.age())` 判断 Region 年龄 + 对象在 mark word 里的年龄是否达到 tenuring 阈值
+- **能晋升就尝试写 OLD**：`try_evacuate_object(..., OLD_GENERATION)`；失败则 fall through 到 young，不会因为晋升分配失败而让对象留在原地
+- **不在 young 或已转发**：直接返回
+
+`is_oom_during_evac(thread)` 是 evacuation OOM 协议的一部分：一旦线程标记为 evacuation OOM，它之后只能返回 forwardee，不能再申请内存或搬运对象，避免在内存不足时继续加剧失败。
+
+## Forwarding CAS Race
+
+转发安装的竞争用 `try_update_forwardee` 完成（详见 [BrooksPointer](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)）：
+
+```cpp
+inline oop ShenandoahForwarding::try_update_forwardee(oop obj, oop update) {
+  markWord old_mark = obj->mark();
+  if (old_mark.is_marked()) {
+    return cast_to_oop(old_mark.clear_lock_bits().to_pointer());
+  }
+
+  markWord new_mark = markWord::encode_pointer_as_mark(update);
+  markWord prev_mark = obj->cas_set_mark(new_mark, old_mark, memory_order_conservative);
+  if (prev_mark == old_mark) {
+    return update;
+  } else {
+    return cast_to_oop(prev_mark.clear_lock_bits().to_pointer());
   }
 }
 ```
 
-### Why It Is Called "Speculative"
+竞争失败的线程已经分配了副本，必须处理「孤儿副本」：
 
-"推测" 的含义是：拷贝对象时还不知道"这个副本会不会被用到"——可能其他线程抢先拷贝了同一个对象，你的推测副本就白做了，需要回滚。这个推测成本极低（TLAB 上归只是 bump pointer 回退），而在 CSet 里对象通常没有竞争（每个 from-region 里的对象几乎不会被多个线程同时写）。
+```cpp
+if (result == copy_val) {
+  ...
+  return copy_val;
+} else {
+  // Failed to evacuate. We need to deal with the object that is left behind. Since this
+  // new allocation is certainly after TAMS, it will be considered live in the next cycle.
+  // But if it happens to contain references to evacuated regions, those references would
+  // not get updated for this stale copy during this cycle, and we will crash while scanning
+  // it the next cycle.
+  if (alloc_from_lab) {
+    ShenandoahThreadLocalData::gclab(thread)->undo_allocation(copy, size);
+  } else {
+    fill_with_object(copy, size);
+  }
+  ...
+  return result;
+}
+```
 
-## Concurrent Evacuation Invariants
+注意失败路径的注释：副本分配在 TAMS 之后，下一轮标记会把它视为存活；如果它里面引用的是本轮已搬迁的旧地址，下一轮扫描就会出错。因此非 LAB 分配必须用 filler 覆盖掉它，LAB 分配则回退分配指针，保证孤儿副本不会以「看起来存活的对象」形态留在堆里。
 
-Shenandoah 在疏散期间维持两个关键不变式：
+## Mutator-Triggered Evacuation
 
-### Invariant 1: No Writes to from-region
+并发疏散阶段，mutator 从堆字段读到指向 CSet 对象的引用时，`load_reference_barrier_mutator` 会：
 
-**所有对 from-region 对象的写入，要么在拷贝前触发 speculation copy，要么写入 to-region 副本**。这保证了 GC 线程并发拷贝时，from-region 里的对象内容不会被中途修改——拷贝出来的数据总是一致的。
+1. `resolve_forwarded_not_null_mutator(obj)` 检查是否已转发
+2. 如果 `obj == fwd` 且 `is_evacuation_in_progress()`，说明对象还在 from-region 且未被搬走
+3. 创建 `ShenandoahEvacOOMScope`，调用 `_heap->evacuate_object(obj, t)`
+4. 如果拿到了新地址，再调用 `ShenandoahHeap::atomic_update_oop(fwd, load_addr, obj)` 把字段里的旧引用 CAS 成新地址
 
-### Invariant 2: to-region Is Not Moved
+因此 mutator 不是被动等 GC 线程来搬：它读到一个还没疏散的对象时，会直接参与这次疏散。这也是为什么 JDK 25 不需要单独的疏散写屏障——**所有对旧对象的访问都必须先经过 LRB，读到引用时就已经被导向新副本**。
 
-**to-region 对象在疏散期间不会被再次移动**。mutator 读 to-region 对象时，LRB 直接返回自身（Brooks pointer 指向自己），不需要做任何转发。这避免了 read storms（大量并发读同时触发屏障）。
+## Update References
 
-## Read Storms vs Write Storms
+疏散完成后，堆里仍存在大量指向 from-region 旧对象的引用（线程栈、静态字段、对象字段、JNI 句柄等）。JDK 25 用两个阶段完成更新：
 
-传统 concurrent compaction GC（如早期 CMS Full GC）面临 **read storms**——GC 移动对象时，所有 mutator 读路径都被中断、需要跟着转发指针走。Shenandoah 把转发成本从读路径转移到写路径：
+- **Concurrent Update Refs**：工作线程并发遍历根与对象图，把指向 CSet 的旧引用替换成 forwardee；LRB 也会在普通读路径上顺带做局部更新
+- **Concurrent Update Thread Roots**：处理线程栈上的根引用
+- **Final Update Refs（STW）**：VM op 暂停收尾，确保没有遗漏的根和对象字段，然后进入 Cleanup 回收 CSet Region
 
-- **正常读路径**（占 90%+）：LRB 退化为恒等 mov，几乎零开销
-- **写路径**（占 <10%）：需要 speculation copy，有一定开销
+这与旧版「Update References 合在 Concurrent Mark 里」的描述不同：在 JDK 25 的 `ShenandoahConcurrentGC::collect` 里，`entry_evacuate()` 之后才会调用 `entry_update_refs()` 和 `vmop_entry_final_update_refs()`。
 
-Shipilev 在 SpecJBB2015 基准上的测试：**两小时跑下来，mutator 在疏散写屏障里花的时间总计不到 118 微秒**——可忽略。代价转移成功。
+## Degenerated GC and Full GC
 
-## Updating References（Remap）
+并发周期随时可能因为分配过快、疏散失败或外部请求而被取消（`check_cancellation_and_abort`）。此时已经完成的阶段不会白做：退化点记录在 `ShenandoahDegenPoint` 中，Degenerated GC 会从该点继续以 STW 方式完成剩余阶段：
 
-疏散完成后，from-region 可以被回收复用。但 **所有指向 from-region 对象的引用还指向旧位置**。
+| 退化点 | 已经完成的进度 | Degenerated 续跑内容 |
+| --- | --- | --- |
+| `_degenerated_roots` | Init Mark 完成 | 继续扫根、并发/STW 标记、final mark、疏散 |
+| `_degenerated_mark` | 并发标记中 | 继续完成标记，进入 final mark 与疏散 |
+| `_degenerated_evac` | Final Mark 完成，疏散中 | STW 完成 CSet 疏散，再做 update refs |
+| `_degenerated_update_refs` | 疏散完成，更新引用中 | STW 完成 update refs 与清理 |
 
-Shenandoah 不做独立的"remap 阶段"——它在下一轮**并发标记期间顺带**完成 remap：
-
-1. Concurrent Marking 线程遍历对象图
-2. 每次碰到一个对象引用，先 LRB 解 Brooks pointer（自然 remap 到新位置）
-3. 同时如果发现引用仍指向"上一轮 from-region"（对象还没被疏散），直接用 LRB 自愈
-
-把 remap 合进标记让 GC 周期更紧凑，代价是下一轮标记刚开始时，一些引用还指向旧位置——但 LRB 自动处理了。
-
-## Degenerated GC & Full GC
-
-尽管 Shenandoah 的疏散设计精巧，在某些极端情况下仍会退化：
-
-### Degenerated GC
-
-当并发疏散**跟不上 mutator 分配速度**时，堆持续增长。如果堆占用超过某个阈值（通常 92%），Shenandoah 会触发 **Degenerated GC**：
-
-- STW 执行**部分** evacuation（只疏散最紧急的 Region）
-- 比 Full GC 轻，但暂停时间比常规并发周期长
-- 触发原因：heap 扩容跟不上、CSet 太小、分配速率远超 GC 速度
-
-### Full GC
-
-当 Degenerated GC 也不够时，触发 **Full GC**：
-
-- STW 扫描整个堆 + STW 并行拷贝 + STW 更新所有引用
-- 类似其他 GC 的 Full GC，暂停时间随堆大小增长
-- Shenandoah 尽可能避免 Full GC，但无法完全消除
-
-## References
-
-1. [Shenandoah Proposal PDF](https://mail.openjdk.org/pipermail/hotspot-gc-dev/attachments/20160513/cde124dd/ShenandoahProposal.pdf) — speculative copy 原始设计
-2. [PPPJ 2016: Shenandoah](https://tech-notes.accel.dk/programming/java/java12/docs/CSEN/PPPJ2016.pdf) — CSet 选择与 heuristics
-3. [Shipilev: Shenandoah GC September 2017](https://shipilev.net/talks/vmm-Sep2017-shenandoah.pdf) — read storms vs write storms 分析
-4. [Shenandoah GC in JDK 13, Part I](https://rkennke.wordpress.com/2019/05/15/shenandoah-gc-in-jdk13-part-i-load-reference-barriers/) — evacuation write barrier
-5. [Deep Dive into ZGC](https://dl.acm.org/doi/pdf/10.1145/3538532) — ZGC relocation 可对比
+如果连 degenerated 方式也无法推进（比如疏散持续失败），会升级为 **Full GC**：STW 下做完整的标记-压缩，复用同一套标记与疏散代码（`upgrade_to_full`）。`ShenandoahDegeneratedGC` 的 `op_degenerated_fail` / `op_degenerated_futile` 负责处理这两种失败路径。
 
 ## Links
 
 - [Shenandoah 枢纽页与知识地图](/docs/CS/Java/JDK/JVM/GC/Shenandoah.md)
-- [Shenandoah Brooks Pointer（speculative copy 的 CAS 基础）](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)
-- [Shenandoah Concurrent Marking（标记完成后选 CSet）](/docs/CS/Java/JDK/JVM/GC/Shenandoah/ConcurrentMarking.md)
-- [Shenandoah Barriers（疏散写屏障原理）](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Barriers.md)
-- [ZGC Collection Cycle（对比：ZGC relocation 用 self-heal 而非 speculation copy）](/docs/CS/Java/JDK/JVM/GC/ZGC/CollectionCycle.md)
+- [Shenandoah Brooks Pointer](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)
+- [Shenandoah Barriers](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Barriers.md)
+- [Shenandoah Concurrent Marking](/docs/CS/Java/JDK/JVM/GC/Shenandoah/ConcurrentMarking.md)
+- [Shenandoah Generational](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Generational.md)
+
+## References
+
+1. [Shenandoah source: shenandoahHeap.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoahHeap.cpp)
+2. [Shenandoah source: shenandoahGenerationalHeap.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoahGenerationalHeap.cpp)
+3. [Shenandoah source: shenandoahForwarding.inline.hpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoahForwarding.inline.hpp)
+4. [Shenandoah source: shenandoahConcurrentGC.cpp](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shenandoah/shenandoahConcurrentGC.cpp)
+5. [JEP 521: Generational Shenandoah](https://openjdk.org/jeps/521)

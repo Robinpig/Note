@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="700" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="26" fill="#111827" text-anchor="start" font-weight="700">C1 编译管线：HIR → LIR → 线性扫描 → 机器码</text>
+  <text x="34" y="68" font-size="14.4" fill="#374151" text-anchor="start">Compilation::compile_java_method 分三段：build_hir 建图与优化，emit_lir 生成 LIR 并分配寄存器，emit_code_body 输出机器码</text>
+  <rect x="50" y="96" width="200" height="56" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="150.0" y="122.0" font-size="13.2" fill="#111827" text-anchor="middle" font-weight="700">CompilerThread</text>
+  <text x="150.0" y="139.0" font-size="11.4" fill="#1f2937" text-anchor="middle">取 CompileTask</text>
+  <path d="M 250 124 L 276 124" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="280" y="96" width="240" height="56" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="400.0" y="122.0" font-size="13" fill="#111827" text-anchor="middle" font-weight="700">Compilation::compile_method</text>
+  <text x="400.0" y="139.0" font-size="11.4" fill="#1f2937" text-anchor="middle">选择 C1 编译流程</text>
+  <path d="M 520 124 L 546 124" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="550" y="96" width="400" height="56" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="750.0" y="122.0" font-size="13" fill="#111827" text-anchor="middle" font-weight="700">compile_java_method</text>
+  <text x="750.0" y="139.0" font-size="11.4" fill="#1f2937" text-anchor="middle">三段式：build_hir → emit_lir → emit_code_body</text>
+  <rect x="50" y="188" width="430" height="330" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="68" y="216" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">① build_hir：字节码 → HIR</text>
+  <text x="70" y="230" font-size="12.9" fill="#111827" text-anchor="start" font-weight="700">IR / GraphBuilder</text>
+  <text x="240" y="230" font-size="11.6" fill="#374151" text-anchor="start">解析字节码，建立基本块与指令图</text>
+  <text x="70" y="265" font-size="12.9" fill="#111827" text-anchor="start" font-weight="700">optimize_blocks</text>
+  <text x="240" y="265" font-size="11.6" fill="#374151" text-anchor="start">块级清理与条件表达式优化</text>
+  <text x="70" y="300" font-size="12.9" fill="#111827" text-anchor="start" font-weight="700">split_critical_edges</text>
+  <text x="240" y="300" font-size="11.6" fill="#374151" text-anchor="start">拆分临界边，保证边可插入代码</text>
+  <text x="70" y="335" font-size="12.9" fill="#111827" text-anchor="start" font-weight="700">compute_code</text>
+  <text x="240" y="335" font-size="11.6" fill="#374151" text-anchor="start">确定基本块布局与线性顺序</text>
+  <text x="70" y="370" font-size="12.9" fill="#111827" text-anchor="start" font-weight="700">GlobalValueNumbering</text>
+  <text x="240" y="370" font-size="11.6" fill="#374151" text-anchor="start">值编号，消除重复计算</text>
+  <text x="70" y="405" font-size="12.9" fill="#111827" text-anchor="start" font-weight="700">RangeCheckElimination</text>
+  <text x="240" y="405" font-size="11.6" fill="#374151" text-anchor="start">数组边界检查消除（非 OSR）</text>
+  <text x="70" y="440" font-size="12.9" fill="#111827" text-anchor="start" font-weight="700">eliminate_null_checks</text>
+  <text x="240" y="440" font-size="11.6" fill="#374151" text-anchor="start">空检查消除</text>
+  <text x="70" y="475" font-size="12.9" fill="#111827" text-anchor="start" font-weight="700">compute_use_counts</text>
+  <text x="240" y="475" font-size="11.6" fill="#374151" text-anchor="start">计算使用次数供后续阶段</text>
+  <path d="M 480 260 L 510 260 L 510 300" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="520" y="188" width="430" height="330" rx="10" fill="#f7f9fb" stroke="#B7C3CF" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="538" y="216" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">② emit_lir：HIR → LIR + 寄存器分配</text>
+  <rect x="540" y="236" width="390" height="46" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="735.0" y="257.0" font-size="13.7" fill="#111827" text-anchor="middle" font-weight="700">LIRGenerator::block_do</text>
+  <text x="735.0" y="274.0" font-size="11.4" fill="#1f2937" text-anchor="middle">按基本块把 HIR 指令降为 LIR 指令</text>
+  <path d="M 735 282 L 735 302" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <rect x="540" y="306" width="390" height="58" rx="8" fill="#ffffff" stroke="#3C6E9F" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="735.0" y="333.0" font-size="13.6" fill="#111827" text-anchor="middle" font-weight="700">LinearScan::do_linear_scan</text>
+  <text x="735.0" y="350.0" font-size="11.4" fill="#1f2937" text-anchor="middle">局部/全局活跃集 → 区间 → 分配寄存器 → 解析数据流</text>
+  <text x="540" y="386" font-size="12.7" fill="#111827" text-anchor="start" font-weight="700">do_linear_scan 内部顺序：</text>
+  <text x="540" y="406" font-size="11.7" fill="#1f2937" text-anchor="start">• number_instructions / 活跃集分析</text>
+  <text x="540" y="424" font-size="11.7" fill="#1f2937" text-anchor="start">• build_intervals / sort_intervals</text>
+  <text x="540" y="442" font-size="11.7" fill="#1f2937" text-anchor="start">• allocate_registers</text>
+  <text x="540" y="460" font-size="11.7" fill="#1f2937" text-anchor="start">• resolve_data_flow / exception_handlers</text>
+  <text x="540" y="478" font-size="11.7" fill="#1f2937" text-anchor="start">• propagate_spill_slots</text>
+  <text x="540" y="496" font-size="11.7" fill="#1f2937" text-anchor="start">• assign_reg_num / eliminate_spill_moves</text>
+  <rect x="50" y="542" width="900" height="100" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.42" filter="url(#rough)"/>
+  <text x="68" y="570" font-size="15.3" fill="#111827" text-anchor="start" font-weight="700">③ emit_code_body：LIR → 机器码</text>
+  <text x="68" y="594" font-size="12.9" fill="#111827" text-anchor="start">setup_code_buffer 预留指令/常量/stub 空间 → LIR_Assembler::emit_code 逐条翻译 → emit_code_epilog 生成异常/反优化/展开 handler</text>
+  <text x="68" y="616" font-size="12.9" fill="#1f2937" text-anchor="start">最后经 ciEnv::register_method 安装为 nmethod；失败则 bailout，由解释器或其他级别继续运行</text>
+  <path d="M 735 518 L 735 538" stroke="#4B5B6B" stroke-width="1.89" fill="none" marker-end="url(#ar)"/>
+  <text x="34" y="682" font-size="13.2" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

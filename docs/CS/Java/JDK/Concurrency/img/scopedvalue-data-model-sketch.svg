@@ -1,161 +1,161 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="804" viewBox="0 0 960 804" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="804" viewBox="0 0 960 804" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>ScopedValue 的 key、Carrier、Snapshot 与线程绑定模型</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="804" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">ScopedValue 数据模型：key 只是身份，Carrier 是映射链，Snapshot 是动态作用域链</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · java.lang.ScopedValue / Carrier / Snapshot / Thread.scopedValueBindings</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">ScopedValue 数据模型：key 只是身份，Carrier 是映射链，Snapshot 是动态作用域链</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · java.lang.ScopedValue / Carrier / Snapshot / Thread.scopedValueBindings</text>
 
   <!-- 面板1：三类核心对象 -->
-  <rect x="20" y="66" width="920" height="230" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 三个不可变对象：ScopedValue key → Carrier 映射链 → Snapshot 作用域链</text>
+  <rect x="20" y="66" width="920" height="230" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① 三个不可变对象：ScopedValue key → Carrier 映射链 → Snapshot 作用域链</text>
 
-  <rect x="34" y="98" width="194" height="184" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="115" font-size="8.3" fill="#1f2a3a" font-weight="600">ScopedValue&lt;T&gt;（key）</text>
-  <text x="44" y="133" font-size="7.4" fill="#1f2a3a">private final int hash</text>
-  <text x="44" y="149" font-size="7.2" fill="#495057">newInstance()：generateKey()</text>
-  <text x="44" y="165" font-size="7.2" fill="#495057">Marsaglia xor-shift（周期 2^32-1）</text>
-  <text x="44" y="181" font-size="7.2" fill="#495057">不保存任何当前值；仅身份（==）</text>
-  <text x="44" y="198" font-size="7.2" fill="#1f2a3a">hash 决定缓存的两个候选槽位</text>
-  <text x="44" y="214" font-size="7.2" fill="#1f2a3a">通常 private static final：capability</text>
-  <text x="44" y="230" font-size="7" fill="#495057">拿到 key 就能 where 绑定 / get 读取</text>
-  <text x="44" y="246" font-size="7" fill="#495057">无 set / remove；值不驻留在 key 中</text>
-  <text x="44" y="264" font-size="7.1" fill="#1f2a3a">where(k,v) → Carrier.of(k,v)</text>
+  <rect x="34" y="98" width="194" height="184" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="11.4" fill="#111827" font-weight="600">ScopedValue&lt;T&gt;（key）</text>
+  <text x="44" y="133" font-size="11.4" fill="#111827">private final int hash</text>
+  <text x="44" y="149" font-size="11.4" fill="#1f2937">newInstance()：generateKey()</text>
+  <text x="44" y="165" font-size="10.2" fill="#1f2937">Marsaglia xor-shift（周期 2^32-1）</text>
+  <text x="44" y="181" font-size="11.4" fill="#1f2937">不保存任何当前值；仅身份（==）</text>
+  <text x="44" y="198" font-size="11.4" fill="#111827">hash 决定缓存的两个候选槽位</text>
+  <text x="44" y="214" font-size="9.9" fill="#111827">通常 private static final：capability</text>
+  <text x="44" y="230" font-size="10.7" fill="#1f2937">拿到 key 就能 where 绑定 / get 读取</text>
+  <text x="44" y="246" font-size="10.7" fill="#1f2937">无 set / remove；值不驻留在 key 中</text>
+  <text x="44" y="264" font-size="11.4" fill="#111827">where(k,v) → Carrier.of(k,v)</text>
 
-  <rect x="244" y="98" width="344" height="184" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="254" y="115" font-size="8.3" fill="#1f2a3a" font-weight="600">Carrier：不可变映射链表（where 头插）</text>
+  <rect x="244" y="98" width="344" height="184" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="254" y="115" font-size="11.4" fill="#111827" font-weight="600">Carrier：不可变映射链表（where 头插）</text>
 
-  <rect x="252" y="126" width="94" height="58" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="258" y="141" font-size="7.2" fill="#1f2a3a" font-weight="600">Carrier C2</text>
-  <text x="258" y="156" font-size="6.9" fill="#1f2a3a">key = K2</text>
-  <text x="258" y="170" font-size="6.9" fill="#1f2a3a">value = v2</text>
-  <line x1="346" y1="155" x2="360" y2="155" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <rect x="252" y="126" width="94" height="58" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="258" y="141" font-size="11.4" fill="#111827" font-weight="600">Carrier C2</text>
+  <text x="258" y="156" font-size="11.4" fill="#111827">key = K2</text>
+  <text x="258" y="170" font-size="11.4" fill="#111827">value = v2</text>
+  <line x1="346" y1="155" x2="360" y2="155" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="364" y="126" width="94" height="58" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="370" y="141" font-size="7.2" fill="#1f2a3a" font-weight="600">Carrier C1</text>
-  <text x="370" y="156" font-size="6.9" fill="#1f2a3a">key = K1</text>
-  <text x="370" y="170" font-size="6.9" fill="#1f2a3a">value = v1</text>
-  <line x1="458" y1="155" x2="472" y2="155" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <rect x="364" y="126" width="94" height="58" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="370" y="141" font-size="11.4" fill="#111827" font-weight="600">Carrier C1</text>
+  <text x="370" y="156" font-size="11.4" fill="#111827">key = K1</text>
+  <text x="370" y="170" font-size="11.4" fill="#111827">value = v1</text>
+  <line x1="458" y1="155" x2="472" y2="155" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="476" y="126" width="100" height="58" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 3" filter="url(#rough)"/>
-  <text x="484" y="141" font-size="7.2" fill="#1f2a3a" font-weight="600">Carrier C0</text>
-  <text x="484" y="156" font-size="6.9" fill="#1f2a3a">key = K1</text>
-  <text x="484" y="170" font-size="6.9" fill="#1f2a3a">value = v0（旧）</text>
+  <rect x="476" y="126" width="100" height="58" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" stroke-dasharray="4 3" filter="url(#rough)"/>
+  <text x="484" y="141" font-size="11.4" fill="#111827" font-weight="600">Carrier C0</text>
+  <text x="484" y="156" font-size="11.4" fill="#111827">key = K1</text>
+  <text x="484" y="170" font-size="11.2" fill="#111827">value = v0（旧）</text>
 
-  <text x="254" y="200" font-size="7.2" fill="#1f2a3a">每个节点：bitmask / key / value / prev；不可变、线程安全</text>
-  <text x="254" y="216" font-size="7.1" fill="#1f2a3a">C2 在前 → 同 key 时 v2 遮蔽 v0；Carrier.get 从新到旧找</text>
-  <text x="254" y="232" font-size="7.1" fill="#1f2a3a">bitmask = key.bitmask() | prev.bitmask；value 允许为 null</text>
-  <text x="254" y="248" font-size="7.1" fill="#495057">where(k1,v1).where(k2,v2) 只构造映射，不改变线程绑定</text>
-  <text x="254" y="264" font-size="7.1" fill="#495057">Carrier.get(key)：仅查本链；缺失 NoSuchElementException</text>
+  <text x="254" y="200" font-size="11.4" fill="#111827">每个节点：bitmask / key / value / prev；不可变、线程安全</text>
+  <text x="254" y="216" font-size="11.4" fill="#111827">C2 在前 → 同 key 时 v2 遮蔽 v0；Carrier.get 从新到旧找</text>
+  <text x="254" y="232" font-size="11.4" fill="#111827">bitmask = key.bitmask() | prev.bitmask；value 允许为 null</text>
+  <text x="254" y="248" font-size="11.4" fill="#1f2937">where(k1,v1).where(k2,v2) 只构造映射，不改变线程绑定</text>
+  <text x="254" y="264" font-size="11.2" fill="#1f2937">Carrier.get(key)：仅查本链；缺失 NoSuchElementException</text>
 
-  <rect x="604" y="98" width="322" height="184" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="614" y="115" font-size="8.3" fill="#1f2a3a" font-weight="600">Snapshot：动态作用域链（run/call 压栈）</text>
+  <rect x="604" y="98" width="322" height="184" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="614" y="115" font-size="11.4" fill="#111827" font-weight="600">Snapshot：动态作用域链（run/call 压栈）</text>
 
-  <rect x="614" y="126" width="172" height="40" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="622" y="141" font-size="7.2" fill="#1f2a3a" font-weight="600">Snapshot S2（最内层）</text>
-  <text x="622" y="156" font-size="6.9" fill="#1f2a3a">bindings = C2；bitmask = C2 | prev</text>
-  <line x1="700" y1="166" x2="700" y2="176" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <rect x="614" y="126" width="172" height="40" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="622" y="141" font-size="11.4" fill="#111827" font-weight="600">Snapshot S2（最内层）</text>
+  <text x="622" y="156" font-size="9.7" fill="#111827">bindings = C2；bitmask = C2 | prev</text>
+  <line x1="700" y1="166" x2="700" y2="176" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="614" y="180" width="172" height="40" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="622" y="195" font-size="7.2" fill="#1f2a3a" font-weight="600">Snapshot S1（外层）</text>
-  <text x="622" y="210" font-size="6.9" fill="#1f2a3a">bindings = C1；prev → EMPTY</text>
-  <line x1="700" y1="220" x2="700" y2="230" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <rect x="614" y="180" width="172" height="40" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="622" y="195" font-size="11.4" fill="#111827" font-weight="600">Snapshot S1（外层）</text>
+  <text x="622" y="210" font-size="10.9" fill="#111827">bindings = C1；prev → EMPTY</text>
+  <line x1="700" y1="220" x2="700" y2="230" stroke="#1e1e1e" stroke-width="1.42" marker-end="url(#ah)"/>
 
-  <rect x="614" y="234" width="172" height="34" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 3" filter="url(#rough)"/>
-  <text x="622" y="256" font-size="7.2" fill="#1f2a3a">EMPTY_SNAPSHOT（bindings=null，bitmask=0）</text>
+  <rect x="614" y="234" width="172" height="34" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" stroke-dasharray="4 3" filter="url(#rough)"/>
+  <text x="622" y="256" font-size="7.2" fill="#111827">EMPTY_SNAPSHOT（bindings=null，bitmask=0）</text>
 
-  <text x="798" y="140" font-size="7.1" fill="#1f2a3a">find(key) 由内向外：</text>
-  <text x="798" y="156" font-size="7" fill="#1f2a3a">外层 Snapshot 用累积</text>
-  <text x="798" y="171" font-size="7" fill="#1f2a3a">bitmask 先跳过不可能</text>
-  <text x="798" y="186" font-size="7" fill="#1f2a3a">含 key 的链段；内层</text>
-  <text x="798" y="201" font-size="7" fill="#1f2a3a">Carrier 再按 key 身份 ==</text>
-  <text x="798" y="216" font-size="7" fill="#1f2a3a">匹配；找不到返回 NIL</text>
-  <text x="798" y="236" font-size="7" fill="#495057">NIL 是独立 Object 哨兵：</text>
-  <text x="798" y="251" font-size="7" fill="#495057">绑定 null 与未绑定可区分</text>
+  <text x="798" y="140" font-size="11.4" fill="#111827">find(key) 由内向外：</text>
+  <text x="798" y="156" font-size="11.4" fill="#111827">外层 Snapshot 用累积</text>
+  <text x="798" y="171" font-size="11.4" fill="#111827">bitmask 先跳过不可能</text>
+  <text x="798" y="186" font-size="11.4" fill="#111827">含 key 的链段；内层</text>
+  <text x="798" y="201" font-size="10.4" fill="#111827">Carrier 再按 key 身份 ==</text>
+  <text x="798" y="216" font-size="11.4" fill="#111827">匹配；找不到返回 NIL</text>
+  <text x="798" y="236" font-size="10.4" fill="#1f2937">NIL 是独立 Object 哨兵：</text>
+  <text x="798" y="251" font-size="10.9" fill="#1f2937">绑定 null 与未绑定可区分</text>
 
   <!-- 面板2：Thread 状态与缓存 -->
-  <rect x="20" y="306" width="920" height="236" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="326" font-size="10.2" fill="#1f2a3a" font-weight="600">② Thread 上的绑定字段（四种状态）与每线程 scopedValueCache</text>
+  <rect x="20" y="306" width="920" height="236" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="326" font-size="13.5" fill="#111827" font-weight="600">② Thread 上的绑定字段（四种状态）与每线程 scopedValueCache</text>
 
-  <rect x="34" y="338" width="212" height="76" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="44" y="354" font-size="7.8" fill="#1f2a3a" font-weight="600">1. NEW_THREAD_BINDINGS</text>
-  <text x="44" y="370" font-size="7.1" fill="#1f2a3a">值是 Thread.class 哨兵</text>
-  <text x="44" y="386" font-size="7" fill="#495057">新线程：从未绑定、也未继承</text>
-  <text x="44" y="402" font-size="7" fill="#495057">读取时视为 EMPTY_SNAPSHOT</text>
+  <rect x="34" y="338" width="212" height="76" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="354" font-size="11.4" fill="#111827" font-weight="600">1. NEW_THREAD_BINDINGS</text>
+  <text x="44" y="370" font-size="11.4" fill="#111827">值是 Thread.class 哨兵</text>
+  <text x="44" y="386" font-size="11.4" fill="#1f2937">新线程：从未绑定、也未继承</text>
+  <text x="44" y="402" font-size="11.4" fill="#1f2937">读取时视为 EMPTY_SNAPSHOT</text>
 
-  <rect x="256" y="338" width="212" height="76" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="266" y="354" font-size="7.8" fill="#1f2a3a" font-weight="600">2. EMPTY_SNAPSHOT</text>
-  <text x="266" y="370" font-size="7.1" fill="#1f2a3a">明确空绑定</text>
-  <text x="266" y="386" font-size="7" fill="#495057">bindings = null，bitmask = 0</text>
-  <text x="266" y="402" font-size="7" fill="#495057">与“全新线程”区分开</text>
+  <rect x="256" y="338" width="212" height="76" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="266" y="354" font-size="11.4" fill="#111827" font-weight="600">2. EMPTY_SNAPSHOT</text>
+  <text x="266" y="370" font-size="11.4" fill="#111827">明确空绑定</text>
+  <text x="266" y="386" font-size="11.4" fill="#1f2937">bindings = null，bitmask = 0</text>
+  <text x="266" y="402" font-size="11.4" fill="#1f2937">与“全新线程”区分开</text>
 
-  <rect x="478" y="338" width="212" height="76" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="488" y="354" font-size="7.8" fill="#1f2a3a" font-weight="600">3. Snapshot 实例</text>
-  <text x="488" y="370" font-size="7.1" fill="#1f2a3a">当前最内层绑定快照</text>
-  <text x="488" y="386" font-size="7" fill="#495057">prev 指向外层，bitmask 累积</text>
-  <text x="488" y="402" font-size="7" fill="#495057">Thread 字段直接指向它</text>
+  <rect x="478" y="338" width="212" height="76" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="488" y="354" font-size="11.4" fill="#111827" font-weight="600">3. Snapshot 实例</text>
+  <text x="488" y="370" font-size="11.4" fill="#111827">当前最内层绑定快照</text>
+  <text x="488" y="386" font-size="11.4" fill="#1f2937">prev 指向外层，bitmask 累积</text>
+  <text x="488" y="402" font-size="11.4" fill="#1f2937">Thread 字段直接指向它</text>
 
-  <rect x="700" y="338" width="212" height="76" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="710" y="354" font-size="7.8" fill="#1f2a3a" font-weight="600">4. null（位置未知）</text>
-  <text x="710" y="370" font-size="7.1" fill="#1f2a3a">可能有绑定，但字段里不知道</text>
-  <text x="710" y="386" font-size="7" fill="#495057">调用 Thread.findScopedValueBindings()</text>
-  <text x="710" y="402" font-size="7" fill="#495057">沿栈找；无则写回 EMPTY</text>
+  <rect x="700" y="338" width="212" height="76" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="710" y="354" font-size="11.4" fill="#111827" font-weight="600">4. null（位置未知）</text>
+  <text x="710" y="370" font-size="11.4" fill="#111827">可能有绑定，但字段里不知道</text>
+  <text x="710" y="386" font-size="10.2" fill="#1f2937">调用 Thread.findScopedValueBindings()</text>
+  <text x="710" y="402" font-size="11.4" fill="#1f2937">沿栈找；无则写回 EMPTY</text>
 
-  <rect x="34" y="426" width="878" height="102" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="443" font-size="8" fill="#1f2a3a" font-weight="600">Thread.scopedValueCache()：懒分配的 Object[]（key/value 交错，长度 CACHE_TABLE_SIZE × 2；默认 16 entries → 32 槽）</text>
+  <rect x="34" y="426" width="878" height="102" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="443" font-size="11.4" fill="#111827" font-weight="600">Thread.scopedValueCache()：懒分配的 Object[]（key/value 交错，长度 CACHE_TABLE_SIZE × 2；默认 16 entries → 32 槽）</text>
 
-  <rect x="46" y="454" width="62" height="42" rx="3" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="52" y="470" font-size="6.8" fill="#1f2a3a">slot 0</text>
-  <text x="52" y="486" font-size="6.5" fill="#495057">key | value</text>
-  <rect x="112" y="454" width="62" height="42" rx="3" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="118" y="470" font-size="6.8" fill="#1f2a3a">slot 1</text>
-  <text x="118" y="486" font-size="6.5" fill="#495057">key | value</text>
-  <rect x="178" y="454" width="62" height="42" rx="3" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="184" y="470" font-size="6.8" fill="#1f2a3a">slot 2</text>
-  <text x="184" y="486" font-size="6.5" fill="#495057">key | value</text>
-  <rect x="244" y="454" width="50" height="42" rx="3" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 3" filter="url(#rough)"/>
-  <text x="258" y="478" font-size="8" fill="#1f2a3a">…</text>
-  <text x="300" y="468" font-size="7.1" fill="#1f2a3a">每线程一份</text>
-  <text x="300" y="484" font-size="7" fill="#495057">首次 Cache.put 时分配</text>
-  <text x="300" y="496" font-size="6.8" fill="#495057">get 命中直接返回（包括 null 值）</text>
+  <rect x="46" y="454" width="62" height="42" rx="3" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="52" y="470" font-size="11.4" fill="#111827">slot 0</text>
+  <text x="52" y="486" font-size="10.2" fill="#1f2937">key | value</text>
+  <rect x="112" y="454" width="62" height="42" rx="3" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="118" y="470" font-size="11.4" fill="#111827">slot 1</text>
+  <text x="118" y="486" font-size="10.2" fill="#1f2937">key | value</text>
+  <rect x="178" y="454" width="62" height="42" rx="3" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="184" y="470" font-size="11.4" fill="#111827">slot 2</text>
+  <text x="184" y="486" font-size="10.2" fill="#1f2937">key | value</text>
+  <rect x="244" y="454" width="50" height="42" rx="3" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.35" stroke-dasharray="4 3" filter="url(#rough)"/>
+  <text x="258" y="478" font-size="11.4" fill="#111827">…</text>
+  <text x="300" y="468" font-size="11.4" fill="#111827">每线程一份</text>
+  <text x="300" y="484" font-size="11.4" fill="#1f2937">首次 Cache.put 时分配</text>
+  <text x="300" y="496" font-size="11.4" fill="#1f2937">get 命中直接返回（包括 null 值）</text>
 
-  <text x="450" y="460" font-size="7.2" fill="#1f2a3a">· 候选槽位：primary = hash &amp; SLOT_MASK；secondary = (hash &gt;&gt;&gt; 4) &amp; SLOT_MASK</text>
-  <text x="450" y="476" font-size="7.1" fill="#1f2a3a">· JavaUtilConcurrentTLRAccess.nextSecondaryThreadLocalRandomSeed() 选 victim</text>
-  <text x="450" y="492" font-size="7.1" fill="#1f2a3a">· Cache.invalidate(bitmask)：进入 / 退出 run、call 各清一次候选槽位</text>
-  <text x="450" y="508" font-size="6.9" fill="#495057">· 缓存是性能提示；语义真相在 Thread.scopedValueBindings 的 Snapshot 链</text>
+  <text x="450" y="460" font-size="11.2" fill="#111827">· 候选槽位：primary = hash &amp; SLOT_MASK；secondary = (hash &gt;&gt;&gt; 4) &amp; SLOT_MASK</text>
+  <text x="450" y="476" font-size="10.9" fill="#111827">· JavaUtilConcurrentTLRAccess.nextSecondaryThreadLocalRandomSeed() 选 victim</text>
+  <text x="450" y="492" font-size="9" fill="#111827">· Cache.invalidate(bitmask)：进入 / 退出 run、call 各清一次候选槽位</text>
+  <text x="450" y="508" font-size="11.4" fill="#1f2937">· 缓存是性能提示；语义真相在 Thread.scopedValueBindings 的 Snapshot 链</text>
 
   <!-- 面板3：find 与读法 -->
-  <rect x="20" y="552" width="920" height="232" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="572" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 慢路径 Snapshot.find 与公开读法的语义</text>
+  <rect x="20" y="552" width="920" height="232" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="572" font-size="13.5" fill="#111827" font-weight="600">③ 慢路径 Snapshot.find 与公开读法的语义</text>
 
-  <rect x="34" y="584" width="474" height="186" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="44" y="601" font-size="7.8" fill="#1f2a3a" font-weight="600">Snapshot.find(key)（key 身份匹配，不是 equals）</text>
-  <text x="44" y="619" font-size="7.2" fill="#1f2a3a">bits = key.bitmask() = 1 &lt;&lt; primaryIndex(key) | 1 &lt;&lt; (secondaryIndex(key) + 16)</text>
-  <text x="44" y="636" font-size="7.2" fill="#1f2a3a">for snapshot = 当前 Snapshot; containsAll(snapshot.bitmask, bits); snapshot = prev:</text>
-  <text x="52" y="653" font-size="7.2" fill="#1f2a3a">for carrier = snapshot.bindings; carrier != null &amp;&amp;</text>
-  <text x="60" y="669" font-size="7.2" fill="#1f2a3a">containsAll(carrier.bitmask, bits); carrier = carrier.prev:</text>
-  <text x="68" y="685" font-size="7.2" fill="#1f2a3a">if (carrier.getKey() == key) return carrier.get();  // 可为 null</text>
-  <text x="44" y="703" font-size="7.2" fill="#1f2a3a">return NIL（new Object() 私有哨兵）；EMPTY_SNAPSHOT 的 bitmask=0</text>
-  <text x="44" y="720" font-size="7" fill="#495057">containsAll(mask, bits) = (mask &amp; bits) == bits：不包含两个候选位就整段跳过</text>
-  <text x="44" y="737" font-size="7" fill="#495057">Snapshot.bitmask = bindings.bitmask | prev.bitmask；Carrier.bitmask = key.bitmask() | 前驱</text>
-  <text x="44" y="756" font-size="7" fill="#495057">get() 未命中缓存才调用 slowGet()；慢路径找到后 Cache.put，找不到不写负缓存</text>
+  <rect x="34" y="584" width="474" height="186" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="601" font-size="11.4" fill="#111827" font-weight="600">Snapshot.find(key)（key 身份匹配，不是 equals）</text>
+  <text x="44" y="619" font-size="11.4" fill="#111827">bits = key.bitmask() = 1 &lt;&lt; primaryIndex(key) | 1 &lt;&lt; (secondaryIndex(key) + 16)</text>
+  <text x="44" y="636" font-size="10.9" fill="#111827">for snapshot = 当前 Snapshot; containsAll(snapshot.bitmask, bits); snapshot = prev:</text>
+  <text x="52" y="653" font-size="11.4" fill="#111827">for carrier = snapshot.bindings; carrier != null &amp;&amp;</text>
+  <text x="60" y="669" font-size="11.4" fill="#111827">containsAll(carrier.bitmask, bits); carrier = carrier.prev:</text>
+  <text x="68" y="685" font-size="11.4" fill="#111827">if (carrier.getKey() == key) return carrier.get();  // 可为 null</text>
+  <text x="44" y="703" font-size="11.4" fill="#111827">return NIL（new Object() 私有哨兵）；EMPTY_SNAPSHOT 的 bitmask=0</text>
+  <text x="44" y="720" font-size="11.4" fill="#1f2937">containsAll(mask, bits) = (mask &amp; bits) == bits：不包含两个候选位就整段跳过</text>
+  <text x="44" y="737" font-size="10.2" fill="#1f2937">Snapshot.bitmask = bindings.bitmask | prev.bitmask；Carrier.bitmask = key.bitmask() | 前驱</text>
+  <text x="44" y="756" font-size="11.4" fill="#1f2937">get() 未命中缓存才调用 slowGet()；慢路径找到后 Cache.put，找不到不写负缓存</text>
 
-  <rect x="518" y="584" width="408" height="186" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
-  <text x="528" y="601" font-size="7.8" fill="#1f2a3a" font-weight="600">公开方法的边界口径</text>
-  <text x="528" y="619" font-size="7.2" fill="#1f2a3a">· get()：未绑定 → NoSuchElementException("ScopedValue not bound")</text>
-  <text x="528" y="636" font-size="7.2" fill="#1f2a3a">· isBound()：findBinding() != NIL → true（绑定 null 也为 true）</text>
-  <text x="528" y="653" font-size="7.2" fill="#1f2a3a">· orElse(other)：JDK 25 起 other 非 null → 否则 NPE</text>
-  <text x="536" y="669" font-size="7" fill="#495057">绑定 null 时返回 null，不返回 other；未绑定才返回 other</text>
-  <text x="528" y="686" font-size="7.2" fill="#1f2a3a">· orElseThrow(supplier)：未绑定时 throw supplier.get()</text>
-  <text x="528" y="703" font-size="7.2" fill="#1f2a3a">· Carrier.get(key)：只在本 Carrier 链查，缺失</text>
-  <text x="536" y="719" font-size="7" fill="#495057">NoSuchElementException("No mapping present")</text>
-  <text x="528" y="737" font-size="7.1" fill="#1f2a3a">· 未绑定：isBound=false；绑定 null：isBound=true、get=null</text>
-  <text x="528" y="754" font-size="7.1" fill="#1f2a3a">· 写绑定只能 where(...).run/call，不存在 set / remove</text>
+  <rect x="518" y="584" width="408" height="186" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="528" y="601" font-size="11.4" fill="#111827" font-weight="600">公开方法的边界口径</text>
+  <text x="528" y="619" font-size="11.2" fill="#111827">· get()：未绑定 → NoSuchElementException("ScopedValue not bound")</text>
+  <text x="528" y="636" font-size="11.4" fill="#111827">· isBound()：findBinding() != NIL → true（绑定 null 也为 true）</text>
+  <text x="528" y="653" font-size="11.4" fill="#111827">· orElse(other)：JDK 25 起 other 非 null → 否则 NPE</text>
+  <text x="536" y="669" font-size="11.4" fill="#1f2937">绑定 null 时返回 null，不返回 other；未绑定才返回 other</text>
+  <text x="528" y="686" font-size="11.4" fill="#111827">· orElseThrow(supplier)：未绑定时 throw supplier.get()</text>
+  <text x="528" y="703" font-size="11.4" fill="#111827">· Carrier.get(key)：只在本 Carrier 链查，缺失</text>
+  <text x="536" y="719" font-size="11.4" fill="#1f2937">NoSuchElementException("No mapping present")</text>
+  <text x="528" y="737" font-size="11.4" fill="#111827">· 未绑定：isBound=false；绑定 null：isBound=true、get=null</text>
+  <text x="528" y="754" font-size="11.4" fill="#111827">· 写绑定只能 where(...).run/call，不存在 set / remove</text>
 </svg>

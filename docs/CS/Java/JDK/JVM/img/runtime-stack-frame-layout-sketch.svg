@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="930" viewBox="0 0 1120 930" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="59" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="930" fill="#ffffff"/>
+  <text x="34" y="44" font-size="23" fill="#111827" text-anchor="start" font-weight="700">HotSpot 线程栈：合并的 Java/native 栈与帧布局</text>
+  <text x="34" y="74" font-size="13.5" fill="#374151" text-anchor="start">每个 JavaThread 一块 OS 栈；解释器帧与编译帧都在其上，-Xss 同时约束 Java 与 JNI 调用深度</text>
+  <rect x="36" y="96" width="460" height="640" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">① 单个 JavaThread 的向下增长栈</text>
+  <text x="56" y="136" font-size="12.5" fill="#374151" text-anchor="start">高地址 stack_base</text>
+  <rect x="56" y="140" width="420" height="62" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="266.0" y="165.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">Caller frame（调用者）</text>
+  <text x="266.0" y="185.0" font-size="10.8" fill="#374151" text-anchor="middle">sender frame</text>
+  <rect x="56" y="212" width="420" height="54" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="266.0" y="233.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">Frame 元数据：old fp + return pc</text>
+  <text x="266.0" y="253.0" font-size="10.8" fill="#374151" text-anchor="middle">fp 指向此处；frame::pc() 取返回地址</text>
+  <rect x="56" y="276" width="420" height="62" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="266.0" y="301.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">局部变量与参数（locals）</text>
+  <text x="266.0" y="321.0" font-size="10.8" fill="#374151" text-anchor="middle">slot 0 = this（实例方法）；long/double 占 2 槽</text>
+  <rect x="56" y="348" width="420" height="62" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="266.0" y="373.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">解释器帧头：Method* / mirror / mdp</text>
+  <text x="266.0" y="393.0" font-size="10.8" fill="#374151" text-anchor="middle">cache / locals 指针 / bcp / last_sp / sender_sp</text>
+  <rect x="56" y="420" width="420" height="62" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="266.0" y="445.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">monitor 记录块 + 操作数栈</text>
+  <text x="266.0" y="465.0" font-size="10.8" fill="#374151" text-anchor="middle">sp 指向栈顶；max_stack / max_locals 来自 Code 属性</text>
+  <rect x="56" y="492" width="420" height="62" rx="10" fill="#fff0f0" stroke="#b04a4a" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="266.0" y="517.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">JNI 调用：同一栈上的 C/native 帧</text>
+  <text x="266.0" y="537.0" font-size="10.8" fill="#374151" text-anchor="middle">native wrapper + C 栈帧；非独立 native stack</text>
+  <rect x="56" y="564" width="420" height="54" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="266.0" y="585.0" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="600">低地址端保护区</text>
+  <text x="266.0" y="605.0" font-size="10.8" fill="#374151" text-anchor="middle">guard / reserved / shadow 页，栈溢出检测</text>
+  <text x="56" y="656" font-size="12.5" fill="#374151" text-anchor="start">向下增长：sp ↓，fp 锚定帧基址</text>
+  <text x="56" y="688" font-size="12.5" fill="#b04a4a" text-anchor="start">Java 栈满 → StackOverflowError</text>
+  <text x="56" y="720" font-size="12.5" fill="#b04a4a" text-anchor="start">native 栈越界 → 可能直接崩溃，不保证 Java 异常</text>
+  <rect x="516" y="96" width="568" height="640" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="536" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">② x86-64 解释器帧 vs 编译帧</text>
+  <text x="536" y="136" font-size="13" fill="#111827" text-anchor="start" font-weight="600">解释器帧（Asm interpreter，向上看高地址）</text>
+  <rect x="536" y="148" width="520" height="38" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="796.0" y="172.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="600">expression stack（sp →）</text>
+  <rect x="536" y="192" width="520" height="38" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="796.0" y="216.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="600">monitors / monitor block size</text>
+  <rect x="536" y="236" width="520" height="38" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="796.0" y="260.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="600">bcp（字节码指针）</text>
+  <rect x="536" y="280" width="520" height="38" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="796.0" y="304.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="600">locals 指针 / ConstantPoolCache*</text>
+  <rect x="536" y="324" width="520" height="38" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="796.0" y="348.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="600">Method* / mirror / methodData</text>
+  <rect x="536" y="368" width="520" height="38" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="796.0" y="392.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="600">last_sp / sender_sp / old fp / return pc</text>
+  <text x="536" y="438" font-size="13" fill="#111827" text-anchor="start" font-weight="600">编译帧（C1/C2 nmethod）</text>
+  <rect x="536" y="450" width="520" height="36" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="796.0" y="473.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="600">return addr / saved rbp（fp）</text>
+  <rect x="536" y="492" width="520" height="36" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="796.0" y="515.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="600">spills / locals（寄存器分配后）</text>
+  <rect x="536" y="534" width="520" height="36" rx="10" fill="#f3eefc" stroke="#6b4fa0" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="796.0" y="557.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="600">outgoing arguments / expression stack</text>
+  <rect x="536" y="576" width="520" height="36" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="796.0" y="599.0" font-size="12.2" fill="#111827" text-anchor="middle" font-weight="600">oop map 描述栈上引用，GC 扫描用</text>
+  <text x="536" y="626" font-size="12.2" fill="#374151" text-anchor="start">编译帧不是栈式机：大部分值在寄存器，栈只放溢出与调用参数</text>
+  <rect x="36" y="752" width="1048" height="130" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="782" font-size="15" fill="#111827" text-anchor="start" font-weight="600">读图要点</text>
+  <text x="56" y="788" font-size="13" fill="#374151" text-anchor="start">• JVMS 的「局部变量表 + 操作数栈」在解释器帧有直接对应；编译后局部变量与操作数主要由寄存器承载。</text>
+  <text x="56" y="816" font-size="13" fill="#374151" text-anchor="start">• 解释器帧保存 Method*、BCP 与 ConstantPoolCache*；解析结果与调用目标都从这些指针获取。</text>
+  <text x="56" y="844" font-size="13" fill="#374151" text-anchor="start">• HotSpot 不单独分配 Native Method Stack：JNI 调用直接在当前线程 OS 栈上追加 C 帧，栈深与 -Xss 共享。</text>
+  <text x="34" y="913" font-size="11.5" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

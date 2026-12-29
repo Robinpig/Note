@@ -4,7 +4,7 @@
 
 mutex 是内核中"严格语义"的睡眠互斥锁：同一时刻只有一个持有者、只有持有者能解锁、不可递归，但**临界区内可以睡眠**。spinlock 忙等烧 CPU，只在临界区极短时划算；只要临界区可能阻塞（分配内存、拷贝数据、I/O），就必须用 mutex。理论视角见 [Semaphores](/docs/CS/OS/process.md?id=semaphores)。
 
-mutex 的全部状态压缩在一个原子长字 `owner` 里，加锁路径按代价逐级降级：**快路径（一次 cmpxchg）→ 中速路径（乐观自旋，不睡）→ 慢路径（入队睡眠 + 交锁移交）**。三级结构的思想与用户态的 [futex 三态锁](/docs/CS/OS/Linux/Lock/futex.md?id=user-space-implementation-three-state-lock)完全一致，只是内核里多了"等锁移交（handoff）"这一层反饥饿机制。
+mutex 的全部状态压缩在一个原子长字 `owner` 里，加锁路径按代价逐级降级：**快路径（一次 cmpxchg）→ 中速路径（乐观自旋，不睡）→ 慢路径（入队睡眠 + 交锁移交）**。三级结构的思想与用户态的 [futex 三态锁](/docs/CS/OS/Linux/Lock/futex.md?id=fast-path-userspace-lock-protocol)完全一致，只是内核里多了"等锁移交（handoff）"这一层反饥饿机制。
 
 ## struct mutex and the Owner's Three Flag Bits
 

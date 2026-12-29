@@ -3,6 +3,12 @@
 [io_uring](/docs/CS/OS/Linux/IO/io_uring.md) 是 Linux 5.1 引入的异步 I/O 接口：应用通过共享的 SQ/CQ 两个 ring buffer
 与内核批量提交 I/O 请求、收割完成事件，一次提交可以处理多个请求，从而大幅减少系统调用次数，并支持真正异步的 buffered/direct 文件 I/O 与网络 I/O。
 
+下图对比 JUring 直调路径与 JDK 主线现状，并标出 io_uring 的共享 SQ/CQ 环：
+
+![io_uring 与 Java 接入](./img/uring-sketch.svg)
+
+图 1. io_uring 与 Java 的接入方式：读法是上方为 JUring 经 FFM 进入共享环的主路径，左下为 JDK 主线与其他接入方式。
+
 Java 生态访问 io_uring 的路径分三类：
 
 1. **JDK 主线**：Linux 上的 NIO Selector 长期基于 [epoll](/docs/CS/OS/Linux/IO/epoll.md) 实现（`sun.nio.ch.EPoll*`），

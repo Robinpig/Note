@@ -1,103 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>CountDownLatch 架构：AQS state 计数与共享等待队列</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="720" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">CountDownLatch 架构：AQS state 倒计数与共享等待队列</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · CountDownLatch.java / AbstractQueuedSynchronizer.java · 一次性闸门、无 Condition、无锁竞争、只有 park/unpark</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">CountDownLatch 架构：AQS state 倒计数与共享等待队列</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · CountDownLatch.java / AbstractQueuedSynchronizer.java · 一次性闸门、无 Condition、无锁竞争、只有 park/unpark</text>
 
   <!-- 左上：结构 -->
-  <rect x="20" y="66" width="450" height="310" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① CountDownLatch / Sync 结构</text>
+  <rect x="20" y="66" width="450" height="310" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① CountDownLatch / Sync 结构</text>
 
-  <rect x="34" y="98" width="422" height="92" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="115" font-size="7.9" fill="#1f2a3a" font-weight="600">public class CountDownLatch { private final Sync sync; }</text>
-  <text x="44" y="132" font-size="7.2" fill="#1f2a3a">CountDownLatch(int count)：count &lt; 0 抛 IllegalArgumentException</text>
-  <text x="44" y="148" font-size="7.2" fill="#1f2a3a">Sync extends AbstractQueuedSynchronizer：state 就是剩余计数</text>
-  <text x="44" y="164" font-size="7.2" fill="#1f2a3a">Sync(int count) → setState(count)（构造后通过 final sync 安全发布）</text>
-  <text x="44" y="180" font-size="7.1" fill="#b23a3a">没有 AQS 之外的自有锁/Condition；所有同步都委托给 sync</text>
+  <rect x="34" y="98" width="422" height="92" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="11.4" fill="#111827" font-weight="600">public class CountDownLatch { private final Sync sync; }</text>
+  <text x="44" y="132" font-size="11.4" fill="#111827">CountDownLatch(int count)：count &lt; 0 抛 IllegalArgumentException</text>
+  <text x="44" y="148" font-size="11.4" fill="#111827">Sync extends AbstractQueuedSynchronizer：state 就是剩余计数</text>
+  <text x="44" y="164" font-size="11.4" fill="#111827">Sync(int count) → setState(count)（构造后通过 final sync 安全发布）</text>
+  <text x="44" y="180" font-size="11.4" fill="#b23a3a">没有 AQS 之外的自有锁/Condition；所有同步都委托给 sync</text>
 
-  <rect x="34" y="200" width="422" height="94" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="217" font-size="7.9" fill="#1f2a3a" font-weight="600">Sync 的两个模板钩子</text>
-  <text x="44" y="234" font-size="7.2" fill="#1f2a3a">tryAcquireShared(acquires)：getState() == 0 ? 1 : -1</text>
-  <text x="44" y="250" font-size="7.2" fill="#1f2a3a">tryReleaseShared(releases)：CAS 循环把 state 减 1</text>
-  <text x="44" y="266" font-size="7.2" fill="#1f2a3a">  仅当 nextc == 0（本次把计数减到 0）时返回 true</text>
-  <text x="44" y="284" font-size="7.1" fill="#495057">getCount() 返回 getState() 的 int（public 签名扩宽为 long）</text>
+  <rect x="34" y="200" width="422" height="94" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="217" font-size="11.4" fill="#111827" font-weight="600">Sync 的两个模板钩子</text>
+  <text x="44" y="234" font-size="11.4" fill="#111827">tryAcquireShared(acquires)：getState() == 0 ? 1 : -1</text>
+  <text x="44" y="250" font-size="11.4" fill="#111827">tryReleaseShared(releases)：CAS 循环把 state 减 1</text>
+  <text x="44" y="266" font-size="11.4" fill="#111827">  仅当 nextc == 0（本次把计数减到 0）时返回 true</text>
+  <text x="44" y="284" font-size="11.4" fill="#1f2937">getCount() 返回 getState() 的 int（public 签名扩宽为 long）</text>
 
-  <rect x="34" y="302" width="422" height="62" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="319" font-size="7.9" fill="#1f2a3a" font-weight="600">公开 API 一览</text>
-  <text x="44" y="336" font-size="7.2" fill="#1f2a3a">await() · await(long, TimeUnit) · countDown() · getCount() · toString()</text>
-  <text x="44" y="353" font-size="7.1" fill="#495057">getCount()/toString() 供调试与测试观测，不参与同步协议</text>
+  <rect x="34" y="302" width="422" height="62" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="319" font-size="11.4" fill="#111827" font-weight="600">公开 API 一览</text>
+  <text x="44" y="336" font-size="10.7" fill="#111827">await() · await(long, TimeUnit) · countDown() · getCount() · toString()</text>
+  <text x="44" y="353" font-size="11.4" fill="#1f2937">getCount()/toString() 供调试与测试观测，不参与同步协议</text>
 
   <!-- 右上：两种角色 -->
-  <rect x="482" y="66" width="458" height="310" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="496" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② 两个经典角色：开闸（gate）与汇聚（join）</text>
+  <rect x="482" y="66" width="458" height="310" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496" y="86" font-size="13.5" fill="#111827" font-weight="600">② 两个经典角色：开闸（gate）与汇聚（join）</text>
 
-  <rect x="496" y="98" width="430" height="86" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="115" font-size="7.9" fill="#1f2a3a" font-weight="600">Gate：new CountDownLatch(1) 作为启动信号</text>
-  <text x="506" y="132" font-size="7.2" fill="#1f2a3a">N 个 worker 先 startSignal.await()，在闸门前 park</text>
-  <text x="506" y="148" font-size="7.2" fill="#1f2a3a">driver 准备就绪后 startSignal.countDown()（1 → 0）</text>
-  <text x="506" y="164" font-size="7.1" fill="#495057">driver 调用 countDown 后不等待，立即继续执行</text>
-  <text x="506" y="179" font-size="7.1" fill="#b23a3a">所有等待者被释放，之后的 await 立即返回</text>
+  <rect x="496" y="98" width="430" height="86" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="115" font-size="11.4" fill="#111827" font-weight="600">Gate：new CountDownLatch(1) 作为启动信号</text>
+  <text x="506" y="132" font-size="11.4" fill="#111827">N 个 worker 先 startSignal.await()，在闸门前 park</text>
+  <text x="506" y="148" font-size="11.4" fill="#111827">driver 准备就绪后 startSignal.countDown()（1 → 0）</text>
+  <text x="506" y="164" font-size="11.4" fill="#1f2937">driver 调用 countDown 后不等待，立即继续执行</text>
+  <text x="506" y="179" font-size="11.4" fill="#b23a3a">所有等待者被释放，之后的 await 立即返回</text>
 
-  <rect x="496" y="194" width="430" height="86" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="211" font-size="7.9" fill="#1f2a3a" font-weight="600">Join：new CountDownLatch(N) 作为完成信号</text>
-  <text x="506" y="228" font-size="7.2" fill="#1f2a3a">N 个 worker 各自 doWork() 后 doneSignal.countDown()</text>
-  <text x="506" y="244" font-size="7.2" fill="#1f2a3a">driver 调 doneSignal.await()，阻塞到第 N 次 countDown</text>
-  <text x="506" y="260" font-size="7.1" fill="#495057">countDown 可发生在 await 之前：state 先到 0 也能放行</text>
-  <text x="506" y="275" font-size="7.1" fill="#495057">JavaDoc 示例：拆 N 份提交 Executor，主线程 await 汇总</text>
+  <rect x="496" y="194" width="430" height="86" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="211" font-size="11.4" fill="#111827" font-weight="600">Join：new CountDownLatch(N) 作为完成信号</text>
+  <text x="506" y="228" font-size="11.4" fill="#111827">N 个 worker 各自 doWork() 后 doneSignal.countDown()</text>
+  <text x="506" y="244" font-size="11.4" fill="#111827">driver 调 doneSignal.await()，阻塞到第 N 次 countDown</text>
+  <text x="506" y="260" font-size="11.4" fill="#1f2937">countDown 可发生在 await 之前：state 先到 0 也能放行</text>
+  <text x="506" y="275" font-size="11.4" fill="#1f2937">JavaDoc 示例：拆 N 份提交 Executor，主线程 await 汇总</text>
 
-  <rect x="496" y="290" width="430" height="74" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="307" font-size="7.9" fill="#1f2a3a" font-weight="600">关键约束：one-shot</text>
-  <text x="506" y="324" font-size="7.2" fill="#1f2a3a">state 只减不增，到 0 后永久打开；没有 reset() 方法</text>
-  <text x="506" y="340" font-size="7.2" fill="#1f2a3a">重复阶段用 CyclicBarrier；多阶段/动态参与用 Phaser</text>
-  <text x="506" y="356" font-size="7.1" fill="#495057">需要返回值/异常汇聚用 CompletableFuture.allOf / StructuredTaskScope</text>
+  <rect x="496" y="290" width="430" height="74" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="307" font-size="11.4" fill="#111827" font-weight="600">关键约束：one-shot</text>
+  <text x="506" y="324" font-size="11.4" fill="#111827">state 只减不增，到 0 后永久打开；没有 reset() 方法</text>
+  <text x="506" y="340" font-size="11.4" fill="#111827">重复阶段用 CyclicBarrier；多阶段/动态参与用 Phaser</text>
+  <text x="506" y="356" font-size="11.4" fill="#1f2937">需要返回值/异常汇聚用 CompletableFuture.allOf / StructuredTaskScope</text>
 
   <!-- 底部：共享模式约定 -->
-  <rect x="20" y="390" width="920" height="304" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="410" font-size="10.2" fill="#1f2a3a" font-weight="600">③ AQS 共享模式的四个约定在 CountDownLatch 上的落点</text>
+  <rect x="20" y="390" width="920" height="304" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="410" font-size="13.5" fill="#111827" font-weight="600">③ AQS 共享模式的四个约定在 CountDownLatch 上的落点</text>
 
-  <rect x="34" y="422" width="286" height="132" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="439" font-size="7.9" fill="#1f2a3a" font-weight="600">1. 共享节点 SharedNode</text>
-  <text x="44" y="456" font-size="7.2" fill="#1f2a3a">await 未命中时在 AQS 队列尾插入 SharedNode</text>
-  <text x="44" y="472" font-size="7.2" fill="#1f2a3a">node.waiter = currentThread()</text>
-  <text x="44" y="488" font-size="7.2" fill="#1f2a3a">park 前把 node.status 置 WAITING(=1)</text>
-  <text x="44" y="504" font-size="7.2" fill="#1f2a3a">LockSupport.park(this) 挂起；unpark 后清 status</text>
-  <text x="44" y="521" font-size="7.1" fill="#495057">所有等待者同为共享模式，无独占节点</text>
-  <text x="44" y="538" font-size="7.1" fill="#b23a3a">FIFO 队列本身不保证公平；CountDownLatch 不关心顺序</text>
+  <rect x="34" y="422" width="286" height="132" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="439" font-size="11.4" fill="#111827" font-weight="600">1. 共享节点 SharedNode</text>
+  <text x="44" y="456" font-size="11.4" fill="#111827">await 未命中时在 AQS 队列尾插入 SharedNode</text>
+  <text x="44" y="472" font-size="11.4" fill="#111827">node.waiter = currentThread()</text>
+  <text x="44" y="488" font-size="11.4" fill="#111827">park 前把 node.status 置 WAITING(=1)</text>
+  <text x="44" y="504" font-size="10.9" fill="#111827">LockSupport.park(this) 挂起；unpark 后清 status</text>
+  <text x="44" y="521" font-size="11.4" fill="#1f2937">所有等待者同为共享模式，无独占节点</text>
+  <text x="44" y="538" font-size="10.4" fill="#b23a3a">FIFO 队列本身不保证公平；CountDownLatch 不关心顺序</text>
 
-  <rect x="332" y="422" width="290" height="132" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="342" y="439" font-size="7.9" fill="#1f2a3a" font-weight="600">2. tryAcquireShared 的三值约定</text>
-  <text x="342" y="456" font-size="7.2" fill="#1f2a3a">state == 0  → 返回 1：本次成功，后继也可能成功</text>
-  <text x="342" y="472" font-size="7.2" fill="#1f2a3a">state &gt; 0   → 返回 -1：失败，需入队等待</text>
-  <text x="342" y="488" font-size="7.2" fill="#1f2a3a">非负即成功；正数提示需要继续传播唤醒</text>
-  <text x="342" y="504" font-size="7.2" fill="#1f2a3a">新 head 在 first 分支调用 signalNextIfShared(node)</text>
-  <text x="342" y="521" font-size="7.1" fill="#495057">因此一次归零可以连续唤醒队列中全部共享等待者</text>
-  <text x="342" y="538" font-size="7.1" fill="#495057">tryAcquireShared 不回写 state，state 始终只由 countDown 减</text>
+  <rect x="332" y="422" width="290" height="132" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="342" y="439" font-size="11.4" fill="#111827" font-weight="600">2. tryAcquireShared 的三值约定</text>
+  <text x="342" y="456" font-size="11.4" fill="#111827">state == 0  → 返回 1：本次成功，后继也可能成功</text>
+  <text x="342" y="472" font-size="11.4" fill="#111827">state &gt; 0   → 返回 -1：失败，需入队等待</text>
+  <text x="342" y="488" font-size="11.4" fill="#111827">非负即成功；正数提示需要继续传播唤醒</text>
+  <text x="342" y="504" font-size="10.9" fill="#111827">新 head 在 first 分支调用 signalNextIfShared(node)</text>
+  <text x="342" y="521" font-size="11.4" fill="#1f2937">因此一次归零可以连续唤醒队列中全部共享等待者</text>
+  <text x="342" y="538" font-size="9.2" fill="#1f2937">tryAcquireShared 不回写 state，state 始终只由 countDown 减</text>
 
-  <rect x="634" y="422" width="292" height="132" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="644" y="439" font-size="7.9" fill="#1f2a3a" font-weight="600">3. tryReleaseShared 的 CAS 循环</text>
-  <text x="644" y="456" font-size="7.2" fill="#1f2a3a">for(;;) { c = getState(); if (c == 0) return false;</text>
-  <text x="644" y="472" font-size="7.2" fill="#1f2a3a">  nextc = c - 1; CAS(c, nextc) 成功 → return nextc == 0; }</text>
-  <text x="644" y="488" font-size="7.2" fill="#1f2a3a">前 N-1 次返回 false：releaseShared 不唤醒任何人</text>
-  <text x="644" y="504" font-size="7.2" fill="#b23a3a">第 N 次（1→0）返回 true：releaseShared 调 signalNext(head)</text>
-  <text x="644" y="521" font-size="7.1" fill="#495057">c == 0 当时直接 false：多调 countDown 不会变负、无副作用</text>
-  <text x="644" y="538" font-size="7.1" fill="#495057">CAS 失败立即重读 state 重试，直到成功或发现已为 0</text>
+  <rect x="634" y="422" width="292" height="132" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="644" y="439" font-size="11.4" fill="#111827" font-weight="600">3. tryReleaseShared 的 CAS 循环</text>
+  <text x="644" y="456" font-size="11.2" fill="#111827">for(;;) { c = getState(); if (c == 0) return false;</text>
+  <text x="644" y="472" font-size="9.9" fill="#111827">  nextc = c - 1; CAS(c, nextc) 成功 → return nextc == 0; }</text>
+  <text x="644" y="488" font-size="11.4" fill="#111827">前 N-1 次返回 false：releaseShared 不唤醒任何人</text>
+  <text x="644" y="504" font-size="9.2" fill="#b23a3a">第 N 次（1→0）返回 true：releaseShared 调 signalNext(head)</text>
+  <text x="644" y="521" font-size="9.9" fill="#1f2937">c == 0 当时直接 false：多调 countDown 不会变负、无副作用</text>
+  <text x="644" y="538" font-size="11.2" fill="#1f2937">CAS 失败立即重读 state 重试，直到成功或发现已为 0</text>
 
-  <rect x="34" y="566" width="892" height="112" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="46" y="584" font-size="7.9" fill="#1f2a3a" font-weight="600">4. 内存可见性：happens-before 来自哪里</text>
-  <text x="46" y="602" font-size="7.3" fill="#1f2a3a">AQS 的 state 是 volatile int；getState() 是 volatile 读，compareAndSetState() 是 CAS 写（full volatile 语义）。</text>
-  <text x="46" y="619" font-size="7.3" fill="#1f2a3a">每个 countDown 线程：业务写操作 →（程序次序）→ 成功 CAS 写 state；同一 volatile 变量的修改顺序保证先后可见。</text>
-  <text x="46" y="636" font-size="7.3" fill="#1f2a3a">最后一个 countDown 把 state 写成 0 → await 内部 tryAcquireShared 读到 state == 0 → 建立 synchronizes-with。</text>
-  <text x="46" y="653" font-size="7.3" fill="#b23a3a">结论：所有在各自 countDown() 之前的操作，happen-before 任一 await() 成功返回之后的代码；反向不成立。</text>
-  <text x="46" y="670" font-size="7.1" fill="#495057">countDown 本身不阻塞、不等待其他线程；只有 await 是等待点。state=0 后新 await 快速路径直接返回。</text>
+  <rect x="34" y="566" width="892" height="112" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="46" y="584" font-size="11.4" fill="#111827" font-weight="600">4. 内存可见性：happens-before 来自哪里</text>
+  <text x="46" y="602" font-size="11.4" fill="#111827">AQS 的 state 是 volatile int；getState() 是 volatile 读，compareAndSetState() 是 CAS 写（full volatile 语义）。</text>
+  <text x="46" y="619" font-size="11.4" fill="#111827">每个 countDown 线程：业务写操作 →（程序次序）→ 成功 CAS 写 state；同一 volatile 变量的修改顺序保证先后可见。</text>
+  <text x="46" y="636" font-size="11.4" fill="#111827">最后一个 countDown 把 state 写成 0 → await 内部 tryAcquireShared 读到 state == 0 → 建立 synchronizes-with。</text>
+  <text x="46" y="653" font-size="11.4" fill="#b23a3a">结论：所有在各自 countDown() 之前的操作，happen-before 任一 await() 成功返回之后的代码；反向不成立。</text>
+  <text x="46" y="670" font-size="11.4" fill="#1f2937">countDown 本身不阻塞、不等待其他线程；只有 await 是等待点。state=0 后新 await 快速路径直接返回。</text>
 
-  <text x="24" y="710" font-size="7.3" fill="#495057">读法：先记住“sync.state 就是剩余次数，countDown 减到 0 才触发 signalNext，所有 await 都是共享节点并级联唤醒”，再看 await/countDown 的 AQS 路径。</text>
+  <text x="24" y="710" font-size="11.4" fill="#1f2937">读法：先记住“sync.state 就是剩余次数，countDown 减到 0 才触发 signalNext，所有 await 都是共享节点并级联唤醒”，再看 await/countDown 的 AQS 路径。</text>
 </svg>

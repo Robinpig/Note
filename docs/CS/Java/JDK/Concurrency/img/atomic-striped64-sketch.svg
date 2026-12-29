@@ -1,102 +1,102 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="800" viewBox="0 0 960 800" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="800" viewBox="0 0 960 800" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>Striped64 与 LongAdder：分散热点与求和边界</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="800" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Striped64 与 LongAdder：把单点 CAS 热点拆成多个 Cell</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · Striped64.java / LongAdder.java / LongAccumulator.java / DoubleAdder.java · 读多写少统计场景的分片累加</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">Striped64 与 LongAdder：把单点 CAS 热点拆成多个 Cell</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · Striped64.java / LongAdder.java / LongAccumulator.java / DoubleAdder.java · 读多写少统计场景的分片累加</text>
 
   <!-- 顶部：数据结构 -->
-  <rect x="20" y="66" width="920" height="210" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 数据结构：Striped64 是 LongAdder/LongAccumulator/Double* 的共同父类</text>
+  <rect x="20" y="66" width="920" height="210" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① 数据结构：Striped64 是 LongAdder/LongAccumulator/Double* 的共同父类</text>
 
-  <rect x="34" y="98" width="466" height="148" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="114" font-size="7.6" fill="#1f2a3a" font-weight="600">Striped64.java（JDK 25 摘录）</text>
-  <text x="44" y="131" font-size="7.1" fill="#1f2a3a">abstract class Striped64 extends Number {</text>
-  <text x="44" y="147" font-size="7.1" fill="#1f2a3a">    transient volatile Cell[] cells;   // 长度为 2 的幂，按需 lazily 创建</text>
-  <text x="44" y="163" font-size="7.1" fill="#1f2a3a">    transient volatile long base;      // 无竞争时的主值</text>
-  <text x="44" y="179" font-size="7.1" fill="#1f2a3a">    transient volatile int cellsBusy;  // 0/1 自旋锁，仅保护初始化/扩容/装 Cell</text>
-  <text x="44" y="195" font-size="7.1" fill="#1f2a3a">    static final int NCPU = Runtime.getRuntime().availableProcessors();</text>
-  <text x="44" y="212" font-size="7.1" fill="#1f2a3a">    @jdk.internal.vm.annotation.Contended static final class Cell {</text>
-  <text x="44" y="228" font-size="7.1" fill="#1f2a3a">        volatile long value;           // VarHandle VALUE; cas 用 weakCompareAndSetRelease</text>
-  <text x="44" y="241" font-size="7.1" fill="#495057">    }  // Cell 通过 @Contended 填充，避免相邻 Cell 落同一缓存行</text>
+  <rect x="34" y="98" width="466" height="148" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="114" font-size="11.4" fill="#111827" font-weight="600">Striped64.java（JDK 25 摘录）</text>
+  <text x="44" y="131" font-size="11.4" fill="#111827">abstract class Striped64 extends Number {</text>
+  <text x="44" y="147" font-size="11.4" fill="#111827">    transient volatile Cell[] cells;   // 长度为 2 的幂，按需 lazily 创建</text>
+  <text x="44" y="163" font-size="11.4" fill="#111827">    transient volatile long base;      // 无竞争时的主值</text>
+  <text x="44" y="179" font-size="11.4" fill="#111827">    transient volatile int cellsBusy;  // 0/1 自旋锁，仅保护初始化/扩容/装 Cell</text>
+  <text x="44" y="195" font-size="11.4" fill="#111827">    static final int NCPU = Runtime.getRuntime().availableProcessors();</text>
+  <text x="44" y="212" font-size="11.4" fill="#111827">    @jdk.internal.vm.annotation.Contended static final class Cell {</text>
+  <text x="44" y="228" font-size="11.2" fill="#111827">        volatile long value;           // VarHandle VALUE; cas 用 weakCompareAndSetRelease</text>
+  <text x="44" y="241" font-size="11.4" fill="#1f2937">    }  // Cell 通过 @Contended 填充，避免相邻 Cell 落同一缓存行</text>
 
-  <rect x="514" y="98" width="412" height="148" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="524" y="114" font-size="7.6" fill="#1f2a3a" font-weight="600">每个线程如何选 Cell？</text>
-  <text x="524" y="132" font-size="7.1" fill="#1f2a3a">getProbe() / advanceProbe() 通过 SharedSecrets 的 TLR 访问：</text>
-  <text x="524" y="149" font-size="7.1" fill="#1f2a3a">  TLR.getThreadLocalRandomProbe() / advanceThreadLocalRandomProbe(p)</text>
-  <text x="524" y="166" font-size="7.1" fill="#1f2a3a">与 ThreadLocalRandom.localInit 同一套机制：</text>
-  <text x="524" y="183" font-size="7.1" fill="#1f2a3a">probe 绑定载体线程（虚拟线程与 carrier 共享 probe）；</text>
-  <text x="524" y="200" font-size="7.1" fill="#1f2a3a">索引 = index &amp; (cells.length - 1)，冲突时 advanceProbe 做 xorshift</text>
-  <text x="524" y="217" font-size="7.1" fill="#1f2a3a">再去试另一个槽，相当于线性探测的“随机二次散列”。</text>
-  <text x="524" y="234" font-size="7.1" fill="#b23a3a">Cells 不自动删除：线程退出或扩容后的空槽保留，假设竞争会复现。</text>
+  <rect x="514" y="98" width="412" height="148" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="524" y="114" font-size="11.4" fill="#111827" font-weight="600">每个线程如何选 Cell？</text>
+  <text x="524" y="132" font-size="11.4" fill="#111827">getProbe() / advanceProbe() 通过 SharedSecrets 的 TLR 访问：</text>
+  <text x="524" y="149" font-size="10.7" fill="#111827">  TLR.getThreadLocalRandomProbe() / advanceThreadLocalRandomProbe(p)</text>
+  <text x="524" y="166" font-size="11.4" fill="#111827">与 ThreadLocalRandom.localInit 同一套机制：</text>
+  <text x="524" y="183" font-size="11.4" fill="#111827">probe 绑定载体线程（虚拟线程与 carrier 共享 probe）；</text>
+  <text x="524" y="200" font-size="11.4" fill="#111827">索引 = index &amp; (cells.length - 1)，冲突时 advanceProbe 做 xorshift</text>
+  <text x="524" y="217" font-size="11.4" fill="#111827">再去试另一个槽，相当于线性探测的“随机二次散列”。</text>
+  <text x="524" y="234" font-size="11.4" fill="#b23a3a">Cells 不自动删除：线程退出或扩容后的空槽保留，假设竞争会复现。</text>
 
   <!-- 左中：add 快路径 -->
-  <rect x="20" y="292" width="450" height="270" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="312" font-size="10.2" fill="#1f2a3a" font-weight="600">② add(x) 快路径：先 base，再 cells</text>
+  <rect x="20" y="292" width="450" height="270" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="312" font-size="13.5" fill="#111827" font-weight="600">② add(x) 快路径：先 base，再 cells</text>
 
-  <rect x="34" y="326" width="422" height="220" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="343" font-size="7.5" fill="#1f2a3a" font-weight="600">LongAdder.add(long x)（JDK 25）</text>
-  <text x="44" y="360" font-size="7.1" fill="#1f2a3a">Cell[] cs; long b, v; int m; Cell c;</text>
-  <text x="44" y="377" font-size="7.1" fill="#1f2a3a">if ((cs = cells) != null || !casBase(b = base, b + x)) {</text>
-  <text x="44" y="394" font-size="7.1" fill="#1f2a3a">    int index = getProbe();</text>
-  <text x="44" y="411" font-size="7.1" fill="#1f2a3a">    boolean uncontended = true;</text>
-  <text x="44" y="428" font-size="7.1" fill="#1f2a3a">    if (cs == null || (m = cs.length - 1) &lt; 0 ||</text>
-  <text x="44" y="445" font-size="7.1" fill="#1f2a3a">        (c = cs[index &amp; m]) == null ||</text>
-  <text x="44" y="462" font-size="7.1" fill="#1f2a3a">        !(uncontended = c.cas(v = c.value, v + x)))</text>
-  <text x="44" y="479" font-size="7.1" fill="#1f2a3a">        longAccumulate(x, null, uncontended, index);</text>
-  <text x="44" y="495" font-size="7.1" fill="#1f2a3a">}</text>
-  <text x="44" y="515" font-size="7.1" fill="#1f2a3a">• cells == null：只试一次 casBase，成功即返回，不创建任何 Cell；</text>
-  <text x="44" y="531" font-size="7.1" fill="#495057">• base CAS 失败或 cells 已存在：才进入 Cell 快路径，失败再走 longAccumulate。</text>
+  <rect x="34" y="326" width="422" height="220" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="343" font-size="11.4" fill="#111827" font-weight="600">LongAdder.add(long x)（JDK 25）</text>
+  <text x="44" y="360" font-size="11.4" fill="#111827">Cell[] cs; long b, v; int m; Cell c;</text>
+  <text x="44" y="377" font-size="11.4" fill="#111827">if ((cs = cells) != null || !casBase(b = base, b + x)) {</text>
+  <text x="44" y="394" font-size="11.4" fill="#111827">    int index = getProbe();</text>
+  <text x="44" y="411" font-size="11.4" fill="#111827">    boolean uncontended = true;</text>
+  <text x="44" y="428" font-size="11.4" fill="#111827">    if (cs == null || (m = cs.length - 1) &lt; 0 ||</text>
+  <text x="44" y="445" font-size="11.4" fill="#111827">        (c = cs[index &amp; m]) == null ||</text>
+  <text x="44" y="462" font-size="11.4" fill="#111827">        !(uncontended = c.cas(v = c.value, v + x)))</text>
+  <text x="44" y="479" font-size="11.4" fill="#111827">        longAccumulate(x, null, uncontended, index);</text>
+  <text x="44" y="495" font-size="11.4" fill="#111827">}</text>
+  <text x="44" y="515" font-size="11.4" fill="#111827">• cells == null：只试一次 casBase，成功即返回，不创建任何 Cell；</text>
+  <text x="44" y="531" font-size="10.7" fill="#1f2937">• base CAS 失败或 cells 已存在：才进入 Cell 快路径，失败再走 longAccumulate。</text>
 
   <!-- 右中：longAccumulate -->
-  <rect x="482" y="292" width="458" height="270" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="496" y="312" font-size="10.2" fill="#1f2a3a" font-weight="600">③ longAccumulate：初始化、安装、扩容与重试</text>
+  <rect x="482" y="292" width="458" height="270" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496" y="312" font-size="13.5" fill="#111827" font-weight="600">③ longAccumulate：初始化、安装、扩容与重试</text>
 
-  <rect x="496" y="326" width="430" height="220" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="343" font-size="7.3" fill="#1f2a3a" font-weight="600">签名：longAccumulate(long x, LongBinaryOperator fn, boolean wasUncontended, int index)</text>
-  <text x="506" y="361" font-size="7.1" fill="#1f2a3a">1) index == 0 → ThreadLocalRandom.current() 强制初始化，</text>
-  <text x="506" y="378" font-size="7.1" fill="#1f2a3a">   index = getProbe()，wasUncontended = true；</text>
-  <text x="506" y="395" font-size="7.1" fill="#1f2a3a">2) cells 为空：cellsBusy == 0 且 casCellsBusy() 抢到自旋锁，建 new Cell[2]，</text>
-  <text x="506" y="412" font-size="7.1" fill="#1f2a3a">   rs[index &amp; 1] = new Cell(x)，发布 cells = rs；否则退回 casBase(v+x)；</text>
-  <text x="506" y="429" font-size="7.1" fill="#1f2a3a">3) 槽为空：先在锁外 new Cell(x)，抢到 cellsBusy 后在锁内重新检查 cells/slot，</text>
-  <text x="506" y="446" font-size="7.1" fill="#1f2a3a">   仍空才安装；锁被占则 collide=false 继续循环；</text>
-  <text x="506" y="463" font-size="7.1" fill="#1f2a3a">4) 槽非空：wasUncontended=false 先只重读；否则 c.cas(v, fn(v,x))；</text>
-  <text x="506" y="480" font-size="7.1" fill="#1f2a3a">   失败：n &gt;= NCPU 或 cells 已变 → collide=false；</text>
-  <text x="506" y="497" font-size="7.1" fill="#1f2a3a">   连续第二次 collide → 抢锁 Arrays.copyOf(cs, n &lt;&lt; 1) 扩容；</text>
-  <text x="506" y="514" font-size="7.1" fill="#1f2a3a">5) 每轮末尾 index = advanceProbe(index)，换槽重试；锁忙则尝试 casBase。</text>
-  <text x="506" y="531" font-size="7.1" fill="#495057">cellsBusy 是控制面自旋锁，不是阻塞锁；表大小封顶 NCPU，空槽留待复用。</text>
+  <rect x="496" y="326" width="430" height="220" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="343" font-size="9.4" fill="#111827" font-weight="600">签名：longAccumulate(long x, LongBinaryOperator fn, boolean wasUncontended, int index)</text>
+  <text x="506" y="361" font-size="11.4" fill="#111827">1) index == 0 → ThreadLocalRandom.current() 强制初始化，</text>
+  <text x="506" y="378" font-size="11.4" fill="#111827">   index = getProbe()，wasUncontended = true；</text>
+  <text x="506" y="395" font-size="11.2" fill="#111827">2) cells 为空：cellsBusy == 0 且 casCellsBusy() 抢到自旋锁，建 new Cell[2]，</text>
+  <text x="506" y="412" font-size="11.4" fill="#111827">   rs[index &amp; 1] = new Cell(x)，发布 cells = rs；否则退回 casBase(v+x)；</text>
+  <text x="506" y="429" font-size="10.9" fill="#111827">3) 槽为空：先在锁外 new Cell(x)，抢到 cellsBusy 后在锁内重新检查 cells/slot，</text>
+  <text x="506" y="446" font-size="11.4" fill="#111827">   仍空才安装；锁被占则 collide=false 继续循环；</text>
+  <text x="506" y="463" font-size="11.4" fill="#111827">4) 槽非空：wasUncontended=false 先只重读；否则 c.cas(v, fn(v,x))；</text>
+  <text x="506" y="480" font-size="11.4" fill="#111827">   失败：n &gt;= NCPU 或 cells 已变 → collide=false；</text>
+  <text x="506" y="497" font-size="11.4" fill="#111827">   连续第二次 collide → 抢锁 Arrays.copyOf(cs, n &lt;&lt; 1) 扩容；</text>
+  <text x="506" y="514" font-size="11.4" fill="#111827">5) 每轮末尾 index = advanceProbe(index)，换槽重试；锁忙则尝试 casBase。</text>
+  <text x="506" y="531" font-size="11.4" fill="#1f2937">cellsBusy 是控制面自旋锁，不是阻塞锁；表大小封顶 NCPU，空槽留待复用。</text>
 
   <!-- 底部：sum/reset 与 accumulator -->
-  <rect x="20" y="578" width="920" height="196" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="598" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 读侧边界：sum 不是快照；Accumulator 与 DoubleAdder 的扩展</text>
+  <rect x="20" y="578" width="920" height="196" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="598" font-size="13.5" fill="#111827" font-weight="600">④ 读侧边界：sum 不是快照；Accumulator 与 DoubleAdder 的扩展</text>
 
-  <rect x="34" y="610" width="436" height="148" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="627" font-size="7.7" fill="#1f2a3a" font-weight="600">sum / reset / sumThenReset</text>
-  <text x="44" y="645" font-size="7.1" fill="#1f2a3a">long sum() { Cell[] cs = cells; long sum = base;</text>
-  <text x="44" y="662" font-size="7.1" fill="#1f2a3a">    if (cs != null) for (Cell c : cs) if (c != null) sum += c.value;</text>
-  <text x="44" y="679" font-size="7.1" fill="#1f2a3a">    return sum; }</text>
-  <text x="44" y="697" font-size="7.1" fill="#b23a3a">没有锁/版本快照：先读 base 再逐个读 cells，期间并发的更新可能漏读或与已读值交错，</text>
-  <text x="44" y="714" font-size="7.1" fill="#b23a3a">所以 only 在无并发更新时准确；统计场景通常接受这种 weak snapshot。</text>
-  <text x="44" y="731" font-size="7.1" fill="#495057">reset / sumThenReset 同样只适合静止点（quiescent）；并发调用会丢失更新或返回旧值。</text>
-  <text x="44" y="747" font-size="7.1" fill="#495057">序列化用 SerializationProxy：writeReplace 只写出 sum()，readResolve 新建 LongAdder(base=value)。</text>
+  <rect x="34" y="610" width="436" height="148" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="627" font-size="11.4" fill="#111827" font-weight="600">sum / reset / sumThenReset</text>
+  <text x="44" y="645" font-size="11.4" fill="#111827">long sum() { Cell[] cs = cells; long sum = base;</text>
+  <text x="44" y="662" font-size="11.4" fill="#111827">    if (cs != null) for (Cell c : cs) if (c != null) sum += c.value;</text>
+  <text x="44" y="679" font-size="11.4" fill="#111827">    return sum; }</text>
+  <text x="44" y="697" font-size="10.4" fill="#b23a3a">没有锁/版本快照：先读 base 再逐个读 cells，期间并发的更新可能漏读或与已读值交错，</text>
+  <text x="44" y="714" font-size="11.4" fill="#b23a3a">所以 only 在无并发更新时准确；统计场景通常接受这种 weak snapshot。</text>
+  <text x="44" y="731" font-size="9.9" fill="#1f2937">reset / sumThenReset 同样只适合静止点（quiescent）；并发调用会丢失更新或返回旧值。</text>
+  <text x="44" y="747" font-size="8.4" fill="#1f2937">序列化用 SerializationProxy：writeReplace 只写出 sum()，readResolve 新建 LongAdder(base=value)。</text>
 
-  <rect x="496" y="610" width="430" height="148" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="627" font-size="7.7" fill="#1f2a3a" font-weight="600">LongAccumulator / DoubleAdder / DoubleAccumulator</text>
-  <text x="506" y="645" font-size="7.1" fill="#1f2a3a">LongAccumulator：final LongBinaryOperator function + final long identity；</text>
-  <text x="506" y="662" font-size="7.1" fill="#1f2a3a">get() 把 base 与所有非空 Cell.value 用 function 折叠起来；</text>
-  <text x="506" y="679" font-size="7.1" fill="#1f2a3a">更新顺序不保证 → 函数应无副作用、可结合、可交换；例：Long::max + MIN_VALUE。</text>
-  <text x="506" y="697" font-size="7.1" fill="#1f2a3a">new LongAdder() 等价于 new LongAccumulator((x, y) -&gt; x + y, 0L)。</text>
-  <text x="506" y="715" font-size="7.1" fill="#1f2a3a">DoubleAdder / DoubleAccumulator：Cell 里存 doubleToRawLongBits；</text>
-  <text x="506" y="732" font-size="7.1" fill="#b23a3a">浮点加法不满足结合律，分片顺序不保证 → 不能用于要求数值稳定性的求和。</text>
-  <text x="506" y="747" font-size="7.1" fill="#495057">DoubleAccumulator 的 identity 也用 long 保存，get() 用 function 折叠各 Cell 的 double。</text>
+  <rect x="496" y="610" width="430" height="148" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="627" font-size="11.4" fill="#111827" font-weight="600">LongAccumulator / DoubleAdder / DoubleAccumulator</text>
+  <text x="506" y="645" font-size="10.9" fill="#111827">LongAccumulator：final LongBinaryOperator function + final long identity；</text>
+  <text x="506" y="662" font-size="11.4" fill="#111827">get() 把 base 与所有非空 Cell.value 用 function 折叠起来；</text>
+  <text x="506" y="679" font-size="10.7" fill="#111827">更新顺序不保证 → 函数应无副作用、可结合、可交换；例：Long::max + MIN_VALUE。</text>
+  <text x="506" y="697" font-size="11.4" fill="#111827">new LongAdder() 等价于 new LongAccumulator((x, y) -&gt; x + y, 0L)。</text>
+  <text x="506" y="715" font-size="11.4" fill="#111827">DoubleAdder / DoubleAccumulator：Cell 里存 doubleToRawLongBits；</text>
+  <text x="506" y="732" font-size="11.4" fill="#b23a3a">浮点加法不满足结合律，分片顺序不保证 → 不能用于要求数值稳定性的求和。</text>
+  <text x="506" y="747" font-size="9.7" fill="#1f2937">DoubleAccumulator 的 identity 也用 long 保存，get() 用 function 折叠各 Cell 的 double。</text>
 
-  <text x="24" y="792" font-size="7.1" fill="#495057">读法：写路径先判断“能不能只碰 base”；争用起来才创建/扩容 Cell；读路径 sum() 故意不做同步，所以要强一致答案时选 AtomicLong 或外部锁。</text>
+  <text x="24" y="792" font-size="11.4" fill="#1f2937">读法：写路径先判断“能不能只碰 base”；争用起来才创建/扩容 Cell；读路径 sum() 故意不做同步，所以要强一致答案时选 AtomicLong 或外部锁。</text>
 </svg>

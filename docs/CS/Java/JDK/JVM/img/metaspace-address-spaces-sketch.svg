@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="790" fill="#ffffff"/>
+  <text x="34" y="44" font-size="22.5" fill="#111827" text-anchor="start" font-weight="700">Metaspace 的两类地址空间：一块连续的 Class Space，多条 64MB 的 Non-Class 节点</text>
+  <text x="34" y="74" font-size="13.5" fill="#374151" text-anchor="start">reserve 只占虚拟地址，commit 以 64KB granule 按需发生；真正被元数据用掉的只是其中一部分</text>
+  <rect x="36" y="96" width="652" height="486" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">① 64 位默认：Class Space 与 Non-Class Space 的地址形态不同</text>
+  <text x="60" y="146" font-size="13.2" fill="#111827" text-anchor="start" font-weight="600">Class Space：一次 mmap reserve CompressedClassSpaceSize（默认 1G，按 16MB 对齐）</text>
+  <rect x="60.0" y="160" width="49.6" height="46" fill="#dbeafe" stroke="#3c6e9f" stroke-width="1.4"/>
+  <rect x="109.6" y="160" width="49.6" height="46" fill="#dbeafe" stroke="#3c6e9f" stroke-width="1.4"/>
+  <rect x="159.2" y="160" width="49.6" height="46" fill="#dbeafe" stroke="#3c6e9f" stroke-width="1.4"/>
+  <rect x="208.8" y="160" width="49.6" height="46" fill="#dbeafe" stroke="#3c6e9f" stroke-width="1.4"/>
+  <rect x="258.4" y="160" width="49.6" height="46" fill="#dbeafe" stroke="#3c6e9f" stroke-width="1.4"/>
+  <rect x="308.0" y="160" width="49.6" height="46" fill="#dbeafe" stroke="#3c6e9f" stroke-width="1.4"/>
+  <rect x="357.6" y="160" width="49.6" height="46" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <rect x="407.2" y="160" width="49.6" height="46" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <rect x="456.8" y="160" width="49.6" height="46" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <rect x="506.4" y="160" width="49.6" height="46" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <rect x="556.0" y="160" width="49.6" height="46" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <rect x="605.6" y="160" width="49.6" height="46" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="60" y="228" font-size="12.3" fill="#374151" text-anchor="start">单个 VirtualSpaceNode（不可再扩）：整段 1G 就是一条 mapping；Klass* 只能落在这里</text>
+  <text x="60" y="252" font-size="12.1" fill="#64748b" text-anchor="start">网格是 64KB commit granule 的示意；蓝色 = 已 commit，虚线 = 已 reserve 未 commit</text>
+  <text x="60" y="300" font-size="13.2" fill="#111827" text-anchor="start" font-weight="600">Non-Class Space：按节点追加，每个节点默认 reserve 64MB（32 位为 16MB）</text>
+  <rect x="60" y="314" width="596" height="50" rx="8" fill="#f0fdf4" stroke="#4f8a5b" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="72" y="335" font-size="12.8" fill="#111827" text-anchor="start" font-weight="600">VirtualSpaceNode #1（64MB reserve）</text>
+  <text x="300" y="335" font-size="11.8" fill="#374151" text-anchor="start">已用 48MB；第 4 个 16MB root chunk area 尚未 commit</text>
+  <rect x="62" y="342" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="134.5" y="355" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <rect x="211" y="342" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="283.5" y="355" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <rect x="360" y="342" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="432.5" y="355" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <rect x="509" y="342" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="581.5" y="355" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <rect x="60" y="376" width="596" height="50" rx="8" fill="#f0fdf4" stroke="#4f8a5b" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="72" y="397" font-size="12.8" fill="#111827" text-anchor="start" font-weight="600">VirtualSpaceNode #2（64MB reserve）</text>
+  <text x="300" y="397" font-size="11.8" fill="#374151" text-anchor="start">已用 16MB；其余 root chunk area 处于未 commit / 空闲</text>
+  <rect x="62" y="404" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="134.5" y="417" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <rect x="211" y="404" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="283.5" y="417" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <rect x="360" y="404" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="432.5" y="417" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <rect x="509" y="404" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="581.5" y="417" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <rect x="60" y="438" width="596" height="50" rx="8" fill="#f0fdf4" stroke="#4f8a5b" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="72" y="459" font-size="12.8" fill="#111827" text-anchor="start" font-weight="600">VirtualSpaceNode #3（64MB reserve）</text>
+  <text x="300" y="459" font-size="11.8" fill="#374151" text-anchor="start">空节点；仅在旧节点用尽后由 VirtualSpaceList 追加</text>
+  <rect x="62" y="466" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="134.5" y="479" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <rect x="211" y="466" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="283.5" y="479" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <rect x="360" y="466" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="432.5" y="479" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <rect x="509" y="466" width="145" height="18" rx="3" fill="#e7f4ee" stroke="#86b394" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="581.5" y="479" font-size="10.6" fill="#475569" text-anchor="middle">16MB root chunk area</text>
+  <text x="60" y="548" font-size="12.4" fill="#374151" text-anchor="start">VirtualSpaceNode 头文件把两套切分说得很清楚：root chunk area 给 ChunkManager 分 chunk；</text>
+  <text x="60" y="572" font-size="12.4" fill="#374151" text-anchor="start">commit granule 管物理提交，两者互不对齐、各司其职。commit 前还要经过 CommitLimiter 闸门。</text>
+  <rect x="704" y="96" width="380" height="486" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="724" y="126" font-size="15" fill="#111827" text-anchor="start" font-weight="600">② 三层账本：reserve、commit、used</text>
+  <rect x="728" y="140" width="332" height="78" rx="10" fill="#fff6e5" stroke="#d9822b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="894.0" y="157.0" font-size="13.4" fill="#111827" text-anchor="middle" font-weight="600">reserve（预留虚拟地址）</text>
+  <text x="894.0" y="176.0" font-size="11.7" fill="#374151" text-anchor="middle">一次 mmap 占位；不对应物理页</text>
+  <text x="894.0" y="192.7" font-size="11.7" fill="#374151" text-anchor="middle">non-class = 64MB/节点 × 节点数</text>
+  <text x="894.0" y="209.4" font-size="11.7" fill="#374151" text-anchor="middle">class = CompressedClassSpaceSize</text>
+  <path d="M 894 222 L 894 244" stroke="#374151" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="728" y="248" width="332" height="78" rx="10" fill="#eef4fa" stroke="#3c6e9f" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="894.0" y="265.0" font-size="13.4" fill="#111827" text-anchor="middle" font-weight="600">commit（提交物理内存）</text>
+  <text x="894.0" y="284.0" font-size="11.7" fill="#374151" text-anchor="middle">以 64KB granule 为粒度按需 commit</text>
+  <text x="894.0" y="300.7" font-size="11.7" fill="#374151" text-anchor="middle">受 GC 阈值与 MaxMetaspaceSize 双重约束</text>
+  <text x="894.0" y="317.4" font-size="11.7" fill="#374151" text-anchor="middle">CommitMask 逐格记录状态</text>
+  <path d="M 894 330 L 894 352" stroke="#374151" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="728" y="356" width="332" height="78" rx="10" fill="#e7f4ee" stroke="#4f8a5b" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="894.0" y="373.0" font-size="13.4" fill="#111827" text-anchor="middle" font-weight="600">used（元数据真正占用）</text>
+  <text x="894.0" y="392.0" font-size="11.7" fill="#374151" text-anchor="middle">arena 中的 current/retired chunk</text>
+  <text x="894.0" y="408.7" font-size="11.7" fill="#374151" text-anchor="middle">和 FreeBlocks 里的已分配/待复用块</text>
+  <text x="894.0" y="425.4" font-size="11.7" fill="#374151" text-anchor="middle">统计口径与 committed 不是一回事</text>
+  <text x="728" y="466" font-size="12.4" fill="#b04a4a" text-anchor="start">坑点：reserve 大小不等于 RSS；</text>
+  <text x="728" y="490" font-size="12.4" fill="#b04a4a" text-anchor="start">MaxMetaspaceSize 限制的是 committed 总量，</text>
+  <text x="728" y="514" font-size="12.4" fill="#b04a4a" text-anchor="start">不是 reserve，也不是 VIRT 列的虚存大小。</text>
+  <text x="728" y="544" font-size="12.2" fill="#374151" text-anchor="start">Class Space 的 1G 默认 reserve 只是地址窗口，</text>
+  <text x="728" y="566" font-size="12.2" fill="#374151" text-anchor="start">物理占用随被 commit 的 granule 增长。</text>
+  <rect x="36" y="606" width="1048" height="150" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="56" y="636" font-size="15" fill="#111827" text-anchor="start" font-weight="600">③ JDK 25 默认值与其相连的 ergo 约束</text>
+  <text x="56" y="644" font-size="12.5" fill="#374151" text-anchor="start">• UseCompressedClassPointers 默认 true（JDK 25 deprecated，JDK 26 obsolete）；只有 LP64 且该开关为 true 才有 class space。</text>
+  <text x="56" y="670" font-size="12.5" fill="#374151" text-anchor="start">• CompressedClassSpaceSize 默认 1G，flag 范围 1M..4G；启动时按 reserve 对齐（16MB）向上取整，并受 max_klass_range 约束。</text>
+  <text x="56" y="696" font-size="12.5" fill="#374151" text-anchor="start">• 若显式设了 MaxMetaspaceSize，CompressedClassSpaceSize 还会被压到其 80% 以内：adjusted = min(CCS, 0.8*MaxMetaspaceSize, max_klass_range)，再按 16MB 向上对齐。</text>
+  <text x="56" y="722" font-size="12.5" fill="#b04a4a" text-anchor="start">• 二者不是相加关系：MaxMetaspaceSize 是 class + non-class 的总 committed 硬上限；它完全可能小于 CompressedClassSpaceSize，只是无法把 class space 全部 commit 满。</text>
+  <text x="34" y="773" font-size="11.5" fill="#374151" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

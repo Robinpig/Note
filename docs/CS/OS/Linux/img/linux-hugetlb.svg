@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="106" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">HugeTLB：预留池、映射预留与缺时才兑现</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜大页不是“随手分配”：先在池里预留（resv_huge_pages），缺页时从 free 池兑现并装进 hugetlbfs 页缓存</text>
+<rect x="34" y="96" width="362" height="250" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 四种计数</text>
+<text x="52" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">nr_huge_pages     池里总大页</text>
+<text x="52" y="186.5" font-size="14.6" fill="#1E2A35" text-anchor="start">free_huge_pages   还能兑现的空闲页</text>
+<text x="52" y="213" font-size="14.6" fill="#1E2A35" text-anchor="start">resv_huge_pages   已被映射预留的页</text>
+<text x="52" y="239.5" font-size="14.6" fill="#1E2A35" text-anchor="start">surplus_huge_pages 超预留临时页</text>
+<text x="52" y="266" font-size="14.6" fill="#1E2A35" text-anchor="start">max_huge_pages    sysctl 设定的上限</text>
+<text x="52" y="292.5" font-size="14.6" fill="#1E2A35" text-anchor="start">free = nr - surplus - resv 大致平衡，</text>
+<text x="52" y="319" font-size="14.6" fill="#1E2A35" text-anchor="start">  调低参数前必须保证最低保留量</text>
+<rect x="418" y="96" width="362" height="250" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 映射时先预留</text>
+<text x="436" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">hugetlb_reserve_pages(inode, from, to)</text>
+<text x="436" y="186.5" font-size="14.6" fill="#1E2A35" text-anchor="start">共享映射：inode 的 resv_map 记区间</text>
+<text x="436" y="213" font-size="14.6" fill="#1E2A35" text-anchor="start">私有映射：新建 resv_map 记满范围</text>
+<text x="436" y="239.5" font-size="14.6" fill="#1E2A35" text-anchor="start">hugetlb_cgroup 记账 + subpool 限额</text>
+<text x="436" y="266" font-size="14.6" fill="#1E2A35" text-anchor="start">VM_NORESERVE 则跳过预留，缺页时</text>
+<text x="436" y="292.5" font-size="14.6" fill="#1E2A35" text-anchor="start">  直接尝试抢空闲页</text>
+<text x="436" y="319" font-size="14.6" fill="#1E2A35" text-anchor="start">预留成功只占账，不占物理大页</text>
+<rect x="802" y="96" width="364" height="250" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 缺页时兑现</text>
+<text x="820" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">hugetlb_fault()：按 vma 的 hstate 取</text>
+<text x="820" y="186.5" font-size="14.6" fill="#1E2A35" text-anchor="start">  大页大小，先拿 fault mutex 串行化</text>
+<text x="820" y="213" font-size="14.6" fill="#1E2A35" text-anchor="start">再查 PTE：none → hugetlb_no_page()</text>
+<text x="820" y="239.5" font-size="14.6" fill="#1E2A35" text-anchor="start">  alloc_hugetlb_folio() 从池拿 folio</text>
+<text x="820" y="266" font-size="14.6" fill="#1E2A35" text-anchor="start">  加入 hugetlbfs 页缓存并建大页 PTE</text>
+<text x="820" y="292.5" font-size="14.6" fill="#1E2A35" text-anchor="start">池空且无 surplus → SIGBUS</text>
+<text x="820" y="319" font-size="14.6" fill="#1E2A35" text-anchor="start">写时复制：hugetlb_wp() 再分配一页</text>
+<rect x="34" y="376" width="1132" height="206" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="412" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">调池与回收的账本</text>
+<text x="54" y="446" font-size="15" fill="#1E2A35" text-anchor="start">nr_hugepages_store → set_max_huge_pages()：先把 surplus 转正，再从 buddy 按 order 分配；调小时先回收 surplus，</text>
+<text x="54" y="478" font-size="15" fill="#1E2A35" text-anchor="start">再下线未使用空闲页；正在被预留/占用的大页不能强行夺走，因此缩容可能受 resv_huge_pages 限制。</text>
+<text x="54" y="514" font-size="15" fill="#1E2A35" text-anchor="start">demote（降级）：大页拆分回更小页；demote_size 和 nr_hugepages 配合做池的弹性。</text>
+<text x="54" y="548" font-size="14.8" fill="#3E4C59" text-anchor="start">应用侧：mmap(MAP_HUGETLB) 或 hugetlbfs 文件；K8s 用 hugepages-2Mi/1Gi 资源名，容器空页不足时 Pod 会 Pending。</text>
+<rect x="34" y="606" width="1132" height="118" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="642" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">和 THP 的区别</text>
+<text x="54" y="676" font-size="15" fill="#1E2A35" text-anchor="start">HugeTLB 是“显式预留、专用池、必须事先配置”；THP 是“普通匿名/文件映射自动折叠、失败退 4K”。前者可预测但刚性，后者灵活但抖动。</text>
+<text x="54" y="708" font-size="14.8" fill="#3E4C59" text-anchor="start">排障先看 /proc/meminfo 的 HugePages_Total / Free / Rsvd / Surp，以及 /sys/kernel/mm/hugepages/&lt;size&gt;/ 下的计数。</text>
+</svg>

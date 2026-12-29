@@ -1,91 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif' font-weight="500">
   <title>ThreadLocalRandom：方法映射、stream proxy 与边界</title>
   <defs>
     <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
-      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.77" stroke-linecap="round"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="960" height="760" fill="#ffffff"/>
-  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">ThreadLocalRandom：方法映射、流代理与不可复现边界</text>
-  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · ThreadLocalRandom.java / Random.java · JDK 25 的 nextInt(bound) 委托 super，经 next(31) 取混合后的高 31 位，再走 Random 的拒绝采样</text>
+  <text x="24" y="30" font-size="19" fill="#1e1e1e" font-weight="600">ThreadLocalRandom：方法映射、流代理与不可复现边界</text>
+  <text x="24" y="49" font-size="13.2" fill="#1f2937">jdk-25.0.5-ga · ThreadLocalRandom.java / Random.java · JDK 25 的 nextInt(bound) 委托 super，经 next(31) 取混合后的高 31 位，再走 Random 的拒绝采样</text>
 
   <!-- 顶部：方法映射 -->
-  <rect x="20" y="66" width="920" height="236" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 方法调用树：哪些走 nextSeed，哪些委托 Random 的边界算法</text>
+  <rect x="20" y="66" width="920" height="236" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="13.5" fill="#111827" font-weight="600">① 方法调用树：哪些走 nextSeed，哪些委托 Random 的边界算法</text>
 
-  <rect x="34" y="98" width="442" height="190" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="115" font-size="7.7" fill="#1f2a3a" font-weight="600">核心方法（ThreadLocalRandom.java JDK 25）</text>
-  <text x="44" y="133" font-size="7.2" fill="#1f2a3a">public int nextInt() {</text>
-  <text x="44" y="149" font-size="7.2" fill="#1f2a3a">    return mix32(nextSeed());</text>
-  <text x="44" y="165" font-size="7.2" fill="#1f2a3a">}</text>
-  <text x="44" y="183" font-size="7.2" fill="#1f2a3a">public long nextLong() {</text>
-  <text x="44" y="199" font-size="7.2" fill="#1f2a3a">    return RandomSupport.mixMurmur64(nextSeed());</text>
-  <text x="44" y="215" font-size="7.2" fill="#1f2a3a">}</text>
-  <text x="44" y="233" font-size="7.2" fill="#1f2a3a">protected int next(int bits) {</text>
-  <text x="44" y="249" font-size="7.2" fill="#1f2a3a">    return nextInt() &gt;&gt;&gt; (32 - bits);</text>
-  <text x="44" y="265" font-size="7.2" fill="#1f2a3a">}</text>
-  <text x="44" y="281" font-size="7.1" fill="#495057">nextInt() / nextLong() 每次消耗一次 nextSeed()；next(bits) 取 nextInt 的高 bits 位。</text>
+  <rect x="34" y="98" width="442" height="190" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="11.4" fill="#111827" font-weight="600">核心方法（ThreadLocalRandom.java JDK 25）</text>
+  <text x="44" y="133" font-size="11.4" fill="#111827">public int nextInt() {</text>
+  <text x="44" y="149" font-size="11.4" fill="#111827">    return mix32(nextSeed());</text>
+  <text x="44" y="165" font-size="11.4" fill="#111827">}</text>
+  <text x="44" y="183" font-size="11.4" fill="#111827">public long nextLong() {</text>
+  <text x="44" y="199" font-size="11.4" fill="#111827">    return RandomSupport.mixMurmur64(nextSeed());</text>
+  <text x="44" y="215" font-size="11.4" fill="#111827">}</text>
+  <text x="44" y="233" font-size="11.4" fill="#111827">protected int next(int bits) {</text>
+  <text x="44" y="249" font-size="11.4" fill="#111827">    return nextInt() &gt;&gt;&gt; (32 - bits);</text>
+  <text x="44" y="265" font-size="11.4" fill="#111827">}</text>
+  <text x="44" y="281" font-size="9.9" fill="#1f2937">nextInt() / nextLong() 每次消耗一次 nextSeed()；next(bits) 取 nextInt 的高 bits 位。</text>
 
-  <rect x="490" y="98" width="436" height="190" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="500" y="115" font-size="7.7" fill="#1f2a3a" font-weight="600">带边界方法（JDK 25 委托 super）</text>
-  <text x="500" y="133" font-size="7.1" fill="#1f2a3a">nextInt(int bound)          → super.nextInt(bound) → next(31)</text>
-  <text x="500" y="149" font-size="7.1" fill="#1f2a3a">nextInt(int origin,int bound) → super.nextInt(origin,bound)</text>
-  <text x="500" y="165" font-size="7.1" fill="#1f2a3a">nextLong(long bound)       → super.nextLong(bound) → nextLong()</text>
-  <text x="500" y="181" font-size="7.1" fill="#1f2a3a">nextLong(long origin,long bound) → super.nextLong(origin,bound)</text>
-  <text x="500" y="199" font-size="7.1" fill="#1f2a3a">Random.nextInt(bound) 对 next(31) 的结果 r：</text>
-  <text x="500" y="215" font-size="7.1" fill="#1f2a3a">• bound 为 2^k：(int)((bound * (long) r) &gt;&gt; 31)（取高位，无拒绝）</text>
-  <text x="500" y="231" font-size="7.1" fill="#1f2a3a">• 其他 bound：u % bound 拒绝采样，越界则重新 next(31)；</text>
-  <text x="500" y="247" font-size="7.1" fill="#1f2a3a">  最坏 bound = 2^30+1 时拒绝概率约 1/2，可能多消耗 nextSeed</text>
-  <text x="500" y="265" font-size="7.1" fill="#b23a3a">JDK 25 不再用旧版 TLRA 的 r &amp;= m / u = r &gt;&gt;&gt; 1 写法；</text>
-  <text x="500" y="280" font-size="7.1" fill="#b23a3a">读源码时以 super.nextInt(bound) + next(31) 为准。</text>
+  <rect x="490" y="98" width="436" height="190" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="500" y="115" font-size="11.4" fill="#111827" font-weight="600">带边界方法（JDK 25 委托 super）</text>
+  <text x="500" y="133" font-size="11.4" fill="#111827">nextInt(int bound)          → super.nextInt(bound) → next(31)</text>
+  <text x="500" y="149" font-size="11.4" fill="#111827">nextInt(int origin,int bound) → super.nextInt(origin,bound)</text>
+  <text x="500" y="165" font-size="11.4" fill="#111827">nextLong(long bound)       → super.nextLong(bound) → nextLong()</text>
+  <text x="500" y="181" font-size="11.4" fill="#111827">nextLong(long origin,long bound) → super.nextLong(origin,bound)</text>
+  <text x="500" y="199" font-size="11.4" fill="#111827">Random.nextInt(bound) 对 next(31) 的结果 r：</text>
+  <text x="500" y="215" font-size="11.4" fill="#111827">• bound 为 2^k：(int)((bound * (long) r) &gt;&gt; 31)（取高位，无拒绝）</text>
+  <text x="500" y="231" font-size="11.4" fill="#111827">• 其他 bound：u % bound 拒绝采样，越界则重新 next(31)；</text>
+  <text x="500" y="247" font-size="11.4" fill="#111827">  最坏 bound = 2^30+1 时拒绝概率约 1/2，可能多消耗 nextSeed</text>
+  <text x="500" y="265" font-size="11.4" fill="#b23a3a">JDK 25 不再用旧版 TLRA 的 r &amp;= m / u = r &gt;&gt;&gt; 1 写法；</text>
+  <text x="500" y="280" font-size="11.4" fill="#b23a3a">读源码时以 super.nextInt(bound) + next(31) 为准。</text>
 
   <!-- 左中：next 与浮点 -->
-  <rect x="20" y="314" width="450" height="242" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="334" font-size="10.2" fill="#1f2a3a" font-weight="600">② next(bits) 如何驱动 Random 的其他方法</text>
-  <rect x="34" y="346" width="422" height="192" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="44" y="363" font-size="7.6" fill="#1f2a3a" font-weight="600">Random 的方法通过 next(bits) 读取比特</text>
-  <text x="44" y="381" font-size="7.1" fill="#1f2a3a">nextBoolean()  → next(1) != 0            （1 次 nextSeed）</text>
-  <text x="44" y="398" font-size="7.1" fill="#1f2a3a">nextFloat()    → next(24) * 2^-24        （1 次 nextSeed）</text>
-  <text x="44" y="415" font-size="7.1" fill="#1f2a3a">nextDouble()   → (next(26) &lt;&lt; 27) + next(27) / 2^53（2 次）</text>
-  <text x="44" y="432" font-size="7.1" fill="#1f2a3a">nextInt(bound) → next(31) 后按 bound 分支（1 次或多次）</text>
-  <text x="44" y="449" font-size="7.1" fill="#1f2a3a">nextBytes(byte[]) → 每 4 字节一次 nextInt()（通过 nextInt 覆写）</text>
-  <line x1="44" y1="458" x2="446" y2="458" stroke="#1e1e1e" stroke-width="0.7"/>
-  <text x="44" y="475" font-size="7.1" fill="#1f2a3a">TLRA 覆写 next(bits) = nextInt() &gt;&gt;&gt; (32 - bits)：</text>
-  <text x="44" y="491" font-size="7.1" fill="#1f2a3a">• 因此 super 方法拿到的是 mix32(nextSeed()) 的高 bits 位（非负）；</text>
-  <text x="44" y="507" font-size="7.1" fill="#1f2a3a">• 与 Random 的 48-bit LCG 不同，TLRA 走 64-bit Weyl + Murmur 混合；</text>
-  <text x="44" y="523" font-size="7.1" fill="#495057">• 同一线程内调用 nextInt()、nextDouble() 共享同一 seed 流，顺序会影响序列。</text>
+  <rect x="20" y="314" width="450" height="242" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="334" font-size="13.5" fill="#111827" font-weight="600">② next(bits) 如何驱动 Random 的其他方法</text>
+  <rect x="34" y="346" width="422" height="192" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="44" y="363" font-size="11.4" fill="#111827" font-weight="600">Random 的方法通过 next(bits) 读取比特</text>
+  <text x="44" y="381" font-size="11.4" fill="#111827">nextBoolean()  → next(1) != 0            （1 次 nextSeed）</text>
+  <text x="44" y="398" font-size="11.4" fill="#111827">nextFloat()    → next(24) * 2^-24        （1 次 nextSeed）</text>
+  <text x="44" y="415" font-size="11.4" fill="#111827">nextDouble()   → (next(26) &lt;&lt; 27) + next(27) / 2^53（2 次）</text>
+  <text x="44" y="432" font-size="11.4" fill="#111827">nextInt(bound) → next(31) 后按 bound 分支（1 次或多次）</text>
+  <text x="44" y="449" font-size="11.4" fill="#111827">nextBytes(byte[]) → 每 4 字节一次 nextInt()（通过 nextInt 覆写）</text>
+  <line x1="44" y1="458" x2="446" y2="458" stroke="#1e1e1e" stroke-width="0.83"/>
+  <text x="44" y="475" font-size="11.4" fill="#111827">TLRA 覆写 next(bits) = nextInt() &gt;&gt;&gt; (32 - bits)：</text>
+  <text x="44" y="491" font-size="11.4" fill="#111827">• 因此 super 方法拿到的是 mix32(nextSeed()) 的高 bits 位（非负）；</text>
+  <text x="44" y="507" font-size="11.4" fill="#111827">• 与 Random 的 48-bit LCG 不同，TLRA 走 64-bit Weyl + Murmur 混合；</text>
+  <text x="44" y="523" font-size="10.7" fill="#1f2937">• 同一线程内调用 nextInt()、nextDouble() 共享同一 seed 流，顺序会影响序列。</text>
 
   <!-- 右中：streams -->
-  <rect x="482" y="314" width="458" height="242" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="496" y="334" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 流（ints/longs/doubles）：为什么需要 PROXY</text>
-  <rect x="496" y="346" width="430" height="192" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
-  <text x="506" y="363" font-size="7.5" fill="#1f2a3a" font-weight="600">private static final class ThreadLocalRandomProxy extends Random {</text>
-  <text x="506" y="380" font-size="7.1" fill="#1f2a3a">    static final Random PROXY = new ThreadLocalRandomProxy();</text>
-  <text x="506" y="396" font-size="7.1" fill="#1f2a3a">    public int nextInt()   { return ThreadLocalRandom.current().nextInt(); }</text>
-  <text x="506" y="412" font-size="7.1" fill="#1f2a3a">    public long nextLong() { return ThreadLocalRandom.current().nextLong(); }</text>
-  <text x="506" y="428" font-size="7.1" fill="#1f2a3a">    public double nextDouble() { return ThreadLocalRandom.current().nextDouble(); }</text>
-  <text x="506" y="444" font-size="7.1" fill="#1f2a3a">}</text>
-  <text x="506" y="462" font-size="7.1" fill="#1f2a3a">public IntStream ints(long streamSize) {</text>
-  <text x="506" y="478" font-size="7.1" fill="#1f2a3a">    return AbstractSpliteratorGenerator.ints(PROXY, streamSize);</text>
-  <text x="506" y="494" font-size="7.1" fill="#1f2a3a">}</text>
-  <text x="506" y="514" font-size="7.1" fill="#495057">• 流是惰性的：创建在 A 线程，消费可能在 B 线程；PROXY 每次被 Spliterator</text>
-  <text x="506" y="530" font-size="7.1" fill="#495057">  调用 nextInt/nextLong/nextDouble 时才取“当前消费线程”的 current()。</text>
+  <rect x="482" y="314" width="458" height="242" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="496" y="334" font-size="13.5" fill="#111827" font-weight="600">③ 流（ints/longs/doubles）：为什么需要 PROXY</text>
+  <rect x="496" y="346" width="430" height="192" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.35" filter="url(#rough)"/>
+  <text x="506" y="363" font-size="11.4" fill="#111827" font-weight="600">private static final class ThreadLocalRandomProxy extends Random {</text>
+  <text x="506" y="380" font-size="11.4" fill="#111827">    static final Random PROXY = new ThreadLocalRandomProxy();</text>
+  <text x="506" y="396" font-size="11.4" fill="#111827">    public int nextInt()   { return ThreadLocalRandom.current().nextInt(); }</text>
+  <text x="506" y="412" font-size="10.9" fill="#111827">    public long nextLong() { return ThreadLocalRandom.current().nextLong(); }</text>
+  <text x="506" y="428" font-size="10.2" fill="#111827">    public double nextDouble() { return ThreadLocalRandom.current().nextDouble(); }</text>
+  <text x="506" y="444" font-size="11.4" fill="#111827">}</text>
+  <text x="506" y="462" font-size="11.4" fill="#111827">public IntStream ints(long streamSize) {</text>
+  <text x="506" y="478" font-size="11.4" fill="#111827">    return AbstractSpliteratorGenerator.ints(PROXY, streamSize);</text>
+  <text x="506" y="494" font-size="11.4" fill="#111827">}</text>
+  <text x="506" y="514" font-size="11.4" fill="#1f2937">• 流是惰性的：创建在 A 线程，消费可能在 B 线程；PROXY 每次被 Spliterator</text>
+  <text x="506" y="530" font-size="11.4" fill="#1f2937">  调用 nextInt/nextLong/nextDouble 时才取“当前消费线程”的 current()。</text>
 
   <!-- 底部：序列化/安全/边界 -->
-  <rect x="20" y="568" width="920" height="176" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
-  <text x="34" y="588" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 不可复现、序列化、setSeed 与安全边界</text>
-  <text x="34" y="607" font-size="7.2" fill="#1f2a3a">• setSeed(long) 只在 super() 构造期间允许调用（initialized=false）；构造完成后 initialized=true，外部调用统一抛 UnsupportedOperationException。</text>
-  <text x="34" y="624" font-size="7.2" fill="#1f2a3a">• 序列化：serialPersistentFields = {rnd, initialized}；writeObject 把当前线程 seed 写成 rnd，readResolve() 返回 current()；</text>
-  <text x="34" y="641" font-size="7.2" fill="#1f2a3a">  反序列化得到的是“当前线程的静态单例”，不是保存的旧序列快照，因此不能拿它跨线程传递/恢复随机序列。</text>
-  <text x="34" y="658" font-size="7.2" fill="#1f2a3a">• 可复现性：不能 setSeed、seed 来自 seeder + 时间 + 每线程 threadId，无法复现；测试要固定序列请注入 Random/SplittableRandom。</text>
-  <text x="34" y="675" font-size="7.2" fill="#b23a3a">• 安全性：ThreadLocalRandom 非密码学安全；-Djava.util.secureRandomSeed=true 只在类初始化时给 seeder 换 8 字节 SecureRandom 种子，</text>
-  <text x="34" y="692" font-size="7.2" fill="#495057">  不会把 nextX 变成 CSPRNG；令牌/密钥/盐值必须用 SecureRandom。</text>
-  <text x="34" y="713" font-size="7.2" fill="#b23a3a">• 线程边界：current() 返回静态单例，但方法读写的是调用者线程的字段；不要把引用当“共享随机数对象”跨线程约定同一序列，</text>
-  <text x="34" y="730" font-size="7.2" fill="#495057">  Javadoc 要求仅由当前线程调用；流式 API 用 PROXY 把取值线程延迟到消费线程，恰好避开这个问题。</text>
+  <rect x="20" y="568" width="920" height="176" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.65" filter="url(#rough)"/>
+  <text x="34" y="588" font-size="13.5" fill="#111827" font-weight="600">④ 不可复现、序列化、setSeed 与安全边界</text>
+  <text x="34" y="607" font-size="11.4" fill="#111827">• setSeed(long) 只在 super() 构造期间允许调用（initialized=false）；构造完成后 initialized=true，外部调用统一抛 UnsupportedOperationException。</text>
+  <text x="34" y="624" font-size="11.4" fill="#111827">• 序列化：serialPersistentFields = {rnd, initialized}；writeObject 把当前线程 seed 写成 rnd，readResolve() 返回 current()；</text>
+  <text x="34" y="641" font-size="11.4" fill="#111827">  反序列化得到的是“当前线程的静态单例”，不是保存的旧序列快照，因此不能拿它跨线程传递/恢复随机序列。</text>
+  <text x="34" y="658" font-size="11.4" fill="#111827">• 可复现性：不能 setSeed、seed 来自 seeder + 时间 + 每线程 threadId，无法复现；测试要固定序列请注入 Random/SplittableRandom。</text>
+  <text x="34" y="675" font-size="11.4" fill="#b23a3a">• 安全性：ThreadLocalRandom 非密码学安全；-Djava.util.secureRandomSeed=true 只在类初始化时给 seeder 换 8 字节 SecureRandom 种子，</text>
+  <text x="34" y="692" font-size="11.4" fill="#1f2937">  不会把 nextX 变成 CSPRNG；令牌/密钥/盐值必须用 SecureRandom。</text>
+  <text x="34" y="713" font-size="11.4" fill="#b23a3a">• 线程边界：current() 返回静态单例，但方法读写的是调用者线程的字段；不要把引用当“共享随机数对象”跨线程约定同一序列，</text>
+  <text x="34" y="730" font-size="11.4" fill="#1f2937">  Javadoc 要求仅由当前线程调用；流式 API 用 PROXY 把取值线程延迟到消费线程，恰好避开这个问题。</text>
 
-  <text x="24" y="752" font-size="7.1" fill="#495057">读法：TLRA 只直接实现 nextInt/nextLong/next(bits)，其余大多借 Random 的模板方法；带边界与浮点的抽取最终都经 next(bits) 回到当前线程的 nextSeed。</text>
+  <text x="24" y="752" font-size="11.4" fill="#1f2937">读法：TLRA 只直接实现 nextInt/nextLong/next(bits)，其余大多借 Random 的模板方法；带边界与浮点的抽取最终都经 next(bits) 回到当前线程的 nextSeed。</text>
 </svg>

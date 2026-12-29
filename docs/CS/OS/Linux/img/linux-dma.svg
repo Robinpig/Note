@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="102" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">DMA API：把“CPU 看到的内存”翻译成“设备能访问的地址”</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜先选一致性 DMA 还是流式 DMA；映射得到的 dma_addr_t 才是喂给硬件的地址</text>
+<rect x="34" y="96" width="362" height="210" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">先分清两类 DMA</text>
+<text x="52" y="160" font-size="15.2" fill="#1E2A35" text-anchor="start">Coherent（dma_alloc_coherent）</text>
+<text x="52" y="187" font-size="15.2" fill="#1E2A35" text-anchor="start">  长期共享、缓存一致、不走页面回收</text>
+<text x="52" y="214" font-size="15.2" fill="#1E2A35" text-anchor="start">Streaming（dma_map_single / sg）</text>
+<text x="52" y="241" font-size="15.2" fill="#1E2A35" text-anchor="start">  一次传输、需 map / unmap</text>
+<text x="52" y="268" font-size="15.2" fill="#1E2A35" text-anchor="start">  中间用 dma_sync_* 交还所有权</text>
+<rect x="418" y="96" width="362" height="210" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">地址从哪来</text>
+<text x="436" y="160" font-size="15" fill="#1E2A35" text-anchor="start">dma_alloc_attrs() 三分派：</text>
+<text x="436" y="187" font-size="15" fill="#1E2A35" text-anchor="start">  dma_alloc_direct / iommu_dma_alloc</text>
+<text x="436" y="214" font-size="15" fill="#1E2A35" text-anchor="start">  / 架构 ops</text>
+<text x="436" y="241" font-size="15" fill="#1E2A35" text-anchor="start">无 IOMMU：返回物理地址（或偏移）</text>
+<text x="436" y="268" font-size="15" fill="#1E2A35" text-anchor="start">有 IOMMU：先拿 IOVA，再建页表映射</text>
+<text x="436" y="295" font-size="15" fill="#1E2A35" text-anchor="start">swiotlb：设备看不全地址时做 bounce</text>
+<rect x="802" y="96" width="364" height="210" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">一致性 API 的边界</text>
+<text x="820" y="160" font-size="15" fill="#1E2A35" text-anchor="start">dma_alloc_coherent() &lt;-&gt; dma_free_</text>
+<text x="820" y="187" font-size="15" fill="#1E2A35" text-anchor="start">  coherent()</text>
+<text x="820" y="214" font-size="15" fill="#1E2A35" text-anchor="start">分配大小按页向上取整；不是 page</text>
+<text x="820" y="241" font-size="15" fill="#1E2A35" text-anchor="start">  指针，不能拿 put_page 回收</text>
+<text x="820" y="268" font-size="15" fill="#1E2A35" text-anchor="start">释放不能在中断上下文做：源码里有</text>
+<text x="820" y="295" font-size="15" fill="#1E2A35" text-anchor="start">  WARN_ON(irqs_disabled())</text>
+<rect x="34" y="336" width="1132" height="232" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="372" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">一次流式 DMA 的完整生命周期</text>
+<rect x="56" y="400" width="184" height="126" rx="14" fill="#FFFFFF" stroke="#21618C" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="68" y="401" width="160" height="4" rx="3" fill="#21618C"/>
+<text x="72" y="438" font-size="16.2" fill="#111A22" text-anchor="start" font-weight="700">① 准备缓冲区</text>
+<text x="72" y="470" font-size="13.8" fill="#1E2A35" text-anchor="start">kmalloc / alloc_pages</text>
+<text x="72" y="497" font-size="13.8" fill="#1E2A35" text-anchor="start">或用户页 get_user_pages</text>
+<line x1="244" y1="462" x2="272" y2="462" stroke="#52606D" stroke-width="2.2" marker-end="url(#ar)"/>
+<rect x="276" y="400" width="184" height="126" rx="14" fill="#FFFFFF" stroke="#21618C" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="288" y="401" width="160" height="4" rx="3" fill="#21618C"/>
+<text x="292" y="438" font-size="16.2" fill="#111A22" text-anchor="start" font-weight="700">② map</text>
+<text x="292" y="470" font-size="13.8" fill="#1E2A35" text-anchor="start">dma_map_single(dev,</text>
+<text x="292" y="497" font-size="13.8" fill="#1E2A35" text-anchor="start">CPU 虚拟地址, len, dir)</text>
+<line x1="464" y1="462" x2="492" y2="462" stroke="#52606D" stroke-width="2.2" marker-end="url(#ar)"/>
+<rect x="496" y="400" width="184" height="126" rx="14" fill="#FFFFFF" stroke="#1E7A55" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="508" y="401" width="160" height="4" rx="3" fill="#1E7A55"/>
+<text x="512" y="438" font-size="16.2" fill="#111A22" text-anchor="start" font-weight="700">③ 设备访问</text>
+<text x="512" y="470" font-size="13.8" fill="#1E2A35" text-anchor="start">dma_handle 写入</text>
+<text x="512" y="497" font-size="13.8" fill="#1E2A35" text-anchor="start">设备寄存器/描述符</text>
+<line x1="684" y1="462" x2="712" y2="462" stroke="#52606D" stroke-width="2.2" marker-end="url(#ar)"/>
+<rect x="716" y="400" width="184" height="126" rx="14" fill="#FFFFFF" stroke="#A45F0A" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="728" y="401" width="160" height="4" rx="3" fill="#A45F0A"/>
+<text x="732" y="438" font-size="16.2" fill="#111A22" text-anchor="start" font-weight="700">④ 同步</text>
+<text x="732" y="470" font-size="13.8" fill="#1E2A35" text-anchor="start">CPU 与设备之间切换</text>
+<text x="732" y="497" font-size="13.8" fill="#1E2A35" text-anchor="start">用 dma_sync_* 刷 cache</text>
+<line x1="904" y1="462" x2="932" y2="462" stroke="#52606D" stroke-width="2.2" marker-end="url(#ar)"/>
+<rect x="936" y="400" width="184" height="126" rx="14" fill="#FFFFFF" stroke="#A93226" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="948" y="401" width="160" height="4" rx="3" fill="#A93226"/>
+<text x="952" y="438" font-size="16.2" fill="#111A22" text-anchor="start" font-weight="700">⑤ unmap</text>
+<text x="952" y="470" font-size="13.8" fill="#1E2A35" text-anchor="start">dma_unmap_single()</text>
+<text x="952" y="497" font-size="13.8" fill="#1E2A35" text-anchor="start">释放映射/IOVA</text>
+<text x="54" y="640" font-size="15" fill="#1E2A35" text-anchor="start">方向语义：DMA_TO_DEVICE = 只读后写给设备；DMA_FROM_DEVICE = 设备写、CPU 读；DMA_BIDIRECTIONAL = 双向。</text>
+<text x="54" y="674" font-size="15" fill="#1E2A35" text-anchor="start">排障要点：dma-debug 能抓泄漏、重复映射、方向错误；swiotlb 计数上涨说明 bounce 频繁，优先查 dma_mask / IOMMU。</text>
+<text x="54" y="708" font-size="15" fill="#3E4C59" text-anchor="start">延伸：dma-buf 把一块 buffer 的 fd 在多个驱动间共享，只导出/attach/map 一次，是 DRM、V4L2、GPU 零拷贝的公共底座。</text>
+</svg>
