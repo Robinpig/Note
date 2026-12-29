@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="644" viewBox="0 0 980 644" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="403" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="414" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="644" fill="#FCFBF6"/>
+  <rect width="980" height="644" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">容器内核面：namespace + rootfs + cgroup + 权限</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux 7.2.7：内核不认识“容器”，它只看到 clone3/setns、mount、cgroup 与一组安全钩子</text>
+  <rect x="30" y="82" width="292" height="232" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="268" height="4" rx="2" fill="#C8553D"/>
+  <text x="44" y="104" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">视图隔离：struct nsproxy</text>
+  <text x="44" y="126" font-size="8.5" fill="#33414F" text-anchor="start">user_ns：uid_map / gid_map 把内部 ID 映射到父 ns；</text>
+  <text x="44" y="141.8" font-size="8.5" fill="#33414F" text-anchor="start">  root(uid 0) 只在本命名空间内有全部 capability。</text>
+  <text x="44" y="157.6" font-size="8.5" fill="#33414F" text-anchor="start">pid_ns：struct pid 的 numbers[] 每层一个 PID；</text>
+  <text x="44" y="173.4" font-size="8.5" fill="#33414F" text-anchor="start">  容器内 PID 1 是 child_reaper，负责回收孤儿。</text>
+  <text x="44" y="189.2" font-size="8.5" fill="#33414F" text-anchor="start">net_ns：独立网卡、路由、端口空间与 conntrack；</text>
+  <text x="44" y="205" font-size="8.5" fill="#33414F" text-anchor="start">  veth pair 的 peer 指针把两个 netns 接起来。</text>
+  <text x="44" y="220.8" font-size="8.5" fill="#33414F" text-anchor="start">mnt_ns：rb 树挂载点；shared/slave/private/unbindable</text>
+  <text x="44" y="236.6" font-size="8.5" fill="#33414F" text-anchor="start">  控制挂载事件是否传播；pivot_root 换根。</text>
+  <text x="44" y="252.4" font-size="8.5" fill="#33414F" text-anchor="start">ipc / uts / cgroup / time：各一个小命名空间。</text>
+  <rect x="344" y="82" width="292" height="232" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="356" y="82" width="268" height="4" rx="2" fill="#C08A2E"/>
+  <text x="358" y="104" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">rootfs 与启动根</text>
+  <text x="358" y="126" font-size="8.5" fill="#33414F" text-anchor="start">overlayfs：lowerdir 只读镜像层 + upperdir 容器可写层，</text>
+  <text x="358" y="141.8" font-size="8.5" fill="#33414F" text-anchor="start">  copy-up 把第一次写的文件抬到上层，whiteout 表示删除。</text>
+  <text x="358" y="157.6" font-size="8.5" fill="#33414F" text-anchor="start">pivot_root(new_root, put_old)：把旧根挂到 put_old，</text>
+  <text x="358" y="173.4" font-size="8.5" fill="#33414F" text-anchor="start">  chdir("/") 后卸载旧根；chroot 不是安全边界。</text>
+  <text x="358" y="189.2" font-size="8.5" fill="#33414F" text-anchor="start">挂载传播：先把宿主机挂载树设 private，容器内再</text>
+  <text x="358" y="205" font-size="8.5" fill="#33414F" text-anchor="start">  mount --make-rslave，避免把容器 mount 传播回宿主。</text>
+  <text x="358" y="220.8" font-size="8.5" fill="#33414F" text-anchor="start">挂载 proc/sys/dev 时注意 userns + PID ns 的组合，</text>
+  <text x="358" y="236.6" font-size="8.5" fill="#33414F" text-anchor="start">  /proc 才能看到容器自己的 pid 视图。</text>
+  <text x="358" y="252.4" font-size="8.5" fill="#33414F" text-anchor="start">/dev 常用 devtmpfs 或绑定最小设备集；</text>
+  <text x="358" y="268.2" font-size="8.5" fill="#33414F" text-anchor="start">  mknod 权限与设备 cgroup 仍需配合。</text>
+  <rect x="658" y="82" width="292" height="232" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="670" y="82" width="268" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="672" y="104" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">资源账本：cgroup v2</text>
+  <text x="672" y="126" font-size="8.5" fill="#33414F" text-anchor="start">单层级树，控制器在 parent 的 cgroup.subtree_control 开；</text>
+  <text x="672" y="141.8" font-size="8.5" fill="#33414F" text-anchor="start">子目录的 cgroup.procs 写入 PID 即迁移任务。</text>
+  <text x="672" y="157.6" font-size="8.5" fill="#33414F" text-anchor="start">cpu.max：配额/周期；memory.max：硬上限；</text>
+  <text x="672" y="173.4" font-size="8.5" fill="#33414F" text-anchor="start">pids.max：任务数上限；io.max：按设备限带宽/IOPS。</text>
+  <text x="672" y="189.2" font-size="8.5" fill="#33414F" text-anchor="start">内部节点不能放进程（no-internal-process），</text>
+  <text x="672" y="205" font-size="8.5" fill="#33414F" text-anchor="start">因此容器目录要作为叶子，进程与子目录二者只选其一。</text>
+  <text x="672" y="220.8" font-size="8.5" fill="#33414F" text-anchor="start">clone3 的 CLONE_INTO_CGROUP 可在 fork 时原子入组，</text>
+  <text x="672" y="236.6" font-size="8.5" fill="#33414F" text-anchor="start">避免“先在父 cgroup 出生、再迁移”的竞态窗口。</text>
+  <text x="672" y="252.4" font-size="8.5" fill="#33414F" text-anchor="start">容器退出后目录变 dying，回收依赖 css refcnt。</text>
+  <rect x="30" y="332" width="920" height="138" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="332" width="896" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="44" y="354" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">OCI / runc 启动序列：内核里真正发生的七步</text>
+  <text x="44" y="376" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">1 clone3</text>
+  <text x="44" y="390" font-size="7.7" fill="#495057" text-anchor="start">NEWUSER|NEWPID|NEWNS|NEWNE</text>
+  <text x="44" y="401" font-size="7.7" fill="#495057" text-anchor="start">flags 一次给全，子进程直接生活在容器视图</text>
+  <text x="270" y="376" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">2 uid_map</text>
+  <text x="270" y="390" font-size="7.7" fill="#495057" text-anchor="start">父进程写 /proc/pid/uid_map 与 g</text>
+  <text x="270" y="401" font-size="7.7" fill="#495057" text-anchor="start">映射容器 root 到宿主普通 uid</text>
+  <text x="496" y="376" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">3 rootfs</text>
+  <text x="496" y="390" font-size="7.7" fill="#495057" text-anchor="start">挂 overlayfs，pivot_root 到容器</text>
+  <text x="496" y="401" font-size="7.7" fill="#495057" text-anchor="start">make-rprivate/rslave 隔断传播</text>
+  <text x="722" y="376" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">4 cgroup</text>
+  <text x="722" y="390" font-size="7.7" fill="#495057" text-anchor="start">写 cgroup.procs 或 CLONE_INT</text>
+  <text x="722" y="401" font-size="7.7" fill="#495057" text-anchor="start">设置 cpu/memory/pids/io 限额</text>
+  <text x="44" y="422" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">5 权限</text>
+  <text x="44" y="436" font-size="7.7" fill="#495057" text-anchor="start">清 capability、装 seccomp pro</text>
+  <text x="44" y="447" font-size="7.7" fill="#495057" text-anchor="start">no_new_privs + LSM profile 叠加</text>
+  <text x="270" y="422" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">6 挂载点</text>
+  <text x="270" y="436" font-size="7.7" fill="#495057" text-anchor="start">挂 /proc、/dev、/sys、/tmp</text>
+  <text x="270" y="447" font-size="7.7" fill="#495057" text-anchor="start">最终 chdir("/") 并准备环境变量</text>
+  <text x="496" y="422" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">7 exec</text>
+  <text x="496" y="436" font-size="7.7" fill="#495057" text-anchor="start">execve 入口程序，成为容器 PID 1</text>
+  <text x="496" y="447" font-size="7.7" fill="#495057" text-anchor="start">父进程通过 pidfd 等待或控制生命周期</text>
+  <rect x="30" y="488" width="920" height="92" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="488" width="896" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="44" y="510" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">7.2.7 里值得注意的新原语</text>
+  <text x="44" y="530" font-size="8.4" fill="#33414F" text-anchor="start">clone3：CLONE_INTO_CGROUP 原子入组；CLONE_NNP 继承 no_new_privs；CLONE_AUTOREAP 不等父 wait；</text>
+  <text x="44" y="545.5" font-size="8.4" fill="#33414F" text-anchor="start">CLONE_PIDFD_AUTOKILL + CLONE_PIDFD：关闭 pidfd 即杀子进程（无 NNP 时需 CAP_SYS_ADMIN）；</text>
+  <text x="44" y="561" font-size="8.4" fill="#33414F" text-anchor="start">CLONE_EMPTY_MNTNS / UNSHARE_EMPTY_MNTNS：从空挂载命名空间起手；setns() 也接受 pidfd 一次加入多类命名空间。</text>
+  <rect x="30" y="592" width="920" height="40" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="617" font-size="8.9" fill="#33414F" text-anchor="start">读法：左边决定“看得见什么”，中间决定“从哪里启动”，右边决定“能用多少”；启动序列把三列串成一条线。</text>
+</svg>

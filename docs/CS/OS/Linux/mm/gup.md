@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 内核要读写用户内存，通常只需把用户虚拟地址当参数传给 `copy_from_user()` 之类的接口，函数内部走一遍页表就能拿到物理页。这个过程是瞬时的：拿到页、拷完、放掉，中间不做别的事。
 
 但有一类需求不是瞬时的。网卡要做 DMA，它需要的是**物理地址**，而且这个物理地址在整段 I/O 完成之前不能变；RDMA 要把用户缓冲注册进硬件，可能几天都不释放；`io_uring` 的注册缓冲、`VFIO` 直通设备、`process_vm_readv`、`ptrace` 读写目标进程内存，都属于这一类。它们共同的要求是：**把"用户虚拟地址 → 物理页"这个映射冻结一段时间**。
@@ -52,9 +54,9 @@
 | `get_user_pages*()` | `get_user_pages()` / `get_user_pages_fast()` / `get_user_pages_remote()` | `put_page()` | 借一个普通引用，用于短期访问 |
 | `pin_user_pages*()` | `pin_user_pages()` / `pin_user_pages_fast()` / `pin_user_pages_remote()` | `unpin_user_page()` / `unpin_user_pages()` | 建立 pin，用于把页交给外部（DMA、RDMA、VFIO） |
 
-两套底层用的是同一套 FOLL 标志，区别只在 `FOLL_GET` 与 `FOLL_PIN` 这对互斥位。释放时必须配对：`gup_put_folio()` 里那个 `flags & FOLL_PIN` 分支就是分岔点，走错分支的后果是计数错乱（`mm/gup.c:102`）。
+两套底层用的是同一套 FOLL 标志，区别只在 `FOLL_GET` 与 `FOLL_PIN` 这对互斥位。释放时必须配对：`gup_put_folio()` 里那个 `flags & FOLL_PIN` 分支就是分岔点，走错分支的后果是计数错乱（`mm/gup.c`）。
 
-v7.2.7 的公开接口全貌（`include/linux/mm.h:3229-3285`）：
+v7.2.7 的公开接口全貌（`include/linux/mm.h`）：
 
 ```c
 long get_user_pages_remote(struct mm_struct *mm,
@@ -87,7 +89,7 @@ void folio_add_pin(struct folio *folio);
 几个值得单独指出的点：
 
 - **`memfd_pin_folios()`** 是 folio 粒度的新接口，专给 memfd + 大 folio 的场景用（RDMA 注册大页缓冲、udmabuf 之类）。它返回的是 `struct folio **` 而不是 `struct page **`，因为调用者需要知道每个 folio 覆盖多大范围；配合的释放接口是 `unpin_folio()` / `unpin_folios()`。
-- **`get_user_pages_fast_only()`**（`include/linux/mm.h:3333`）是"只准走快路径"的版本，失败不回落慢路径。futex 需要它——`get_futex_key()` 想在 THP tail page 上定位 futex，必须能 pin 页，但又不允许在缺页路径里睡眠。
+- **`get_user_pages_fast_only()`**（`include/linux/mm.h`）是"只准走快路径"的版本，失败不回落慢路径。futex 需要它——`get_futex_key()` 想在 THP tail page 上定位 futex，必须能 pin 页，但又不允许在缺页路径里睡眠。
 - **`vmas` 输出参数已经彻底消失**。老版本的 `get_user_pages_remote()` 有一个 `struct vm_area_struct **vmas` 参数，一次调用同时输出每个页所属的 VMA。v7.2.7 的签名里没有它了，需要 VMA 的场景改用单页接口 `get_user_page_vma_remote()`，它内部用 `vma_lookup()` 单独取：
 
 ```c
@@ -139,7 +141,7 @@ static inline struct page *get_user_page_vma_remote(struct mm_struct *mm,
 
 ### Externally Visible Flags
 
-v7.2.7 把它们定义成了 `enum`，而不是老的 `#define`——这是个小但容易踩的版本差异，老代码里 `#ifdef FOLL_WRITE` 这种写法本来就不可能成立，但搜索 `^#define FOLL_` 会一无所获（`include/linux/mm_types.h:1872`）：
+v7.2.7 把它们定义成了 `enum`，而不是老的 `#define`——这是个小但容易踩的版本差异，老代码里 `#ifdef FOLL_WRITE` 这种写法本来就不可能成立，但搜索 `^#define FOLL_` 会一无所获（`include/linux/mm_types.h`）：
 
 ```c
 enum {
@@ -210,7 +212,7 @@ enum {
 
 ### Internal Flags
 
-另一半在 `mm/internal.h:1630-1652`，外部传入会被 `is_valid_gup_args()` 拒绝：
+另一半在 `mm/internal.h`，外部传入会被 `is_valid_gup_args()` 拒绝：
 
 ```c
 	/* ... internal only, see below */
@@ -238,7 +240,7 @@ enum {
 
 ### Parameter Invariants
 
-`is_valid_gup_args()`（`mm/gup.c:2506`）是所有这些标志的守门人，四条硬约束：
+`is_valid_gup_args()`（`mm/gup.c`）是所有这些标志的守门人，四条硬约束：
 
 ```c
 	/*
@@ -286,7 +288,7 @@ enum {
 3. **`FOLL_LONGTERM` 与 `FOLL_PCI_P2PDMA` 互斥** —— P2P DMA 页来自设备内存的 `dev_pagemap`，而 `dev_pagemap` 必须支持热拔。长期 pin 住它会让热拔永远等不到。
 4. **`INTERNAL_GUP_FLAGS` 外部不可指定** —— 手工传 `FOLL_TOUCH` 会改变 dirty/accessed 的副作用，传 `FOLL_UNLOCKABLE` 则会绕过 mmap_lock 的契约。
 
-`gup_fast()` 入口处还有一张更细的白名单（`mm/gup.c:3189`），快路径只接受这几个标志的组合：
+`gup_fast()` 入口处还有一张更细的白名单（`mm/gup.c`），快路径只接受这几个标志的组合：
 
 ```c
 	if (WARN_ON_ONCE(gup_flags & ~(FOLL_WRITE | FOLL_LONGTERM |
@@ -302,7 +304,7 @@ enum {
 
 ### Main Loop
 
-慢路径的骨架是 `__get_user_pages()`（`mm/gup.c:1354`）里那个 `do { } while` 循环：
+慢路径的骨架是 `__get_user_pages()`（`mm/gup.c`）里那个 `do { } while` 循环：
 
 ```c
 	do {
@@ -341,7 +343,7 @@ retry:
 
 ### The Hierarchical Descent of follow_page_mask
 
-`follow_page_mask()` 是缺页路径 `__handle_mm_fault()` 的镜像版本：同样从 pgd 往下走四级，但**只读不写**，遇到不存在就返回 NULL（`mm/gup.c:1007`）：
+`follow_page_mask()` 是缺页路径 `__handle_mm_fault()` 的镜像版本：同样从 pgd 往下走四级，但**只读不写**，遇到不存在就返回 NULL（`mm/gup.c`）：
 
 ```
 follow_page_mask → follow_p4d_mask → follow_pud_mask → follow_pmd_mask → follow_page_pte
@@ -359,7 +361,7 @@ follow_page_mask → follow_p4d_mask → follow_pud_mask → follow_pmd_mask →
 
 ### follow_page_pte Line by Line
 
-这是慢路径取到页的最后一站（`mm/gup.c:802`）：
+这是慢路径取到页的最后一站（`mm/gup.c`）：
 
 ```c
 static struct page *follow_page_pte(struct vm_area_struct *vma,
@@ -419,7 +421,7 @@ static struct page *follow_page_pte(struct vm_area_struct *vma,
 	}
 ```
 
-零页是唯一被允许放进 `pages[]` 的无 struct page 页（它不走 pin 计数，见后文），其它特殊 PTE 交给 `follow_pfn_pte()`，后者返回 `-EEXIST` 并在注释里说明原因（`mm/gup.c:763`）：
+零页是唯一被允许放进 `pages[]` 的无 struct page 页（它不走 pin 计数，见后文），其它特殊 PTE 交给 `follow_pfn_pte()`，后者返回 `-EEXIST` 并在注释里说明原因（`mm/gup.c`）：
 
 ```c
 	/* Proper page table entry exists, but no corresponding struct page */
@@ -444,7 +446,7 @@ static struct page *follow_page_pte(struct vm_area_struct *vma,
 
 > 一个被 pin 的匿名页，必须是独占的。
 
-理由在 `mm/gup.c:32` 的注释里说得最清楚：
+理由在 `mm/gup.c` 的注释里说得最清楚：
 
 ```c
 	/*
@@ -491,11 +493,11 @@ static struct page *follow_page_pte(struct vm_area_struct *vma,
 	}
 ```
 
-`arch_make_folio_accessible()` 是**机密计算**相关的钩子：通用实现是空函数（`include/linux/mm.h:2971`），只有 s390 定义了自己的版本（`arch/s390/kernel/uv.c:376`），用于"把页解密给设备可见"。它的注释也解释了为什么只在 `FOLL_PIN` 时调用——只有 pin 才会把页交给**外部**设备去读，普通 GUP 是内核自己访问，不需要这个动作。
+`arch_make_folio_accessible()` 是**机密计算**相关的钩子：通用实现是空函数（`include/linux/mm.h`），只有 s390 定义了自己的版本（`arch/s390/kernel/uv.c`），用于"把页解密给设备可见"。它的注释也解释了为什么只在 `FOLL_PIN` 时调用——只有 pin 才会把页交给**外部**设备去读，普通 GUP 是内核自己访问，不需要这个动作。
 
 ### The Boundary between can_follow_write_pte and FOLL_FORCE
 
-`can_follow_write_pte()`（`mm/gup.c:785`）处理"PTE 只读但我想写"的情况，先看 PTE 本身可写就直接通过，否则落到 `can_follow_write_common()`：
+`can_follow_write_pte()`（`mm/gup.c`）处理"PTE 只读但我想写"的情况，先看 PTE 本身可写就直接通过，否则落到 `can_follow_write_common()`：
 
 ```c
 static inline bool can_follow_write_common(struct page *page,
@@ -575,7 +577,7 @@ static inline bool can_follow_write_common(struct page *page,
 
 ### faultin_page: Translating FOLL into FAULT_FLAG
 
-`faultin_page()`（`mm/gup.c:1087`）是一张翻译表，把 GUP 的标志翻译成缺页处理的标志：
+`faultin_page()`（`mm/gup.c`）是一张翻译表，把 GUP 的标志翻译成缺页处理的标志：
 
 ```c
 	unsigned int fault_flags = 0;
@@ -633,7 +635,7 @@ static inline bool can_follow_write_common(struct page *page,
 
 进程 A、B 通过 fork 共享一个匿名页（`PageAnonExclusive` 为假，PTE 只读）。A 要 R/O 长期 pin 这个页。如果什么都不做，之后 B 写这个页会触发 COW，B 拿到一个新页，而 A pin 的仍是老页——但 A 的语义是"观察到进程页表里的内容"，两边就脱节了。所以这里用 `UNSHARE` 提前把这个页变成 A 独占：**拆开共享关系，但不写、不弄脏**。
 
-`gup_must_unshare()` 的完整判定（`mm/internal.h:1678`）：
+`gup_must_unshare()` 的完整判定（`mm/internal.h`）：
 
 ```c
 static inline bool gup_must_unshare(struct vm_area_struct *vma,
@@ -692,7 +694,7 @@ static inline bool gup_must_unshare(struct vm_area_struct *vma,
 
 ### Why GUP Writing to File Mappings Is a "Fundamental Corruption"
 
-`writable_file_mapping_allowed()`（`mm/gup.c:1182`）前面有一段长注释，值得整段抄下来，因为它解释了整个 pin 机制存在的历史动因：
+`writable_file_mapping_allowed()`（`mm/gup.c`）前面有一段长注释，值得整段抄下来，因为它解释了整个 pin 机制存在的历史动因：
 
 ```c
 /*
@@ -764,7 +766,7 @@ static inline bool gup_must_unshare(struct vm_area_struct *vma,
 
 ### Bidirectional Protocol
 
-这是 fast GUP 最精妙的地方，源码注释（`mm/gup.c:2816`）把它写成了一份协议：
+这是 fast GUP 最精妙的地方，源码注释（`mm/gup.c`）把它写成了一份协议：
 
 ```c
 /*
@@ -808,7 +810,7 @@ static inline bool gup_must_unshare(struct vm_area_struct *vma,
 
 **页表操作一侧**：任何可能破坏"页表里那个页就是 GUP 拿到的那个页"的操作，都必须**先清掉 PTE，再检查这个页有没有被 pin 过**。如果发现被 pin 了，就得退回重来或等待。这两半合起来才闭环——只做一半，无论哪一半，都会留下窗口。
 
-`gup_fast_pte_range()` 完整循环见 `mm/gup.c:2835`，其中还有几个拒绝点：
+`gup_fast_pte_range()` 完整循环见 `mm/gup.c`，其中还有几个拒绝点：
 
 ```c
 		/*
@@ -832,7 +834,7 @@ static inline bool gup_must_unshare(struct vm_area_struct *vma,
 
 ### Conditions for Fast-Path Rejection
 
-`try_grab_folio_fast()`（`mm/gup.c:517`）里有几条"抓不住就退回慢路径"的判断：
+`try_grab_folio_fast()`（`mm/gup.c`）里有几条"抓不住就退回慢路径"的判断：
 
 ```c
 	/*
@@ -849,7 +851,7 @@ static inline bool gup_must_unshare(struct vm_area_struct *vma,
 
 这个页在一个不能长期 pin 的 zone（CMA / ZONE_MOVABLE 等，见后文），快路径不做迁移，直接放弃，让慢路径去处理——慢路径有能力迁移这个页（`check_and_migrate_movable_folios()`）。
 
-还有 `gup_fast_folio_allowed()`（`mm/gup.c:2744`），做文件系统层面的合规检查：
+还有 `gup_fast_folio_allowed()`（`mm/gup.c`），做文件系统层面的合规检查：
 
 ```c
 	/*
@@ -922,7 +924,7 @@ fast GUP 还要防一个对手：**fork**。`copy_page_range()` 会把父进程�
 
 ### Choice between Fast and Slow Paths
 
-`gup_fast_fallback()`（`mm/gup.c:3181`）是调度者：先试快路径，`nr_pinned` 不够就补慢路径。
+`gup_fast_fallback()`（`mm/gup.c`）是调度者：先试快路径，`nr_pinned` 不够就补慢路径。
 
 ```
 gup_fast_fallback()
@@ -936,7 +938,7 @@ gup_fast_fallback()
 
 ### Two Layouts
 
-`struct folio` 里有两个不同的地方可以放 pin 计数，取决于 folio 大小（`include/linux/mm.h:2630`）：
+`struct folio` 里有两个不同的地方可以放 pin 计数，取决于 folio 大小（`include/linux/mm.h`）：
 
 ```c
 static inline bool folio_has_pincount(const struct folio *folio)
@@ -954,7 +956,7 @@ static inline bool folio_has_pincount(const struct folio *folio)
 
 这个设计是个妥协：`struct page` / `struct folio` 空间紧张，小 folio（也就是绝大多数页）已经没有空位放额外的计数器了，只能挤在 refcount 的高位里。而大 folio 恰好有空位（原本给 `_entire_mapcount` 那片 union 有富余），所以能用精确计数。
 
-`_pincount` 在 union 里的位置（`include/linux/mm_types.h:455-489`）：
+`_pincount` 在 union 里的位置（`include/linux/mm_types.h`）：
 
 ```c
 					atomic_t _large_mapcount;
@@ -970,13 +972,13 @@ static inline bool folio_has_pincount(const struct folio *folio)
 
 ### GUP_PIN_COUNTING_BIAS
 
-小 folio 的编码方案是：**每次 pin 不是给 refcount 加 1，而是加 1024**（`include/linux/mm.h:2226`）：
+小 folio 的编码方案是：**每次 pin 不是给 refcount 加 1，而是加 1024**（`include/linux/mm.h`）：
 
 ```c
 #define GUP_PIN_COUNTING_BIAS (1U << 10)
 ```
 
-设计注释解释了为什么选 2 的幂（`include/linux/mm.h:2196`）：
+设计注释解释了为什么选 2 的幂（`include/linux/mm.h`）：
 
 ```c
 /*
@@ -1013,7 +1015,7 @@ static inline bool folio_has_pincount(const struct folio *folio)
 
 一句话概括这个"高位/低位分离"方案：**低 10 位留给普通引用计数，第 10 位以上是 pin 计数**。这样 `cat /proc/kpagecount`（或内核调试时看 refcount）就能一眼看出"低位是普通引用、高位是 pin 次数"。
 
-增量方向有个容易看错的细节。`try_grab_folio()`（慢路径，`mm/gup.c:140`）直接加满一个 BIAS：
+增量方向有个容易看错的细节。`try_grab_folio()`（慢路径，`mm/gup.c`）直接加满一个 BIAS：
 
 ```c
 		if (folio_has_pincount(folio)) {
@@ -1024,7 +1026,7 @@ static inline bool folio_has_pincount(const struct folio *folio)
 		}
 ```
 
-而 `try_grab_folio_fast()`（`mm/gup.c:517`）加的是 `BIAS - 1`：
+而 `try_grab_folio_fast()`（`mm/gup.c`）加的是 `BIAS - 1`：
 
 ```c
 	/*
@@ -1054,7 +1056,7 @@ static inline bool folio_has_pincount(const struct folio *folio)
 
 ### folio_maybe_dma_pinned
 
-查询接口（`include/linux/mm.h:2662`）：
+查询接口（`include/linux/mm.h`）：
 
 ```c
 static inline bool folio_maybe_dma_pinned(struct folio *folio)
@@ -1075,7 +1077,7 @@ static inline bool folio_maybe_dma_pinned(struct folio *folio)
 }
 ```
 
-函数名的 `maybe` 是认真的，注释把模糊的方向与容忍它的理由都写清了（`include/linux/mm.h:2637`）：
+函数名的 `maybe` 是认真的，注释把模糊的方向与容忍它的理由都写清了（`include/linux/mm.h`）：
 
 ```c
 /**
@@ -1122,9 +1124,9 @@ static inline bool folio_maybe_dma_pinned(struct folio *folio)
 			return 0;
 ```
 
-（`mm/gup.c:152`，慢路径；快路径 `mm/gup.c:540` 有对应的 `is_zero_page()` 版本。）
+（`mm/gup.c`，慢路径；快路径 `mm/gup.c` 有对应的 `is_zero_page()` 版本。）
 
-对应地，释放时也不减计数（`mm/gup.c:102`）：
+对应地，释放时也不减计数（`mm/gup.c`）：
 
 ```c
 static void gup_put_folio(struct folio *folio, int refs, unsigned int flags)
@@ -1164,9 +1166,9 @@ static inline bool folio_needs_cow_for_dma(struct vm_area_struct *vma,
 }
 ```
 
-（`include/linux/mm.h:2685`。）fork 时本来应该"写保护、延迟到写时再 COW"。但如果源进程里有 pin 过的页，且这个页恰好被 pin 了，就必须**立刻**把 COW 拆开——否则父子共享的页会一直保持共享状态，而 pin 的前提是"独占"。
+（`include/linux/mm.h`。）fork 时本来应该"写保护、延迟到写时再 COW"。但如果源进程里有 pin 过的页，且这个页恰好被 pin 了，就必须**立刻**把 COW 拆开——否则父子共享的页会一直保持共享状态，而 pin 的前提是"独占"。
 
-`MMF_HAS_PINNED` 是个**宁可误报也不漏报**的优化位（`include/linux/mm_types.h:1965`）：
+`MMF_HAS_PINNED` 是个**宁可误报也不漏报**的优化位（`include/linux/mm_types.h`）：
 
 ```c
 /*
@@ -1197,7 +1199,7 @@ static inline bool folio_needs_cow_for_dma(struct vm_area_struct *vma,
 
 ### soft-dirty / CRIU: Write Protection Skipped
 
-这是最容易被忽略的一条。`fs/proc/task_mmu.c` 里的 `pte_is_pinned()`（`fs/proc/task_mmu.c:1687`）：
+这是最容易被忽略的一条。`fs/proc/task_mmu.c` 里的 `pte_is_pinned()`（`fs/proc/task_mmu.c`）：
 
 ```c
 static inline bool pte_is_pinned(struct vm_area_struct *vma, unsigned long addr, pte_t pte)
@@ -1283,7 +1285,7 @@ static inline bool folio_is_longterm_pinnable(struct folio *folio)
 }
 ```
 
-（`include/linux/mm.h:2720`。）四类拒绝，每一类都对应一个会被长期 pin 破坏的系统能力：
+（`include/linux/mm.h`。）四类拒绝，每一类都对应一个会被长期 pin 破坏的系统能力：
 
 | 拒绝对象 | 为什么 |
 |---|---|
@@ -1296,7 +1298,7 @@ static inline bool folio_is_longterm_pinnable(struct folio *folio)
 
 ### Migration Retry Contract
 
-落点不合规时，慢路径不是失败返回，而是"**迁移它，然后让调用者重来**"。契约写在 `check_and_migrate_movable_folios()` 的注释里（`mm/gup.c:2405`）：
+落点不合规时，慢路径不是失败返回，而是"**迁移它，然后让调用者重来**"。契约写在 `check_and_migrate_movable_folios()` 的注释里（`mm/gup.c`）：
 
 ```c
 /*
@@ -1324,7 +1326,7 @@ static inline bool folio_is_longterm_pinnable(struct folio *folio)
 
 三个返回值的分工很清晰，注意 `-EAGAIN` 那条里的关键设计：**迁移会把整个范围的页全部 unpin，调用者必须从头重新 pin**。为什么要全 unpin 而不是只处理不合规的那几个？因为迁移过程中页的身份变了（PFN 换了），已经 pin 住的页里若有任何一个被迁移，pin 就失效了。全量重做是唯一能保证一致的做法。
 
-代价也就清楚了：**长期 pin 一个 CMA 区的页，会反复触发迁移**。`collect_longterm_unpinnable_folios()`（`mm/gup.c:2265`）在迁移前还要处理 LRU 的麻烦——为了让 `folio_isolate_lru()` 成功，得先把页从 per-CPU 的 LRU 缓存里刷出来：
+代价也就清楚了：**长期 pin 一个 CMA 区的页，会反复触发迁移**。`collect_longterm_unpinnable_folios()`（`mm/gup.c`）在迁移前还要处理 LRU 的麻烦——为了让 `folio_isolate_lru()` 成功，得先把页从 per-CPU 的 LRU 缓存里刷出来：
 
 ```c
 		/*
@@ -1360,11 +1362,11 @@ static inline bool folio_is_longterm_pinnable(struct folio *folio)
 | `unpin_user_page_range_dirty_lock()` | 释放一段**物理连续**的范围并标脏 |
 | `unpin_folio()` / `unpin_folios()` | `memfd_pin_folios()` 的配对释放 |
 
-批量接口内部会做 folio 分组：一个数组里连续的多个 `struct page *` 如果属于同一个 folio，就一次性减计数，而不是逐页操作。`gup_folio_next()` / `gup_folio_range_next()` 就是这个分组的实现（`mm/gup.c:232`、`mm/gup.c:247`）。
+批量接口内部会做 folio 分组：一个数组里连续的多个 `struct page *` 如果属于同一个 folio，就一次性减计数，而不是逐页操作。`gup_folio_next()` / `gup_folio_range_next()` 就是这个分组的实现（`mm/gup.c`、`mm/gup.c`）。
 
 ### Race Analysis in unpin_user_pages_dirty_lock
 
-为什么需要"释放并标脏"的专用接口？因为 GUP 调用者拿到的页可能被自己写过（比如驱动填充了用户缓冲），此时页表可能还是只读的、页也没标脏，需要有人补上。这中间的竞态分析很值得读（`mm/gup.c:284`）：
+为什么需要"释放并标脏"的专用接口？因为 GUP 调用者拿到的页可能被自己写过（比如驱动填充了用户缓冲），此时页表可能还是只读的、页也没标脏，需要有人补上。这中间的竞态分析很值得读（`mm/gup.c`）：
 
 ```c
 	sanity_check_pinned_pages(pages, npages);
@@ -1408,7 +1410,7 @@ static inline bool folio_is_longterm_pinnable(struct folio *folio)
 
 ### sanity_check_pinned_pages
 
-DEBUG_VM 配置下会做一组额外断言（`mm/gup.c:31`），核心是**匿名页必须 exclusive**：
+DEBUG_VM 配置下会做一组额外断言（`mm/gup.c`），核心是**匿名页必须 exclusive**：
 
 ```c
 	/*
@@ -1421,7 +1423,7 @@ DEBUG_VM 配置下会做一组额外断言（`mm/gup.c:31`），核心是**匿�
 
 ### Statistics
 
-`/proc/vmstat` 里有两个全局计数（`mm/vmstat.c:1256`、`include/linux/mmzone.h:276`）：
+`/proc/vmstat` 里有两个全局计数（`mm/vmstat.c`、`include/linux/mmzone.h`）：
 
 | 字段 | 含义 |
 |---|---|
@@ -1454,7 +1456,7 @@ grep -E 'nr_foll_pin' /proc/vmstat
 
 ### pte_special and the Fast Path
 
-`CONFIG_ARCH_HAS_PTE_SPECIAL` 决定快路径能不能处理 PTE 级映射（`mm/gup.c:2815`）。不支持这个配置的架构上，`gup_fast_pte_range()` 直接退化成返回 0：
+`CONFIG_ARCH_HAS_PTE_SPECIAL` 决定快路径能不能处理 PTE 级映射（`mm/gup.c`）。不支持这个配置的架构上，`gup_fast_pte_range()` 直接退化成返回 0：
 
 ```c
 /*
@@ -1474,7 +1476,7 @@ grep -E 'nr_foll_pin' /proc/vmstat
 
 早期内核里 hugetlb 的 GUP 有一条完全独立的实现 `follow_hugetlb_page()`（在 `mm/hugetlb.c`）。**v7.2.7 里这个函数已经彻底不存在了**——全树 grep 无任何匹配，`__get_user_pages()` 里那个 `is_vm_hugetlb_page()` 分支也一并删掉了。hugetlb 现在统一走通用路径：它在 pmd 级就是叶子，于是 `follow_page_mask()` → `follow_pmd_mask()` → `follow_huge_pmd()` 自然覆盖了它。
 
-`follow_huge_pmd()`（`mm/gup.c:701`）确实不区分 THP 与 hugetlb：
+`follow_huge_pmd()`（`mm/gup.c`）确实不区分 THP 与 hugetlb：
 
 ```c
 static struct page *follow_huge_pmd(struct vm_area_struct *vma,
@@ -1505,7 +1507,7 @@ static struct page *follow_huge_pmd(struct vm_area_struct *vma,
 }
 ```
 
-`pmd_trans_huge()` 只在 `FOLL_TOUCH` 的 dirty/young 处理里出现（包在 `CONFIG_TRANSPARENT_HUGEPAGE` 下），hugetlb 直接跳过——因为它不需要 dirty tracking。这一点在 `gup_fast_folio_allowed()` 里也有对应的提前放行（`mm/gup.c:2771`）：
+`pmd_trans_huge()` 只在 `FOLL_TOUCH` 的 dirty/young 处理里出现（包在 `CONFIG_TRANSPARENT_HUGEPAGE` 下），hugetlb 直接跳过——因为它不需要 dirty tracking。这一点在 `gup_fast_folio_allowed()` 里也有对应的提前放行（`mm/gup.c`）：
 
 ```c
 	/* hugetlb neither requires dirty-tracking nor can be secretmem. */
@@ -1513,7 +1515,7 @@ static struct page *follow_huge_pmd(struct vm_area_struct *vma,
 		return true;
 ```
 
-唯一保留的 hugetlb 特判是 `check_vma_flags()` 里那条拒绝（`mm/gup.c:1216`）：
+唯一保留的 hugetlb 特判是 `check_vma_flags()` 里那条拒绝（`mm/gup.c`）：
 
 ```c
 	if ((gup_flags & FOLL_SPLIT_PMD) && is_vm_hugetlb_page(vma))

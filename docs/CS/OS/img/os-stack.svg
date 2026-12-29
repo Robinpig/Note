@@ -1,107 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="374" viewBox="0 0 680 374" font-family="Microsoft YaHei, PingFang SC, sans-serif">
-  <title>操作系统的分层位置</title>
-  <rect x="0" y="0" width="680" height="374" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="374" fill="url(#dots)"/>
-  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">操作系统的分层位置</text>
-  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">应用永远隔着系统调用这道受控入口，才触得到硬件</text>
-  <rect x="120" y="64" width="520" height="50" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <clipPath id="cp1"><rect x="120" y="64" width="520" height="50" rx="9.5"/></clipPath>
-  <rect x="120.8" y="64" width="3.6" height="50" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
-  <rect x="620" y="70" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,72.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></g>
-  <text x="380" y="85" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">应用进程</text>
-  <text x="380" y="99" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">浏览器 / 数据库 / 游戏 / shell</text>
-  <rect x="120" y="138" width="520" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
-  <clipPath id="cp2"><rect x="120" y="138" width="520" height="56" rx="9.5"/></clipPath>
-  <rect x="120.8" y="138" width="3.6" height="56" fill="#3E82F7" opacity="0.85" clip-path="url(#cp2)"/>
-  <rect x="620" y="144" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,146.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
-  <text x="380" y="162" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">系统调用接口 System Call</text>
-  <text x="380" y="176" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">受控入口：应用请求内核服务的唯一通道</text>
-  <rect x="120" y="218" width="520" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <clipPath id="cp3"><rect x="120" y="218" width="520" height="56" rx="9.5"/></clipPath>
-  <rect x="120.8" y="218" width="3.6" height="56" fill="#93A5BE" opacity="0.85" clip-path="url(#cp3)"/>
-  <rect x="620" y="224" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,226.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="5.8" cy="6" r="2.2"/><circle cx="5.8" cy="18" r="2.2"/><circle cx="18.2" cy="12" r="2.2"/><path d="M8 6.6c4.6 1.4 5.4 3.6 7.6 5M8 17.4c4.6-1.4 5.4-3.6 7.6-5"/></g>
-  <text x="380" y="242" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">内核 Kernel</text>
-  <text x="380" y="256" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">调度 / 内存管理 / 文件系统 / 网络协议栈 / 驱动</text>
-  <rect x="120" y="298" width="520" height="50" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <clipPath id="cp4"><rect x="120" y="298" width="520" height="50" rx="9.5"/></clipPath>
-  <rect x="120.8" y="298" width="3.6" height="50" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp4)"/>
-  <rect x="620" y="304" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,306.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></g>
-  <text x="380" y="319" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">硬件 Hardware</text>
-  <text x="380" y="333" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">CPU / 内存 / 磁盘 / 网卡</text>
-  <rect x="100" y="200" width="540" height="0.8" rx="0" fill="none" stroke-width="0.5" stroke="#B9B7AC" stroke-dasharray="4 3"/>
-  <text x="40" y="130" font-size="10.5" fill="#8C97A6" font-weight="600" text-anchor="start">用户态</text>
-  <text x="40" y="288" font-size="10.5" fill="#8C97A6" font-weight="600" text-anchor="start">内核态</text>
-  <path d="M200 114 L200 138" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="360" y="130" font-size="10.0" fill="#8C97A6" text-anchor="middle">请求服务</text>
-  <path d="M200 194 L200 218" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="360" y="211" font-size="10.0" fill="#8C97A6" text-anchor="middle">陷入 Trap</text>
-  <path d="M200 274 L200 298" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="360" y="290" font-size="10.0" fill="#8C97A6" text-anchor="middle">驱动与指令</text>
-  <path d="M520 138 L520 114" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M520 218 L520 194" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M520 298 L520 274" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="566" y="130" font-size="10.0" fill="#8C97A6" text-anchor="middle">结果 / 中断</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
   <defs>
-    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FDFEFF"/>
-      <stop offset="0.55" stop-color="#F4F8FE"/>
-      <stop offset="1" stop-color="#EAF1FA"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
-      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="211" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="222" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
     </pattern>
-    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#FAFCFF"/>
-    </linearGradient>
-    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#F7FAFE"/>
-      <stop offset="1" stop-color="#EDF2FA"/>
-    </linearGradient>
-    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#7FB1FA"/>
-    </linearGradient>
-    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
-    </filter>
-    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
-    </filter>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
     </marker>
-    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
     </marker>
   </defs>
+  <rect width="980" height="560" fill="#FCFBF6"/>
+  <rect width="980" height="560" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">操作系统在机器里的位置：应用隔着系统调用这道门，才够得着硬件</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">往下是一次请求的路径，往上回结果与中断；中间那条虚线由硬件特权级守着</text>
+  <rect x="170" y="84" width="640" height="74" rx="10" fill="#EEF4FB" stroke="#7A9CC0" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="490" y="114" font-size="14.5" fill="#22303C" text-anchor="middle" font-weight="700">应用程序（用户进程）</text>
+  <text x="490" y="138" font-size="10.5" fill="#6C7A88" text-anchor="middle">浏览器 · 数据库 · 游戏 · shell —— 只能碰自己的内存，想用硬件就得开口</text>
+  <path d="M490 162 L490 194" fill="none" stroke="#3C6E9F" stroke-width="2" marker-end="url(#ar2)"/>
+  <text x="502" y="183" font-size="10.5" fill="#2F5D8A" text-anchor="start">发起系统调用：陷入（Trap）</text>
+  <rect x="170" y="198" width="640" height="54" rx="10" fill="#FFF3D9" stroke="#C08A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490" y="221" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">系统调用接口 System Call</text>
+  <text x="490" y="240" font-size="10.5" fill="#6C7A88" text-anchor="middle">受控入口：应用请求内核服务的唯一通道（fork · read · write · mmap · open …）</text>
+  <line x1="40" y1="268" x2="170" y2="268" stroke="#8A94A0" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="810" y1="268" x2="962" y2="268" stroke="#8A94A0" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <text x="40" y="261" font-size="10.2" fill="#6C7A88" text-anchor="start">用户态 / 内核态分界</text>
+  <path d="M490 254 L490 284" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="502" y="276" font-size="10.3" fill="#6C7A88" text-anchor="start">内核按 syscall 号查表、检查参数、分派处理</text>
+  <rect x="170" y="290" width="640" height="112" rx="10" fill="#F3F7FB" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="190" y="318" font-size="14.5" fill="#22303C" text-anchor="start" font-weight="700">内核 Kernel</text>
+  <text x="190" y="341" font-size="11" fill="#33414F" text-anchor="start">进程调度 · 虚拟内存 · 文件系统 · 网络协议栈 · 设备驱动</text>
+  <text x="190" y="362" font-size="10.2" fill="#6C7A88" text-anchor="start">进程表、页表、页缓存、socket 队列——所有共享状态都住在这层</text>
+  <text x="190" y="383" font-size="10.2" fill="#6C7A88" text-anchor="start">只有它能执行特权指令、碰硬件</text>
+  <path d="M400 404 L400 432" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="412" y="424" font-size="10.3" fill="#6C7A88" text-anchor="start">驱动发指令、读写寄存器</text>
+  <path d="M640 432 L640 404" fill="none" stroke="#C08A2E" stroke-width="2" marker-end="url(#ar5)"/>
+  <text x="628" y="424" font-size="10.3" fill="#8A5A1F" text-anchor="end">中断 / 完成通知</text>
+  <rect x="170" y="436" width="640" height="76" rx="10" fill="#F6F1E7" stroke="#A89B84" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="490" y="466" font-size="14.5" fill="#22303C" text-anchor="middle" font-weight="700">硬件 Hardware</text>
+  <text x="490" y="490" font-size="10.8" fill="#6C7A88" text-anchor="middle">CPU · 内存 · 磁盘 / SSD · 网卡 —— 真正干活的部分</text>
+  <text x="48" y="130" font-size="14" fill="#2F5D8A" text-anchor="start" font-weight="700">用户态</text>
+  <text x="48" y="148" font-size="10" fill="#6C7A88" text-anchor="start">权限受限</text>
+  <text x="48" y="360" font-size="14" fill="#8A5A1F" text-anchor="start" font-weight="700">内核态</text>
+  <text x="48" y="378" font-size="10" fill="#6C7A88" text-anchor="start">完全权限</text>
+  <path d="M820 342 L888 342 L888 124 L824 124" fill="none" stroke="#2E7D5B" stroke-width="2" marker-end="url(#ar4)"/>
+  <text x="900" y="146" font-size="11" fill="#2E7D5B" text-anchor="start">结</text>
+  <text x="900" y="164" font-size="11" fill="#2E7D5B" text-anchor="start">果</text>
+  <text x="900" y="180" font-size="11" fill="#2E7D5B" text-anchor="start">·</text>
+  <text x="900" y="194" font-size="11" fill="#2E7D5B" text-anchor="start">中</text>
+  <text x="900" y="212" font-size="11" fill="#2E7D5B" text-anchor="start">断</text>
+  <text x="48" y="538" font-size="10.5" fill="#8A6A4F" text-anchor="start">读法：越往下，权限越大、能碰的东西越多；应用想跨过系统调用这道门，只能按内核定好的接口来。</text>
 </svg>

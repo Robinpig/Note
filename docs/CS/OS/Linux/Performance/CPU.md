@@ -390,6 +390,27 @@ numactl --hardware      # node 拓扑与 node distance
 
 `isolcpus` / `nohz_full` 是**启动参数，要重启才生效**，不是 sysctl；`nohz_full` 还要求至少留一个非隔离核做 housekeeping。governor 与 cgroup throttle 的双向耦合（限流会反过来影响调频决策）见 cpufreq 篇。
 
+### EEVDF Slice and RT Bandwidth in 7.2.7
+
+EEVDF 下旧的两个调度 sysctl（`sched_latency_ns`、`sched_min_granularity_ns`）已不存在，片长的归一化初值是：
+
+```c
+/* kernel/sched/fair.c */
+unsigned int sysctl_sched_base_slice = 700000ULL; /* 0.7 ms */
+```
+
+调度器初始化时按 `sysctl_sched_tunable_scaling`（默认 `LOG`）乘以 `1 + ilog2(ncpus)`：8 核约为 2.8 ms，64 核约为 4.9 ms。运行值可在 debugfs 查看（需要 `CONFIG_SCHED_DEBUG`）：
+
+```shell
+cat /sys/kernel/debug/sched/base_slice_ns
+```
+
+它不是 `/proc/sys/kernel` 下的 sysctl。片长调小能缩短唤醒抢占延迟，但增加切换与 cache 抖动；调大适合批处理吞吐，但延迟敏感任务会等更久。**先确认机器核数与实际值，再决定是否动它**；不要按“固定 1 ms”之类的老经验硬套。
+
+RT 带宽在 7.2.7 的初始值是 `sched_rt_period_us = sched_rt_runtime_us = 1000000`（1 s）。`sched_rt_runtime_exceeded()` 看到 `runtime >= period` 会直接返回 0——也就是说**默认并不做 RT 节流**。如果系统依赖节流给普通任务留时间，需要显式设 `sched_rt_runtime_us` 小于 period（例如 950000）并验证 `sched_rt_runtime_exceeded` 路径下的行为，别按旧资料假定默认留了 5%。RT 组的细节见 [调度深化](/docs/CS/OS/Linux/proc/sched-detail.md)。
+
+通用杠杆顺序、Little 定律与单变量实验方法见 [性能优化](/docs/CS/OS/Linux/Performance/Tuning.md)。
+
 ### Validate the Change
 
 性能改动最容易自我欺骗的地方是"测了一次，好像快了"。三条最低要求：
@@ -397,6 +418,118 @@ numactl --hardware      # node 拓扑与 node distance
 - **同一负载、多轮**：单次运行的噪声足以淹没 5% 的优化，至少跑 3 轮看分布，别拿单次最好成绩对比单次最差成绩。
 - **看 P99 / P999，不看均值**：CPU 优化的收益常常只在尾延迟上，均值几乎不动。
 - **CPU 指标与业务指标一起记录**：只降了 `%CPU` 而吞吐也跟着降，那不叫优化，叫少干活。
+
+## Production Incident Patterns
+
+下面四类案例不在 [性能案例集](/docs/CS/OS/Linux/Performance/Cases.md) 的跨维度案例里，但都属于“CPU 指标与体感背离”的高频现场。每个仍按“症状 → 证据 → 机制 → 处理”展开；数字只是量级示意。
+
+<div style="text-align: center;">
+
+![CPU 配额节流与 RT 不节流的时间线](../img/linux-perf-cpu-quota-rt.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. CPU 有空却跑不动的两种时间线：配额节流与 RT 不节流：上半是周期初耗尽 quota 后被 throttled 到周期末，下半是 RT 任务在默认不节流配置下持续占住同核。</p>
+
+### Case 1: RT 线程把同核任务饿死
+
+**症状**：某核上业务延迟突然从毫秒级变成几百毫秒，`ksoftirqd`、RCU 回调和普通线程都像停住；`ps` 里能看到一个 `SCHED_FIFO` 线程长期占满该核。机器已经按 7.2.7 默认参数运行，并没有手动设过 `sched_rt_runtime_us`。
+
+**证据**：
+
+```shell
+ps -eLo pid,tid,cls,rtprio,psr,pcpu,comm | awk '$3 ~ /^(FF|RR)$/'
+cat /proc/sys/kernel/sched_rt_period_us /proc/sys/kernel/sched_rt_runtime_us
+cat /proc/<pid>/sched
+```
+
+`cls` 为 `FF`/`RR`、`rtprio` 很高、`pcpu` 接近 100，并且同一 CPU 上其他任务几乎不推进；再检查 `sched_rt_runtime_us` 是否等于 `sched_rt_period_us`。
+
+**机制**：RT 调度类优先级高于普通 CFS 任务，只要 RT runqueue 里还有可运行实体，普通任务就没有机会。7.2.7 初始化时 `sched_rt_period_us = sched_rt_runtime_us = 1000000`，`sched_rt_runtime_exceeded()` 在 `runtime >= period` 时直接返回 0——**默认没有“RT 最多占 95%、留 5% 给普通任务”的节流**。于是一个不带阻塞、不主动让出的 RT 循环，可以把同核的普通任务和内核线程无限期压住；从其他核看，这个核像“消失”了。
+
+**处理**：
+
+1. 不要让用户态代码在 RT 优先级里跑无界循环；需要低延迟但不追求硬实时的，改用 `SCHED_OTHER` + 绑核/隔离，或评估 `SCHED_DEADLINE` 的显式预算。
+2. 如果系统确实需要 RT 带宽保护，显式设 `sched_rt_runtime_us` 小于 `sched_rt_period_us`（如 950000/1000000），并确认 `RT_GROUP_SCHED` 是否启用、自己的 RT 任务是否在预期分组内；设完要复测 RT 任务本身的延迟预算是否仍够。
+3. 用 `isolcpus=` / `nohz_full=` 把 RT 任务与普通业务隔到不同核，但记住隔离核需要自己管理中断与 housekeeping。
+
+**复测**：目标核上普通任务恢复推进、`ksoftirqd`/RCU stall 消失、业务 P99 回落；同时确认 RT 任务没有因为被节流而丢自己的截止期。
+
+### Case 2: 云主机 CPU 不忙，但请求就是慢
+
+**症状**：云主机业务延迟整体偏高，`top` 显示 `us`/`sy` 都不高，但 `st`（steal time）百分比持续可见；同一镜像在本地物理机压测正常。
+
+**证据**：
+
+```shell
+mpstat -P ALL 1          # 看 %steal
+grep '^cpu' /proc/stat
+perf stat -e cycles,instructions -- sleep 1
+```
+
+`%steal` 持续大于 0，且业务线程的墙钟时间明显大于 CPU 实际执行时间；宿主机监控里的 CPU 争抢、vCPU 就绪等待（ready time）与之一致。
+
+**机制**：vCPU 只是宿主机调度器眼里的一个可运行实体。宿主机物理 CPU 超卖或邻居抢占时，guest 的 vCPU 被换下，guest 内核却不知道“自己没在跑”，只能通过半虚拟化 steal clock 把这部分时间记为 steal。`/proc/stat` 的 `steal` 字段和 `mpstat` 的 `%steal` 就是这段时间。**在 guest 里调任何调度器或 sysctl 都无法消除宿主机层面的排队**，它只会改变 guest 内部谁先跑。
+
+**处理**：
+
+1. 确认是宿主机 CPU 争抢：把实例迁到低争抢宿主机、换独占型/独享规格，或开启 vCPU 绑定/CPU 预留（视云厂商能力）。
+2. 检查规格是否 vCPU 太少而并发太高；必要时减少实例内 vCPU 争抢（降低线程数、限流）并不能减少 steal，只能减少自己的排队放大。
+3. 把该指标纳入云主机基线：业务 P99 与 `%steal` 同步抬升时，先找云厂商/平台侧，不要在 guest 内核里盲目调参。
+
+**复测**：`%steal` 回落到基线，同样的工作墙钟耗时与 CPU 时间重新接近；若 steal 归零但延迟仍高，再回到本页的调度与内存排查。
+
+### Case 3: 频率上不去，CPU 不忙却变慢
+
+**症状**：延迟敏感服务在低负载时反而抖动，CPU 利用率 30%–50%，`top` 看不到排队；峰值吞吐比同型号机器低，单请求 CPU 时间（`cycles`）变化不大但墙钟时间变长。
+
+**证据**：
+
+```shell
+cpupower frequency-info
+turbostat --quiet --show CPU,Avg_MHz,Busy%,Bzy_MHz,TSC_MHz
+cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
+grep . /sys/class/thermal/thermal_zone*/type
+grep . /sys/class/thermal/thermal_zone*/temp
+dmesg | grep -i -E 'thermal|throttl|package'
+```
+
+`turbostat` 的 `Bzy_MHz` 长时间贴近最低 P-state、`Busy%` 不高，或温度/功耗限制触发降频；`scaling_governor` 是 `powersave`，或 `schedutil` 的利用率反馈偏滞后。
+
+**机制**：CPU 频率由 cpufreq governor、P-state 驱动和硬件功耗/热限制共同决定。`schedutil` 根据 PELT 利用率选频，PELT 的 32ms 衰减周期意味着短突发到来时频率可能还没升上去；`powersave` 更消极，空载时把频率压到最低；温度或功耗墙触发后，硬件把频率锁在基频以下。频率低时同样的指令和 cache miss 要花更长的墙钟时间，但 `top` 的 CPU 百分比只反映“CPU 有多少时间在忙”，不反映“忙的时候跑多快”。
+
+**处理**：
+
+1. 先确认电源策略与散热：服务器 BIOS 的电源/节能模式、云实例的 CPU 性能模式、机箱进风与散热片是否正常。
+2. 延迟敏感服务可把 governor 切到 `performance`（或确认 `intel_pstate`/`amd-pstate` 驱动与 EPP 设置符合预期），代价是空载功耗与发热；切之前先确认不是散热故障导致的降频，否则强制高频只会更快触发温度墙。
+3. 关注 `C-state` 深度与唤醒延迟：过深的 idle state 会增加唤醒后的恢复时间，可用 `cpuidle` 配置与 `perf` 验证，不要一口气关掉所有 C-state。
+
+**复测**：同负载下 `Bzy_MHz`/IPC 与延迟一起看，P99 回到基线且没有温度/功耗降频日志；如果频率正常但延迟仍抖，转查调度唤醒延迟与 softirq。
+
+### Case 4: 上下文切换不高不低，但吞吐上不去
+
+**症状**：服务 CPU 利用率只有 30%，QPS 却只有预期的三分之一；`pidstat -w` 显示每秒 voluntary context switches 很高，线程状态在 `R` 与 `S` 之间快速切换，`iostat` 和网络指标都很干净。
+
+**证据**：
+
+```shell
+pidstat -wt 1
+perf sched latency
+perf trace -e futex -p <pid>
+strace -f -c -p <pid>
+```
+
+如果热点落在 `futex` 相关系统调用或锁函数，`perf sched` 显示大量睡眠/唤醒且每次等待时间不长，说明不是“线程太多”，而是**锁或共享状态让线程反复睡下又被叫醒**。
+
+**机制**：用户态锁在无竞争时是原子指令快路径；一旦竞争，进入内核 `futex_wait()` 睡眠并 `schedule()`，释放锁时 `futex_wake()` 唤醒等待者。等待者被唤醒后要先上 runqueue、恢复 cache、再抢锁，典型是“唤醒很多、只有一个能拿到锁，其余又睡回去”。这部分时间在 CPU 指标上表现为低利用率和大量 voluntary switches，在业务上表现为吞吐低、尾延迟高——和“线程过多导致的上下文切换”不是同一回事。
+
+**处理**：
+
+1. 缩锁粒度或分段：按 key 哈希到多把锁、读写分离、尽量用无锁/RCU 读路径；把临界区里的阻塞调用、内存分配、日志挪出去。
+2. 减少惊群：条件变量/信号量唤醒改用点对点、按需唤醒（如 `eventfd`/每个 worker 独立队列），或把锁竞争改为批量队列由单线程串行处理。
+3. 先测锁等待时间与临界区长度，再决定是“减线程”还是“拆锁”；不要用调 `sched_latency` 或换 I/O 调度器来治锁竞争。
+
+**复测**：`pidstat -wt` 的 voluntary switches/请求下降、QPS 上升、P99 下降；如果 QPS 上升后 CPU 利用率随之升高并开始出现 runqueue 排队，说明锁瓶颈解除，新的瓶颈是真正的 CPU 饱和。
 
 ## Common Misjudgments
 
@@ -415,6 +548,7 @@ numactl --hardware      # node 拓扑与 node distance
 ## Links
 
 - [性能排查总纲](/docs/CS/OS/Linux/Performance/README.md)
+- [性能优化：杠杆、默认值与实验闭环](/docs/CS/OS/Linux/Performance/Tuning.md)
 - [load average 源码剖析](/docs/CS/OS/Linux/performance.md)
 - [调度器 EEVDF 与运行队列](/docs/CS/OS/Linux/proc/sche.md)
 - [perf 采样模型](/docs/CS/OS/Linux/Tools/Perf.md)

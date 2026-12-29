@@ -28,6 +28,25 @@ MyCAT2 对 XA 做了两处值得知道的修正：**不涉及跨库时不再升�
 
 选型上：**单分片事务（精确路由）是绝大多数请求应该走的路径**；跨分片写入先想 ER 分片能不能合并；真跨分片且要原子性，才上 XA，并接受吞吐损失。
 
+## 隔离性与局部锁：XA 补不了的那一半
+
+XA 保证**原子性**，不提供**全局隔离性**，这条边界在真实故障里比原子性更常咬人：
+
+- **没有全局快照**：两个跨分片事务各自看到的读视图来自不同后端实例，幻读与写偏斜（write skew）在分片边界上无法被检测。
+- **死锁是局部的**：后端 MySQL 只能检测自己实例内的锁等待环。A 事务在分片 1 锁住 x 后等分片 2 的 y，B 事务反向——两边各自都在等一个「本地看起来不存在的锁」，只能靠 `innodb_lock_wait_timeout` 超时打破，而不是死锁检测器。
+- **锁窗口被 XA 拉长**：prepared 阶段行锁一直持有到第二阶段提交，任何慢分片都会把其他分片的锁持有时长一起拖长，这是 XA 吞吐下降的主要来源，不是「两次 RTT」。
+
+所以跨分片事务的正确刻法不是「加 XA」，而是**让事务边界尽量落在单一分片**（精确路由），XA 只作为少数无法规避的兜底。
+
+## 挂起事务的恢复
+
+协调者在第二阶段前崩溃时，分片上会留下 prepared 状态的事务，表现为「行被锁住、连接已断、业务侧看不到这个事务」。恢复动作有固定顺序：
+
+1. 在后端实例上 `XA RECOVER` 列出 prepared 的 xid；
+2. 对照业务日志确认该 xid 应当提交还是回滚——**这一步不能省**，猜错就是数据错误；
+3. `XA COMMIT <xid>` 或 `XA ROLLBACK <xid>` 收敛；
+4. 确认锁释放、连接池无泄漏（1.6 的回滚路径存在连接泄露风险，见上文 README 说明）。
+
 ## Global Sequence: Primary Keys Across Shards
 
 分库分表后，各分片独立自增的主键必然重复。MyCAT 的方案是全局序列号，用法是 SQL 内嵌的 next value 语法：
@@ -39,8 +58,19 @@ INSERT INTO `travelrecord` (`id`, user_id) VALUES ('next value for MYCATSEQ_GLOB
 几个关键事实：
 
 - **这不是 MySQL 8 的 `AUTO_INCREMENT`**，是一个字符串字面量占位符，MyCAT 在路由前把它替换成序列值。ORM 的默认主键策略（依赖 `getGeneratedKeys` 或数据库默认值）直接失效，**接入必须改造主键生成方式**：要么 SQL 里手写 next value，要么应用层用自己的 ID 方案（雪花等）。
-- **序列的供给方式在 1.6 起可配置**：文件、数据库表、ZooKeeper（zk 序列，1.6 新增）、本地时间戳等。多 MyCAT 实例共享号段必须走 ZK 或数据库，本地文件/时间戳只在单实例下可靠。
+- **序列的五种供给方式与选型**：本地文件、数据库表、时间戳、ZooKeeper（1.6 新增）、雪花，各自的撞号边界见 [Global_Sequence](/docs/CS/DB/MyCat/Global_Sequence.md)。摘要：：多 MyCAT 实例共享号段必须走 ZK 或数据库，本地文件 / 时间戳只在单实例下可靠；容器化部署下依赖 IP 推导机器号的方案最易撞号。
 - **MyCAT2 支持全局表自增序列号插入的三种方式**（release notes），并对 null/0 值的列自动替换为自增值——1.x 时代「忘了写 next value 导致主键为 0」的坑在 2.x 有兜底。
+
+## 事务形态决策树
+
+拿到一个跨分片写需求，按这个顺序收敛：
+
+| 问 | 是 | 否 |
+| :--- | :--- | :--- |
+| 这条写能否精确路由到单分片（分片键在 where 里）？ | 走本地事务，成本最低，无需任何分布式机制 | 继续 |
+| 父子表能否用 ER 分片收拢到同分片？ | 改 schema，把跨分片写变成单分片写 | 继续 |
+| 是否必须原子（不可用对账兜底）？ | XA（1.6.5+），接受吞吐与锁窗口代价 | 弱 XA + 业务对账冲正 |
+| 业务能否接受最终一致与补偿逻辑？ | 弱 XA，或交给 Seata 类协调者 | 只能 XA |
 
 ## Seata and External Coordinators
 
@@ -59,6 +89,8 @@ MyCAT2 的仓库里有一个 `seata` 模块——外部事务协调者的集成�
 - [MyCat](/docs/CS/DB/MyCat/MyCat.md)
 - [Read_Write_Split](/docs/CS/DB/MyCat/Read_Write_Split.md)
 - [SQL_Routing](/docs/CS/DB/MyCat/SQL_Routing.md)
+- [Global_Sequence](/docs/CS/DB/MyCat/Global_Sequence.md)
+- [Cross_Shard_Join](/docs/CS/DB/MyCat/Cross_Shard_Join.md)
 - [Shard](/docs/CS/DB/Concept/Shard.md)
 
 ## References

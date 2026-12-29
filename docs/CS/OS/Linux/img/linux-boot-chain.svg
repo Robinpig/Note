@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="480" viewBox="0 0 980 480" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="313" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="324" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="480" fill="#FCFBF6"/>
+  <rect width="980" height="480" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">启动的五段接力：从按下电源到用户态 1 号进程</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">按 boot/README：固件 → 引导器 → 内核自举 → start_kernel → rest_init/kernel_init；控制权单向交棒</text>
+  <rect x="30" y="84" width="168" height="138" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="84" width="144" height="4" rx="2" fill="#6C7A88"/>
+  <text x="40" y="106" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">① 固件</text>
+  <text x="40" y="122" font-size="8.3" fill="#6C7A88" text-anchor="start" font-weight="700">BIOS / UEFI</text>
+  <line x1="40" y1="130" x2="188" y2="130" stroke="#E4DDCE" stroke-width="1"/>
+  <text x="40" y="148" font-size="8.3" fill="#33414F" text-anchor="start">上电自检 POST</text>
+  <text x="40" y="166" font-size="8.3" fill="#33414F" text-anchor="start">按启动顺序读引导扇区</text>
+  <text x="40" y="184" font-size="8.3" fill="#33414F" text-anchor="start">实模式，只能寻址 1 MiB</text>
+  <path d="M199 153 L212 153" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="214" y="84" width="168" height="138" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="226" y="84" width="144" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="224" y="106" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">② 引导器</text>
+  <text x="224" y="122" font-size="8.3" fill="#3C6E9F" text-anchor="start" font-weight="700">GRUB / U-Boot</text>
+  <line x1="224" y1="130" x2="372" y2="130" stroke="#E4DDCE" stroke-width="1"/>
+  <text x="224" y="148" font-size="8.3" fill="#33414F" text-anchor="start">把内核与 initrd 送进内存</text>
+  <text x="224" y="166" font-size="8.3" fill="#33414F" text-anchor="start">准备 boot_params / FDT</text>
+  <text x="224" y="184" font-size="8.3" fill="#33414F" text-anchor="start">跳转，交出控制权</text>
+  <path d="M383 153 L396 153" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="398" y="84" width="168" height="138" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="410" y="84" width="144" height="4" rx="2" fill="#C08A2E"/>
+  <text x="408" y="106" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">③ 内核自举</text>
+  <text x="408" y="122" font-size="8.3" fill="#C08A2E" text-anchor="start" font-weight="700">head_64.S / head.S</text>
+  <line x1="408" y1="130" x2="556" y2="130" stroke="#E4DDCE" stroke-width="1"/>
+  <text x="408" y="148" font-size="8.3" fill="#33414F" text-anchor="start">汇编：建临时页表、开 MMU</text>
+  <text x="408" y="166" font-size="8.3" fill="#33414F" text-anchor="start">切长模式、准备栈</text>
+  <text x="408" y="184" font-size="8.3" fill="#33414F" text-anchor="start">还没有堆，不能用 slab</text>
+  <path d="M567 153 L580 153" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="582" y="84" width="168" height="138" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="594" y="84" width="144" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="592" y="106" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">④ start_kernel()</text>
+  <text x="592" y="122" font-size="8.3" fill="#2E7D5B" text-anchor="start" font-weight="700">第一个 C 函数</text>
+  <line x1="592" y1="130" x2="740" y2="130" stroke="#E4DDCE" stroke-width="1"/>
+  <text x="592" y="148" font-size="8.3" fill="#33414F" text-anchor="start">解析 early 参数、探测内存</text>
+  <text x="592" y="166" font-size="8.3" fill="#33414F" text-anchor="start">setup_arch() 与子系统早期初始化</text>
+  <text x="592" y="184" font-size="8.3" fill="#33414F" text-anchor="start">最后走到 rest_init()</text>
+  <path d="M751 153 L764 153" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="766" y="84" width="168" height="138" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="778" y="84" width="144" height="4" rx="2" fill="#C8553D"/>
+  <text x="776" y="106" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">⑤ rest_init / 1 号</text>
+  <text x="776" y="122" font-size="8.3" fill="#C8553D" text-anchor="start" font-weight="700">kernel_init</text>
+  <line x1="776" y1="130" x2="924" y2="130" stroke="#E4DDCE" stroke-width="1"/>
+  <text x="776" y="148" font-size="8.3" fill="#33414F" text-anchor="start">当前上下文交给 idle 线程</text>
+  <text x="776" y="166" font-size="8.3" fill="#33414F" text-anchor="start">创建 kthreadd（2 号）</text>
+  <text x="776" y="184" font-size="8.3" fill="#33414F" text-anchor="start">initcall 后 execve /sbin/init</text>
+  <rect x="30" y="240" width="450" height="104" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="240" width="426" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="262" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">vmlinux 与 bzImage 的分工</text>
+  <text x="46" y="280" font-size="8.5" fill="#33414F" text-anchor="start">vmlinux：未压缩的 ELF，带符号与调试信息，是链接的最终产物</text>
+  <text x="46" y="298" font-size="8.5" fill="#33414F" text-anchor="start">bzImage = setup.bin（实模式） +  压缩的 vmlinux.bin + 自解压 stub</text>
+  <text x="46" y="316" font-size="8.5" fill="#33414F" text-anchor="start">启动时 arch/x86/boot 的 setup 先跑（探内存/显卡），解压后跳进 start_kernel</text>
+  <rect x="500" y="240" width="450" height="104" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="512" y="240" width="426" height="4" rx="2" fill="#C08A2E"/>
+  <text x="516" y="262" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">initcall：为什么初始化顺序是硬约束</text>
+  <text x="516" y="280" font-size="8.5" fill="#33414F" text-anchor="start">级别顺序：early → pure → core → postcore → arch → subsys → fs → device → late</text>
+  <text x="516" y="298" font-size="8.5" fill="#33414F" text-anchor="start">module_init 编进内核后等价 device_initcall；后缀 s 的 sync 级别更晚</text>
+  <text x="516" y="316" font-size="8.5" fill="#33414F" text-anchor="start">arch_initcall_sync 建 platform_device，I2C/SPI 在更晚 level probe：依赖决定了级别</text>
+  <rect x="30" y="360" width="920" height="100" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="383" font-size="9" fill="#33414F" text-anchor="start">读法：五段之间只做一件事——把控制权和机器状态整理好，交给下一段；越靠前能用的设施越少，所以才有 early_param / memblock / fixmap。</text>
+  <text x="46" y="403" font-size="9" fill="#33414F" text-anchor="start">与进程/内存的关系：③④ 初始化好的页表与内存模型，让 ⑤ 才能创建任务；do_initcalls 在 kernel_init 里跑完，才 execve 成用户态 1 号进程。</text>
+  <text x="46" y="423" font-size="9" fill="#33414F" text-anchor="start">观测：dmesg 按时间给出各阶段打印；早期问题用 earlyprintk / initcall_debug；崩溃转储与 pstore 见 boot/crash 分册。</text>
+</svg>

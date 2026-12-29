@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="812" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="823" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="700" fill="#FCFBF6"/>
+  <rect width="1000" height="700" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">邻居子系统：ARP/NDP 解析与 NUD 状态机</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7：解析期间包暂存 arp_queue；REACHABLE 也会老化，STALE/DELAY/PROBE 负责“先怀疑再确认”</text>
+  <rect x="30" y="82" width="600" height="505" rx="10" fill="#F9FBFD" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="576" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="108" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">NUD 状态迁移：缓存的 MAC 不会被无条件信任</text>
+  <text x="46" y="128" font-size="7.8" fill="#6C7A88" text-anchor="start">solicit / output / connected_output 随状态切换；超时与重试参数来自 neigh_parms</text>
+  <rect x="46" y="142" width="115" height="46" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="54" y="142" width="99" height="3" rx="2" fill="#6C7A88"/>
+  <text x="58" y="162" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">无条目</text>
+  <text x="58" y="178" font-size="7.3" fill="#6C7A88" text-anchor="start">查邻居哈希表 miss</text>
+  <rect x="204" y="142" width="142" height="46" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="212" y="142" width="126" height="3" rx="2" fill="#C08A2E"/>
+  <text x="216" y="162" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">NUD_INCOMPLETE</text>
+  <text x="216" y="178" font-size="7.3" fill="#6C7A88" text-anchor="start">发 ARP request / NS</text>
+  <rect x="402" y="142" width="142" height="46" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="410" y="142" width="126" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="414" y="162" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">NUD_REACHABLE</text>
+  <text x="414" y="178" font-size="7.3" fill="#6C7A88" text-anchor="start">快路径 connected_output</text>
+  <rect x="46" y="278" width="128" height="46" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="54" y="278" width="112" height="3" rx="2" fill="#B03A2E"/>
+  <text x="58" y="298" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">NUD_FAILED</text>
+  <text x="58" y="314" font-size="7.3" fill="#6C7A88" text-anchor="start">重试耗尽，释放排队包</text>
+  <rect x="204" y="278" width="142" height="46" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="212" y="278" width="126" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="216" y="298" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">NUD_STALE</text>
+  <text x="216" y="314" font-size="7.3" fill="#6C7A88" text-anchor="start">可先用旧 MAC，但需确认</text>
+  <rect x="402" y="278" width="142" height="46" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="410" y="278" width="126" height="3" rx="2" fill="#2B7A78"/>
+  <text x="414" y="298" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">NUD_DELAY</text>
+  <text x="414" y="314" font-size="7.3" fill="#6C7A88" text-anchor="start">等上层确认，暂不发探测</text>
+  <rect x="402" y="400" width="142" height="46" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="410" y="400" width="126" height="3" rx="2" fill="#C08A2E"/>
+  <text x="414" y="420" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">NUD_PROBE</text>
+  <text x="414" y="436" font-size="7.3" fill="#6C7A88" text-anchor="start">周期性 unicast 探测</text>
+  <path d="M163 165 L202 165" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="168" y="156" font-size="7.4" fill="#33414F" text-anchor="start">发包</text>
+  <path d="M348 165 L400 165" fill="none" stroke="#2E7D5B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="358" y="156" font-size="7.4" fill="#2E7D5B" text-anchor="start">收到应答</text>
+  <path d="M487 190 L487 276" fill="none" stroke="#7A5AA6" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="496" y="238" font-size="7.3" fill="#33414F" text-anchor="start">可达超时 /</text>
+  <text x="496" y="250" font-size="7.3" fill="#33414F" text-anchor="start">长时间未确认</text>
+  <path d="M348 300 L400 300" fill="none" stroke="#3C6E9F" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="374" y="291" font-size="7.3" fill="#33414F" text-anchor="middle">又发包</text>
+  <path d="M450 326 L450 398" fill="none" stroke="#2B7A78" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="457" y="366" font-size="7.3" fill="#33414F" text-anchor="start">无确认超时</text>
+  <path d="M496 398 L496 328" fill="none" stroke="#2E7D5B" stroke-width="1.9" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+  <text x="503" y="366" font-size="7.3" fill="#2E7D5B" text-anchor="start">收到应答</text>
+  <path d="M204 170 Q170 200 165 276" fill="none" stroke="#B03A2E" stroke-width="1.6" marker-end="url(#ar3)"/>
+  <text x="58" y="214" font-size="7.4" fill="#B03A2E" text-anchor="start">重试耗尽</text>
+  <path d="M402 300 Q370 300 370 212 L370 190 Q370 172 400 172" fill="none" stroke="#2E7D5B" stroke-width="1.6" marker-end="url(#ar4)"/>
+  <text x="298" y="210" font-size="7.2" fill="#2E7D5B" text-anchor="start">上层确认 → REACHABLE</text>
+  <text x="46" y="478" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">读法：先看 NUD 状态，再看包在哪一段被卡住。</text>
+  <text x="46" y="500" font-size="7.6" fill="#33414F" text-anchor="start">· INCOMPLETE：请求已发、应答未回；包挂在 arp_queue（有字节上限），不是立刻丢弃。</text>
+  <text x="46" y="515.2" font-size="7.6" fill="#33414F" text-anchor="start">· STALE → DELAY：旧 MAC 仍可发，等一小段上层确认；确认到就回 REACHABLE。</text>
+  <text x="46" y="530.4" font-size="7.6" fill="#33414F" text-anchor="start">· DELAY → PROBE：超过 delay_first_probe_time 仍无确认，才真正发探测并累计失败次数。</text>
+  <text x="46" y="545.6" font-size="7.6" fill="#33414F" text-anchor="start">· 失败：达到 mcast/ucast 探测上限后置 NUD_FAILED，队列释放并向上报错。</text>
+  <rect x="650" y="82" width="320" height="230" rx="10" fill="#FAFCF9" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="662" y="82" width="296" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="666" y="108" font-size="9.6" fill="#22303C" text-anchor="start" font-weight="700">发送路径：快慢两条路</text>
+  <text x="666" y="130" font-size="7.7" fill="#33414F" text-anchor="start">neigh_output(neigh, skb)：</text>
+  <text x="666" y="144.2" font-size="7.7" fill="#33414F" text-anchor="start">  · REACHABLE/VALID：connected_output</text>
+  <text x="666" y="158.4" font-size="7.7" fill="#33414F" text-anchor="start">    直接贴 hh_cache 里的二层帧头</text>
+  <text x="666" y="172.6" font-size="7.7" fill="#33414F" text-anchor="start">    → dev_queue_xmit()</text>
+  <text x="666" y="186.8" font-size="7.7" fill="#33414F" text-anchor="start">  · INCOMPLETE：包入 arp_queue 等应答</text>
+  <text x="666" y="201" font-size="7.7" fill="#33414F" text-anchor="start">  · STALE：转 DELAY，先发旧 MAC 并验证</text>
+  <text x="666" y="215.2" font-size="7.7" fill="#33414F" text-anchor="start">  · FAILED：返回错误/丢包</text>
+  <rect x="666" y="278" width="109" height="16" rx="7" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="720.5" y="289.3" font-size="7.4" fill="#2E7D5B" text-anchor="middle" font-weight="700">hh_cache = 缓存 L2 头</text>
+  <rect x="650" y="327" width="320" height="260" rx="10" fill="#FBF8F1" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="662" y="327" width="296" height="4" rx="2" fill="#C08A2E"/>
+  <text x="666" y="353" font-size="9.6" fill="#22303C" text-anchor="start" font-weight="700">回收、参数与排错</text>
+  <text x="666" y="375" font-size="7.5" fill="#33414F" text-anchor="start">· 查看：ip neigh；arp -n（IPv4）</text>
+  <text x="666" y="389" font-size="7.5" fill="#33414F" text-anchor="start">· 关键 sysctl（/proc/sys/net/ipv4/neigh/*）：</text>
+  <text x="666" y="403" font-size="7.5" fill="#33414F" text-anchor="start">  gc_stale_time、base_reachable_time_ms、</text>
+  <text x="666" y="417" font-size="7.5" fill="#33414F" text-anchor="start">  mcast_solicit / ucast_solicit、retrans_time_ms</text>
+  <text x="666" y="431" font-size="7.5" fill="#33414F" text-anchor="start">· gc_thresh1/2/3 是表容量水位（ARP 默认 128/512/1024）</text>
+  <text x="666" y="445" font-size="7.5" fill="#33414F" text-anchor="start">· 溢出：neigh: arp_cache: neighbor table overflow!</text>
+  <text x="666" y="459" font-size="7.5" fill="#33414F" text-anchor="start">· GARP：VIP 漂移时主动刷新邻居缓存</text>
+  <text x="666" y="473" font-size="7.5" fill="#33414F" text-anchor="start">· proxy ARP：代答不属于本网段的 ARP</text>
+  <text x="666" y="550" font-size="7.5" fill="#33414F" text-anchor="start" font-weight="700">IPv6 NDP（NS/NA）复用同一 NUD 框架</text>
+  <rect x="30" y="600" width="940" height="72" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="624" font-size="8.5" fill="#33414F" text-anchor="start" font-weight="700">排查抓手：邻居表溢出先看 gc_thresh3 与条目老化；解析慢看 arp_queue 等待与丢包；解析失败看 PROBE 次数与链路/对端是否禁 ARP。</text>
+  <text x="46" y="646" font-size="8.1" fill="#6C7A88" text-anchor="start">veth/bridge/VXLAN 等虚拟设备若设置了 NUD_NOARP 或静态 FDB，不会走普通 ARP 解析；容器网络里先确认该下一跳是否真的需要 ARP。</text>
+</svg>

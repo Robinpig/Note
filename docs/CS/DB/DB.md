@@ -39,15 +39,7 @@
 
 
 
-<div style="text-align: center;">
-
-![数据库管理系统的架构](./img/DB.png)
-
-</div>
-
-<p style="text-align: center;">
-图 2：数据库管理系统的架构
-</p>
+![图 1. 数据库管理系统的四层与两条贯穿线：读法——外部是 client/server 外壳，请求沿一条竖线经 transport 进入查询处理器（解析、优化、出计划，权限判定放在解释之后），再交给执行引擎与存储引擎；点线只表示调用方向；容错与并发横切四层，不属于任何一层](./img/db-system-architecture.svg)
 
 
 客户端请求经由 transport 子系统到达。请求以查询的形式出现，大多用某种查询语言表达。transport 子系统还负责与数据库集群中其他节点的通信。
@@ -92,15 +84,13 @@
 ### Row Versus Column-Oriented
 
 
-给数据库分类的一种方式，是看数据在磁盘上按行还是按列存放。表可以水平切分（把属于同一行的值存在一起），也可以垂直切分（把属于同一列的值存在一起）。图 1 展示了这种区别：(a) 按列切分值，(b) 按行切分值。
+给数据库分类的一种方式，是看数据在磁盘上按行还是按列存放。表可以水平切分（把属于同一行的值存在一起），也可以垂直切分（把属于同一列的值存在一起）。图 2 展示了这种区别：(a) 按列切分值，(b) 按行切分值。
 
 
 
 
 
-![行式与列式存储](img/db-row-vs-column.svg)
-
-图读法：左边每张卡是磁盘上一段连续字节（一行），右边每张卡是一列的值连续存放；聚合查询在行式下要扫过整行，在列式下只碰 price 一列。
+![图 2. 行式与列式存储：读法——左边每张卡是磁盘上一段连续字节（一行），右边每张卡是一列的值连续存放；聚合查询在行式下要扫过整行，在列式下只碰 price 一列](./img/db-row-vs-column.svg)
 
 打假：聚合只碰一列的前提是查询不含该行其它字段；列式取整行要拼接多列，OLTP 点查反而吃亏。
 
@@ -289,23 +279,13 @@ B-Tree 是最流行的存储结构之一。许多开源数据库都基于 B-Tree
 
 若数据记录的顺序与搜索 key 的顺序一致，该索引称为聚簇索引（clustered，也叫 clustering）。聚簇情形下，数据记录通常存在同一个文件里、或存在一个保持 key 顺序的聚簇文件中。若数据存在独立文件、其顺序又不跟随 key 顺序，该索引称为非聚簇（nonclustered，有时叫 unclustered）。
 
-图 4 展示了两种做法的差异：
-- a) 两个二级索引直接引用 data entry。
-- b) 二级索引经由主索引这一间接层来定位 data entry。
+聚簇与否还取决于记录本体放在哪：一种做法是把记录直接放进索引的叶子页（index-organized），另一种让索引只持有数据页偏移、记录留在独立的数据文件里。图 3 把两者并排放。
 
 
 
 
 
-<div style="text-align: center;">
-
-![Index-Organized-Table-Versus-Index-File](./img/Index-Organized-Table-Versus-Index-File.png)
-
-</div>
-
-<p style="text-align: center;">
-图 4：数据记录直接存进索引文件 vs. 只存到数据文件的偏移（白色为索引段，灰色为存放数据记录的段）。
-</p>
+![图 3. 数据记录存在索引里，还是存在数据文件里：读法——左侧 index-organized 的叶子页直接持有整行，记录顺序即 key 顺序，天生聚簇；右侧叶子页只存数据页偏移，一次索引查找之后还要按偏移随机读一次数据页](./img/db-index-organized-table.svg)
 
 > [!TIP]
 > index-organized table 按索引顺序存放信息，因此天生就是聚簇的。<br>
@@ -322,7 +302,7 @@ B-Tree 是最流行的存储结构之一。许多开源数据库都基于 B-Tree
 如果负载以读为主，只维护少数几个索引行得通；但对多索引的写密集负载，这种做法并不好。为了降低指针更新成本，一些实现不用 payload 偏移，而是用主键做间接层。例如 MySQL InnoDB 使用主索引，执行查询时会做两次查找：一次在二级索引里，一次在主索引里。
 相比直接从二级索引跟随偏移，这多付了一次主索引查找的开销。
 
-图 5 展示了两种做法的不同：
+二级索引自己也可以选指向哪里。图 4 把两种做法并排放：
 
 - a) 两个二级索引直接引用 data entry。
 - b) 二级索引经由主索引这一间接层来定位 data entry。
@@ -333,15 +313,7 @@ B-Tree 是最流行的存储结构之一。许多开源数据库都基于 B-Tree
 
 
 
-<div style="text-align: center;">
-
-![Referencing-Directly-Versus-Primary-Key-Indirection](./img/Referencing-Directly-Versus-Primary-Key-Indirection.png)
-
-</div>
-
-<p style="text-align: center;">
-图 5：直接引用数据元组 (a) vs. 以主索引作间接层 (b)。
-</p>
+![图 4. 二级索引指向哪里：读法——左侧两个二级索引直接存记录偏移，读路径最短但记录搬家要改所有指针；右侧二级索引只存主键，搬家只改主索引一处，代价是读取多一次主索引查找](./img/db-index-indirection.svg)
 
 也可以采用混合方案，同时存数据文件偏移与主键：先检查数据偏移是否仍然有效，若已变化才多付一次「走主键索引」的代价，并在找到新偏移后更新索引文件。
 
@@ -519,15 +491,7 @@ HyperDex 就用了这种技术。
 
 
 
-<div style="text-align: center;">
-
-![传统索引扫描](./img/Traditional-Index-Scan.png)
-
-</div>
-
-<p style="text-align: center;">
-图 3：传统索引扫描
-</p>
+![图 5. 一条索引切片被顺序扫、行被随机取：读法——扫描的是索引上的有序区间（便宜，页连续），命中条目再逐条按偏移随机读数据页（昂贵，页离散）；覆盖索引可省掉第二步](./img/db-index-scan-slices.svg)
 
 #### Index Slices and Matching Columns
 

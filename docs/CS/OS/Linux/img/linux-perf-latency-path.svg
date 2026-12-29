@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="630" viewBox="0 0 980 630" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="601" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="612" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="630" fill="#FCFBF6"/>
+  <rect width="980" height="630" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">一次请求的延迟账单：服务、排队与阻塞</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7：CPU 调度、内存回收、块层队列、网络 NAPI/backlog 把延迟切成不同形状</text>
+  <rect x="30" y="84" width="920" height="104" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="84" width="896" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="46" y="109" font-size="10.1" fill="#22303C" text-anchor="start" font-weight="700">CPU / 调度</text>
+  <text x="46" y="132" font-size="8" fill="#6C7A88" text-anchor="start">时间轴 →</text>
+  <rect x="178" y="102" width="208.8" height="36" rx="6" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="182" y="102" width="200.8" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="282.4" y="125" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">RUN 执行</text>
+  <rect x="390.8" y="102" width="140.4" height="36" rx="6" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="394.8" y="102" width="132.4" height="3" rx="2" fill="#C08A2E"/>
+  <text x="461" y="125" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">RQ 排队等核</text>
+  <rect x="535.2" y="102" width="277.2" height="36" rx="6" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="539.2" y="102" width="269.2" height="3" rx="2" fill="#C8553D"/>
+  <text x="673.8" y="125" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">OFF-CPU 阻塞</text>
+  <rect x="816.4" y="102" width="117.6" height="36" rx="6" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="820.4" y="102" width="109.6" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="875.2" y="125" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">WAKE 唤醒/抢占</text>
+  <text x="46" y="172" font-size="8.6" fill="#33414F" text-anchor="start">机制：__schedule → pick_eevdf → context_switch；排队看 schedstat / PSI CPU，唤醒看 ttwu 与唤醒延迟</text>
+  <rect x="30" y="200" width="920" height="104" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="200" width="896" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="225" font-size="10.1" fill="#22303C" text-anchor="start" font-weight="700">内存 / I/O</text>
+  <text x="46" y="248" font-size="8" fill="#6C7A88" text-anchor="start">时间轴 →</text>
+  <rect x="178" y="218" width="102.4" height="36" rx="6" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="182" y="218" width="94.4" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="229.2" y="241" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">缓存命中</text>
+  <rect x="284.4" y="218" width="170.8" height="36" rx="6" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="288.4" y="218" width="162.8" height="3" rx="2" fill="#C08A2E"/>
+  <text x="369.8" y="241" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">缺页/分配慢路径</text>
+  <rect x="459.2" y="218" width="148" height="36" rx="6" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="463.2" y="218" width="140" height="3" rx="2" fill="#C8553D"/>
+  <text x="533.2" y="241" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">回收/compact</text>
+  <rect x="611.2" y="218" width="148" height="36" rx="6" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="615.2" y="218" width="140" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="685.2" y="241" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">bio→blk-mq 队列</text>
+  <rect x="763.2" y="218" width="117.6" height="36" rx="6" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="767.2" y="218" width="109.6" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="822" y="241" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">设备服务</text>
+  <rect x="884.8" y="218" width="49.2" height="36" rx="6" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="888.8" y="218" width="41.2" height="3" rx="2" fill="#6C7A88"/>
+  <text x="909.4" y="241" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">完成</text>
+  <text x="46" y="288" font-size="8.6" fill="#33414F" text-anchor="start">机制：get_page_from_freelist 快路径失败 → __alloc_pages_slowpath → direct reclaim/compact；块层按 tag/队列深度定并发</text>
+  <rect x="30" y="316" width="920" height="104" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="316" width="896" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="46" y="341" font-size="10.1" fill="#22303C" text-anchor="start" font-weight="700">网络 / socket</text>
+  <text x="46" y="364" font-size="8" fill="#6C7A88" text-anchor="start">时间轴 →</text>
+  <rect x="178" y="334" width="94.8" height="36" rx="6" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="182" y="334" width="86.8" height="3" rx="2" fill="#6C7A88"/>
+  <text x="225.4" y="357" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">NIC DMA</text>
+  <rect x="276.8" y="334" width="170.8" height="36" rx="6" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="280.8" y="334" width="162.8" height="3" rx="2" fill="#C08A2E"/>
+  <text x="362.2" y="357" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">硬中断→NAPI</text>
+  <rect x="451.6" y="334" width="117.6" height="36" rx="6" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="455.6" y="334" width="109.6" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="510.4" y="357" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">协议栈处理</text>
+  <rect x="573.2" y="334" width="186" height="36" rx="6" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="577.2" y="334" width="178" height="3" rx="2" fill="#C8553D"/>
+  <text x="666.2" y="357" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">socket 接收队列</text>
+  <rect x="763.2" y="334" width="102.4" height="36" rx="6" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="767.2" y="334" width="94.4" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="814.4" y="357" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">应用 read</text>
+  <rect x="869.6" y="334" width="64.4" height="36" rx="6" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="873.6" y="334" width="56.4" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="901.8" y="357" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">softnet backlog</text>
+  <text x="46" y="404" font-size="8.6" fill="#33414F" text-anchor="start">机制：IRQ → NAPI → net_rx_action（budget/time_limit）→ 协议栈；接收慢会反压到 TCP 窗口与发送端</text>
+  <rect x="30" y="434" width="448" height="140" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="434" width="424" height="4" rx="2" fill="#C08A2E"/>
+  <text x="44" y="457" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">怎么用这张图</text>
+  <text x="44" y="480" font-size="8.5" fill="#495057" text-anchor="start">延迟 = 服务时间 + 排队时间 + 阻塞时间；先找哪一段在变宽。</text>
+  <text x="44" y="497" font-size="8.5" fill="#495057" text-anchor="start">利用率只解释“服务忙不忙”，排队看 PSI、runqueue、队列深度；</text>
+  <text x="44" y="514" font-size="8.5" fill="#495057" text-anchor="start">在错误的那一段加资源，延迟不会下降，只会把压力推到下一段；</text>
+  <text x="44" y="531" font-size="8.5" fill="#495057" text-anchor="start">每段都对应一组内核函数与计数器，定位时业务指标与机制指标对齐。</text>
+  <rect x="502" y="434" width="448" height="140" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="514" y="434" width="424" height="4" rx="2" fill="#C8553D"/>
+  <text x="516" y="457" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">三个常见错位</text>
+  <text x="516" y="480" font-size="8.5" fill="#495057" text-anchor="start">CPU 只用了 40% 仍排队 → cgroup quota 或 runqueue 限流；</text>
+  <text x="516" y="497" font-size="8.5" fill="#495057" text-anchor="start">磁盘利用率不高但进程 D 状态 → NFS/swap/块层阻塞；</text>
+  <text x="516" y="514" font-size="8.5" fill="#495057" text-anchor="start">网络不丢包但吞吐上不去 → socket 队列、接收窗口、软中断预算；</text>
+  <text x="516" y="531" font-size="8.5" fill="#495057" text-anchor="start">把“服务时间”与“排队时间”混成一个平均数，就会永远找错方向。</text>
+  <rect x="30" y="590" width="920" height="30" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="610" font-size="8.7" fill="#33414F" text-anchor="start">读法：每条横条是一条时间轴；白色小段越宽，延迟越可能来自那里。先量出段宽，再读对应机制章节。</text>
+</svg>

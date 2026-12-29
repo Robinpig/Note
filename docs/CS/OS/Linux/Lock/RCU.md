@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 RCU（Read Copy Update）是内核中唯一"读侧零原子操作开销"的同步机制，专门解决**读多写极少**的场景（链表遍历、路由表、dentry 缓存、`struct file` 查找……）。
 
 它的核心思想是**用空间与时间换取读侧的零开销**：
@@ -77,11 +79,11 @@ static inline unsigned long rcu_seq_snap(unsigned long *sp) {
 }
 ```
 
-整个宽限期由 **`rcu_gp_kthread`** 这个内核线程驱动，它就是一个 `init → fqs_loop → cleanup` 的大循环（`kernel/rcu/tree.c:2299`）：
+整个宽限期由 **`rcu_gp_kthread`** 这个内核线程驱动，它就是一个 `init → fqs_loop → cleanup` 的大循环（`kernel/rcu/tree.c`）：
 
-1. **`rcu_gp_init()`**（`tree.c:1832`）：清 `gp_flags`，先 `rcu_seq_start(&rcu_state.gp_seq)` 推进序列号、把根 `rcu_node` 的 `qsmask` 置成"所有子节点都还没上报静止态"，再扫描各 CPU 初始化本轮状态。关键顺序：序列号推进**必须**发生在 CPU 热插拔扫描之前，否则可能漏掉新上线的 CPU 造成 UAF。
-2. **`rcu_gp_fqs_loop()`**（`tree.c:2092`）：反复等待 `jiffies_till_first_fqs`（默认毫秒级）后调用 `rcu_gp_fqs()` **主动强制**各 CPU 上报静止态（force quiescent state）。每一轮检查根 `rnp->qsmask` 是否为 0 且 `rcu_preempt_blocked_readers_cgp` 为空——两者都满足就跳出循环，宽限期结束。
-3. **`rcu_gp_cleanup()`**（`tree.c:2178`）：把本轮完成的回调推进到"就绪"队列，唤醒 `rcu_do_batch` 去执行，并启动下一轮（如果还有排队的回调）。
+1. **`rcu_gp_init()`**（`tree.c`）：清 `gp_flags`，先 `rcu_seq_start(&rcu_state.gp_seq)` 推进序列号、把根 `rcu_node` 的 `qsmask` 置成"所有子节点都还没上报静止态"，再扫描各 CPU 初始化本轮状态。关键顺序：序列号推进**必须**发生在 CPU 热插拔扫描之前，否则可能漏掉新上线的 CPU 造成 UAF。
+2. **`rcu_gp_fqs_loop()`**（`tree.c`）：反复等待 `jiffies_till_first_fqs`（默认毫秒级）后调用 `rcu_gp_fqs()` **主动强制**各 CPU 上报静止态（force quiescent state）。每一轮检查根 `rnp->qsmask` 是否为 0 且 `rcu_preempt_blocked_readers_cgp` 为空——两者都满足就跳出循环，宽限期结束。
+3. **`rcu_gp_cleanup()`**（`tree.c`）：把本轮完成的回调推进到"就绪"队列，唤醒 `rcu_do_batch` 去执行，并启动下一轮（如果还有排队的回调）。
 
 也就是说，**宽限期不是靠"计时器到点"结束的，而是靠"所有 rcu_node 的 qsmask 都被清零"结束的**——延迟取决于最后一个拖沓的 CPU。
 
@@ -89,7 +91,7 @@ static inline unsigned long rcu_seq_snap(unsigned long *sp) {
 
 `rcu_node` 是一棵 radix 树：叶子节点管一组 CPU（`grpmask` 标识各自的 bit），根节点汇总。每个 CPU 有自己的一份 `rcu_data`（简称 rdp），记录"我有没有为当前宽限期上报过静止态"。
 
-当某 CPU 发生上下文切换 / 返回用户态 / 进入 idle 时，调度路径会调用 `rcu_report_qs_rdp()`（`tree.c:2471`）：
+当某 CPU 发生上下文切换 / 返回用户态 / 进入 idle 时，调度路径会调用 `rcu_report_qs_rdp()`（`tree.c`）：
 
 ```c
 static void rcu_report_qs_rdp(struct rcu_data *rdp) {
@@ -105,7 +107,7 @@ static void rcu_report_qs_rdp(struct rcu_data *rdp) {
 }
 ```
 
-`rcu_report_qs_rnp()` 把该 CPU 在所属 `rcu_node` 上的 `qsmask` bit 清掉，并在父节点上做同样的事，直到根节点——**根节点 `qsmask` 全清，就是"所有 CPU 都静止过"的判据**，对应上面 `rcu_gp_fqs_loop` 的跳出条件。`rcu_check_quiescent_state()`（`tree.c:2526`）则是每个 CPU 在每个 tick / 调度点检查"当前宽限期我是否还需要上报"。
+`rcu_report_qs_rnp()` 把该 CPU 在所属 `rcu_node` 上的 `qsmask` bit 清掉，并在父节点上做同样的事，直到根节点——**根节点 `qsmask` 全清，就是"所有 CPU 都静止过"的判据**，对应上面 `rcu_gp_fqs_loop` 的跳出条件。`rcu_check_quiescent_state()`（`tree.c`）则是每个 CPU 在每个 tick / 调度点检查"当前宽限期我是否还需要上报"。
 
 > dyntick-idle（CONFIG_NO_HZ）的 CPU 可能长时间不调度，内核通过 EQS（extended quiescent state）记账：进入 idle 时主动把自己标成"已静止"，无需等它醒来。
 
@@ -120,7 +122,7 @@ static void rcu_report_qs_rdp(struct rcu_data *rdp) {
 | 2 | `RCU_NEXT_READY_TAIL` | 等下一个宽限期 |
 | 3 | `RCU_NEXT_TAIL` | 刚入队，还没分给任何宽限期 |
 
-宽限期推进时，`rcu_do_batch()`（`tree.c:2568`）把 `RCU_DONE_TAIL` 里的回调**整段抽出**到一个临时链表再逐个执行。两个节流点值得记：
+宽限期推进时，`rcu_do_batch()`（`tree.c`）把 `RCU_DONE_TAIL` 里的回调**整段抽出**到一个临时链表再逐个执行。两个节流点值得记：
 
 - **数量上限 `bl`**：`bl = max(rdp->blimit, pending >> rcu_divisor)`，避免一次耗尽 CPU；
 - **时间上限 `tlimit`**：在软中断里跑时，每 32 个回调用 `local_clock()` 检查是否超过 `rcu_resched_ns`（默认毫秒级），超时即 `break` 让出，下次软中断继续——**保证 RCU 回调不会饿死其他软中断向量**。
@@ -140,7 +142,7 @@ static void rcu_report_qs_rdp(struct rcu_data *rdp) {
 
 `CONFIG_RCU_LAZY` 下，**`call_rcu()` 默认是"lazy"的**：回调先被藏起来、不立刻触发宽限期，攒一批再统一启动（`enable_rcu_lazy` 模块参数控制，除非 `CONFIG_RCU_LAZY_DEFAULT_OFF`）。这对低负载/电池设备能显著省电，但代价是释放延迟从毫秒级变成可能数秒。
 
-延迟敏感的代码应改用 `call_rcu_hurry()`（`tree.c:3211`），它把 `lazy` 标志设成 false，行为与旧版 `call_rcu` 一致、立刻启动宽限期。
+延迟敏感的代码应改用 `call_rcu_hurry()`（`tree.c`），它把 `lazy` 标志设成 false，行为与旧版 `call_rcu` 一致、立刻启动宽限期。
 
 ## Expedited Grace Period (Expedited GP)
 
@@ -162,7 +164,7 @@ ret = smp_call_function_single(cpu, rcu_exp_handler, NULL, 0);
 2. **两段 per-CPU 计数**：读侧不靠"上下文静止"判断，而是显式计数。读侧 `srcu_read_lock()` 在 `idx`（0 或 1）对应的 per-CPU `srcu_locks` 上 `+1`，`smp_mb()`（注释标 B）后返回 `idx`；解锁时 `smp_mb()`（C）后在 `srcu_unlocks[idx]` 上 `+1`；
 3. **flip 机制**：写侧 `synchronize_srcu()` 先扫 `idx` 段确认没有遗留读者（`srcu_readers_active_idx_check`，配合 `smp_mb()` A），再 `srcu_flip()` 翻转活动索引、扫另一端（`SRCU_STATE_SCAN1` → `SRCU_STATE_SCAN2`）。
 
-读侧加解锁的完整配对（来自 `srcutree.c:790`）：
+读侧加解锁的完整配对（来自 `srcutree.c`）：
 
 ```c
 int __srcu_read_lock(struct srcu_struct *ssp) {

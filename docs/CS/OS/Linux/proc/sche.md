@@ -331,28 +331,13 @@ sched_class 字段表
 
 乍一看，通常情况下，似乎wakelist这种方式更好啊，让CPU2自己拿自己的锁，处理自己的数据，似乎对性能和缓存更友好。这样CPU1还可以提前结束工作，继续去处理后面的事。不过，这里的第二步是无条件通知的，如果是整个机器都比较繁忙的场景，CPU2正在运行其他任务，频繁被打断就不太好了。在引入wakelist唤醒方式之后，很快遇到了性能问题。内核大佬分析认为这是因为第二步的无条件通知产生的IPI太多了，因此用这个补丁将wakelist限制为只有CPU1和CPU2不共享llc时才使用，从而减少IPI的数量，同时保持数据不要在llc级别的缓存之间反复横跳。
 
-```dot
-strict digraph {
+<div style="text-align: center;">
 
-    cpu [shape="polygon" label="cpuN"]
-    rq [shape="polygon" label="rq"]
-    cpu -> rq
-    {rank="same"; rq;cpu;}
-    cfs [shape="polygon" label="cfs_rq"]
-    rq -> cfs
-    rb [shape="polygon" label="rb_root"]
-    cfs -> rb
-    entity [shape="polygon" label="sched_entity"]
-    rb -> entity
-    class [shape="polygon" label="sched_class"]
-    {rank="same"; rb;entity;class;}
-    struct [shape="polygon" label="task_struct"]
-    fair [shape="polygon" label="fair_sched_class"]
-    struct -> entity 
-    struct -> class 
-    class -> fair 
-}
-```
+![运行队列的层级](../img/linux-runqueue-ladder.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 运行队列的层级：每个 CPU 一个 rq，rq 内按调度类分 cfs_rq / rt_rq / dl_rq；task_struct 通过 se 作为节点挂在 cfs_rq 的红黑树上，sched_class 决定方法表。</p>
 
 
 进程调度有一个非常重要的数据结构sched_entity，它称为调度实体，它描述进程作为一个调度实体参与调度所需要的所有信息，如load表示该调度实体的权重，run_node表示该调度实体在红黑树中的节点
@@ -1685,3 +1670,4 @@ Fig.1. Idle 进程流程
 
 - [processes](/docs/CS/OS/Linux/proc/process.md)
 - [Processes 知识地图](/docs/CS/OS/Linux/proc/README.md)
+- [性能排查：CPU](/docs/CS/OS/Linux/Performance/CPU.md) · [性能原理](/docs/CS/OS/Linux/Performance/Principles.md) — EEVDF 延迟、quota 与运行队列

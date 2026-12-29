@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 > [!NOTE]
 >
 > 本篇是 **cgroup v1 视角**的通览，保留 v1 独有的概念与文件对照。v2 的完整机制已独立成篇，入口见 [cgroup 知识地图](/docs/CS/OS/Linux/cgroup/README.md)。本篇的价值在于"v1 有什么、为什么长这样"，以及和 v2 的逐项对照。
@@ -45,14 +47,12 @@ echo {$pid} > cgroup.procs
 | memory | mem_cgroup |
 | dev | dev_cgroup |
 
-
 ```c
 struct cgroup {
 	/* Private pointers for each registered subsystem */
 	struct cgroup_subsys_state __rcu *subsys[CGROUP_SUBSYS_COUNT];
 };  
 ```
-
 
 一个进程是通过 task_struct 结构体下的 *cgroups 指向自己关联的task_group、mem_cgroup 等
 
@@ -82,10 +82,6 @@ struct css_set {
 ```
 
 对于容器下所有进程的CPU资源限制是通过 task_group 实现的， 内存资源是通过 mem_cgroup 实现的
-
-
-
-
 
 ## How CPU Limit Reaches the Scheduler
 
@@ -117,7 +113,7 @@ memcg 的内核机制（`struct mem_cgroup`、per-memcg lruvec、页与内核对
 
 容器运行时趋势：Docker 20.10+ / containerd 1.6+（K8s 1.25+）默认 v2。上文 shell 示例是 v1 写法；v2 等价操作同样是 mkdir + echo，只是文件名换成了 `cpu.max`、`memory.max`。
 
-v2 的**控制器注册机制**在 v7.2 也变了：`cgroup_subsys_register()` / `DEFINE_CGROUP_SUBSYS` 已不存在，改为 `kernel/cgroup/cgroup.c` 里的编译期静态数组。完整机制与各控制器的文件清单见 [cgroup 控制器接口](/docs/CS/OS/Linux/cgroup/controllers.md)。
+v2 的**控制器注册机制**在 v7.2.7 也变了：`cgroup_subsys_register()` / `DEFINE_CGROUP_SUBSYS` 已不存在，改为 `kernel/cgroup/cgroup.c` 里的编译期静态数组。完整机制与各控制器的文件清单见 [cgroup 控制器接口](/docs/CS/OS/Linux/cgroup/controllers.md)。
 
 `/proc` 不感知 cgroup 的问题（容器内 top 显示宿主机数据）在 v2 也没有根治，生产常用 lxcfs 在容器内挂载 fuse 版 `/proc` 修正（现象与原因见 [Container](/docs/CS/Container/Container.md)）。
 

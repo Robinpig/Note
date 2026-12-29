@@ -2,7 +2,15 @@
 
 Linux 不区分进程与线程，内核用统一的 `task_struct` 把一切执行上下文表示为**任务**（task）：单线程进程对应一个 task，多线程进程的每个用户线程各有一个 task，内核线程（kernel thread）同样如此。本页是 `proc/` 目录的**链路总图**，沿一个任务的一生来组织——它如何被**创建**、内核用什么结构**表示**它、怎样**装载**新程序、如何被**调度**上 CPU、等待资源时如何**睡眠与唤醒**、异步事件如何用**信号**打断它、最终又如何**退出并被回收**。
 
-理解这条链的钥匙是两个视角的叠加：`task_struct` 是**静态快照**（一个任务此刻持有什么），而 fork / exec / schedule / signal / exit 是**动态事件**（任务的状态如何迁移）。需要细节时再进入对应笔记，全部内容以 Linux 6.x 内核源码阅读为主。
+理解这条链的钥匙是两个视角的叠加：`task_struct` 是**静态快照**（一个任务此刻持有什么），而 fork / exec / schedule / signal / exit 是**动态事件**（任务的状态如何迁移）。需要细节时再进入对应笔记，源码基线见本子树统一声明（Linux 7.2.7）。
+
+<div style="text-align: center;">
+
+![进程的一生与调度器家族](../img/linux-proc-lifecycle.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 进程的一生：上半行是从 fork 到上 CPU，下半行从睡眠/信号走到退出；每个阶段看它改 task_struct 的哪一部分，再按需跳进对应分册。</p>
 
 ## Starting Point: Process 0 and the Process Tree
 
@@ -102,6 +110,7 @@ Nginx 是「多进程 + 事件驱动」服务端程序的典型样本，几乎�
 - [内存管理知识地图](/docs/CS/OS/Linux/mm/README.md)
 - [timer 时间子系统](/docs/CS/OS/Linux/timer.md)
 - [Unix](/docs/CS/OS/unix/Unix.md)
+- [调度深化](/docs/CS/OS/Linux/proc/sched-detail.md)
 
 ## References
 

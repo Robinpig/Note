@@ -1,12 +1,14 @@
 ## Introduction
 
-上一篇 [cgroup 知识地图](/docs/CS/OS/Linux/cgroup/README.md) 讲了统一层级与 no-internal-process 规则，本文逐个过一遍**控制器暴露给用户的文件与语义**。所有文件名、字段名、默认值都在 **v7.2** 源码核实（注意：不少字段名与旧资料不同，最明显的例子是 `cpu.max.burst` 而不是 `cpu.burst`）。
+版本基线 **v7.2.7**。
 
-先说一条贯穿全部控制器的机制：**v7.2 的控制器注册已从动态 API 改为编译期静态表**。
+上一篇 [cgroup 知识地图](/docs/CS/OS/Linux/cgroup/README.md) 讲了统一层级与 no-internal-process 规则，本文逐个过一遍**控制器暴露给用户的文件与语义**。所有文件名、字段名、默认值都在 **v7.2.7** 源码核实（注意：不少字段名与旧资料不同，最明显的例子是 `cpu.max.burst` 而不是 `cpu.burst`）。
+
+先说一条贯穿全部控制器的机制：**v7.2.7 的控制器注册已从动态 API 改为编译期静态表**。
 
 ## How a Controller Registers
 
-`cgroup_subsys_register()` / `DEFINE_CGROUP_SUBSYS` 在 v7.2 **都不存在**。取而代之的是 `kernel/cgroup/cgroup.c` 里的一张静态数组：
+`cgroup_subsys_register()` / `DEFINE_CGROUP_SUBSYS` 在 v7.2.7 **都不存在**。取而代之的是 `kernel/cgroup/cgroup.c` 里的一张静态数组：
 
 ```c
 #define SUBSYS(_x) [_x ## _cgrp_id] = &_x ## _cgrp_subsys,
@@ -29,7 +31,7 @@ static struct cgroup_subsys *cgroup_subsys[] = { ... };
 
 ### CFTYPE Flags: Where the Control File Appears and Who Can Write
 
-每个 cgroup 目录下的文件由 `struct cftype` 描述，标志位决定它的可见性与权限。**v7.2 的标志名与旧资料出入很大**：
+每个 cgroup 目录下的文件由 `struct cftype` 描述，标志位决定它的可见性与权限。**v7.2.7 的标志名与旧资料出入很大**：
 
 ```c
 /* cftype->flags */
@@ -49,7 +51,7 @@ enum {
 };
 ```
 
-`CFTYPE_ONLY_ON_DFL`（无下划线）这类**旧名在 v7.2 全部不存在**，语义已由前两个标志 + 内部两个 `__CFTYPE_*` 承担。两个带 `DON'T USE` 注释的是历史包袱。
+`CFTYPE_ONLY_ON_DFL`（无下划线）这类**旧名在 v7.2.7 全部不存在**，语义已由前两个标志 + 内部两个 `__CFTYPE_*` 承担。两个带 `DON'T USE` 注释的是历史包袱。
 
 `CFTYPE_NS_DELEGATABLE` 值得单独说：带这个标志的文件**可以跨委派边界写**。容器内大多数 cgroup 文件没这个标志，所以即使文件看起来可写，写下去也会被委派边界拦住。
 
@@ -68,11 +70,11 @@ static inline u64 default_bw_period_us(void) { return 100000ULL; }
 
 **100000 微秒 = 100 ms**。写 `cpu.max` 时如果只给一个值，period 就取这个默认值。约束常量为 period ∈ [1 ms, 1 s]。
 
-> 旧资料里的 `CFS_QUOTA_PERIOD_US` / `sysctl_cfs_period_us` 在 v7.2 已不存在，只有 `sched_cfs_bandwidth_slice_us`（默认 5000 µs）还在。
+> 旧资料里的 `CFS_QUOTA_PERIOD_US` / `sysctl_cfs_period_us` 在 v7.2.7 已不存在，只有 `sched_cfs_bandwidth_slice_us`（默认 5000 µs）还在。
 
 ### cpu.max.burst: Burst Quota
 
-**文件真名是 `cpu.max.burst`，不是 `cpu.burst`**（`core.c:10533`）：
+**文件真名是 `cpu.max.burst`，不是 `cpu.burst`**（`kernel/sched/core.c`）：
 
 ```c
 			.name = "max.burst",
@@ -97,7 +99,7 @@ burst_usec      累计突发时间（微秒）
 
 `cpu.stat.local` 只有 `throttled_usec` 一项（统计本节点而非层级合计）。
 
-> ⚠️ **`throttled_time` 不在 v2 的 `cpu.stat` 里** —— 它是 v1 的字段名。`nr_decayed` / `decay_ms` 在 v7.2 也不存在。
+> ⚠️ **`throttled_time` 不在 v2 的 `cpu.stat` 里** —— 它是 v1 的字段名。`nr_decayed` / `decay_ms` 在 v7.2.7 也不存在。
 
 ### cpu.weight and nice Value
 
@@ -120,7 +122,7 @@ cpu.weight.nice  对应 nice 值，范围与 nice 一致
 
 ### cpu.idle and uclamp
 
-v7.2 新增了 `cpu.idle`（`CONFIG_GROUP_SCHED_WEIGHT` 下）、`cpu.uclamp.min` / `cpu.uclamp.max`（`CONFIG_UCLAMP_TASK_GROUP`）。uclamp 是**利用率钳制**——限制这个 cgroup 的调度实体最高能用多少 CPU，从而隔离延迟敏感型负载。
+v7.2.7 新增了 `cpu.idle`（`CONFIG_GROUP_SCHED_WEIGHT` 下）、`cpu.uclamp.min` / `cpu.uclamp.max`（`CONFIG_UCLAMP_TASK_GROUP`）。uclamp 是**利用率钳制**——限制这个 cgroup 的调度实体最高能用多少 CPU，从而隔离延迟敏感型负载。
 
 ### cpuset: CPU and NUMA Binding
 
@@ -158,7 +160,7 @@ cpuset 是 v2 里唯一支持**在非根 cgroup 上**存在的核心控制器（
 | `isolated` | 同上，但该分区不参与负载均衡（`new_lb = (new_prs != PRS_ISOLATED)`） |
 | `member` | 取消分区根身份 |
 
-> ⚠️ 第三态是 **`member`**，不是 `delegated` —— 后者在 v7.2 不存在。
+> ⚠️ 第三态是 **`member`**，不是 `delegated` —— 后者在 v7.2.7 不存在。
 
 partition 根的强制约束：父必须是有效 partition root，否则返回 `PERR_NOTPART` / `PERR_INVPARENT`；建分区根时**强制置 `CS_CPU_EXCLUSIVE`** 标志，失败返回 `PERR_NOTEXCL`。local partition 与 remote partition 的祖先链规则不同（`update_parent_effective_cpumask()`）。
 
@@ -192,7 +194,7 @@ memory.swap.events
 memory.zswap.current  memory.zswap.max   memory.zswap.writeback
 ```
 
-**v7.2 的 peak 系列是新增的**：`memory.peak`、`memory.swap.peak`、`pids.peak`、`rdma.peak`、`misc.peak` 都存在，且带 `open`/`release` 钩子（意味着可以写 0 重置峰值）。
+**v7.2.7 的 peak 系列是新增的**：`memory.peak`、`memory.swap.peak`、`pids.peak`、`rdma.peak`、`misc.peak` 都存在，且带 `open`/`release` 钩子（意味着可以写 0 重置峰值）。
 
 ### memory.events: The Seven Fields
 
@@ -253,7 +255,7 @@ echo "1024 swappiness=max" > memory.reclaim      # SWAPPINESS_ANON_ONLY
 ```
 pids.max              上限，max = 不限
 pids.current          当前数
-pids.peak             峰值（v7.2 新增）
+pids.peak             峰值（v7.2.7 新增）
 pids.events           只有一个字段：max
 pids.events.local     同上，本节点
 ```
@@ -274,7 +276,7 @@ pids.events.local     同上，本节点
 
 ### misc: Host-Level Scarce Resource Quota
 
-v7.2 的资源类型是三项：
+v7.2.7 的资源类型是三项：
 
 ```c
 static const char *const misc_res_name[] = {
@@ -307,7 +309,7 @@ rdma.peak      峰值
 rdma.events / .events.local
 ```
 
-> 旧资料里的 `rdma.max_rdma_cm` 在 v7.2 **不存在**。改成了统一的资源框架：同一个 `rdmacg_resource_read` 服务 max/current/peak 三者，靠 `private` 字段区分读哪个（`RDMACG_RESOURCE_TYPE_MAX` / `_STAT` / `_PEAK`）。这是"用一套代码管多个资源维度"的典型写法。
+> 旧资料里的 `rdma.max_rdma_cm` 在 v7.2.7 **不存在**。改成了统一的资源框架：同一个 `rdmacg_resource_read` 服务 max/current/peak 三者，靠 `private` 字段区分读哪个（`RDMACG_RESOURCE_TYPE_MAX` / `_STAT` / `_PEAK`）。这是"用一套代码管多个资源维度"的典型写法。
 
 ### dmem: Device Memory
 
@@ -348,7 +350,7 @@ v2 的冻结状态**内建于 `struct cgroup`**（`cgroup->freezer`），不是�
 
 ### cgroup.kill
 
-v7.2 已支持，写 **`1` 杀全部后代进程，其他值 `-ERANGE`**。与 freeze 的差异：
+v7.2.7 已支持，写 **`1` 杀全部后代进程，其他值 `-ERANGE`**。与 freeze 的差异：
 
 | | `cgroup.freeze` | `cgroup.kill` |
 | :-- | :-- | :-- |
@@ -484,6 +486,7 @@ echo 1 > cgroup.kill             # 只接受 1，且 threaded 组不支持
 - [cgroup（旧笔记，v1 视角）](/docs/CS/OS/Linux/cgroup.md)
 - [进程调度 fair](/docs/CS/OS/Linux/proc/fair.md)
 - [namespace](/docs/CS/OS/Linux/namespace.md)
+- [性能优化：cgroup 与容器调优](/docs/CS/OS/Linux/Performance/Tuning.md) · [性能排查：Memory](/docs/CS/OS/Linux/Performance/Memory.md)
 
 ## References
 

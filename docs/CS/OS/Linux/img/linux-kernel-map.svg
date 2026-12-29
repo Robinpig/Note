@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1101" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1112" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">Linux 内核全景：五条纵向主链，三张横切网</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">从上到下：用户态 → 三道门 → 内核子系统 → 硬件；先抓五条链，再补横切机制</text>
+  <rect x="30" y="78" width="920" height="54" rx="10" fill="#EEF4FB" stroke="#7A9CC0" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="46" y="102" font-size="12.5" fill="#2F5D8A" text-anchor="start" font-weight="700">用户态</text>
+  <text x="46" y="120" font-size="9.2" fill="#6C7A88" text-anchor="start">User Mode</text>
+  <text x="150" y="100" font-size="10.4" fill="#33414F" text-anchor="start">应用：Nginx · JVM · 数据库 · 你的程序</text>
+  <text x="150" y="120" font-size="10.2" fill="#6C7A88" text-anchor="start">glibc / 系统调用封装 · shell · systemd · 容器运行时</text>
+  <rect x="30" y="142" width="920" height="28" rx="8" fill="#FFFDF8" stroke="#D9822B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="48" y="161" font-size="10.2" fill="#8A5A1F" text-anchor="start" font-weight="700">三道门（只能从这里进内核）：系统调用（主动请求）· 异常（指令出错）· 中断（外设 / 时钟）</text>
+  <rect x="30" y="180" width="920" height="292" rx="10" fill="#FBF1E3" stroke="#C8A06A" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="46" y="201" font-size="12.5" fill="#8A5A1F" text-anchor="start" font-weight="700">内核态 Linux kernel</text>
+  <text x="934" y="201" font-size="9.4" fill="#6C7A88" text-anchor="end">源码树：kernel/ · mm/ · fs/ · net/ · drivers/ · arch/</text>
+  <rect x="44" y="212" width="168" height="170" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="56" y="212" width="144" height="4" rx="2" fill="#C8553D"/>
+  <text x="56" y="242" font-size="11.8" fill="#22303C" text-anchor="start" font-weight="700">① 进程与调度</text>
+  <text x="56" y="259" font-size="9" fill="#6C7A88" text-anchor="start">kernel/sched · proc/</text>
+  <line x1="54" y1="267" x2="202" y2="267" stroke="#E4DCCB" stroke-width="1"/>
+  <text x="56" y="287" font-size="9.4" fill="#33414F" text-anchor="start">· task_struct 与线程组</text>
+  <text x="56" y="305.5" font-size="9.4" fill="#33414F" text-anchor="start">· fork · exec · exit</text>
+  <text x="56" y="324" font-size="9.4" fill="#33414F" text-anchor="start">· EEVDF · RT · sched_ext</text>
+  <text x="56" y="342.5" font-size="9.4" fill="#33414F" text-anchor="start">· 信号与等待队列</text>
+  <text x="56" y="361" font-size="9.4" fill="#33414F" text-anchor="start">· 睡眠 / 唤醒 / 惊群</text>
+  <rect x="224" y="212" width="168" height="170" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="236" y="212" width="144" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="236" y="242" font-size="11.8" fill="#22303C" text-anchor="start" font-weight="700">② 内存管理</text>
+  <text x="236" y="259" font-size="9" fill="#6C7A88" text-anchor="start">mm/</text>
+  <line x1="234" y1="267" x2="382" y2="267" stroke="#E4DCCB" stroke-width="1"/>
+  <text x="236" y="287" font-size="9.4" fill="#33414F" text-anchor="start">· buddy · slab · vmalloc</text>
+  <text x="236" y="305.5" font-size="9.4" fill="#33414F" text-anchor="start">· VMA · 多级页表</text>
+  <text x="236" y="324" font-size="9.4" fill="#33414F" text-anchor="start">· maple tree · 缺页</text>
+  <text x="236" y="342.5" font-size="9.4" fill="#33414F" text-anchor="start">· 页缓存 · THP · GUP</text>
+  <text x="236" y="361" font-size="9.4" fill="#33414F" text-anchor="start">· 回收 · OOM · memcg</text>
+  <rect x="404" y="212" width="168" height="170" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="416" y="212" width="144" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="416" y="242" font-size="11.8" fill="#22303C" text-anchor="start" font-weight="700">③ 文件系统</text>
+  <text x="416" y="259" font-size="9" fill="#6C7A88" text-anchor="start">fs/</text>
+  <line x1="414" y1="267" x2="562" y2="267" stroke="#E4DCCB" stroke-width="1"/>
+  <text x="416" y="287" font-size="9.4" fill="#33414F" text-anchor="start">· VFS 四对象 · 路径查找</text>
+  <text x="416" y="305.5" font-size="9.4" fill="#33414F" text-anchor="start">· ext4 · XFS · btrfs</text>
+  <text x="416" y="324" font-size="9.4" fill="#33414F" text-anchor="start">· jbd2 日志 · overlayfs</text>
+  <text x="416" y="342.5" font-size="9.4" fill="#33414F" text-anchor="start">· proc · sysfs · FUSE</text>
+  <text x="416" y="361" font-size="9.4" fill="#33414F" text-anchor="start">· 页缓存 → 块层</text>
+  <rect x="584" y="212" width="168" height="170" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="596" y="212" width="144" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="596" y="242" font-size="11.8" fill="#22303C" text-anchor="start" font-weight="700">④ 网络协议栈</text>
+  <text x="596" y="259" font-size="9" fill="#6C7A88" text-anchor="start">net/</text>
+  <line x1="594" y1="267" x2="742" y2="267" stroke="#E4DCCB" stroke-width="1"/>
+  <text x="596" y="287" font-size="9.4" fill="#33414F" text-anchor="start">· socket · sk_buff</text>
+  <text x="596" y="305.5" font-size="9.4" fill="#33414F" text-anchor="start">· IP · 路由 · netfilter</text>
+  <text x="596" y="324" font-size="9.4" fill="#33414F" text-anchor="start">· TCP 拥塞 · 重传 · BBR</text>
+  <text x="596" y="342.5" font-size="9.4" fill="#33414F" text-anchor="start">· NAPI · qdisc</text>
+  <text x="596" y="361" font-size="9.4" fill="#33414F" text-anchor="start">· bridge · veth · VXLAN</text>
+  <rect x="764" y="212" width="168" height="170" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="776" y="212" width="144" height="4" rx="2" fill="#C08A2E"/>
+  <text x="776" y="242" font-size="11.8" fill="#22303C" text-anchor="start" font-weight="700">⑤ I/O 与设备</text>
+  <text x="776" y="259" font-size="9" fill="#6C7A88" text-anchor="start">IO/ · block/ · drivers/</text>
+  <line x1="774" y1="267" x2="922" y2="267" stroke="#E4DCCB" stroke-width="1"/>
+  <text x="776" y="287" font-size="9.4" fill="#33414F" text-anchor="start">· 字符 / 块 / 网络驱动</text>
+  <text x="776" y="305.5" font-size="9.4" fill="#33414F" text-anchor="start">· 设备模型 · 总线 · udev</text>
+  <text x="776" y="324" font-size="9.4" fill="#33414F" text-anchor="start">· 块层 blk-mq · 调度</text>
+  <text x="776" y="342.5" font-size="9.4" fill="#33414F" text-anchor="start">· 中断 · DMA · timer</text>
+  <text x="776" y="361" font-size="9.4" fill="#33414F" text-anchor="start">· epoll · io_uring · DPDK</text>
+  <rect x="44" y="394" width="888" height="62" rx="10" fill="#FFFDF8" stroke="#D9822B" stroke-width="1.3" stroke-dasharray="6 4" filter="url(#rough)"/>
+  <text x="58" y="414" font-size="10.8" fill="#8A5A1F" text-anchor="start" font-weight="700">三张横切网（每条主链都要用到的公共设施）</text>
+  <text x="58" y="433" font-size="9.6" fill="#33414F" text-anchor="start">· 中断与时间：Interrupt · Calls · timer · workqueue　　· 同步与锁：atomic · spinlock · mutex · RCU · futex · lockdep</text>
+  <text x="58" y="450" font-size="9.6" fill="#33414F" text-anchor="start">· 隔离与虚拟化：namespace · cgroup · LXC · SELinux · KVM</text>
+  <rect x="30" y="484" width="920" height="46" rx="10" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="512" font-size="10.5" fill="#33414F" text-anchor="start">硬件：CPU（特权级 · MMU · 多核）· 物理内存 · 磁盘 / NVMe · 网卡（DMA）· 时钟 / 中断控制器</text>
+  <rect x="30" y="542" width="920" height="60" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="565" font-size="10.2" fill="#495057" text-anchor="start">读法：①~⑤ 是纵向主链，每一列都能在它子目录的 README 里读到整条链；横切网不属于任何一条链，是大家共用的公共设施。</text>
+  <text x="48" y="586" font-size="10.2" fill="#8A6A4F" text-anchor="start">一条请求通常串起多条链：网卡中断 → 网络（sk_buff）→ 唤醒进程 → 文件 / 内存 → 网卡发出（DMA），见下一张图。</text>
+</svg>

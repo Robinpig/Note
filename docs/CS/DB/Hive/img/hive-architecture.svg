@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="61" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="78" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Hive 的两半与一条编译管线</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">HS2 把 HiveQL 变成 Tez DAG；HMS 是别人也来读的中央注册表</text>
+  <rect x="44" y="96" width="150" height="66" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="119.0" y="133.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Client</text>
+  <text x="119.0" y="150.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">Beeline / JDBC / ODBC / HWC</text>
+  <rect x="236" y="88" width="330" height="330" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="246" y="103" font-size="10.5" fill="#D9822B" font-weight="700">HiveServer2</text>
+  <rect x="254" y="120" width="130" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="319.0" y="135.4" font-size="9.5" fill="#495057" text-anchor="middle">Parse → AST</text>
+  <rect x="398" y="120" width="148" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="472.0" y="135.4" font-size="9.5" fill="#495057" text-anchor="middle">Semantic Analyze</text>
+  <rect x="254" y="160" width="130" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="319.0" y="175.4" font-size="9.5" fill="#495057" text-anchor="middle">Logical Plan</text>
+  <rect x="398" y="160" width="148" height="24" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="472.0" y="175.4" font-size="9.5" fill="#495057" text-anchor="middle">CBO（Calcite）</text>
+  <rect x="254" y="200" width="130" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="319.0" y="215.4" font-size="9.5" fill="#495057" text-anchor="middle">Physical Plan</text>
+  <rect x="398" y="200" width="148" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="472.0" y="215.4" font-size="9.5" fill="#495057" text-anchor="middle">提交 YARN</text>
+  <rect x="254" y="250" width="292" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="400.0" y="287.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">并发会话与多租户</text>
+  <text x="400.0" y="304.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">SAML / JWT / Kerberos / LDAP</text>
+  <rect x="254" y="334" width="292" height="62" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="400.0" y="369.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">统计信息是 CBO 的命门</text>
+  <text x="400.0" y="386.0" font-size="8" fill="#6C7A88" text-anchor="middle">ANALYZE TABLE ... COMPUTE STATISTICS</text>
+  <path d="M196 130 L234 130" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M392 132 L396 130" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M384 144 L384 158" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M324 144 L324 158" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M384 184 L384 198" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M324 184 L324 198" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="600" y="88" width="340" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="610" y="103" font-size="10.5" fill="#D9822B" font-weight="700">执行层</text>
+  <rect x="616" y="122" width="150" height="70" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="691.0" y="161.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Tez DAG</text>
+  <text x="691.0" y="178.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">容器与 shuffle</text>
+  <rect x="786" y="122" width="138" height="70" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="855.0" y="161.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">LLAP</text>
+  <text x="855.0" y="178.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">常驻缓存</text>
+  <path d="M566 232 Q580 220 614 160" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="600" y="232" width="340" height="186" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="610" y="247" font-size="10.5" fill="#D9822B" font-weight="700">存储与元数据</text>
+  <rect x="616" y="266" width="300" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="766.0" y="301.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">HDFS / S3 / Ozone / ADLS / GCS</text>
+  <text x="766.0" y="318.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">ORC / Parquet / Iceberg 文件</text>
+  <rect x="616" y="344" width="300" height="56" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="766.0" y="376.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Hive Metastore（HMS）</text>
+  <text x="766.0" y="393.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">Thrift API + 服务发现</text>
+  <rect x="616" y="424" width="300" height="40" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="766.0" y="448.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">后端 RDBMS：MySQL / PostgreSQL / Oracle</text>
+  <path d="M766 192 L766 264" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M766 328 L766 342" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <rect x="44" y="300" width="150" height="96" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="119.0" y="352.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">HMS 共享读方</text>
+  <text x="119.0" y="369.0" font-size="8" fill="#6C7A88" text-anchor="middle">Spark / Impala / Trino / Flink</text>
+  <path d="M194 348 Q400 420 614 372" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="44" y="452" width="900" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="467" font-size="10.5" fill="#D9822B" font-weight="700">4.x 的三处断点（升级工作量的来源）</text>
+  <rect x="60" y="484" width="250" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="185.0" y="500.4" font-size="9.5" fill="#495057" text-anchor="middle">Hive on Spark 已移除</text>
+  <rect x="326" y="484" width="250" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="451.0" y="500.4" font-size="9.5" fill="#495057" text-anchor="middle">Hive on MapReduce 已弃用</text>
+  <rect x="592" y="484" width="132" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="658.0" y="500.4" font-size="9.5" fill="#495057" text-anchor="middle">旧 CLI 弃用</text>
+  <rect x="740" y="484" width="188" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="834.0" y="500.4" font-size="9.5" fill="#495057" text-anchor="middle">JDK floor 8 → 21</text>
+  <text x="60" y="540" font-size="9.5" fill="#6C7A88">执行引擎收敛为 Tez 唯一；HMS 4.1 起作为 standalone 组件发布</text>
+</svg>

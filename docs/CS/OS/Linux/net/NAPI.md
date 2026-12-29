@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 网卡收到一个帧，最直接的响应是发一个硬中断让 CPU 来取。低速网络这没问题，但到了万兆、十万兆——每秒上百万个包——这个模型会崩：CPU 全部时间花在进出中断上下文上，收包队列始终填满，协议栈反而得不到执行机会，系统看起来"还活着但什么都不干"。这个现象有个专门的名字：**接收活锁（receive livelock）**。
 
 NAPI（New API）就是为解决它而生的。它的思路是**中断与轮询的混合**：网卡空闲时用中断，一有包立刻知道；一旦进入持续收包状态，就**关掉该队列的中断、转为轮询**，一次轮询批量收割几十上百个包，收干净了再开中断睡觉。于是开销从"每包一次中断"摊薄成"每批一次中断"。
@@ -24,10 +26,12 @@ NAPI 的破解点很直接：**在忙的时候不让网卡发中断**。没有�
 
 ## Core Structure: napi_struct
 
-一个 NAPI 实例通常对应**一个接收队列**（多队列网卡每个队列一个，配合 RSS 分散到不同 CPU）。定义如下（6.12 `include/linux/netdevice.h`）：
+一个 NAPI 实例通常对应**一个接收队列**（多队列网卡每个队列一个，配合 RSS 分散到不同 CPU）。定义如下（7.2.7 `include/linux/netdevice.h`）：
 
 ```c
 struct napi_struct {
+	/* This field should be first or softnet_data.backlog needs tweaks. */
+	unsigned long		state;
 	/* The poll_list must only be managed by the entity which
 	 * changes the state of the NAPI_STATE_SCHED bit.  This means
 	 * whoever atomically sets that bit can add this napi_struct
@@ -36,10 +40,8 @@ struct napi_struct {
 	 */
 	struct list_head	poll_list;
 
-	unsigned long		state;
 	int			weight;
 	u32			defer_hard_irqs_count;
-	unsigned long		gro_bitmask;
 	int			(*poll)(struct napi_struct *, int);
 #ifdef CONFIG_NETPOLL
 	/* CPU actively polling if netpoll is configured */
@@ -48,26 +50,32 @@ struct napi_struct {
 	/* CPU on which NAPI has been scheduled for processing */
 	int			list_owner;
 	struct net_device	*dev;
-	struct gro_list		gro_hash[GRO_HASH_BUCKETS];
 	struct sk_buff		*skb;
-	struct list_head	rx_list; /* Pending GRO_NORMAL skbs */
-	int			rx_count; /* length of rx_list */
-	unsigned int		napi_id;
+	struct gro_node		gro;
 	struct hrtimer		timer;
+	/* all fields past this point are write-protected by netdev_lock */
 	struct task_struct	*thread;
+	unsigned long		gro_flush_timeout;
+	unsigned long		irq_suspend_timeout;
+	u32			defer_hard_irqs;
 	/* control-path-only fields follow */
+	u32			napi_id;
 	struct list_head	dev_list;
 	struct hlist_node	napi_hash_node;
 	int			irq;
+	struct irq_affinity_notify notify;
+	int			napi_rmap_idx;
+	int			index;
+	struct napi_config	*config;
 };
 ```
 
-字段按职责分成四组：
+字段按职责分成四组（与 7.2.7 的结构逐项对应）：
 
-- **调度**：`poll_list`（挂到 per-CPU 待轮询链表）、`state`（状态位图）、`list_owner`（当前挂在哪个 CPU 上）。注释里那句"谁设置 SCHED 位谁负责加链表，谁清位谁负责摘链表"是理解 NAPI 并发模型的钥匙——**链表操作与状态位绑定**，因此不需要额外的大锁。
+- **调度**：`state`（状态位图，必须排在第一，`softnet_data.backlog` 靠偏移零拿到它）、`poll_list`（挂到 per-CPU 待轮询链表）、`list_owner`（当前挂在哪个 CPU 上）。注释里那句"谁设置 SCHED 位谁负责加链表，谁清位谁负责摘链表"仍是理解 NAPI 并发模型的钥匙——**链表操作与状态位绑定**，因此不需要额外的大锁。
 - **收割**：`poll`（驱动提供的收割回调）、`weight`（一次轮询最多收多少包，`netif_napi_add()` 默认 `NAPI_POLL_WEIGHT` = 64）。
-- **聚合**：`gro_hash[]`、`rx_list`、`rx_count`、`gro_bitmask`——GRO 状态直接挂在 NAPI 上，每个 NAPI 有自己独立的聚合表，见下文 GRO 一节。
-- **现代扩展**：`defer_hard_irqs_count` + `timer`（中断延迟打开与超时兜底）、`thread`（线程化 NAPI）、`irq`（绑定的中断号，供 irq/NAPI 亲和性调优）。
+- **聚合**：旧版散落的 `gro_hash[]` / `rx_list` / `rx_count` / `gro_bitmask` 在 7.2.7 已收拢成 `struct gro_node gro`（内含 `bitmask`、`hash[GRO_HASH_BUCKETS]`、`rx_list`、`rx_count`、`cached_napi_id`）——GRO 状态仍然每个 NAPI 独立一份，只是装进了子结构，见下文 GRO 一节。
+- **扩展与可调项**：`defer_hard_irqs_count` + `timer`（中断延迟打开与超时兜底）；`thread`、`gro_flush_timeout`、`irq_suspend_timeout`、`defer_hard_irqs` 等字段从这一行起受 `netdev_lock` 写保护；`config` 指向 per-NAPI 的 `struct napi_config`（`gro_flush_timeout` / `irq_suspend_timeout` / `defer_hard_irqs` / `affinity_mask` / `threaded` / `napi_id`）；`notify` 接 IRQ 亲和性通知，`irq` / `napi_rmap_idx` / `index` 用于映射与观测。
 
 **状态位**是 NAPI 并发控制的核心，全部是位图上的原子操作：
 
@@ -79,14 +87,16 @@ enum {
 	NAPI_STATE_NPSVC,		/* Netpoll - don't dequeue from poll_list */
 	NAPI_STATE_LISTED,		/* NAPI added to system lists */
 	NAPI_STATE_NO_BUSY_POLL,	/* Do not add in napi_hash, no busy polling */
-	NAPI_STATE_IN_BUSY_POLL,	/* sk_busy_loop() owns this NAPI */
+	NAPI_STATE_IN_BUSY_POLL,	/* Do not rearm NAPI interrupt */
 	NAPI_STATE_PREFER_BUSY_POLL,	/* prefer busy-polling over softirq processing*/
 	NAPI_STATE_THREADED,		/* The poll is performed inside its own thread*/
 	NAPI_STATE_SCHED_THREADED,	/* Napi is currently scheduled in threaded mode */
+	NAPI_STATE_HAS_NOTIFIER,	/* Napi has an IRQ notifier */
+	NAPI_STATE_THREADED_BUSY_POLL,	/* The threaded NAPI poller will busy poll */
 };
 ```
 
-最需要理解的是 `SCHED` 与 `MISSED` 的配合。`SCHED` 表示"已在待轮询链表里（或正被处理）"，它的存在保证了**同一个 NAPI 不会被两个 CPU 同时 poll**。而 `MISSED` 解决一个微妙竞态：轮询进行中网卡又来了新包，此时 `SCHED` 已置位，中断处理不能再把它加进链表（会破坏链表），于是改成置 `MISSED` 位——等这一轮 poll 结束时，若发现 `MISSED` 被置过，就**再排一轮**，从而不丢包。
+7.2.7 的枚举比早期版本多出 `HAS_NOTIFIER` 与 `THREADED_BUSY_POLL` 两个状态位。最需要理解的是 `SCHED` 与 `MISSED` 的配合。`SCHED` 表示"已在待轮询链表里（或正被处理）"，它的存在保证了**同一个 NAPI 不会被两个 CPU 同时 poll**。而 `MISSED` 解决一个微妙竞态：轮询进行中网卡又来了新包，此时 `SCHED` 已置位，中断处理不能再把它加进链表（会破坏链表），于是改成置 `MISSED` 位——等这一轮 poll 结束时，若发现 `MISSED` 被置过，就**再排一轮**，从而不丢包。
 
 ## Scheduling Side: softnet_data
 
@@ -117,8 +127,9 @@ struct softnet_data {
 	struct sk_buff_head	input_pkt_queue;
 	struct napi_struct	backlog;
 
-	atomic_t		dropped ____cacheline_aligned_in_smp;
-	...
+	struct numa_drop_counters drop_counters;
+	int			defer_ipi_scheduled ____cacheline_aligned_in_smp;
+	call_single_data_t	defer_csd;
 };
 ```
 
@@ -127,12 +138,12 @@ struct softnet_data {
 - `poll_list` 是**本 CPU 待轮询的 NAPI 链表**，`net_rx_action` 逐个取出执行。
 - `backlog` 是一个内嵌的 NAPI 实例——它不对应硬件队列，而是"没有硬件队列时的兜底队列"，RPS 也借用它，见下文。
 - `input_pkt_queue` / `process_queue` 是 backlog 用的**双队列**：前者接收生产者塞入的包，后者是当前这一轮正在处理的快照。分成两个队列是为了让"入队"和"出队"不必同一把锁互相阻塞。
-- `time_squeeze`、`processed`、`dropped`、`received_rps` 是观测计数，直接对应 `/proc/net/softnet_stat`。
+- `time_squeeze`、`processed`、`drop_counters`（7.2.7 中替代了旧的 `dropped`，`drops0`/`drops1` 按 `numa_node_id() % 2` 分槽以降低跨 NUMA 争用）、`received_rps` 是观测计数，直接对应 `/proc/net/softnet_stat`。
 - 结构是 `____cacheline_aligned_in_smp` 对齐的 per-CPU 数据，因此**本 CPU 访问无需加锁**——这是收包路径能无锁化的基础。
 
 ## Scheduling: From Hard Interrupt to poll_list
 
-驱动在硬中断里做的事极少，典型实现就一行（`igb_msix_ring`，完整上下文见 [network 的 driver process 章](/docs/CS/OS/Linux/net/network.md?id=igb_msix_ring)）：
+驱动在硬中断里做的事极少，典型实现就一行（`igb_msix_ring`，完整上下文见 [network 的 igb_msix_ring 小节](/docs/CS/OS/Linux/net/network.md?id=igb_msix_ring)）：
 
 ```c
 static irqreturn_t igb_msix_ring(int irq, void *data)
@@ -221,7 +232,7 @@ start:
 	for (;;) {
 		struct napi_struct *n;
 
-		skb_defer_free_flush(sd);
+		skb_defer_free_flush();
 
 		if (list_empty(&list)) {
 			if (list_empty(&repoll)) {
@@ -248,7 +259,8 @@ start:
 		 */
 		if (unlikely(budget <= 0 ||
 			     time_after_eq(jiffies, time_limit))) {
-			sd->time_squeeze++;
+			/* Pairs with READ_ONCE() in softnet_seq_show() */
+			WRITE_ONCE(sd->time_squeeze, sd->time_squeeze + 1);
 			break;
 		}
 	}
@@ -329,14 +341,8 @@ static int __napi_poll(struct napi_struct *n, bool *repoll)
 		return work;
 	}
 
-	if (n->gro_bitmask) {
-		/* flush too old packets
-		 * If HZ < 1000, flush all packets.
-		 */
-		napi_gro_flush(n, HZ >= 1000);
-	}
-
-	gro_normal_list(n);
+	/* Flush too old packets. If HZ < 1000, flush all packets */
+	gro_flush_normal(&n->gro, HZ >= 1000);
 
 	/* Some drivers may have called napi_schedule
 	 * prior to exhausting their budget.
@@ -365,7 +371,7 @@ poll 返回值决定三条去路，这是驱动必须遵守的契约：
 
 ## Wrap-up: napi_complete_done and Interrupt Delay Re-enable
 
-收干净后，驱动调用 `napi_complete_done()` 宣布"我这轮干完了，可以重新开中断了"。现代版本（6.x）里它做的事远不止清状态位：
+收干净后，驱动调用 `napi_complete_done()` 宣布"我这轮干完了，可以重新开中断了"。7.2.7 里它做的事远不止清状态位：
 
 ```c
 bool napi_complete_done(struct napi_struct *n, int work_done)
@@ -384,25 +390,23 @@ bool napi_complete_done(struct napi_struct *n, int work_done)
 		return false;
 
 	if (work_done) {
-		if (n->gro_bitmask)
-			timeout = READ_ONCE(n->dev->gro_flush_timeout);
-		n->defer_hard_irqs_count = READ_ONCE(n->dev->napi_defer_hard_irqs);
+		if (n->gro.bitmask)
+			timeout = napi_get_gro_flush_timeout(n);
+		n->defer_hard_irqs_count = napi_get_defer_hard_irqs(n);
 	}
 	if (n->defer_hard_irqs_count > 0) {
 		n->defer_hard_irqs_count--;
-		timeout = READ_ONCE(n->dev->gro_flush_timeout);
+		timeout = napi_get_gro_flush_timeout(n);
 		if (timeout)
 			ret = false;
 	}
-	if (n->gro_bitmask) {
-		/* When the NAPI instance uses a timeout and keeps postponing
-		 * it, we need to bound somehow the time packets are kept in
-		 * the GRO layer
-		 */
-		napi_gro_flush(n, !!timeout);
-	}
 
-	gro_normal_list(n);
+	/*
+	 * When the NAPI instance uses a timeout and keeps postponing
+	 * it, we need to bound somehow the time packets are kept in
+	 * the GRO layer
+	 */
+	gro_flush_normal(&n->gro, !!timeout);
 
 	if (unlikely(!list_empty(&n->poll_list))) {
 		/* If n->poll_list is not empty, we need to mask irqs */
@@ -504,7 +508,7 @@ static int e1000e_poll(struct napi_struct *napi, int budget)
 
 ## GRO and NAPI Coupling
 
-GRO 状态直接长在 `napi_struct` 里（`gro_hash[]`、`rx_list`、`rx_count`），这不是随意的：**聚合必须按 NAPI 上下文隔离**，否则不同队列（可能不同 CPU、不同流）的包会被错误合并。
+GRO 状态直接长在 `napi_struct` 里——7.2.7 把它们收进 `struct gro_node gro`（`gro.hash[]`、`gro.rx_list`、`gro.rx_count`、`gro.bitmask`），这不是随意的：**聚合必须按 NAPI 上下文隔离**，否则不同队列（可能不同 CPU、不同流）的包会被错误合并。
 
 聚合结果由 `enum gro_result` 表达：
 
@@ -523,24 +527,27 @@ enum gro_result {
 `GRO_NORMAL` 的包不是逐个上交的，而是**攒批**：
 
 ```c
+/* include/net/gro.h */
 /* Queue one GRO_NORMAL SKB up for list processing. If batch size exceeded,
  * pass the whole batch up to the stack.
  */
-static inline void gro_normal_one(struct napi_struct *napi, struct sk_buff *skb, int segs)
+static inline void gro_normal_one(struct gro_node *gro, struct sk_buff *skb,
+				  int segs)
 {
-	list_add_tail(&skb->list, &napi->rx_list);
-	napi->rx_count += segs;
-	if (napi->rx_count >= READ_ONCE(net_hotdata.gro_normal_batch))
-		gro_normal_list(napi);
+	list_add_tail(&skb->list, &gro->rx_list);
+	gro->rx_count += segs;
+	if (gro->rx_count >= READ_ONCE(net_hotdata.gro_normal_batch))
+		gro_normal_list(gro);
 }
 
-static inline void gro_normal_list(struct napi_struct *napi)
+/* Pass the currently batched GRO_NORMAL SKBs up to the stack. */
+static inline void gro_normal_list(struct gro_node *gro)
 {
-	if (!napi->rx_count)
+	if (!gro->rx_count)
 		return;
-	netif_receive_skb_list_internal(&napi->rx_list);
-	INIT_LIST_HEAD(&napi->rx_list);
-	napi->rx_count = 0;
+	netif_receive_skb_list_internal(&gro->rx_list);
+	INIT_LIST_HEAD(&gro->rx_list);
+	gro->rx_count = 0;
 }
 ```
 
@@ -576,7 +583,7 @@ static int enqueue_to_backlog(struct sk_buff *skb, int cpu,
 
 三个要点：
 
-1. **队列长度上限** `netdev_max_backlog`。超过就丢弃并计 `sd->dropped`——这是"软中断跟不上"的直接症状。
+1. **队列长度上限** `netdev_max_backlog`。超过就丢弃并计入 `sd->drop_counters`（`numa_drop_read()` 汇总到 `/proc/net/softnet_stat`）——这是"软中断跟不上"的直接症状。
 2. **`skb_flow_limit()`**：同一条流占的队列份额有上限，避免一条大象流把队列吃光、饿死其他流。
 3. **空队列时才调度**。只有从空变非空才置 `SCHED` 并触发——因为非空意味着 backlog 已在链表里了，这与 `napi_schedule_prep` 的语义一致。
 
@@ -651,17 +658,34 @@ static int process_backlog(struct napi_struct *napi, int quota)
 注册就是告诉内核"这个队列的收割函数是它"（`netif_napi_add()` 默认 weight = `NAPI_POLL_WEIGHT` = 64，需要不同额度用 `netif_napi_add_weight()`）：
 
 ```c
-void netif_napi_add_weight(struct net_device *dev, struct napi_struct *napi,
-			   int (*poll)(struct napi_struct *, int), int weight)
+/* include/linux/netdevice.h：对外封装，负责获取 netdev_lock */
+static inline void
+netif_napi_add_weight(struct net_device *dev, struct napi_struct *napi,
+		      int (*poll)(struct napi_struct *, int), int weight)
 {
+	netdev_lock(dev);
+	netif_napi_add_weight_locked(dev, napi, poll, weight);
+	netdev_unlock(dev);
+}
+
+/* net/core/dev.c：真正初始化 NAPI */
+void netif_napi_add_weight_locked(struct net_device *dev,
+				  struct napi_struct *napi,
+				  int (*poll)(struct napi_struct *, int),
+				  int weight)
+{
+	netdev_assert_locked(dev);
 	if (WARN_ON(test_and_set_bit(NAPI_STATE_LISTED, &napi->state)))
 		return;
 
 	INIT_LIST_HEAD(&napi->poll_list);
 	INIT_HLIST_NODE(&napi->napi_hash_node);
-	hrtimer_init(&napi->timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL_PINNED);
-	napi->timer.function = napi_watchdog;
+	hrtimer_setup(&napi->timer, napi_watchdog, CLOCK_MONOTONIC, HRTIMER_MODE_REL_PINNED);
+	gro_init(&napi->gro);
+	napi->skb = NULL;
+	napi->poll = poll;
 	...
+```
 ```
 
 典型生命周期：probe 里 `netif_napi_add()` → 开设备时 `netif_napi_enable()` → 硬中断里 `napi_schedule_irqoff()` → poll 里收割并在 `work < weight` 时 `napi_complete_done()` 后重开中断 → 关设备时 `netif_napi_disable()`（它会置 `DISABLE` 位并等待 poll 退出，因此**必须在确保不再有中断后调用**）→ 卸载时 `netif_napi_del()`。
@@ -678,12 +702,12 @@ void netif_napi_add_weight(struct net_device *dev, struct napi_struct *napi,
 
 ## Observation and Tuning
 
-第一手观测是 `/proc/net/softnet_stat`，**每行一个 CPU**（6.12 `net/core/net-procfs.c`，15 列十六进制）：
+第一手观测是 `/proc/net/softnet_stat`，**每行一个 CPU**（7.2.7 `net/core/net-procfs.c`，15 列十六进制）：
 
 | 列 | 字段 | 含义 |
 |---|---|---|
 | 1 | `sd->processed` | 该 CPU 处理的包总数 |
-| 2 | `sd->dropped` | 因 backlog 满而丢弃 |
+| 2 | `drop_counters` | `numa_drop_read()` 汇总两路 NUMA 丢弃计数（backlog 满/接收路径丢弃） |
 | 3 | `sd->time_squeeze` | 因 budget/时间耗尽而提前退出的次数——**这个是关键健康指标**，持续增长说明该 CPU 收包跟不上 |
 | 10 | `sd->received_rps` | 经 RPS 从别的 CPU 过来的包数 |
 | 11 | `flow_limit_count` | 被流限制拦下的次数（需 `CONFIG_NET_FLOW_LIMIT`） |
@@ -718,6 +742,7 @@ void netif_napi_add_weight(struct net_device *dev, struct napi_struct *napi,
 - [网络知识地图](/docs/CS/OS/Linux/net/README.md)
 - [Linux 内核总览](/docs/CS/OS/Linux/Linux.md)
 - [timer 时间子系统](/docs/CS/OS/Linux/timer.md)
+- [性能排查：Network](/docs/CS/OS/Linux/Performance/Network.md) — softnet_stat / budget / 中断绑核排障
 
 ## References
 

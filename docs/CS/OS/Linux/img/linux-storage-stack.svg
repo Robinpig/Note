@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="606" viewBox="0 0 980 606" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="404" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="415" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="606" fill="#FCFBF6"/>
+  <rect width="980" height="606" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">存储与块层：从 page cache 到 NVMe 队列</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux 7.2.7：页缓存变脏 → writeback → bio → request → blk-mq → NVMe SQ/CQ</text>
+  <rect x="30" y="82" width="168" height="122" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="144" height="4" rx="2" fill="#C8553D"/>
+  <text x="44" y="106" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">脏页 / Page Cache</text>
+  <text x="42" y="128" font-size="8.2" fill="#495057" text-anchor="start">write() 先改 page cache</text>
+  <text x="42" y="142.8" font-size="8.2" fill="#495057" text-anchor="start">dirty page 打 PG_dirty</text>
+  <text x="42" y="157.6" font-size="8.2" fill="#495057" text-anchor="start">inode 挂进 bdi</text>
+  <path d="M200 145 L213 145" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="218" y="82" width="168" height="122" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="230" y="82" width="144" height="4" rx="2" fill="#C08A2E"/>
+  <text x="232" y="106" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">Writeback</text>
+  <text x="230" y="128" font-size="8.2" fill="#495057" text-anchor="start">b_dirty → b_io → b_more</text>
+  <text x="230" y="142.8" font-size="8.2" fill="#495057" text-anchor="start">balance_dirty_pages</text>
+  <text x="230" y="157.6" font-size="8.2" fill="#495057" text-anchor="start">flusher 后台回写</text>
+  <path d="M388 145 L401 145" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="406" y="82" width="168" height="122" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="418" y="82" width="144" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="420" y="106" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">bio</text>
+  <text x="418" y="128" font-size="8.2" fill="#495057" text-anchor="start">bi_bdev / bi_opf</text>
+  <text x="418" y="142.8" font-size="8.2" fill="#495057" text-anchor="start">bvec 描述内存段</text>
+  <text x="418" y="157.6" font-size="8.2" fill="#495057" text-anchor="start">submit_bio 进入块层</text>
+  <path d="M576 145 L589 145" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="594" y="82" width="168" height="122" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="606" y="82" width="144" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="608" y="106" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">request + blk-mq</text>
+  <text x="606" y="128" font-size="8.2" fill="#495057" text-anchor="start">合并 bio；分配 tag</text>
+  <text x="606" y="142.8" font-size="8.2" fill="#495057" text-anchor="start">ctx → hctx 队列</text>
+  <text x="606" y="157.6" font-size="8.2" fill="#495057" text-anchor="start">调度器排序/派发</text>
+  <path d="M764 145 L777 145" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="782" y="82" width="168" height="122" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="794" y="82" width="144" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="796" y="106" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">NVMe</text>
+  <text x="794" y="128" font-size="8.2" fill="#495057" text-anchor="start">SQ 拷命令 + doorbell</text>
+  <text x="794" y="142.8" font-size="8.2" fill="#495057" text-anchor="start">CQ 完成 / MSI-X</text>
+  <text x="794" y="157.6" font-size="8.2" fill="#495057" text-anchor="start">nvme_queue_rq 下发</text>
+  <rect x="30" y="222" width="292" height="150" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="222" width="268" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="44" y="244" font-size="10.1" fill="#22303C" text-anchor="start" font-weight="700">dm / MD：块层之上的堆叠</text>
+  <text x="44" y="268" font-size="8.4" fill="#495057" text-anchor="start">dm_target 把扇区段映射到 target：</text>
+  <text x="44" y="283.2" font-size="8.4" fill="#495057" text-anchor="start">  linear/crypt/thin/snapshot；</text>
+  <text x="44" y="298.4" font-size="8.4" fill="#495057" text-anchor="start">  dm_submit_bio 查表后调 map()。</text>
+  <text x="44" y="313.6" font-size="8.4" fill="#495057" text-anchor="start">MD 软件 RAID：raid1/5/6/10；</text>
+  <text x="44" y="328.8" font-size="8.4" fill="#495057" text-anchor="start">dm-raid 让 MD 以 target 进 LVM。</text>
+  <text x="44" y="344" font-size="8.4" fill="#495057" text-anchor="start">多层 dm 可嵌套：LUKS on LVM on RAID。</text>
+  <rect x="344" y="222" width="292" height="150" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="356" y="222" width="268" height="4" rx="2" fill="#C8553D"/>
+  <text x="358" y="244" font-size="10.1" fill="#22303C" text-anchor="start" font-weight="700">fscrypt / fs-verity：加密与完整性</text>
+  <text x="358" y="268" font-size="8.4" fill="#495057" text-anchor="start">fscrypt：inode 级透明加解密，</text>
+  <text x="358" y="283.2" font-size="8.4" fill="#495057" text-anchor="start">  fscrypt_inode_info 持密钥/模式；</text>
+  <text x="358" y="298.4" font-size="8.4" fill="#495057" text-anchor="start">  inline encryption 可下沉硬件。</text>
+  <text x="358" y="313.6" font-size="8.4" fill="#495057" text-anchor="start">fs-verity：只读文件建 Merkle 树，</text>
+  <text x="358" y="328.8" font-size="8.4" fill="#495057" text-anchor="start">  根签名存 security.fsverity xattr；</text>
+  <text x="358" y="344" font-size="8.4" fill="#495057" text-anchor="start">  防篡改但不提供保密性。</text>
+  <rect x="658" y="222" width="292" height="150" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="670" y="222" width="268" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="672" y="244" font-size="10.1" fill="#22303C" text-anchor="start" font-weight="700">tmpfs / memfd：不走块层的文件</text>
+  <text x="672" y="268" font-size="8.4" fill="#495057" text-anchor="start">tmpfs 页进 shmem page cache，</text>
+  <text x="672" y="283.2" font-size="8.4" fill="#495057" text-anchor="start">  内存不足可换出到 swap。</text>
+  <text x="672" y="298.4" font-size="8.4" fill="#495057" text-anchor="start">memfd_create 建无路径 shmem 文件；</text>
+  <text x="672" y="313.6" font-size="8.4" fill="#495057" text-anchor="start">seals 限制 shrink/grow/write/seal；</text>
+  <text x="672" y="328.8" font-size="8.4" fill="#495057" text-anchor="start">F_SEAL_WRITE 要求无可写映射并等 pin；</text>
+  <text x="672" y="344" font-size="8.4" fill="#495057" text-anchor="start">容器靠 /proc/self/fd 传内存文件。</text>
+  <rect x="30" y="388" width="448" height="140" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="388" width="424" height="4" rx="2" fill="#C08A2E"/>
+  <text x="44" y="410" font-size="10.1" fill="#22303C" text-anchor="start" font-weight="700">写回流水线：dirty 为什么还需要 fsync</text>
+  <text x="44" y="434" font-size="8.6" fill="#495057" text-anchor="start">bdi_writeback：b_dirty 待写 inode、b_io 当前批次、b_more_io 下一轮。</text>
+  <text x="44" y="450" font-size="8.6" fill="#495057" text-anchor="start">balance_dirty_pages 按 dirty_ratio / background_ratio 与估算带宽</text>
+  <text x="44" y="466" font-size="8.6" fill="#495057" text-anchor="start">write_bandwidth 算 dirty_ratelimit，写者超阈值被节流；</text>
+  <text x="44" y="482" font-size="8.6" fill="#495057" text-anchor="start">fsync 走 filemap_write_and_wait_range，等 bio 真正完成才返回；</text>
+  <text x="44" y="498" font-size="8.6" fill="#495057" text-anchor="start">顺序写 + fsync 才是应用级持久化保证，rename 负责原子替换。</text>
+  <rect x="502" y="388" width="448" height="140" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="514" y="388" width="424" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="516" y="410" font-size="10.1" fill="#22303C" text-anchor="start" font-weight="700">NVMe 与 blk-mq 的队列对应</text>
+  <text x="516" y="434" font-size="8.6" fill="#495057" text-anchor="start">软件队列 blk_mq_ctx 每 CPU 一个，接 bio 并合并成 request；</text>
+  <text x="516" y="450" font-size="8.6" fill="#495057" text-anchor="start">硬件队列 blk_mq_hw_ctx 对应 SQ/CQ 与 MSI-X vector；</text>
+  <text x="516" y="466" font-size="8.6" fill="#495057" text-anchor="start">tag 同时是驱动私有数据（nvme_iod）的索引；</text>
+  <text x="516" y="482" font-size="8.6" fill="#495057" text-anchor="start">nvme_queue_rq 在 sq_lock 下拷命令、写 tail、敲 doorbell；</text>
+  <text x="516" y="498" font-size="8.6" fill="#495057" text-anchor="start">中断 nvme_irq 读 CQ 完成请求，低延迟可改用轮询队列；</text>
+  <text x="516" y="514" font-size="8.6" fill="#495057" text-anchor="start">admin_q 管 identify、建队列等控制命令。</text>
+  <rect x="30" y="542" width="920" height="46" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="570" font-size="8.9" fill="#33414F" text-anchor="start">读法：上排是落盘主链；中排三块是插在链上的变换层；下排补写回与 NVMe 队列细节。</text>
+</svg>

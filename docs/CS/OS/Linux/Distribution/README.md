@@ -207,7 +207,7 @@ done
 
 - **嵌入式/开发板**：Raspberry Pi OS / Buildroot / Yocto。
 
-内核视角的关联：发行版的差异都在用户态，`uname -r` 背后的调度器、内存管理、系统调用对各发行版一视同仁（[Kernel](/docs/CS/OS/Linux/Linux.md?id=kernel)）——**但可用的内核版本决定了这些机制是否已存在**。
+内核视角的关联：发行版的差异都在用户态，`uname -r` 背后的调度器、内存管理、系统调用对各发行版一视同仁（[Kernel](/docs/CS/OS/Linux/Linux.md?id=source-tree)）——**但可用的内核版本决定了这些机制是否已存在**。
 
 ## Links
 

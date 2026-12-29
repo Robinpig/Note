@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="548" viewBox="0 0 980 548" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="316" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="327" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="548" fill="#FCFBF6"/>
+  <rect width="980" height="548" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">一次 Nginx 请求的时间线：三条链在六个 Stage 上怎么咬合</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">按 Architecture.md 的 Stage 0~5，把进程 / 内存 / 网络 / 中断叠在同一张时间轴上</text>
+  <rect x="132" y="82" width="134" height="34" rx="10" fill="#F7F3EA" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="144" y="82" width="110" height="4" rx="2" fill="#6C7A88"/>
+  <text x="199" y="103" font-size="8.9" fill="#22303C" text-anchor="middle" font-weight="700">Stage 0 就位</text>
+  <rect x="268" y="82" width="134" height="34" rx="10" fill="#F7F3EA" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="280" y="82" width="110" height="4" rx="2" fill="#6C7A88"/>
+  <text x="335" y="103" font-size="8.9" fill="#22303C" text-anchor="middle" font-weight="700">Stage 1 收包中断</text>
+  <rect x="404" y="82" width="134" height="34" rx="10" fill="#F7F3EA" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="416" y="82" width="110" height="4" rx="2" fill="#6C7A88"/>
+  <text x="471" y="103" font-size="8.9" fill="#22303C" text-anchor="middle" font-weight="700">Stage 2 协议栈</text>
+  <rect x="540" y="82" width="134" height="34" rx="10" fill="#F7F3EA" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="552" y="82" width="110" height="4" rx="2" fill="#6C7A88"/>
+  <text x="607" y="103" font-size="8.9" fill="#22303C" text-anchor="middle" font-weight="700">Stage 3 唤醒</text>
+  <rect x="676" y="82" width="134" height="34" rx="10" fill="#F7F3EA" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="688" y="82" width="110" height="4" rx="2" fill="#6C7A88"/>
+  <text x="743" y="103" font-size="8.9" fill="#22303C" text-anchor="middle" font-weight="700">Stage 4 读请求</text>
+  <rect x="812" y="82" width="134" height="34" rx="10" fill="#F7F3EA" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="824" y="82" width="110" height="4" rx="2" fill="#6C7A88"/>
+  <text x="879" y="103" font-size="8.9" fill="#22303C" text-anchor="middle" font-weight="700">Stage 5 回包</text>
+  <rect x="30" y="130" width="92" height="72" rx="10" fill="#F7F3EA" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="130" width="68" height="4" rx="2" fill="#C8553D"/>
+  <text x="76" y="169" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">进程链</text>
+  <rect x="132" y="130" width="134" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="140" y="156" font-size="8.2" fill="#33414F" text-anchor="start">fork worker；CoW 共享页</text>
+  <text x="140" y="178" font-size="8.2" fill="#33414F" text-anchor="start">worker 睡在 epoll_wait</text>
+  <rect x="268" y="130" width="134" height="72" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="276" y="156" font-size="8.2" fill="#33414F" text-anchor="start">睡眠中（等待唤醒）</text>
+  <rect x="404" y="130" width="134" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="412" y="156" font-size="8.2" fill="#33414F" text-anchor="start">仍在睡眠；数据进队列</text>
+  <rect x="540" y="130" width="134" height="72" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="548" y="156" font-size="8.2" fill="#33414F" text-anchor="start">epoll 回调 → wake_up</text>
+  <text x="548" y="178" font-size="8.2" fill="#33414F" text-anchor="start">放回运行队列等调度</text>
+  <rect x="676" y="130" width="134" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="684" y="156" font-size="8.2" fill="#33414F" text-anchor="start">调度上 CPU，read()</text>
+  <text x="684" y="178" font-size="8.2" fill="#33414F" text-anchor="start">拷出请求、读文件</text>
+  <rect x="812" y="130" width="134" height="72" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="820" y="156" font-size="8.2" fill="#33414F" text-anchor="start">write → 发送队列</text>
+  <text x="820" y="178" font-size="8.2" fill="#33414F" text-anchor="start">继续接下一个连接</text>
+  <rect x="30" y="214" width="92" height="72" rx="10" fill="#F7F3EA" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="214" width="68" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="76" y="253" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">内存链</text>
+  <rect x="132" y="214" width="134" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="140" y="240" font-size="8.2" fill="#33414F" text-anchor="start">VMA / 页表就绪</text>
+  <text x="140" y="262" font-size="8.2" fill="#33414F" text-anchor="start">等待队列对象分配</text>
+  <rect x="268" y="214" width="134" height="72" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="276" y="240" font-size="8.2" fill="#33414F" text-anchor="start">DMA 写接收缓冲</text>
+  <text x="276" y="262" font-size="8.2" fill="#33414F" text-anchor="start">buddy 给页，分配 sk_buff</text>
+  <rect x="404" y="214" width="134" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="412" y="240" font-size="8.2" fill="#33414F" text-anchor="start">sk_buff 逐层处理</text>
+  <text x="412" y="262" font-size="8.2" fill="#33414F" text-anchor="start">挂 socket 接收队列</text>
+  <rect x="540" y="214" width="134" height="72" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="548" y="240" font-size="8.2" fill="#33414F" text-anchor="start">队列在页 / slab 中</text>
+  <text x="548" y="262" font-size="8.2" fill="#33414F" text-anchor="start">唤醒本身不复制数据</text>
+  <rect x="676" y="214" width="134" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="684" y="240" font-size="8.2" fill="#33414F" text-anchor="start">PageCache 命中直接拷</text>
+  <text x="684" y="262" font-size="8.2" fill="#33414F" text-anchor="start">未命中：分页 + 读盘回填</text>
+  <rect x="812" y="214" width="134" height="72" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="820" y="240" font-size="8.2" fill="#33414F" text-anchor="start">sk_buff 留到 ACK</text>
+  <text x="820" y="262" font-size="8.2" fill="#33414F" text-anchor="start">sendfile 复用页缓存</text>
+  <rect x="30" y="298" width="92" height="72" rx="10" fill="#F7F3EA" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="298" width="68" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="76" y="337" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">网络链</text>
+  <rect x="132" y="298" width="134" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="140" y="324" font-size="8.2" fill="#33414F" text-anchor="start">listen socket、accept 队列</text>
+  <text x="140" y="346" font-size="8.2" fill="#33414F" text-anchor="start">epoll 实例就绪</text>
+  <rect x="268" y="298" width="134" height="72" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="276" y="324" font-size="8.2" fill="#33414F" text-anchor="start">网卡 DMA 写缓冲</text>
+  <text x="276" y="346" font-size="8.2" fill="#33414F" text-anchor="start">硬中断只记一笔</text>
+  <rect x="404" y="298" width="134" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="412" y="324" font-size="8.2" fill="#33414F" text-anchor="start">NAPI 轮询 → IP/路由</text>
+  <text x="412" y="346" font-size="8.2" fill="#33414F" text-anchor="start">TCP 排序 → socket 队列</text>
+  <rect x="540" y="298" width="134" height="72" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="548" y="324" font-size="8.2" fill="#33414F" text-anchor="start">epoll 就绪队列出现事件</text>
+  <text x="548" y="346" font-size="8.2" fill="#33414F" text-anchor="start">EPOLLEXCLUSIVE 防惊群</text>
+  <rect x="676" y="298" width="134" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="684" y="324" font-size="8.2" fill="#33414F" text-anchor="start">从 socket 队列拷数据</text>
+  <text x="684" y="346" font-size="8.2" fill="#33414F" text-anchor="start">组成 HTTP 响应</text>
+  <rect x="812" y="298" width="134" height="72" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="820" y="324" font-size="8.2" fill="#33414F" text-anchor="start">TCP → qdisc → 驱动 DMA</text>
+  <text x="820" y="346" font-size="8.2" fill="#33414F" text-anchor="start">对端 ACK 后回收</text>
+  <rect x="30" y="382" width="92" height="46" rx="10" fill="#F7F3EA" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="382" width="68" height="4" rx="2" fill="#C08A2E"/>
+  <text x="76" y="408" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">中断</text>
+  <rect x="132" y="382" width="134" height="46" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="140" y="410" font-size="8.2" fill="#33414F" text-anchor="start">调度器 tick 维持时间片</text>
+  <rect x="268" y="382" width="134" height="46" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="276" y="410" font-size="8.2" fill="#33414F" text-anchor="start">硬中断：整条链的拍子</text>
+  <rect x="404" y="382" width="134" height="46" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="412" y="410" font-size="8.2" fill="#33414F" text-anchor="start">NET_RX 软中断批量收包</text>
+  <rect x="540" y="382" width="134" height="46" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="548" y="410" font-size="8.2" fill="#33414F" text-anchor="start">调度器随后接力唤醒</text>
+  <rect x="676" y="382" width="134" height="46" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="684" y="410" font-size="8.2" fill="#33414F" text-anchor="start">读盘时：块完成中断</text>
+  <rect x="812" y="382" width="134" height="46" rx="10" fill="#FDFBF5" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="820" y="410" font-size="8.2" fill="#33414F" text-anchor="start">TX 完成中断回收 sk_buff</text>
+  <rect x="30" y="446" width="920" height="88" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="469" font-size="9" fill="#33414F" text-anchor="start">读法：一切始于中断、终于中断；进程是执行者（谁在 CPU 上跑），内存是载体（页、sk_buff、PageCache），网络是来源与去处，中断是节拍。</text>
+  <text x="46" y="488" font-size="9" fill="#33414F" text-anchor="start">Stage 6（压力下）：内存紧就走慢路径与回收；页碎走 Compaction；跨 NUMA 做平衡；都失败触发 OOM killer；master 再 fork 补位回到 Stage 0。</text>
+  <text x="46" y="507" font-size="9" fill="#33414F" text-anchor="start">共享对象：task_struct、struct page / folio、sk_buff / socket 三组结构贯穿全程；具体机制见 proc / mm / net 各自枢纽页。</text>
+</svg>

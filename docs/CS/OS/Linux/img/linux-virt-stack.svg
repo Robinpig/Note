@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="606" viewBox="0 0 980 606" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="407" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="418" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="606" fill="#FCFBF6"/>
+  <rect width="980" height="606" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">虚拟化三件套：KVM、virtio/vhost、VFIO</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux 7.2.7：CPU/内存虚拟化、半虚拟化设备队列、IOMMU 隔离的直通</text>
+  <rect x="30" y="82" width="292" height="170" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="268" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="44" y="106" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">KVM：三个 fd 撑起一台 VM</text>
+  <text x="44" y="130" font-size="8.3" fill="#495057" text-anchor="start">/dev/kvm --KVM_CREATE_VM--&gt; VM fd</text>
+  <text x="44" y="145.2" font-size="8.3" fill="#495057" text-anchor="start">VM fd --KVM_CREATE_VCPU--&gt; vCPU fd</text>
+  <text x="44" y="160.4" font-size="8.3" fill="#495057" text-anchor="start">VM fd --KVM_SET_USER_MEMORY_REGION</text>
+  <text x="44" y="175.6" font-size="8.3" fill="#495057" text-anchor="start">vCPU fd --KVM_RUN--&gt; 进入 guest</text>
+  <text x="44" y="190.8" font-size="8.3" fill="#495057" text-anchor="start">VM-Exit 原因写进 kvm_run 返回用户态</text>
+  <text x="44" y="206" font-size="8.3" fill="#495057" text-anchor="start">Intel VMCS ↔ AMD VMCB；EPT/NPT 两维页表</text>
+  <text x="44" y="221.2" font-size="8.3" fill="#495057" text-anchor="start">缺页由 kvm_mmu 填，脏页日志支持迁移</text>
+  <rect x="344" y="82" width="292" height="170" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="356" y="82" width="268" height="4" rx="2" fill="#C8553D"/>
+  <text x="358" y="106" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">virtio：一条 virtqueue 的往返</text>
+  <text x="358" y="130" font-size="8.3" fill="#495057" text-anchor="start">guest 填 Descriptor Table（bvec 链）</text>
+  <text x="358" y="145.2" font-size="8.3" fill="#495057" text-anchor="start">  → Avail Ring 放 head → 写 doorbell</text>
+  <text x="358" y="160.4" font-size="8.3" fill="#495057" text-anchor="start">host 取请求处理完写 Used Ring</text>
+  <text x="358" y="175.6" font-size="8.3" fill="#495057" text-anchor="start">  → MSI-X / eventfd → guest callback</text>
+  <text x="358" y="190.8" font-size="8.3" fill="#495057" text-anchor="start">split ring 三段式；packed ring 单环</text>
+  <text x="358" y="206" font-size="8.3" fill="#495057" text-anchor="start">特征位 VIRTIO_F_* 协商；PCI common cfg</text>
+  <text x="358" y="221.2" font-size="8.3" fill="#495057" text-anchor="start">virtqueue_add_split 处理间接描述符</text>
+  <rect x="658" y="82" width="292" height="170" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="670" y="82" width="268" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="672" y="106" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">VFIO：IOMMU 是安全边界</text>
+  <text x="672" y="130" font-size="8.3" fill="#495057" text-anchor="start">IOMMU group 是不可拆分设备集合</text>
+  <text x="672" y="145.2" font-size="8.3" fill="#495057" text-anchor="start">/dev/vfio/vfio → VFIO_SET_IOMMU</text>
+  <text x="672" y="160.4" font-size="8.3" fill="#495057" text-anchor="start">  → VFIO_IOMMU_MAP_DMA 建 IOVA</text>
+  <text x="672" y="175.6" font-size="8.3" fill="#495057" text-anchor="start">group fd 加入 container，映射 BAR/中断</text>
+  <text x="672" y="190.8" font-size="8.3" fill="#495057" text-anchor="start">guest DMA 经 IOMMU 翻译，越界被拦</text>
+  <text x="672" y="206" font-size="8.3" fill="#495057" text-anchor="start">mdev 把设备切分为多个虚拟实例</text>
+  <text x="672" y="221.2" font-size="8.3" fill="#495057" text-anchor="start">KVM 通过 IRQFD/MSI-X 注入中断</text>
+  <rect x="30" y="266" width="920" height="128" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="266" width="896" height="4" rx="2" fill="#C08A2E"/>
+  <text x="44" y="288" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">vhost：virtqueue 的数据面放在哪</text>
+  <text x="44" y="318" font-size="9.5" fill="#22303C" text-anchor="start" font-weight="700">vhost-net（内核）</text>
+  <text x="44" y="338" font-size="8.3" fill="#495057" text-anchor="start">vhost_dev + worker</text>
+  <text x="44" y="352.2" font-size="8.3" fill="#495057" text-anchor="start">kick → handle_tx/rx</text>
+  <text x="44" y="366.4" font-size="8.3" fill="#495057" text-anchor="start">guest ↔ tap/物理网卡</text>
+  <text x="44" y="380.6" font-size="8.3" fill="#495057" text-anchor="start">QEMU 默认加速</text>
+  <text x="352" y="318" font-size="9.5" fill="#22303C" text-anchor="start" font-weight="700">vhost-user（用户态）</text>
+  <text x="352" y="338" font-size="8.3" fill="#495057" text-anchor="start">共享内存 + UNIX socket</text>
+  <text x="352" y="352.2" font-size="8.3" fill="#495057" text-anchor="start">配置 msg，数据 vring</text>
+  <text x="352" y="366.4" font-size="8.3" fill="#495057" text-anchor="start">DPDK/SPDK 后端</text>
+  <text x="352" y="380.6" font-size="8.3" fill="#495057" text-anchor="start">eventfd 做 kick/call</text>
+  <text x="660" y="318" font-size="9.5" fill="#22303C" text-anchor="start" font-weight="700">vhost-vdpa（硬件）</text>
+  <text x="660" y="338" font-size="8.3" fill="#495057" text-anchor="start">vDPA 设备直接处理 vring</text>
+  <text x="660" y="352.2" font-size="8.3" fill="#495057" text-anchor="start">控制面走内核/用户态</text>
+  <text x="660" y="366.4" font-size="8.3" fill="#495057" text-anchor="start">智能网卡 offload</text>
+  <text x="660" y="380.6" font-size="8.3" fill="#495057" text-anchor="start">virtio 语义不变</text>
+  <rect x="30" y="408" width="448" height="132" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="408" width="424" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="44" y="430" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">7.2.7 细节：vhost 工作线程与地址空间</text>
+  <text x="44" y="454" font-size="8.5" fill="#495057" text-anchor="start">vhost_dev::mm 指 QEMU 地址空间，GPA→HVA；</text>
+  <text x="44" y="469.8" font-size="8.5" fill="#495057" text-anchor="start">iotlb 缓存 IOVA 映射（vhost-user IOTLB_MSG）；</text>
+  <text x="44" y="485.6" font-size="8.5" fill="#495057" text-anchor="start">fork_owner 默认用 vhost_tasks 继承 owner 的 cgroup/调度属性，</text>
+  <text x="44" y="501.4" font-size="8.5" fill="#495057" text-anchor="start">避免 vhost 线程跑出容器配额；旧模式是 kthread 只挂 cgroup；</text>
+  <text x="44" y="517.2" font-size="8.5" fill="#495057" text-anchor="start">vhost_work_queue 把 kick 排进 worker_xa。</text>
+  <rect x="502" y="408" width="448" height="132" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="514" y="408" width="424" height="4" rx="2" fill="#6C7A88"/>
+  <text x="516" y="430" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">怎么选：模拟 vs 半虚拟化 vs 直通</text>
+  <text x="516" y="454" font-size="8.5" fill="#495057" text-anchor="start">纯模拟：兼容性最好，VM-Exit 多、最慢；</text>
+  <text x="516" y="469.8" font-size="8.5" fill="#495057" text-anchor="start">virtio + vhost：guest 装 virtio 驱动，性能高、隔离由队列保证；</text>
+  <text x="516" y="485.6" font-size="8.5" fill="#495057" text-anchor="start">VFIO 直通：接近裸机，但依赖 IOMMU 与设备自身安全；</text>
+  <text x="516" y="501.4" font-size="8.5" fill="#495057" text-anchor="start">GPU/NVMe/网卡直通需设备复位与 DMA 隔离；</text>
+  <text x="516" y="517.2" font-size="8.5" fill="#495057" text-anchor="start">云主机默认 virtio+vhost，特殊设备再直通。</text>
+  <rect x="30" y="554" width="920" height="40" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="579" font-size="8.8" fill="#33414F" text-anchor="start">读法：上排是三个边界（KVM 管 CPU/内存、virtio 管队列、VFIO 管设备）；中间是 virtio 三种后端；下排是 vhost 细节与选型。</text>
+</svg>

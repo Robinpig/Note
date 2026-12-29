@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 Linux 的 TCP 拥塞控制不是一个算法，而是**一套插件框架 + 一个五态状态机 + 一条默认实现**。CUBIC 只是默认插件，BBR 是另一个插件，两者共享的是下面这层机制：算法怎么注册、怎么被选中、丢包/ECN 来了内核怎么推进状态、cwnd 削减怎么执行、削减错了怎么撤销。
 
 本篇讲的就是这层**框架**。它主要由三个文件构成：
@@ -18,7 +20,7 @@ Linux 的 TCP 拥塞控制不是一个算法，而是**一套插件框架 + 一�
 
 ### Contract: Which Callbacks Are Mandatory
 
-`struct tcp_congestion_ops`（`include/net/tcp.h:1324`）定义了一组回调，注册时会先校验（`tcp_cong.c:78`）：
+`struct tcp_congestion_ops`（`include/net/tcp.h`）定义了一组回调，注册时会先校验（`tcp_cong.c`）：
 
 ```c
 int tcp_validate_congestion_control(struct tcp_congestion_ops *ca)
@@ -42,7 +44,7 @@ int tcp_validate_congestion_control(struct tcp_congestion_ops *ca)
 | `undo_cwnd` | ✅ | 撤销削减时返回应恢复的 cwnd |
 | `cong_avoid` **或** `cong_control` | ✅ 二选一 | 增窗 / 完全接管 |
 
-`cong_avoid` 与 `cong_control` 的二选一决定了算法属于哪一派。头文件里说得清楚（`include/net/tcp.h:1327`）：`cong_avoid` 适用于"想复用内核标准 Reno/CUBIC 式丢包响应、RFC3168 ECN、idle 处理、pacing 计算"的算法；`cong_control` 适用于"想要完全自定义行为"的算法。
+`cong_avoid` 与 `cong_control` 的二选一决定了算法属于哪一派。头文件里说得清楚（`include/net/tcp.h`）：`cong_avoid` 适用于"想复用内核标准 Reno/CUBIC 式丢包响应、RFC3168 ECN、idle 处理、pacing 计算"的算法；`cong_control` 适用于"想要完全自定义行为"的算法。
 
 其余都是可选：`init` / `release`、`set_state`、`cwnd_event`、`cwnd_event_tx_start`、`in_ack_event`、`pkts_acked`、`min_tso_segs`、`sndbuf_expand`、`get_info`、`flags`。
 
@@ -69,7 +71,7 @@ int tcp_register_congestion_control(struct tcp_congestion_ops *ca)
 		...
 ```
 
-（`tcp_cong.c:93`）
+（`tcp_cong.c`）
 
 三个设计点：
 
@@ -77,7 +79,7 @@ int tcp_register_congestion_control(struct tcp_congestion_ops *ca)
 2. **线性查找**，注释直言"don't expect many entries"——算法最多十几个，不值得用哈希表。
 3. **RCU 保护**。查找走 `list_for_each_entry_rcu`，注册/注销用 spinlock + `synchronize_rcu()`。注销时那句注释解释了为什么要 `synchronize_rcu()`：模块引用计数保证没有 socket 在用，但仍有并发读者可能正持有指针。
 
-还有个很有意思的函数 `tcp_update_congestion_control()`（`tcp_cong.c:146`）——**热替换一个已注册算法**，要求新算法名字与旧的相同，并且"先加后删"以保证任何时刻都有一个实现可用。这是给 **BPF struct_ops** 用的：允许在运行时用 BPF 程序替换拥塞算法，不用重新加载内核模块。
+还有个很有意思的函数 `tcp_update_congestion_control()`（`tcp_cong.c`）——**热替换一个已注册算法**，要求新算法名字与旧的相同，并且"先加后删"以保证任何时刻都有一个实现可用。这是给 **BPF struct_ops** 用的：允许在运行时用 BPF 程序替换拥塞算法，不用重新加载内核模块。
 
 ### flags: Permissions and ECN Negotiation
 
@@ -93,9 +95,9 @@ int tcp_register_congestion_control(struct tcp_congestion_ops *ca)
 #define TCP_CONG_NO_FALLBACK_RFC3168	BIT(4)
 ```
 
-（`include/net/tcp.h:1276`）
+（`include/net/tcp.h`）
 
-- **`TCP_CONG_NON_RESTRICTED`** 是权限位：没有它的算法，普通进程 `setsockopt(TCP_CONGESTION)` 会被拒（`tcp_cong.c:436`），只有 `CAP_NET_ADMIN` 能用。
+- **`TCP_CONG_NON_RESTRICTED`** 是权限位：没有它的算法，普通进程 `setsockopt(TCP_CONGESTION)` 会被拒（`tcp_cong.c`），只有 `CAP_NET_ADMIN` 能用。
 - 后四个是 **AccECN（RFC 9000 风格的精确 ECN 反馈）** 引入的协商标志，v7.2.7 上比较新。它们决定连接建立时怎么协商 ECN 能力。
 
 ### Auto-load Modules
@@ -117,7 +119,7 @@ static struct tcp_congestion_ops *tcp_ca_find_autoload(const char *name)
 }
 ```
 
-（`tcp_cong.c:50`）
+（`tcp_cong.c`）
 
 算法编成模块时（如 `tcp_bbr.ko`），第一次按名字引用会自动 `request_module("tcp_bbr")`。注意这里的**临时释放 RCU 读锁再重新获取**——因为 `request_module` 可能睡眠，不能在 RCU 临界区里调用。另外只有 `CAP_NET_ADMIN` 能触发加载，防止普通用户通过反复请求不存在的模块来刷内核日志。
 
@@ -140,7 +142,7 @@ late_initcall(tcp_congestion_default);
 
 ### 2. Per-netns Default -> sysctl
 
-`net.ipv4.tcp_congestion_control` 走 `tcp_set_default_congestion_control()`（`tcp_cong.c:281`）：
+`net.ipv4.tcp_congestion_control` 走 `tcp_set_default_congestion_control()`（`tcp_cong.c`）：
 
 ```c
 	} else if (!net_eq(net, &init_net) &&
@@ -161,7 +163,7 @@ late_initcall(tcp_congestion_default);
 
 ### 3. Per-socket Default -> setsockopt
 
-`TCP_CONGESTION` 走 `tcp_set_congestion_control()`（`tcp_cong.c:412`）。第一个检查就值得注意：
+`TCP_CONGESTION` 走 `tcp_set_congestion_control()`（`tcp_cong.c`）。第一个检查就值得注意：
 
 ```c
 	if (icsk->icsk_ca_dst_locked)
@@ -172,7 +174,7 @@ late_initcall(tcp_congestion_default);
 
 另外，如果请求的算法就是当前的，只置 `icsk_ca_setsockopt = 1` 而不重新初始化——这个标志用于 `ss` 显示"这条连接被显式设置过算法"。
 
-还有一个容易被忽略的**白名单机制**：`net.ipv4.tcp_allowed_congestion_control` 通过 `tcp_set_allowed_congestion_control()`（`tcp_cong.c:369`）批量改写所有算法的 `NON_RESTRICTED` 位。实现是三趟：先校验所有名字都存在，再清空所有标志，最后按名单置位——保证不会因为中间出错留下半改状态。
+还有一个容易被忽略的**白名单机制**：`net.ipv4.tcp_allowed_congestion_control` 通过 `tcp_set_allowed_congestion_control()`（`tcp_cong.c`）批量改写所有算法的 `NON_RESTRICTED` 位。实现是三趟：先校验所有名字都存在，再清空所有标志，最后按名单置位——保证不会因为中间出错留下半改状态。
 
 ### Side Effects of Binding: ECN Negotiation and Private Area Zeroing
 
@@ -195,7 +197,7 @@ void tcp_assign_congestion_control(struct sock *sk)
 }
 ```
 
-（`tcp_cong.c:216`）
+（`tcp_cong.c`）
 
 三点：模块引用拿不到就**回退到 Reno**（Reno 编译进内核，永远可用）；私有区 `icsk_ca_priv` 被清零（BBR 的 `struct bbr` 就放在这里，`BUILD_BUG_ON(sizeof(struct bbr) > ICSK_CA_PRIV_SIZE)` 保证不溢出）；按算法需求决定是否发起 ECN 协商。
 
@@ -203,7 +205,7 @@ void tcp_assign_congestion_control(struct sock *sk)
 
 ### Definitions of the Five States
 
-状态在 uAPI 头里（`include/uapi/linux/tcp.h:199`），因为它要通过 `tcp_info` 暴露给用户态：
+状态在 uAPI 头里（`include/uapi/linux/tcp.h`），因为它要通过 `tcp_info` 暴露给用户态：
 
 | 状态 | 值 | 进入条件 |
 | --- | --- | --- |
@@ -225,13 +227,13 @@ static inline bool tcp_in_cwnd_reduction(const struct sock *sk)
 }
 ```
 
-（`include/net/tcp.h:1538`）
+（`include/net/tcp.h`）
 
-`tcp_in_cwnd_reduction()` 只覆盖 **CWR 和 Recovery**，**不包括 Loss**。原因是 Loss 态的窗口处理走完全不同的路径——`tcp_enter_loss()` 直接把 cwnd 设成 `inflight + 1`（`tcp_input.c:2574`），彻底回到慢启动，不需要 PRR 那种"平滑削减"。所以"处于 cwnd reduction"和"处于非 Open 状态"是两个不同的判断。
+`tcp_in_cwnd_reduction()` 只覆盖 **CWR 和 Recovery**，**不包括 Loss**。原因是 Loss 态的窗口处理走完全不同的路径——`tcp_enter_loss()` 直接把 cwnd 设成 `inflight + 1`（`tcp_input.c`），彻底回到慢启动，不需要 PRR 那种"平滑削减"。所以"处于 cwnd reduction"和"处于非 Open 状态"是两个不同的判断。
 
 ### Three Entry Functions
 
-**CWR**（`tcp_input.c:3030`）：
+**CWR**（`tcp_input.c`）：
 
 ```c
 void tcp_enter_cwr(struct sock *sk)
@@ -249,7 +251,7 @@ void tcp_enter_cwr(struct sock *sk)
 
 注意 `tp->undo_marker = 0`——**进入 CWR 时禁用 undo**。注释解释了理由：ECN 是**已被证明的拥塞**（网络明确报告了），不像 dupack 那样可能是误判。`tp->prior_ssthresh = 0` 同样是这个意思（undo 时要用 `prior_ssthresh` 恢复）。
 
-**Recovery**（`tcp_input.c:3177`）：
+**Recovery**（`tcp_input.c`）：
 
 ```c
 	tp->prior_ssthresh = 0;
@@ -265,7 +267,7 @@ void tcp_enter_cwr(struct sock *sk)
 
 对照 CWR 看差别很清楚：Recovery **保留** `prior_ssthresh`（除非是 ECE 触发的），所以要启用 undo；而且只在"当前不在削减中"时才初始化削减——避免在 Recovery 里再次进入时把状态重置。
 
-**Loss**（`tcp_input.c:2554`）：
+**Loss**（`tcp_input.c`）：
 
 ```c
 	/* Reduce ssthresh if it has not yet been made inside this window. */
@@ -285,7 +287,7 @@ void tcp_enter_cwr(struct sock *sk)
 
 ### The Full Picture of State Transitions
 
-`tcp_set_ca_state()`（`tcp_cong.c:38`）是唯一的设置入口，它会先通知算法：
+`tcp_set_ca_state()`（`tcp_cong.c`）是唯一的设置入口，它会先通知算法：
 
 ```c
 void tcp_set_ca_state(struct sock *sk, const u8 ca_state)
@@ -302,7 +304,7 @@ void tcp_set_ca_state(struct sock *sk, const u8 ca_state)
 
 **先回调算法，再改状态**——这样算法在 `set_state` 里还能读到旧状态。BBR 的 `bbr_set_state()` 就靠这个：它只在 `new_state == TCP_CA_Loss` 时动作，清空 `full_bw` 让模型重新收敛。
 
-退出路径有两条：`tcp_try_to_open()`（`tcp_input.c:3057`，正常 ACK 处理里）和 undo 路径（下面一节）。
+退出路径有两条：`tcp_try_to_open()`（`tcp_input.c`，正常 ACK 处理里）和 undo 路径（下面一节）。
 
 ## Classic Path: What Happens in the cong_avoid Branch
 
@@ -330,7 +332,7 @@ static void tcp_cong_control(struct sock *sk, u32 ack, u32 acked_sacked,
 }
 ```
 
-（`tcp_input.c:3858`）
+（`tcp_input.c`）
 
 这就是整个框架的分水岭：**有 `cong_control` 就整体接管；否则内核按状态机在"削减"和"增窗"之间二选一**，最后用通用公式算 pacing。
 
@@ -354,11 +356,11 @@ static inline bool tcp_is_cwnd_limited(const struct sock *sk)
 }
 ```
 
-（`include/net/tcp.h:1593`）
+（`include/net/tcp.h`）
 
 **这是防止"应用没数据"时虚增 cwnd 的关键**。如果连接是 app-limited 的（应用发得慢，窗口根本没用满），此时 ACK 回来不代表网络有能力承受更多，增窗就是在积累一个假的大窗口，等到某刻应用突然大量发送就会一次性灌进网络。
 
-`is_cwnd_limited` 这个标志由 `tcp_cwnd_validate()`（`tcp_output.c:2156`）在发送侧维护——**按窗口（window）而不是按 ACK 更新**：只在 `snd_una` 越过 `cwnd_usage_seq`（即一个完整窗口被确认完）时才重置，记录这一轮里 `packets_out` 的最大值。
+`is_cwnd_limited` 这个标志由 `tcp_cwnd_validate()`（`tcp_output.c`）在发送侧维护——**按窗口（window）而不是按 ACK 更新**：只在 `snd_una` 越过 `cwnd_usage_seq`（即一个完整窗口被确认完）时才重置，记录这一轮里 `packets_out` 的最大值。
 
 慢启动时有放宽：注释说明"cwnd 允许涨到已确认量的两倍"——因为慢启动本来就冒着 100% 过冲的风险，放宽一点可以让 app-limited 的连接更激进地探测带宽，同时 discourages 应用靠发填充包人为撑大 cwnd。
 
@@ -376,7 +378,7 @@ __bpf_kfunc u32 tcp_slow_start(struct tcp_sock *tp, u32 acked)
 }
 ```
 
-（`tcp_cong.c:456`）
+（`tcp_cong.c`）
 
 很短，但有两个要点：
 
@@ -407,7 +409,7 @@ __bpf_kfunc void tcp_cong_avoid_ai(struct tcp_sock *tp, u32 w, u32 acked)
 }
 ```
 
-（`tcp_cong.c:470`）
+（`tcp_cong.c`）
 
 `snd_cwnd_cnt` 累加被确认的包数，每攒够 `w`（通常就是当前 cwnd）个就给 cwnd 加 1——这就是 `cwnd += 1/cwnd` 每包的定点实现，避免了浮点。
 
@@ -430,7 +432,7 @@ Reno 编译在内核里、永远可用，是所有失败场景的兜底（前面
 
 ## Window Reduction: PRR Algorithm
 
-CWR 和 Recovery 期间的 cwnd 不是"砍一刀然后等着"，而是用 **PRR（Proportional Rate Reduction，RFC 6937）** 平滑地降下来。注释在 `tcp_input.c:2962` 讲得很清楚：
+CWR 和 Recovery 期间的 cwnd 不是"砍一刀然后等着"，而是用 **PRR（Proportional Rate Reduction，RFC 6937）** 平滑地降下来。注释在 `tcp_input.c` 讲得很清楚：
 
 ```c
 void tcp_cwnd_reduction(struct sock *sk, int newly_acked_sacked, int newly_lost, int flag)
@@ -460,7 +462,7 @@ void tcp_cwnd_reduction(struct sock *sk, int newly_acked_sacked, int newly_lost,
 }
 ```
 
-（`tcp_input.c:2985`）
+（`tcp_input.c`）
 
 两个分支：
 
@@ -491,7 +493,7 @@ static inline void tcp_end_cwnd_reduction(struct sock *sk)
 }
 ```
 
-（`tcp_input.c:3013`）
+（`tcp_input.c`）
 
 又是那个 `cong_control` 提前返回——BBR 不参与任何这套逻辑。另外 `snd_ssthresh < TCP_INFINITE_SSTHRESH` 这个条件会跳过 BBR（它把 ssthresh 设成无穷大）。
 
@@ -507,7 +509,7 @@ static inline void tcp_end_cwnd_reduction(struct sock *sk)
 | `prior_ssthresh` | 削减前的 ssthresh（`0` 表示"不可撤销"） |
 | `undo_marker` | 削减发生时的 `snd_una`；`0` 表示未启用 |
 
-核心函数（`tcp_input.c:2843`）：
+核心函数（`tcp_input.c`）：
 
 ```c
 static void tcp_undo_cwnd_reduction(struct sock *sk, bool unmark_loss)
@@ -529,7 +531,7 @@ static void tcp_undo_cwnd_reduction(struct sock *sk, bool unmark_loss)
 }
 ```
 
-**恢复多少由算法说了算**——`icsk->icsk_ca_ops->undo_cwnd(sk)`。Reno 返回 `max(cwnd, prior_cwnd)`；BBR 的 `bbr_undo_cwnd()` 除了返回当前 cwnd，还顺手清空 `full_bw` 让模型重新探测（`tcp_bbr.c:1091`）。
+**恢复多少由算法说了算**——`icsk->icsk_ca_ops->undo_cwnd(sk)`。Reno 返回 `max(cwnd, prior_cwnd)`；BBR 的 `bbr_undo_cwnd()` 除了返回当前 cwnd，还顺手清空 `full_bw` 让模型重新探测（`tcp_bbr.c`）。
 
 最后一行 `tp->rack.advanced = 1` 是和 RACK 的联动：撤销之后强制 RACK 重新检查一遍丢失判定，因为之前的判定是在"丢包了"这个（错误的）前提下做的。
 

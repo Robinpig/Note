@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 `lockdep` 是内核里**运行时**的死锁检测器，不是静态分析。它不靠人去读代码，而是在每次加锁/解锁时，动态维护一张**锁之间的依赖关系图**，并在图上做可达性检查，提前几年（也许是几百万次执行里）把潜在死锁报成一条 "splat"。它只存在于 `CONFIG_PROVE_LOCKING` 开启的调试内核里，对运行时有可观开销（每个锁类、每次加锁都要查图），所以生产内核默认关掉。
 
 与之相对的 `CONFIG_DEBUG_LOCKDEP` 是在 lockdep 之上的二次检查（验证 lockdep 自身数据结构的一致性），更慢，只在复现疑难问题时开。
@@ -16,10 +18,10 @@ lockdep 跟踪的单位是**锁类（lock class）**，不是某个具体的 `sp
 
 lockdep 维护两个东西：
 
-1. **全局依赖图**：边 `A → B` 表示"在持有 A 的情况下曾获取过 B"。每次加锁 B 且当前已持有 A 时，`validate_chain()`（`kernel/locking/lockdep.c:3889`）就会检查图上是否**已经存在一条从 B 回到 A 的路径**——有则形成环（死锁）。
+1. **全局依赖图**：边 `A → B` 表示"在持有 A 的情况下曾获取过 B"。每次加锁 B 且当前已持有 A 时，`validate_chain()`（`kernel/locking/lockdep.c`）就会检查图上是否**已经存在一条从 B 回到 A 的路径**——有则形成环（死锁）。
 2. **每任务的持锁栈**：`current->held_locks[]` 记录当前任务此刻持有的所有锁及其上下文（hardirq 开/关、softirq 开/关、是否读锁）。加锁时把新锁压栈，解锁时出栈。
 
-`__lock_acquire()`（`lockdep.c:5108`）是每次加锁的入口，它做：查/建锁类 → 检查与现有依赖边的环 → 更新锁类的**使用状态位**（见下）→ 维护 `held_locks`。图上的环检测用 BFS（`__bfs_forwards`，`print_circular_bug` 在 `lockdep.c:2033` 打印结果）。
+`__lock_acquire()`（`lockdep.c`）是每次加锁的入口，它做：查/建锁类 → 检查与现有依赖边的环 → 更新锁类的**使用状态位**（见下）→ 维护 `held_locks`。图上的环检测用 BFS（`__bfs_forwards`，`print_circular_bug` 在 `lockdep.c` 打印结果）。
 
 关键点：**图是跨任务累积的全局知识**。一个 CPU 上先持有 A 再拿 B，另一个路径上若曾持有 B 再拿 A，哪怕两者从未在同一时刻同时发生，lockdep 也会报死锁——因为理论上那两个持锁窗口重叠就会锁死。这正是它能"提前"发现死锁的原因，也是它偶尔误报（需要 subclass 或 annotation 消解）的原因。
 
@@ -30,7 +32,7 @@ lockdep 维护两个东西：
 | `possible circular locking dependency detected` | 形成了锁依赖环（A→B 且 B→A） | 图上检测到已有 B→...→A 的路径 |
 | `inconsistent lock state` / `possible irq lock inversion` | 同一把锁的**中断上下文使用不一致**：曾经在中断关时拿过，如今在中断开时拿（或反之），理论上可被中断路径反拿造成死锁 | 锁类的使用状态位（hardirq-safe / hardirq-unsafe / softirq-safe / softirq-unsafe）冲突 |
 | `possible recursive locking` / `incorrect nesting` | 同一锁类未用 subclass 就重入，或嵌套层级不兼容 | subclass 检查失败 |
-| `held lock freed!` / `suspicious RCU usage` | 持锁中释放了这把锁，或在 RCU 读侧临界区里做了禁止的事 | `lockdep_rcu_suspicious()`（`lockdep.c:6867`）等专门检查 |
+| `held lock freed!` / `suspicious RCU usage` | 持锁中释放了这把锁，或在 RCU 读侧临界区里做了禁止的事 | `lockdep_rcu_suspicious()`（`lockdep.c`）等专门检查 |
 
 **中断反转（irq inversion）** 值得单独讲：一把锁若曾在 hardirq 上下文（关中断）下获取，lockdep 就给它打上 `hardirq-safe` 标记；若之后有人在**开中断**的普通上下文去拿同一把锁，而该锁在中断里可能被反方向获取，就构成"中断能在你持锁时抢占你并要同一把锁"的死锁窗口。这种问题普通压力测试很难触发，但 lockdep 一次就能抓到。
 

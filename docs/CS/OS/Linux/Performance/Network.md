@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 网络排查的困难在于**它的指标是间接的**。你看到的"请求超时"，可能发生在任何一个环节：
 
 ```
@@ -13,11 +15,19 @@
 
 第二课是**明确 TCP 段 vs 应用数据**。"吞吐只有 50MB/s" 可能意味着链路带宽是 1Gbps 但应用每次只发 1KB 小包（被延迟限制），也可能意味着链路真的只有 50MB/s。这两者要用不同方法区分（见"带宽瓶颈的两种形态"）。
 
+<div style="text-align: center;">
+
+![一个包从网卡到应用的路径](../img/linux-perf-network-path.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 一个包从网卡到应用：五个可能丢或等的地方：从 RX ring、NAPI poll、backlog、TCP/socket 到 accept 队列，每一站的队列、计数器与调优点都单独标出；发送方向按相反顺序看 sndbuf → Qdisc → TX ring。</p>
+
 ## Where the Numbers Come From
 
 ### The softnet Statistics
 
-内核的每 CPU 网络处理统计在 `/proc/net/softnet_stat`。v7.2 里由 `net/core/net-procfs.c` 的 `softnet_seq_show()` 生成：
+内核的每 CPU 网络处理统计在 `/proc/net/softnet_stat`。v7.2.7 里由 `net/core/net-procfs.c` 的 `softnet_seq_show()` 生成：
 
 ```c
 static int softnet_seq_show(struct seq_file *seq, void *v)
@@ -64,7 +74,7 @@ static int softnet_seq_show(struct seq_file *seq, void *v)
 | 1 | `processed` | 处理完成的包数 | 差分算 PPS |
 | 2 | `dropped` | **丢包数** | **列 2 非零 = 丢包，核心指标** |
 | 3 | `time_squeeze` | 因预算耗尽而延后处理的次数 | 高 = 软中断处理不过来 |
-| 4 | `cpu_collision` | （v7.2 已弃用） | — |
+| 4 | `cpu_collision` | （v7.2.7 已弃用） | — |
 | 5 | `received_rps` | RPS 转发到这个 CPU 的包数 | 配合 RPS 配置看 |
 | 6 | `flow_limit_count` | 触发 flow limit 的次数 | 高 = 被限流 |
 | 7 | 合并 | `input_qlen + process_qlen` | **当前积压的包队列长度** |
@@ -390,6 +400,41 @@ ss -tan | awk '{split($2,a,":"); print a[2]}' | sort -n | uniq -c | tail -20
 
 **调优顺序建议**：先确认真实瓶颈（是收包丢包？是重传？是窗口太小？是 accept 队列满？），再改对应的那一个参数。
 
+## Protocol and Socket Tuning in 7.2.7
+
+网络调优先分清**是内核队列/窗口的问题，还是协议行为/应用用法的问题**。下面是 7.2.7 里几个最容易按旧笔记改错的地方。
+
+### Defaults That Moved
+
+- `net.core.somaxconn = 4096`（`SOMAXCONN`；5.4 之前是 128）。它只是 listen backlog 的内核上限，真正生效值是应用 `listen(fd, backlog)` 与它的较小值；只调大 sysctl 不改应用是无效的。
+- `net.core.rmem_max` 和 `net.core.wmem_max` 在 7.2.7 都初始化为 `4 << 20`（4 MiB）；而 `rmem_default` / `wmem_default` 仍由 `SKB_TRUESIZE(256) × 256` 得到约 208 KiB 量级。旧笔记里把 `rmem_max` 写成 `212992` 的是旧内核，别照抄。
+- TCP 的自动调优不看 `rmem_max` 一个值：`tcp_init_mem()` 按空闲内存的 1/128 计算上限，接收 `tcp_rmem[2]` 最高 32 MiB，发送 `tcp_wmem[2]` 最高 4 MiB。因此“TCP 窗口上不去”时，先看 `ss -ti` 的实际 `rcv_space/snd_cwnd` 与 `tcp_rmem/tcp_wmem`，再看全局 max，不要只改一个。
+- **手动 `setsockopt(SO_RCVBUF/SO_SNDBUF)` 会设置 `SOCK_RCVBUF_LOCK` / `SOCK_SNDBUF_LOCK` 并关闭对应的 TCP 自动调优**，且值被 `rmem_max`/`wmem_max` 截断。除非你在实现数据库式的自定义缓冲管理，否则优先让自动调优工作，只调 `tcp_rmem[2]` / `tcp_wmem[2]` 的 sysctl。
+- `net.ipv4.tcp_tw_reuse` 默认是 `2`（只对 loopback 流量启用），`1` 才是全局开启；它有 PAWS/NAT 边界条件，**不应该用来替代连接池或掩盖端口耗尽**。`tcp_slow_start_after_idle` 默认 `1`：长连接空闲后 cwnd 会重置，若业务是“长时间静默后突发”，可评估关闭（`0`）并压测确认。
+
+### Socket and Protocol Levers
+
+| 手段 | 适用场景 | 风险 / 验证 |
+| --- | --- | --- |
+| `SO_REUSEPORT` 多监听进程 | 多 worker 分担 accept，内核按四元组哈希分发 | 长连接少时可能负载不均；确认每个监听 socket 的队列；不是“开了就线性扩展” |
+| `TCP_NODELAY` / `TCP_CORK` | 小请求低延迟 / 攒大包提高吞吐 | `TCP_NODELAY` 增加小包与中断；`TCP_CORK` 会增加延迟，需配对取消 |
+| `SO_BUSY_POLL` | 极低延迟收包，愿意用 CPU 换唤醒延迟 | 需要驱动支持；持续占用 CPU，不适合通用服务；和 RPS/中断亲和一起调 |
+| 增大 `tcp_rmem[2]`/`tcp_wmem[2]` | 高 BDP 链路的单流吞吐受窗口限制 | 占用更多内存；先看窗口是否真的成为瓶颈（`iperf3` 单流 vs 多流） |
+| BBR 等拥塞控制 | 高延迟、有一定随机丢包的链路 | 验证对端/中间设备兼容与 CPU 开销；低延迟内网未必比 cubic 好 |
+| 网卡多队列 + RSS/RPS/RFS/XPS | 软中断集中在单核、`time_squeeze` 高 | 增加总 CPU 占用；按队列/流分布验证，见上文 Interrupt 节 |
+| XDP / AF_XDP / kTLS | 协议栈处理或拷贝本身成为瓶颈 | 需要驱动/硬件与架构改造；先证明 socket 路径是瓶颈，再考虑旁路 |
+
+**一个常见误区是“调大所有缓冲”**。`tcp_rmem[2]` 调到 32 MiB 后，每个连接可能占用更多内存；在 C10K/C100K 场景下，接收缓冲膨胀反而会触发 `TCPMemoryPressures` 或 memcg OOM。缓冲大小的正确目标不是“最大”，而是**恰好覆盖 BDP 且留出少量余量**：
+
+```text
+BDP（字节） = 带宽（B/s） × RTT（s）
+        例：1 Gbps × 20 ms ≈ 2.5 MB
+```
+
+`sysctl net.ipv4.tcp_available_congestion_control` 与实际 `net.ipv4.tcp_congestion_control` 都要读，发行版/内核配置可能没有编译 BBR。开启后看 `ss -ti` 的 cwnd/rtt、`nstat` 的重传与 `netstat -s` 的拥塞事件，而不是只看单次测速。
+
+上面没有展开的 XDP/AF_XDP、MPTCP、kTLS 与 netns/conntrack 机制，见 [网络现代特性](/docs/CS/OS/Linux/net/modern.md)；杠杆优先级与实验闭环见 [性能优化](/docs/CS/OS/Linux/Performance/Tuning.md)。
+
 ## Cross-Dimension Masquerading
 
 网络问题很少纯粹是网络问题。三种最常见的伪装：
@@ -545,6 +590,7 @@ nstat -az | grep -E 'ListenOverflows|ListenDrops'
 ## Links
 
 - [性能排查总纲](/docs/CS/OS/Linux/Performance/README.md)
+- [性能优化：杠杆、默认值与实验闭环](/docs/CS/OS/Linux/Performance/Tuning.md)
 - [网络知识地图](/docs/CS/OS/Linux/net/README.md)
 - [NAPI 收包主线](/docs/CS/OS/Linux/net/NAPI.md)
 - [BBR 拥塞控制](/docs/CS/OS/Linux/net/TCP/BBR.md)

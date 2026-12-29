@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 strace 用 **ptrace** 拦截系统调用：被跟踪进程每次进出内核都停下，由 tracer 读取寄存器与内存、决定是否修改、然后放行。理解它的开销与局限，都得从 ptrace 的机制说起。
 
 与 macOS 的对应工具是 dtruss（见 [dtruss](/docs/CS/OS/mac/Tools/dtruss.md)），Windows 上是 API Monitor / Procmon。
@@ -8,7 +10,7 @@ strace 用 **ptrace** 拦截系统调用：被跟踪进程每次进出内核都�
 >
 > **ptrace 的开销是结构性的，不是配置问题。** 每个被跟踪的线程在系统调用边界都要走一次 trap（软中断 + 上下文保存），并把 tracer 唤醒一次。跟踪一个高频 I/O 的服务，响应时间可能劣化一个数量级。生产环境请优先用 [BPF](/docs/CS/OS/Linux/Tools/eBPF.md) 这类无侵入方案。
 
-内核机制部分在 **v7.2** 核实。
+内核机制部分均按该基线核实。
 
 ## Installation and Basic Usage
 
@@ -62,7 +64,7 @@ strace -ff -o out ./program        # 每个进程写各自的输出文件
 
 ## Kernel Mechanism: The Request Model of ptrace
 
-`kernel/ptrace.c` 的 `ptrace_request()`（`ptrace.c:1162`）是所有请求的分派点。关键请求：
+`kernel/ptrace.c` 的 `ptrace_request()`（`ptrace.c`）是所有请求的分派点。关键请求：
 
 | 请求 | 作用 |
 | :-- | :-- |
@@ -76,7 +78,7 @@ strace -ff -o out ./program        # 每个进程写各自的输出文件
 | `PTRACE_GET_SYSCALL_INFO` | **v7.x 的关键改进**（见下） |
 | `PTRACE_PEEKDATA` / `POKEDATA` | 读写被跟踪进程内存 |
 
-`ptrace_check_attach()`（`ptrace.c:257`）是所有请求的前置检查：
+`ptrace_check_attach()`（`ptrace.c`）是所有请求的前置检查：
 
 ```c
 /*
@@ -88,7 +90,7 @@ strace -ff -o out ./program        # 每个进程写各自的输出文件
 
 ### Differences Between PTRACE_SEIZE and ATTACH
 
-`ptrace_attach()` 的注释（`ptrace.c:320`）说明了限制：
+`ptrace_attach()` 的注释（`ptrace.c`）说明了限制：
 
 ```c
 	 * ptrace_attach denies several cases that /proc allows
@@ -131,7 +133,7 @@ struct ptrace_syscall_info {
 	filter_ret = seccomp_run_filters(&sd, &match);
 ```
 
-`seccomp_run_filters()`（`seccomp.c:404`）遍历当前线程的所有过滤器，命中即返回对应动作：
+`seccomp_run_filters()`（`seccomp.c`）遍历当前线程的所有过滤器，命中即返回对应动作：
 
 | 返回值 | 行为 |
 | :-- | :-- |
@@ -170,7 +172,7 @@ read(3, "de", 2)                     = 2
 
 **中间那行不是真的出错**。它表示：系统调用被信号打断准备返回时，内核在检查是否有 handler 带 `SA_RESTART` —— 如果带，就重启该系统调用。`strace` 显示 `ERESTARTSYS` 是因为此刻在内核里还没到"决定重启"那一步。
 
-这个机制由 `signal.c:3185` 的 `SYSCALL_DEFINE0(restart_syscall)` 与 `do_no_restart_syscall()`（`signal.c:3191`）配合完成。**无 handler 或 handler 未设 `SA_RESTART` 时**，strace 显示的就是真实的 `EINTR`。
+这个机制由 `signal.c` 的 `SYSCALL_DEFINE0(restart_syscall)` 与 `do_no_restart_syscall()`（`signal.c`）配合完成。**无 handler 或 handler 未设 `SA_RESTART` 时**，strace 显示的就是真实的 `EINTR`。
 
 ## Notes and Practical Recommendations
 

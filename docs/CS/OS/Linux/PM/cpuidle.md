@@ -1,10 +1,10 @@
 ## Introduction
 
+版本基线 **v7.2.7**（本文所有函数名与常量均在该版本核实）。
+
 cpuidle 管的是**"CPU 没事做的时候能停多久"**。当每个 CPU 上的任务都进入不可调度状态，调度器不会让 CPU 空转（那是 HUZZLE 的活），而是走进 `cpuidle_enter()` 问驱动："现在能省多少电？"
 
 省电的代价是**唤醒延迟**：进得越深，恢复执行要的时间越长。cpuidle 的全部机制就是在"省多少"和"忍多久"之间取平衡。
-
-版本基线 **v7.2**（本文所有函数名与常量均在该版本核实）。
 
 ## Differences Between C-state and P-state
 
@@ -46,7 +46,7 @@ struct cpuidle_state {
 };
 ```
 
-**v7.2 特有的双轨字段**：`exit_latency_ns` / `target_residency_ns`（纳秒）与 `exit_latency` / `target_residency`（微秒）**同时存在**。新代码用 ns 版，老驱动仍可填 us 版。这是 v7.x 正在做的单位统一迁移，遇到不认识的字段时先看有没有 us 后缀的孪生字段。
+**v7.2 系列特有的双轨字段**：`exit_latency_ns` / `target_residency_ns`（纳秒）与 `exit_latency` / `target_residency`（微秒）**同时存在**。新代码用 ns 版，老驱动仍可填 us 版。这是 v7.x 正在做的单位统一迁移，遇到不认识的字段时先看有没有 us 后缀的孪生字段。
 
 `enter_s2idle` 的注释说明了它的特殊约束：
 
@@ -104,7 +104,7 @@ int cpuidle_select(struct cpuidle_driver *drv, struct cpuidle_device *dev,
 
 框架不自己选档，只**转发给当前 governor**。`stop_tick` 是输出参数 —— governor 通过它告诉框架"进这个档之前要不要停 tick"。
 
-> ⚠️ **v7.2 的重要变化**：旧资料里的 `cpuidle_go_billiard()`（进空闲前的兜底/看门狗逻辑）**已被删除**。取而代之的是 `cpuidle_poll_time()`（`drivers/cpuidle/poll_state.c`），用于 POLL_IDLE 模式。写"进 idle 前先自旋一会等中断"的逻辑现在走 poll_state 而不是 go_billiard。
+> ⚠️ **v7.2.7 的重要变化**：旧资料里的 `cpuidle_go_billiard()`（进空闲前的兜底/看门狗逻辑）**已被删除**。取而代之的是 `cpuidle_poll_time()`（`drivers/cpuidle/poll_state.c`），用于 POLL_IDLE 模式。写"进 idle 前先自旋一会等中断"的逻辑现在走 poll_state 而不是 go_billiard。
 
 ### cpuidle_enter: Actually Entering the State
 
@@ -304,7 +304,7 @@ tick 相关的两处判断：
 
 **只在目标驻留时间短于一个 tick 时才值得停 tick**（停 tick 有成本，若空闲时长本来就小于 tick 周期，停它不划算）。
 
-> **v7.2 的变化**：menu 只有**单一** `menu_select()` 入口，没有旧资料里的 `menu_get_next_idx()` / `menu_select_state()` 两段式接口。
+> **v7.2.7 的变化**：menu 只有**单一** `menu_select()` 入口，没有旧资料里的 `menu_get_next_idx()` / `menu_select_state()` 两段式接口。
 
 ## Coupling with tick
 
@@ -331,7 +331,7 @@ cpuidle 与 NO_HZ tickless 的耦合点在 `cpuidle_enter()` 开头：
 
 用户态延迟约束通过 PM QoS 进入，governor 读它作为"因素二"。效果是：**有实时任务时，governor 不会选深度 C-state**。
 
-> ⚠️ **v7.2 的变化**：旧的 `cpuidle_latency_limit` / `cpuidle_latency_requirement` 两个 sysfs 节点**已删除**，语义完全由 PM QoS 承担。旧脚本写 `/sys/devices/system/cpu/cpuidle/cpuidle_latency_limit` 会失败。
+> ⚠️ **v7.2.7 的变化**：旧的 `cpuidle_latency_limit` / `cpuidle_latency_requirement` 两个 sysfs 节点**已删除**，语义完全由 PM QoS 承担。旧脚本写 `/sys/devices/system/cpu/cpuidle/cpuidle_latency_limit` 会失败。
 
 ## Seams with Other Subsystems
 

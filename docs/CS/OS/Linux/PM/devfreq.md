@@ -1,10 +1,10 @@
 ## Introduction
 
+版本基线 **v7.2.7**。⚠️ **一处重要重命名**：旧资料里的 `struct devfreq_devinfo` 在 v7.2.7 已改为 **`struct devfreq_dev_profile`**，且字段大幅精简。
+
 devfreq 管的是**"非 CPU 的设备该跑多快"** —— 内存控制器（DDR/DRAM）、总线带宽（AXI/CCI）、GPU、核间互联、模组时钟……凡是"频率变了算力就变"的设备都可以挂进来。
 
 它与 [cpufreq](/docs/CS/OS/Linux/PM/cpufreq.md) 的区别在定位：cpufreq 服务 CPU（有调度器给它 util 信号），devfreq 服务设备（**没有调度器，负载必须由设备自己报告**）。这个差异决定了两套框架的接口形态差异。
-
-版本基线 **v7.2**。⚠️ **一处重要重命名**：旧资料里的 `struct devfreq_devinfo` 在 v7.2 已改为 **`struct devfreq_dev_profile`**，且字段大幅精简。
 
 ## Three Callbacks
 
@@ -53,7 +53,7 @@ struct devfreq_dev_profile {
 
 **推荐 governor 用 `devfreq_update_stats()` + `devfreq.last_status`**，而不是每轮直接调 `get_dev_status()`。前者会保存历史供 governor 做趋势分析（见下文 simple_ondemand 的 `devfreq_get_dev_status` 模式）。
 
-> ⚠️ 旧结构名 `devfreq_devinfo` 及其中的 `frequency` / `min_freq` / `max_freq` / `trans_bufsize` / `bus_width` / `target_freq` / `profile` 字段**在 v7.2 全部不存在**。频率范围改为由 `freq_table` 表达。
+> ⚠️ 旧结构名 `devfreq_devinfo` 及其中的 `frequency` / `min_freq` / `max_freq` / `trans_bufsize` / `bus_width` / `target_freq` / `profile` 字段**在 v7.2.7 全部不存在**。频率范围改为由 `freq_table` 表达。
 
 ## polling_ms and Timer Types
 
@@ -90,7 +90,7 @@ struct devfreq_dev_profile {
 
 `passive` 是最特别的一个 —— **它不设频率，只把自己的 `devfreq_set_freq()` 调用当作"建议"转发给 thermal 框架**。真正的决策由 thermal governor 做出。这是"性能需求由温度决定"的架构：设备说"我需要这么快"，thermal 说"现在太热，我只能给这么快"。
 
-> 旧资料里的 `simple_ondemand_sqrt` / `simple_dvfs` 在 v7.2 **不存在**。
+> 旧资料里的 `simple_ondemand_sqrt` / `simple_dvfs` 在 v7.2.7 **不存在**。
 
 ### Platform Driver
 

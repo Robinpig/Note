@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="964" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="975" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="800" fill="#FCFBF6"/>
+  <rect width="1200" height="800" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">现代 Linux 网络：包在哪一层被接管，内存与隔离在哪里记账</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜XDP/AF_XDP 把数据面推到驱动与用户态；MPTCP/kTLS 改传输层；socket 内存账本与 netns/conntrack 管资源隔离</text>
+  <rect x="36" y="84" width="268" height="122" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="84" width="252" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="104" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">NIC → NAPI</text>
+  <text x="46" y="121" font-size="6.9" fill="#33414F" text-anchor="start">DMA 写 RX ring 描述符</text>
+  <text x="46" y="134.6" font-size="6.9" fill="#33414F" text-anchor="start">硬中断只登记 NAPI</text>
+  <text x="46" y="148.2" font-size="6.9" fill="#33414F" text-anchor="start">软中断 net_rx_action 批量收</text>
+  <text x="46" y="161.8" font-size="6.9" fill="#33414F" text-anchor="start">native XDP 在构造 skb 前</text>
+  <path d="M304 145 L316 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="316" y="84" width="268" height="122" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="324" y="84" width="252" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="326" y="104" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">XDP 动作</text>
+  <text x="326" y="121" font-size="6.9" fill="#33414F" text-anchor="start">xdp_buff: data/data_end/frame_sz</text>
+  <text x="326" y="134.6" font-size="6.9" fill="#33414F" text-anchor="start">XDP_DROP/PASS/TX/REDIRECT</text>
+  <text x="326" y="148.2" font-size="6.9" fill="#33414F" text-anchor="start">XDP_ABORTED 按 drop 处理</text>
+  <text x="326" y="161.8" font-size="6.9" fill="#33414F" text-anchor="start">generic XDP 在 skb 上补做</text>
+  <path d="M584 145 L596 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="596" y="84" width="268" height="122" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="604" y="84" width="252" height="3" rx="2" fill="#2B7A78"/>
+  <text x="606" y="104" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">AF_XDP 四环</text>
+  <text x="606" y="121" font-size="6.9" fill="#33414F" text-anchor="start">UMEM 注册用户态内存块</text>
+  <text x="606" y="134.6" font-size="6.9" fill="#33414F" text-anchor="start">Fill/RX/TX/Completion 环</text>
+  <text x="606" y="148.2" font-size="6.9" fill="#33414F" text-anchor="start">XDP_ZEROCOPY 需驱动支持</text>
+  <text x="606" y="161.8" font-size="6.9" fill="#33414F" text-anchor="start">XDP_COPY 靠 xsk_buff_pool 拷贝</text>
+  <path d="M864 145 L876 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="876" y="84" width="268" height="122" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="884" y="84" width="252" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="886" y="104" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">协议栈与 socket</text>
+  <text x="886" y="121" font-size="6.9" fill="#33414F" text-anchor="start">netif_receive_skb -&gt; ip_rcv</text>
+  <text x="886" y="134.6" font-size="6.9" fill="#33414F" text-anchor="start">tc clsact / netfilter 钩子</text>
+  <text x="886" y="148.2" font-size="6.9" fill="#33414F" text-anchor="start">tcp_v4_rcv 入 sk_receive_queue</text>
+  <text x="886" y="161.8" font-size="6.9" fill="#33414F" text-anchor="start">kTLS / MPTCP 在这一层改道</text>
+  <rect x="36" y="228" width="552" height="196" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="228" width="536" height="3" rx="2" fill="#2B7A78"/>
+  <text x="46" y="248" font-size="8.6" fill="#22303C" text-anchor="start" font-weight="700">AF_XDP 的零拷贝闭环：四个环各管一件事</text>
+  <text x="46" y="265" font-size="7" fill="#33414F" text-anchor="start">UMEM: 用户态切好的固定 chunk；pool 管 DMA 页与空闲链表</text>
+  <text x="46" y="278.4" font-size="7" fill="#33414F" text-anchor="start">Fill Ring: 用户把空 chunk 交给内核，内核填充后放 RX Ring</text>
+  <text x="46" y="291.8" font-size="7" fill="#33414F" text-anchor="start">RX Ring: 应用取描述符直接读 UMEM，不用拷贝到 skb</text>
+  <text x="46" y="305.2" font-size="7" fill="#33414F" text-anchor="start">TX Ring: 应用把待发描述符交给内核，驱动 DMA 发出</text>
+  <text x="46" y="318.6" font-size="7" fill="#33414F" text-anchor="start">Completion Ring: 发送完成/帧回收后，内核把 chunk 还给应用</text>
+  <text x="46" y="332" font-size="7" fill="#33414F" text-anchor="start">XDP_USE_NEED_WAKEUP: 应用/NIC 只在 need_wakeup 位被置时唤醒</text>
+  <text x="46" y="345.4" font-size="7" fill="#33414F" text-anchor="start">XDP_SHARED_UMEM: 多个 XSK 共享一个 UMEM 与 pool</text>
+  <text x="46" y="358.8" font-size="7" fill="#33414F" text-anchor="start">典型组合: XDP 先过滤/重定向到 XSKMAP，应用从 RX Ring 收包</text>
+  <rect x="612" y="228" width="552" height="196" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="620" y="228" width="536" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="622" y="248" font-size="8.6" fill="#22303C" text-anchor="start" font-weight="700">eBPF 与传输层：挂点不同，看到的数据形态也不同</text>
+  <text x="622" y="265" font-size="7" fill="#33414F" text-anchor="start">XDP: xdp_md/原始帧，早于 skb，不能睡眠</text>
+  <text x="622" y="278.4" font-size="7" fill="#33414F" text-anchor="start">tc clsact: __sk_buff，ingress/egress 分类、mark、redirect</text>
+  <text x="622" y="291.8" font-size="7" fill="#33414F" text-anchor="start">cgroup skb/connect/sock_addr: 按 cgroup 做网段/端口策略</text>
+  <text x="622" y="305.2" font-size="7" fill="#33414F" text-anchor="start">sockmap/sk_msg: 已建立连接的数据流，旁路协议栈转发</text>
+  <text x="622" y="318.6" font-size="7" fill="#33414F" text-anchor="start">LWT/tunnel: 路由下一跳上的轻量封装</text>
+  <text x="622" y="332" font-size="7" fill="#33414F" text-anchor="start">MPTCP: 元 socket 一条连接多子流；子流按 pacing/wmem 选</text>
+  <text x="622" y="345.4" font-size="7" fill="#33414F" text-anchor="start">kTLS: TCP_ULP + TLS_TX/RX；记录层加解密在 kernel</text>
+  <text x="622" y="358.8" font-size="7" fill="#33414F" text-anchor="start">注意: kTLS 不管握手，证书与密钥协商仍在用户态</text>
+  <rect x="36" y="442" width="552" height="198" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="442" width="536" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="462" font-size="8.6" fill="#22303C" text-anchor="start" font-weight="700">socket 内存三重账本：单 socket、协议全局、cgroup</text>
+  <text x="46" y="479" font-size="7" fill="#33414F" text-anchor="start">单 socket: sk_rmem_alloc（含 backlog）与 sk_rcvbuf 比较</text>
+  <text x="46" y="492.4" font-size="7" fill="#33414F" text-anchor="start">发送: sk_wmem_queued 与 sk_sndbuf 比较；超限应用写阻塞</text>
+  <text x="46" y="505.8" font-size="7" fill="#33414F" text-anchor="start">sk_forward_alloc: 按页预支，sk_mem_reclaim 归还协议账本</text>
+  <text x="46" y="519.2" font-size="7" fill="#33414F" text-anchor="start">每个 skb 按 truesize 记账，不是只看 payload 长度</text>
+  <text x="46" y="532.6" font-size="7" fill="#33414F" text-anchor="start">全局: sk_prot-&gt;memory_allocated vs sysctl_mem[0..2]</text>
+  <text x="46" y="546" font-size="7" fill="#33414F" text-anchor="start">  [0] 低水位，[1] 压力，[2] 硬上限；压力时丢弃/收缩</text>
+  <text x="46" y="559.4" font-size="7" fill="#33414F" text-anchor="start">memcg: sk_memcg 单独计费，容器网络内存不淹没宿主</text>
+  <text x="46" y="572.8" font-size="7" fill="#33414F" text-anchor="start">TCP: tcp_rcv_space_adjust 按 RTT 自动扩大 sk_rcvbuf</text>
+  <rect x="612" y="442" width="552" height="198" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="620" y="442" width="536" height="3" rx="2" fill="#C08A2E"/>
+  <text x="622" y="462" font-size="8.6" fill="#22303C" text-anchor="start" font-weight="700">netns 与 conntrack：连接表按 namespace 隔离</text>
+  <text x="622" y="479" font-size="7" fill="#33414F" text-anchor="start">struct net: 独立网卡、路由表、netfilter、conntrack 表</text>
+  <text x="622" y="492.4" font-size="7" fill="#33414F" text-anchor="start">struct netns_ct: 每 netns 的 sysctl、统计与哈希表</text>
+  <text x="622" y="505.8" font-size="7" fill="#33414F" text-anchor="start">nf_conn: original/reply 两个 tuplehash + status + ext</text>
+  <text x="622" y="519.2" font-size="7" fill="#33414F" text-anchor="start">方向: original/reply 分别哈希；首包从临时条目开始</text>
+  <text x="622" y="532.6" font-size="7" fill="#33414F" text-anchor="start">resolve_normal_ct(): 查表未命中 -&gt; init_conntrack()</text>
+  <text x="622" y="546" font-size="7" fill="#33414F" text-anchor="start">nf_conntrack_confirm(): 双桶加锁，确认后才正式发布</text>
+  <text x="622" y="559.4" font-size="7" fill="#33414F" text-anchor="start">zone: 同一 netns 内再按 zone 隔离租户/VRF</text>
+  <text x="622" y="572.8" font-size="7" fill="#33414F" text-anchor="start">共享 netns = 共享 conntrack；容器隔离先看 netns</text>
+  <rect x="36" y="658" width="1128" height="116" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="684" font-size="9.5" fill="#22303C" text-anchor="start" font-weight="700">把四块拼成一条排障路线：先定位数据面，再查资源与隔离</text>
+  <text x="52" y="706" font-size="7.3" fill="#33414F" text-anchor="start">抓包路径：网卡驱动是否支持 native XDP（ethtool -S / bpftool net）→ XDP 程序动作 → tc ingress → 协议栈 → socket 队列。</text>
+  <text x="52" y="722" font-size="7.3" fill="#33414F" text-anchor="start">AF_XDP：确认 XSK 是否绑对 queue_id、Fill/RX 环是否断粮、XDP_ZEROCOPY 是否真的生效（否则退化为 COPY，收益大减）。</text>
+  <text x="52" y="738" font-size="7.3" fill="#33414F" text-anchor="start">资源：ss -m 看单 socket skmem，/proc/net/sockstat 看协议内存水位，cgroup memory.current 看容器总账；三者不是一回事。</text>
+  <text x="52" y="754" font-size="7.3" fill="#33414F" text-anchor="start">隔离：容器网络慢/连接满先确认在哪个 netns、conntrack 是否共享宿主，再看 nf_conntrack_count/max 与短连接 churn。</text>
+</svg>

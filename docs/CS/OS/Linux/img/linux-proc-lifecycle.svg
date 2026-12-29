@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="566" viewBox="0 0 980 566" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="301" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="312" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="566" fill="#FCFBF6"/>
+  <rect width="980" height="566" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">进程的一生：从 fork 出生，到 exit 被回收</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">按 proc/README 的时间线：出生 → 表示 → 换程序 → 上 CPU → 睡眠/唤醒 → 信号 → 退出/回收</text>
+  <rect x="30" y="86" width="215" height="116" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="86" width="191" height="4" rx="2" fill="#C8553D"/>
+  <circle cx="50" cy="108" r="9" fill="#C8553D" stroke="#C8553D" stroke-width="1" filter="url(#None)"/>
+  <text x="50" y="111.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">1</text>
+  <text x="66" y="112" font-size="10.7" fill="#22303C" text-anchor="start" font-weight="700">① 出生：fork / clone</text>
+  <text x="44" y="135" font-size="9.1" fill="#33414F" text-anchor="start">kernel_clone → copy_process</text>
+  <text x="44" y="150.2" font-size="9.1" fill="#33414F" text-anchor="start">分配 task_struct 与 pid</text>
+  <text x="44" y="165.4" font-size="9.1" fill="#33414F" text-anchor="start">写时复制共享内存页</text>
+  <text x="44" y="180.6" font-size="9.1" fill="#33414F" text-anchor="start">子任务被唤醒、进就绪队列</text>
+  <rect x="265" y="86" width="215" height="116" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="277" y="86" width="191" height="4" rx="2" fill="#3C6E9F"/>
+  <circle cx="285" cy="108" r="9" fill="#3C6E9F" stroke="#3C6E9F" stroke-width="1" filter="url(#None)"/>
+  <text x="285" y="111.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">2</text>
+  <text x="301" y="112" font-size="10.7" fill="#22303C" text-anchor="start" font-weight="700">② 表示：task_struct + pid</text>
+  <text x="279" y="135" font-size="9.1" fill="#33414F" text-anchor="start">一个任务的全部状态快照</text>
+  <text x="279" y="150.2" font-size="9.1" fill="#33414F" text-anchor="start">pid 是进程号，tgid 是线程组</text>
+  <text x="279" y="165.4" font-size="9.1" fill="#33414F" text-anchor="start">nsproxy 决定看到的命名空间</text>
+  <text x="279" y="180.6" font-size="9.1" fill="#33414F" text-anchor="start">父子关系挂在 children/sibling</text>
+  <rect x="500" y="86" width="215" height="116" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="512" y="86" width="191" height="4" rx="2" fill="#C08A2E"/>
+  <circle cx="520" cy="108" r="9" fill="#C08A2E" stroke="#C08A2E" stroke-width="1" filter="url(#None)"/>
+  <text x="520" y="111.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">3</text>
+  <text x="536" y="112" font-size="10.7" fill="#22303C" text-anchor="start" font-weight="700">③ 换程序：exec</text>
+  <text x="514" y="135" font-size="9.1" fill="#33414F" text-anchor="start">加载 ELF，替换 mm 与文件表</text>
+  <text x="514" y="150.2" font-size="9.1" fill="#33414F" text-anchor="start">重置信号处理、清空线程组</text>
+  <text x="514" y="165.4" font-size="9.1" fill="#33414F" text-anchor="start">PID 不变，形象地说“换魂”</text>
+  <text x="514" y="180.6" font-size="9.1" fill="#33414F" text-anchor="start">常见组合：fork 后立刻 exec</text>
+  <rect x="735" y="86" width="215" height="116" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="747" y="86" width="191" height="4" rx="2" fill="#2E7D5B"/>
+  <circle cx="755" cy="108" r="9" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="1" filter="url(#None)"/>
+  <text x="755" y="111.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">4</text>
+  <text x="771" y="112" font-size="10.7" fill="#22303C" text-anchor="start" font-weight="700">④ 上 CPU：schedule</text>
+  <text x="749" y="135" font-size="9.1" fill="#33414F" text-anchor="start">sched_class 按类选下一个任务</text>
+  <text x="749" y="150.2" font-size="9.1" fill="#33414F" text-anchor="start">EEVDF / RT / DL / sched_ext</text>
+  <text x="749" y="165.4" font-size="9.1" fill="#33414F" text-anchor="start">context switch 切栈与寄存器</text>
+  <text x="749" y="180.6" font-size="9.1" fill="#33414F" text-anchor="start">被抢占就回运行队列等待</text>
+  <path d="M247 144 L261 144" fill="none" stroke="#8A94A0" stroke-width="1.7" marker-end="url(#ar)"/>
+  <path d="M482 144 L496 144" fill="none" stroke="#8A94A0" stroke-width="1.7" marker-end="url(#ar)"/>
+  <path d="M717 144 L731 144" fill="none" stroke="#8A94A0" stroke-width="1.7" marker-end="url(#ar)"/>
+  <rect x="735" y="232" width="215" height="116" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="747" y="232" width="191" height="4" rx="2" fill="#C8553D"/>
+  <circle cx="755" cy="254" r="9" fill="#C8553D" stroke="#C8553D" stroke-width="1" filter="url(#None)"/>
+  <text x="755" y="257.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">5</text>
+  <text x="771" y="258" font-size="10.7" fill="#22303C" text-anchor="start" font-weight="700">⑤ 睡眠 / 唤醒</text>
+  <text x="749" y="281" font-size="9.1" fill="#33414F" text-anchor="start">资源没就绪：挂等待队列</text>
+  <text x="749" y="296.2" font-size="9.1" fill="#33414F" text-anchor="start">schedule 让出 CPU 睡觉</text>
+  <text x="749" y="311.4" font-size="9.1" fill="#33414F" text-anchor="start">wake_up 把它放回 rq</text>
+  <text x="749" y="326.6" font-size="9.1" fill="#33414F" text-anchor="start">epoll 等场景注意防惊群</text>
+  <rect x="500" y="232" width="215" height="116" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="512" y="232" width="191" height="4" rx="2" fill="#3C6E9F"/>
+  <circle cx="520" cy="254" r="9" fill="#3C6E9F" stroke="#3C6E9F" stroke-width="1" filter="url(#None)"/>
+  <text x="520" y="257.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">6</text>
+  <text x="536" y="258" font-size="10.7" fill="#22303C" text-anchor="start" font-weight="700">⑥ 信号：异步打断</text>
+  <text x="514" y="281" font-size="9.1" fill="#33414F" text-anchor="start">signal_struct / sighand</text>
+  <text x="514" y="296.2" font-size="9.1" fill="#33414F" text-anchor="start">产生信号 → 挂起 → 递送</text>
+  <text x="514" y="311.4" font-size="9.1" fill="#33414F" text-anchor="start">可中断睡眠会被信号唤醒</text>
+  <text x="514" y="326.6" font-size="9.1" fill="#33414F" text-anchor="start">处理函数在用户态执行</text>
+  <rect x="265" y="232" width="215" height="116" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="277" y="232" width="191" height="4" rx="2" fill="#C08A2E"/>
+  <circle cx="285" cy="254" r="9" fill="#C08A2E" stroke="#C08A2E" stroke-width="1" filter="url(#None)"/>
+  <text x="285" y="257.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">7</text>
+  <text x="301" y="258" font-size="10.7" fill="#22303C" text-anchor="start" font-weight="700">⑦ 退出：exit</text>
+  <text x="279" y="281" font-size="9.1" fill="#33414F" text-anchor="start">关闭 fd、释放 mm 与地址空间</text>
+  <text x="279" y="296.2" font-size="9.1" fill="#33414F" text-anchor="start">变成 zombie 等父进程 wait</text>
+  <text x="279" y="311.4" font-size="9.1" fill="#33414F" text-anchor="start">父进程收走退出码后回收</text>
+  <text x="279" y="326.6" font-size="9.1" fill="#33414F" text-anchor="start">孤儿被 init / subreaper 收养</text>
+  <rect x="30" y="232" width="215" height="116" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="232" width="191" height="4" rx="2" fill="#2E7D5B"/>
+  <circle cx="50" cy="254" r="9" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="1" filter="url(#None)"/>
+  <text x="50" y="257.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">8</text>
+  <text x="66" y="258" font-size="10.7" fill="#22303C" text-anchor="start" font-weight="700">⑧ 观测与回收</text>
+  <text x="44" y="281" font-size="9.1" fill="#33414F" text-anchor="start">父 wait 取退出码、任务彻底消失</text>
+  <text x="44" y="296.2" font-size="9.1" fill="#33414F" text-anchor="start">procfs 看 /proc/&lt;pid&gt;/ 视图</text>
+  <text x="44" y="311.4" font-size="9.1" fill="#33414F" text-anchor="start">ptrace 可让人停住、读写</text>
+  <text x="44" y="326.6" font-size="9.1" fill="#33414F" text-anchor="start">cgroup / ftrace 看调度痕迹</text>
+  <path d="M842.5 202 L842.5 230" fill="none" stroke="#6C7A88" stroke-width="1.7" marker-end="url(#ar)"/>
+  <path d="M733 290 L718 290" fill="none" stroke="#8A94A0" stroke-width="1.7" marker-end="url(#ar)"/>
+  <path d="M498 290 L483 290" fill="none" stroke="#8A94A0" stroke-width="1.7" marker-end="url(#ar)"/>
+  <path d="M263 290 L248 290" fill="none" stroke="#8A94A0" stroke-width="1.7" marker-end="url(#ar)"/>
+  <text x="30" y="374" font-size="10.4" fill="#8A6A4F" text-anchor="start" font-weight="700">调度器家族：task_struct 通过 se 字段成为调度实体，由 sched_class 决定谁先上 CPU</text>
+  <rect x="30" y="384" width="215" height="60" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="384" width="191" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="42" y="405" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">EEVDF（fair_sched_class）</text>
+  <text x="42" y="422" font-size="8.3" fill="#495057" text-anchor="start">普通任务按虚拟时间公平：权重（nice）</text>
+  <text x="42" y="435" font-size="8.3" fill="#495057" text-anchor="start">决定份额，vruntime 最小者优先</text>
+  <rect x="265" y="384" width="215" height="60" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="277" y="384" width="191" height="4" rx="2" fill="#C8553D"/>
+  <text x="277" y="405" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">RT 实时类</text>
+  <text x="277" y="422" font-size="8.3" fill="#495057" text-anchor="start">SCHED_FIFO / SCHED_R</text>
+  <text x="277" y="435" font-size="8.3" fill="#495057" text-anchor="start">R：优先级高于普通任务，先到先得或时间片轮转</text>
+  <rect x="500" y="384" width="215" height="60" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="512" y="384" width="191" height="4" rx="2" fill="#C08A2E"/>
+  <text x="512" y="405" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">DEADLINE 截止时间类</text>
+  <text x="512" y="422" font-size="8.3" fill="#495057" text-anchor="start">SCHED_DEADLINE：声明运行时</text>
+  <text x="512" y="435" font-size="8.3" fill="#495057" text-anchor="start">间与周期，内核做带宽预留</text>
+  <rect x="735" y="384" width="215" height="60" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="747" y="384" width="191" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="747" y="405" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">sched_ext（BPF 类）</text>
+  <text x="747" y="422" font-size="8.3" fill="#495057" text-anchor="start">用 BPF 程序实现调度类，可按业务定制</text>
+  <text x="747" y="435" font-size="8.3" fill="#495057" text-anchor="start">策略（7.2.7 已支持）</text>
+  <rect x="30" y="458" width="920" height="86" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="481" font-size="9.3" fill="#33414F" text-anchor="start">读法：上半行是从创建到上 CPU，下半行从睡眠/信号走到退出；每个阶段只记住“谁在改 task_struct 的哪个部分”。</text>
+  <text x="48" y="501" font-size="9.3" fill="#33414F" text-anchor="start">对照：fork/clone/exec 的细节在 proc/process，调度与运行队列在 proc/sche，等待唤醒与 signal 在 proc/signal 与 proc/waitqueue。</text>
+  <text x="48" y="521" font-size="9.3" fill="#33414F" text-anchor="start">主线：进程不是一条直线，而是一台状态机；睡眠、被抢占、收到信号都会让它离开 CPU 再回来，退出后还要父进程 wait 才真正回收。</text>
+</svg>

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="610" viewBox="0 0 1220 610" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="821" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="832" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1220" height="610" fill="#FCFBF6"/>
+  <rect width="1220" height="610" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">发送主线：从 send() 到网线再到完成回收</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜先看主轴 ①→⑥，再看驱动与完成 ⑦⑧；分支和失败点只标位置，细节交给 Qdisc / Neighbor / Route / NAPI</text>
+  <rect x="40" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="48" y="124" width="164" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="50" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">① send() 进入 socket</text>
+  <text x="50" y="159" font-size="7.2" fill="#33414F" text-anchor="start">sendto -&gt; sock_sendmsg</text>
+  <text x="50" y="172" font-size="7.2" fill="#33414F" text-anchor="start">inet_sendmsg</text>
+  <text x="50" y="185" font-size="7.2" fill="#33414F" text-anchor="start">TCP: tcp_sendmsg</text>
+  <text x="50" y="198" font-size="7.2" fill="#33414F" text-anchor="start">UDP: udp_sendmsg</text>
+  <rect x="236" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="244" y="124" width="164" height="3" rx="2" fill="#2B7A78"/>
+  <text x="246" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">② 组装 IP 与 LOCAL_OUT</text>
+  <text x="246" y="159" font-size="7.2" fill="#33414F" text-anchor="start">ip_queue_xmit (TCP)</text>
+  <text x="246" y="172" font-size="7.2" fill="#33414F" text-anchor="start">ip_send_skb (UDP)</text>
+  <text x="246" y="185" font-size="7.2" fill="#33414F" text-anchor="start">ip_local_out</text>
+  <text x="246" y="198" font-size="7.2" fill="#33414F" text-anchor="start">NF_INET_LOCAL_OUT</text>
+  <rect x="432" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="440" y="124" width="164" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="442" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">③ 输出路由与 IP 输出</text>
+  <text x="442" y="159" font-size="7.2" fill="#33414F" text-anchor="start">dst_output -&gt; ip_output</text>
+  <text x="442" y="172" font-size="7.2" fill="#33414F" text-anchor="start">POST_ROUTING</text>
+  <text x="442" y="185" font-size="7.2" fill="#33414F" text-anchor="start">ip_finish_output</text>
+  <text x="442" y="198" font-size="7.2" fill="#33414F" text-anchor="start">超 MTU：分片 / DF</text>
+  <rect x="628" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="636" y="124" width="164" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="638" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">④ 邻居与二层头</text>
+  <text x="638" y="159" font-size="7.2" fill="#33414F" text-anchor="start">neigh_output</text>
+  <text x="638" y="172" font-size="7.2" fill="#33414F" text-anchor="start">neigh_hh_output</text>
+  <text x="638" y="185" font-size="7.2" fill="#33414F" text-anchor="start">未解析：排队等 ARP</text>
+  <text x="638" y="198" font-size="7.2" fill="#33414F" text-anchor="start">hh_cache 填帧头</text>
+  <rect x="824" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="832" y="124" width="164" height="3" rx="2" fill="#C08A2E"/>
+  <text x="834" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">⑤ dev_queue_xmit</text>
+  <text x="834" y="159" font-size="7.2" fill="#33414F" text-anchor="start">选 txq 与 qdisc</text>
+  <text x="834" y="172" font-size="7.2" fill="#33414F" text-anchor="start">有 enqueue：入队</text>
+  <text x="834" y="185" font-size="7.2" fill="#33414F" text-anchor="start">无 enqueue：直接发</text>
+  <text x="834" y="198" font-size="7.2" fill="#33414F" text-anchor="start">可能返回正值 DROP</text>
+  <rect x="1020" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="1028" y="124" width="164" height="3" rx="2" fill="#C08A2E"/>
+  <text x="1030" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">⑥ qdisc 出队</text>
+  <text x="1030" y="159" font-size="7.2" fill="#33414F" text-anchor="start">qdisc_restart</text>
+  <text x="1030" y="172" font-size="7.2" fill="#33414F" text-anchor="start">sch_direct_xmit</text>
+  <text x="1030" y="185" font-size="7.2" fill="#33414F" text-anchor="start">quota 耗尽：再调度</text>
+  <text x="1030" y="198" font-size="7.2" fill="#33414F" text-anchor="start">触发 NET_TX_SOFTIRQ</text>
+  <path d="M222 176 L232 176" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M418 176 L428 176" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M614 176 L624 176" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M810 176 L820 176" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M1006 176 L1016 176" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M1110 222 Q1110 264 1080 264 L600 264 Q560 264 560 298" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="40" y="300" width="350" height="154" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="48" y="300" width="334" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="50" y="319" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">⑦ 驱动：skb 变成 DMA 描述符</text>
+  <text x="50" y="335" font-size="7.2" fill="#33414F" text-anchor="start">dev_hard_start_xmit -&gt; ndo_start_xmit</text>
+  <text x="50" y="348" font-size="7.2" fill="#33414F" text-anchor="start">igb_xmit_frame_ring -&gt; igb_tx_map</text>
+  <text x="50" y="361" font-size="7.2" fill="#33414F" text-anchor="start">dma_map_single 写入 tx_desc</text>
+  <text x="50" y="374" font-size="7.2" fill="#33414F" text-anchor="start">网卡按 Ring 读出并发送</text>
+  <text x="50" y="387" font-size="7.2" fill="#33414F" text-anchor="start">Ring 满 / 队列停：反压 qdisc</text>
+  <rect x="430" y="300" width="350" height="154" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="438" y="300" width="334" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="440" y="319" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">⑧ TX 完成：回收 Ring 与 skb</text>
+  <text x="440" y="335" font-size="7.2" fill="#33414F" text-anchor="start">发送完成中断 -&gt; igb_msix_ring</text>
+  <text x="440" y="348" font-size="7.2" fill="#33414F" text-anchor="start">NAPI poll: igb_clean_tx_irq</text>
+  <text x="440" y="361" font-size="7.2" fill="#33414F" text-anchor="start">napi_consume_skb 释放 skb</text>
+  <text x="440" y="374" font-size="7.2" fill="#33414F" text-anchor="start">解除 DMA 映射、回收描述符</text>
+  <text x="440" y="387" font-size="7.2" fill="#33414F" text-anchor="start">执行上下文是 NET_RX_SOFTIRQ</text>
+  <rect x="820" y="300" width="360" height="154" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="828" y="300" width="344" height="3" rx="2" fill="#B03A2E"/>
+  <text x="830" y="319" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">三个容易混淆的“失败点”</text>
+  <text x="830" y="335" font-size="7.2" fill="#33414F" text-anchor="start">qdisc：拥塞 / 整形丢包，统计在 tc</text>
+  <text x="830" y="348" font-size="7.2" fill="#33414F" text-anchor="start">驱动：TX Ring 满，队列停住反压</text>
+  <text x="830" y="361" font-size="7.2" fill="#33414F" text-anchor="start">邻居：未解析，skb 在 neigh 队列等</text>
+  <text x="830" y="374" font-size="7.2" fill="#33414F" text-anchor="start">返回 NET_XMIT_DROP 也是丢，不是重试</text>
+  <rect x="40" y="490" width="1140" height="74" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="56" y="516" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">读法：①→⑥ 是一条报文在协议栈里的发送主干，⑦⑧ 是它离开协议栈后的驱动与回收。</text>
+  <text x="56" y="535" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">注意：send() 成功只代表数据交给了协议栈或队列，不代表对方已经收到；任何一环失败都不会“原路返回用户进程”。</text>
+  <text x="56" y="554" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">下一步：qdisc 调度与 bufferbloat 看 Qdisc；下一跳与 ARP 看 Neighbor；查表与策略路由看 Route；驱动初始化看 BringUp。</text>
+</svg>

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="68" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="85" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">四类分片算法与它们的 key 空间</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">哈希靠打散、范围靠规划、日期靠时间、模式靠编码</text>
+  <rect x="40" y="92" width="430" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">哈希族：打散，节点数变即重排</text>
+  <rect x="56" y="126" width="398" height="56" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="255.0" y="158.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">取模 PartitionByMod</text>
+  <text x="255.0" y="175.0" font-size="8" fill="#6C7A88" text-anchor="middle">n 变 → 几乎全量重排（迁移比例≈1）</text>
+  <rect x="56" y="194" width="398" height="56" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="255.0" y="226.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">一致性哈希 murmur</text>
+  <text x="255.0" y="243.0" font-size="8" fill="#6C7A88" text-anchor="middle">虚拟节点 160×，可配权重，迁移≈1/(n+1)</text>
+  <rect x="56" y="262" width="398" height="20" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="255.0" y="276.0" font-size="9.5" fill="#22303C" text-anchor="middle" font-weight="700">跳哈希 jump：无环、无权重、映射最紧凑</text>
+  <rect x="510" y="92" width="430" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="520" y="107" font-size="10.5" fill="#D9822B" font-weight="700">范围族：可解释的号段</text>
+  <rect x="526" y="126" width="398" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="725.0" y="158.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">rang-long / rang-mod</text>
+  <text x="725.0" y="175.0" font-size="8" fill="#6C7A88" text-anchor="middle">mapFile 写号段，改文件即改分布</text>
+  <rect x="526" y="194" width="398" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="725.0" y="226.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">hash-int</text>
+  <text x="725.0" y="243.0" font-size="8" fill="#6C7A88" text-anchor="middle">逐条「值 → 节点索引」，分布完全可控</text>
+  <text x="526" y="274" font-size="9" fill="#6C7A88">代价：号段用完要改文件，新数据落哪靠预先规划</text>
+  <rect x="40" y="306" width="430" height="180" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="321" font-size="10.5" fill="#D9822B" font-weight="700">日期族：时间轴切片</text>
+  <rect x="56" y="340" width="398" height="56" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="255.0" y="372.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">partbymonth / sharding-by-date</text>
+  <text x="255.0" y="389.0" font-size="8" fill="#6C7A88" text-anchor="middle">按月或按天切，历史查询可裁剪</text>
+  <rect x="56" y="408" width="398" height="56" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="255.0" y="440.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">latestMonth（splitOneDay=24）</text>
+  <text x="255.0" y="457.0" font-size="8" fill="#6C7A88" text-anchor="middle">最近数据再按小时细分，缓解热尾</text>
+  <text x="56" y="480" font-size="9" fill="#B03A2E">时区假设直接决定数据落哪片（rangedatehash 已修 UTC）</text>
+  <rect x="510" y="306" width="430" height="180" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="520" y="321" font-size="10.5" fill="#D9822B" font-weight="700">模式族：从编码里截分片号</text>
+  <rect x="526" y="340" width="398" height="56" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="725.0" y="372.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">sharding-by-substring</text>
+  <text x="725.0" y="389.0" font-size="8" fill="#6C7A88" text-anchor="middle">订单号 SHARD02-000123 → 取 02</text>
+  <rect x="526" y="408" width="398" height="56" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="725.0" y="440.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">sharding-by-prefixpattern</text>
+  <text x="725.0" y="457.0" font-size="8" fill="#6C7A88" text-anchor="middle">按前缀映射，租户编码打头最常用</text>
+  <text x="526" y="480" font-size="9" fill="#6C7A88">零哈希计算、人可读：这条数据在哪一眼可知</text>
+  <rect x="40" y="496" width="900" height="88" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="511" font-size="10.5" fill="#D9822B" font-weight="700">分片键四问（算法之前先问这个）</text>
+  <text x="60" y="528" font-size="9.5" fill="#6C7A88">高基数？写入均匀？查询必带？不可变？——四条有一条不满足，分布倾斜或被迫广播就是必然</text>
+  <text x="60" y="556" font-size="9.5" fill="#D9822B">扩容预期写进选型：要扩容就别用取模，1/n 的全量重排没人扛得住</text>
+</svg>

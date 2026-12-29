@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 前几篇笔记反复出现"建立页表""填 PTE""摘掉 pte 表"这类动作，但**页表本身**一直没有独立讲过。[vm.md](/docs/CS/OS/Linux/mm/vm.md) 讲的是 VMA——"这段虚拟地址是什么性质"的约定；[mmap.md](/docs/CS/OS/Linux/mm/mmap.md) 讲的是如何建立这份约定。而**约定如何被兑现成一次真实的地址翻译**，靠的是页表。
 
 页表是内核维护的一张**多级树**，把虚拟地址逐段拆开做索引，最终落到一个物理页帧。本篇要讲清四件事：
@@ -75,7 +77,7 @@
 **注意 `PGDIR_SHIFT` 与 `PTRS_PER_P4D` 不是字面量，而是变量**——这是五级页表支持带来的直接后果：
 
 ```c
-/* arch/x86/kernel/head64.c:56 */
+/* arch/x86/kernel/head64.c */
 unsigned int pgdir_shift __ro_after_init = 39;
 unsigned int ptrs_per_p4d __ro_after_init = 1;
 ```
@@ -83,7 +85,7 @@ unsigned int ptrs_per_p4d __ro_after_init = 1;
 默认值是"4 级"形态（`pgdir_shift = 39`、`ptrs_per_p4d = 1`，`1` 意味着 P4D 层退化为空转）。检测到 CPU 支持 LA57 且内核开启 `CONFIG_X86_5LEVEL` 时，早启动代码把它们改写为 5 级形态：
 
 ```c
-/* arch/x86/boot/compressed/pgtable_64.c:128 */
+/* arch/x86/boot/compressed/pgtable_64.c */
 	pgdir_shift = 48;
 	ptrs_per_p4d = 512;
 ```
@@ -93,7 +95,7 @@ unsigned int ptrs_per_p4d __ro_after_init = 1;
 `pgtable_l5_enabled()` 是判断当前形态的统一入口，早期启动用变量，之后用 CPU feature 位：
 
 ```c
-/* arch/x86/include/asm/pgtable_64_types.h:36 */
+/* arch/x86/include/asm/pgtable_64_types.h */
 #define pgtable_l5_enabled() cpu_feature_enabled(X86_FEATURE_LA57)
 ```
 
@@ -104,7 +106,7 @@ unsigned int ptrs_per_p4d __ro_after_init = 1;
 三个折叠宏在 `include/asm-generic/` 下：
 
 ```c
-/* include/asm-generic/pgtable-nop4d.h:7 */
+/* include/asm-generic/pgtable-nop4d.h */
 #define __PAGETABLE_P4D_FOLDED 1
 ```
 
@@ -113,7 +115,7 @@ unsigned int ptrs_per_p4d __ro_after_init = 1;
 折叠对代码的影响体现在各处条件定义：
 
 ```c
-/* arch/x86/include/asm/pgtable.h:67 */
+/* arch/x86/include/asm/pgtable.h */
 #ifndef __PAGETABLE_P4D_FOLDED
 #define set_pgd(pgdp, pgd)		native_set_pgd(pgdp, pgd)
 #define pgd_clear(pgd)			(pgtable_l5_enabled() ? native_pgd_clear(pgd) : 0)
@@ -335,7 +337,7 @@ static inline struct ptdesc *virt_to_ptdesc(const void *x)
 `pt_flags` 也不是自有位空间，而是**借用 page flags 的位编号**：
 
 ```c
-/* include/linux/mm.h:3606 */
+/* include/linux/mm.h */
 enum pt_flags {
 	PT_kernel = PG_referenced,
 	PT_reserved = PG_reserved,
@@ -684,7 +686,7 @@ pmd = pmd_offset(pud, address);
 
 ### The pte_offset_map Family: Semantics Changed after v6.11
 
-拿到 pmd 之后访问 PTE 表，是页表并发里最微妙的一步。现代内核的接口不是"算个指针"，而是一个**可能失败的映射操作**：
+拿到 pmd 之后访问 PTE 表，是页表并发里最微妙的一步。7.2.7 里接口仍不是"算个指针"，而是一个**可能失败的映射操作**（该语义变更始于 v6.11）：
 
 ```c
 pte_t *__pte_offset_map(pmd_t *pmd, unsigned long addr, pmd_t *pmdvalp)

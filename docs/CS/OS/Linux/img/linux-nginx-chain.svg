@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1111" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1122" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="560" fill="#FCFBF6"/>
+  <rect width="980" height="560" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">一次 Nginx 请求穿过 Linux：三条纵向链 + 中断做节拍</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">按 Architecture.md 的六个 Stage 串起来：进程是执行者，内存是载体，网络是来源与去处</text>
+  <rect x="30" y="88" width="290" height="104" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="40" y="88" width="270" height="3" rx="2" fill="#C8553D"/>
+  <text x="44" y="112" font-size="11.2" fill="#22303C" text-anchor="start" font-weight="700">① 准备：worker 睡在 epoll_wait</text>
+  <text x="44" y="130" font-size="8.8" fill="#C8553D" text-anchor="start" font-weight="700">进程 · 内存</text>
+  <text x="44" y="150" font-size="9.4" fill="#33414F" text-anchor="start">master fork worker，写时复制共享页</text>
+  <text x="44" y="167.5" font-size="9.4" fill="#33414F" text-anchor="start">没连接 → 等待队列睡眠、让出 CPU</text>
+  <text x="44" y="185" font-size="9.4" fill="#33414F" text-anchor="start">此刻机器上没有人在忙等</text>
+  <rect x="345" y="88" width="290" height="104" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="355" y="88" width="270" height="3" rx="2" fill="#C08A2E"/>
+  <text x="359" y="112" font-size="11.2" fill="#22303C" text-anchor="start" font-weight="700">② 收包：硬中断敲一下拍子</text>
+  <text x="359" y="130" font-size="8.8" fill="#C08A2E" text-anchor="start" font-weight="700">硬件 · 中断</text>
+  <text x="359" y="150" font-size="9.4" fill="#33414F" text-anchor="start">网卡 DMA 写进接收缓冲（buddy 页）</text>
+  <text x="359" y="167.5" font-size="9.4" fill="#33414F" text-anchor="start">硬中断只记缓冲、关本网卡中断</text>
+  <text x="359" y="185" font-size="9.4" fill="#33414F" text-anchor="start">触发 NET_RX 软中断后立刻返回</text>
+  <rect x="660" y="88" width="290" height="104" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="670" y="88" width="270" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="674" y="112" font-size="11.2" fill="#22303C" text-anchor="start" font-weight="700">③ 协议栈：NAPI 批量收包</text>
+  <text x="674" y="130" font-size="8.8" fill="#7A5AA6" text-anchor="start" font-weight="700">网络 · 内存</text>
+  <text x="674" y="150" font-size="9.4" fill="#33414F" text-anchor="start">NAPI 轮询：一个包一个 sk_buff</text>
+  <text x="674" y="167.5" font-size="9.4" fill="#33414F" text-anchor="start">IP 查路由 → TCP 序号 / ACK / 拥塞</text>
+  <text x="674" y="185" font-size="9.4" fill="#33414F" text-anchor="start">按四元组挂进对应 socket 队列</text>
+  <rect x="660" y="224" width="290" height="104" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="670" y="224" width="270" height="3" rx="2" fill="#C8553D"/>
+  <text x="674" y="248" font-size="11.2" fill="#22303C" text-anchor="start" font-weight="700">④ 唤醒：网络链接到进程链</text>
+  <text x="674" y="266" font-size="8.8" fill="#C8553D" text-anchor="start" font-weight="700">网络 → 进程</text>
+  <text x="674" y="286" font-size="9.4" fill="#33414F" text-anchor="start">epoll 注册时已挂好等待队列回调</text>
+  <text x="674" y="303.5" font-size="9.4" fill="#33414F" text-anchor="start">try_to_wake_up：放回运行队列</text>
+  <text x="674" y="321" font-size="9.4" fill="#33414F" text-anchor="start">EPOLLEXCLUSIVE 防惊群，等调度器点名</text>
+  <rect x="345" y="224" width="290" height="104" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="355" y="224" width="270" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="359" y="248" font-size="11.2" fill="#22303C" text-anchor="start" font-weight="700">⑤ 读请求：文件与页缓存</text>
+  <text x="359" y="266" font-size="8.8" fill="#2E7D5B" text-anchor="start" font-weight="700">文件 · 内存</text>
+  <text x="359" y="286" font-size="9.4" fill="#33414F" text-anchor="start">read 把 SKB 载荷拷进用户缓冲</text>
+  <text x="359" y="303.5" font-size="9.4" fill="#33414F" text-anchor="start">文件命中页缓存 → 直接读内存</text>
+  <text x="359" y="321" font-size="9.4" fill="#33414F" text-anchor="start">未命中 → 分页、读盘、进页缓存</text>
+  <rect x="30" y="224" width="290" height="104" rx="10" fill="#FFFDF8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="40" y="224" width="270" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="44" y="248" font-size="11.2" fill="#22303C" text-anchor="start" font-weight="700">⑥ 回包：qdisc 与零拷贝</text>
+  <text x="44" y="266" font-size="8.8" fill="#3C6E9F" text-anchor="start" font-weight="700">网络 · 内存</text>
+  <text x="44" y="286" font-size="9.4" fill="#33414F" text-anchor="start">写 socket → TCP 发送队列 → qdisc</text>
+  <text x="44" y="303.5" font-size="9.4" fill="#33414F" text-anchor="start">网卡 DMA 发出；对端 ACK 前页保留</text>
+  <text x="44" y="321" font-size="9.4" fill="#33414F" text-anchor="start">静态文件 sendfile：页缓存直达网卡</text>
+  <path d="M322 140 L343 140" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M637 140 L658 140" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M805 194 L805 222" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M658 276 L637 276" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M343 276 L322 276" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="30" y="352" font-size="10.8" fill="#22303C" text-anchor="start" font-weight="700">三张被所有链共享的对象：</text>
+  <rect x="30" y="362" width="290" height="46" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="42" y="382" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">task_struct</text>
+  <text x="42" y="400" font-size="9.1" fill="#6C7A88" text-anchor="start">进程：谁在跑、状态、调度实体</text>
+  <rect x="345" y="362" width="290" height="46" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="357" y="382" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">struct page / folio</text>
+  <text x="357" y="400" font-size="9.1" fill="#6C7A88" text-anchor="start">内存：每页的账本（buddy / slab / 页缓存）</text>
+  <rect x="660" y="362" width="290" height="46" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="672" y="382" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">sk_buff</text>
+  <text x="672" y="400" font-size="9.1" fill="#6C7A88" text-anchor="start">网络：一个包的载体（DMA 填充 → socket 队列）</text>
+  <rect x="30" y="424" width="920" height="112" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="448" font-size="10.2" fill="#495057" text-anchor="start">主线一句话：一切始于中断、终于中断；进程是执行者，内存是载体，网络是来源与去处，中断是节拍器。</text>
+  <text x="48" y="470" font-size="10.2" fill="#495057" text-anchor="start">压力下才见真章：内存紧 → 慢路径 / kswapd 回收；页太碎 → Compaction；跨 NUMA → 平衡；都失败 → OOM killer 杀 worker，master 再 fork 补位回到 ①。</text>
+  <text x="48" y="492" font-size="10.2" fill="#495057" text-anchor="start">容器里这条链不变，只是外面加了 namespace（看什么）与 cgroup（用多少）；静态文件走 sendfile，页缓存与网卡 DMA 在内存层直接对接。</text>
+  <text x="48" y="516" font-size="9.9" fill="#8A6A4F" text-anchor="start">展开读：Architecture.md 的六个 Stage · proc/README · mm/README · net/README · IO/epoll · ZeroCopy</text>
+</svg>

@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="953" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="964" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="690" fill="#FCFBF6"/>
+  <rect width="1200" height="690" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">TCP 的控制回路：字节怎么走、ACK 怎么回、定时器怎么兜底</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜发送不是“想发就发”，接收不是“收到就交”；每轮 ACK 或定时器事件后重新算额度</text>
+  <rect x="36" y="84" width="552" height="304" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="106" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">发送端：写入 -&gt; 出队发送 -&gt; 记账 -&gt; 等 ACK</text>
+  <rect x="52" y="116" width="230" height="84" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="116" width="214" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="134" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">① 写：tcp_sendmsg_locked</text>
+  <text x="63" y="150" font-size="6.9" fill="#33414F" text-anchor="start">copy_from_iter -&gt; sk_buff</text>
+  <text x="63" y="162.4" font-size="6.9" fill="#33414F" text-anchor="start">受 SO_SNDBUF / sk_wmem_queued 限制</text>
+  <text x="63" y="174.8" font-size="6.9" fill="#33414F" text-anchor="start">不足时 sk_stream_wait_memory 睡眠</text>
+  <text x="63" y="187.2" font-size="6.9" fill="#33414F" text-anchor="start">先入 sk_write_queue，不立即发</text>
+  <rect x="310" y="116" width="260" height="84" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="318" y="116" width="244" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="320" y="134" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">② 发：tcp_write_xmit</text>
+  <text x="321" y="150" font-size="6.9" fill="#33414F" text-anchor="start">逐个问：cwnd 额度、rwnd、TSO 段数</text>
+  <text x="321" y="162.4" font-size="6.9" fill="#33414F" text-anchor="start">tcp_snd_wnd_test() 不过就停（rwnd 受限）</text>
+  <text x="321" y="174.8" font-size="6.9" fill="#33414F" text-anchor="start">tcp_nagle_test() / tso_fragment()</text>
+  <text x="321" y="187.2" font-size="6.9" fill="#33414F" text-anchor="start">tcp_transmit_skb() 交给 IP 与 qdisc</text>
+  <rect x="310" y="232" width="260" height="88" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="318" y="232" width="244" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="320" y="250" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">③ 记：tcp_event_new_data_sent</text>
+  <text x="321" y="266" font-size="6.9" fill="#33414F" text-anchor="start">packets_out += pcount；snd_nxt 前移</text>
+  <text x="321" y="278.4" font-size="6.9" fill="#33414F" text-anchor="start">skb 从 sk_write_queue 迁入 tcp_rtx_queue</text>
+  <text x="321" y="290.8" font-size="6.9" fill="#33414F" text-anchor="start">首次在飞或 TLP 中断时 tcp_rearm_rto()</text>
+  <text x="321" y="303.2" font-size="6.9" fill="#33414F" text-anchor="start">有包发出 -&gt; tcp_schedule_loss_probe()</text>
+  <rect x="52" y="232" width="230" height="88" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="232" width="214" height="3" rx="2" fill="#C08A2E"/>
+  <text x="62" y="250" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">④ 回：tcp_ack</text>
+  <text x="63" y="266" font-size="6.9" fill="#33414F" text-anchor="start">tcp_clean_rtx_queue() 释放已确认 skb</text>
+  <text x="63" y="278.4" font-size="6.9" fill="#33414F" text-anchor="start">RTT 更新 srtt_us / rttvar_us</text>
+  <text x="63" y="290.8" font-size="6.9" fill="#33414F" text-anchor="start">调拥塞算法回调，可继续发新数据</text>
+  <text x="63" y="303.2" font-size="6.9" fill="#33414F" text-anchor="start">唤醒 sk_stream_wait_memory 的写者</text>
+  <path d="M282 158 L310 158" fill="none" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <path d="M440 200 L440 232" fill="none" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <path d="M310 274 L282 274" fill="none" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <rect x="612" y="84" width="552" height="304" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="628" y="106" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">接收端：分流 -&gt; 快慢路径 -&gt; 交付 -&gt; 发 ACK</text>
+  <rect x="628" y="116" width="520" height="74" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="636" y="116" width="504" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="638" y="134" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">① 收包：tcp_v4_rcv -&gt; tcp_v4_do_rcv</text>
+  <text x="639" y="149" font-size="6.9" fill="#33414F" text-anchor="start">校验 TCP 头 -&gt; __inet_lookup_skb 按四元组找 sock</text>
+  <text x="639" y="161.2" font-size="6.9" fill="#33414F" text-anchor="start">socket 被用户态锁住：tcp_add_backlog() 排队，release_sock() 再处理</text>
+  <text x="639" y="173.4" font-size="6.9" fill="#33414F" text-anchor="start">ESTABLISHED 直接 tcp_rcv_established()；其余状态走 tcp_rcv_state_process()</text>
+  <rect x="628" y="202" width="254" height="90" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="636" y="202" width="238" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="638" y="220" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">② 快路径：头部预测</text>
+  <text x="639" y="236" font-size="6.9" fill="#33414F" text-anchor="start">pred_flags 匹配且 seq == rcv_nxt</text>
+  <text x="639" y="248.4" font-size="6.9" fill="#33414F" text-anchor="start">直接 tcp_queue_rcv() 入 sk_receive_queue</text>
+  <text x="639" y="260.8" font-size="6.9" fill="#33414F" text-anchor="start">顺手 tcp_ack() / 处理 SACK</text>
+  <text x="639" y="273.2" font-size="6.9" fill="#33414F" text-anchor="start">无乱序、无异常标志时最省</text>
+  <rect x="894" y="202" width="254" height="90" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="902" y="202" width="238" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="904" y="220" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">③ 慢路径：乱序与异常</text>
+  <text x="905" y="236" font-size="6.9" fill="#33414F" text-anchor="start">tcp_data_queue() -&gt; out_of_order_queue 红黑树</text>
+  <text x="905" y="248.4" font-size="6.9" fill="#33414F" text-anchor="start">缺口补齐前先挂起，等前序到达</text>
+  <text x="905" y="260.8" font-size="6.9" fill="#33414F" text-anchor="start">ACK 带 SACK 块告诉对端洞在哪</text>
+  <text x="905" y="273.2" font-size="6.9" fill="#33414F" text-anchor="start">PAWS / 窗口变化 / URG 也在这里处理</text>
+  <rect x="628" y="304" width="520" height="70" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="636" y="304" width="504" height="3" rx="2" fill="#2B7A78"/>
+  <text x="638" y="322" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">④ 交付：tcp_data_ready() 与 tcp_cleanup_rbuf()</text>
+  <text x="639" y="337" font-size="6.9" fill="#33414F" text-anchor="start">tcp_epollin_ready() 满足 -&gt; 唤醒 recv（sk_data_ready）</text>
+  <text x="639" y="349.2" font-size="6.9" fill="#33414F" text-anchor="start">应用读走后 tcp_cleanup_rbuf() 判断是否补窗口更新 ACK</text>
+  <text x="639" y="361.4" font-size="6.9" fill="#33414F" text-anchor="start">窗口涨得足够多才发 window update，避免糊涂窗口综合征</text>
+  <path d="M755 190 L755 202" fill="none" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <path d="M1021 190 L1021 202" fill="none" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <path d="M755 292 L755 304" fill="none" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <path d="M1021 292 L1021 304" fill="none" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <path d="M628 340 L600 340 L600 362 L167 362 L167 322" fill="none" stroke="#3C6E9F" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#ar2)"/>
+  <text x="336" y="355" font-size="7.2" fill="#3C6E9F" text-anchor="start" font-weight="600">ACK / SACK / ECE 回到发送端</text>
+  <rect x="36" y="412" width="552" height="172" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="412" width="536" height="3" rx="2" fill="#B03A2E"/>
+  <text x="46" y="432" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">定时器：一个 pending 槽，多种截止时间</text>
+  <text x="47" y="451" font-size="6.9" fill="#33414F" text-anchor="start">tcp_retransmit_timer 到点 -&gt; tcp_write_timer_handler() 按 icsk_pending 分派</text>
+  <text x="47" y="465.8" font-size="6.9" fill="#33414F" text-anchor="start">  ICSK_TIME_RETRANS：RTO 超时 -&gt; tcp_retransmit_timer() 退避重传</text>
+  <text x="47" y="480.6" font-size="6.9" fill="#33414F" text-anchor="start">  ICSK_TIME_LOSS_PROBE：TLP 尾包探测 -&gt; 只发探针，不急着降 cwnd</text>
+  <text x="47" y="495.4" font-size="6.9" fill="#33414F" text-anchor="start">  ICSK_TIME_REO_TIMEOUT：RACK 重排超时 -&gt; 标记丢失并重传</text>
+  <text x="47" y="510.2" font-size="6.9" fill="#33414F" text-anchor="start">  ICSK_TIME_PROBE0：零窗口探测 -&gt; 对端窗口打开前定周期问一问</text>
+  <text x="47" y="525" font-size="6.9" fill="#33414F" text-anchor="start">切换类型要 inet_csk_reset_xmit_timer() 重新武装，并补偿已流逝时间</text>
+  <text x="47" y="539.8" font-size="6.9" fill="#33414F" text-anchor="start">延迟 ACK 走独立的 icsk_delack_timer；keepalive 是另一只 timer</text>
+  <rect x="612" y="412" width="552" height="172" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="620" y="412" width="536" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="622" y="432" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">四本账：决定此刻能发多少、能收多少</text>
+  <text x="623" y="451" font-size="6.9" fill="#33414F" text-anchor="start">窗口账：额度 = min(snd_cwnd, snd_wnd) - in_flight（packets_out）</text>
+  <text x="623" y="465.8" font-size="6.9" fill="#33414F" text-anchor="start">时间账：srtt_us / rttvar_us -&gt; icsk_rto；RACK/TLP 把等待切成可判定事件</text>
+  <text x="623" y="480.6" font-size="6.9" fill="#33414F" text-anchor="start">内存账：sk_wmem_queued / sk_rmem_alloc；全局 tcp_mem + memcg 双闸门</text>
+  <text x="623" y="495.4" font-size="6.9" fill="#33414F" text-anchor="start">拥塞账：icsk_ca_ops；Open 慢启动/加性增，CWR/Recovery 走 PRR</text>
+  <text x="623" y="510.2" font-size="6.9" fill="#33414F" text-anchor="start">接收账：rcv_wnd / window_clamp / rcv_ssthresh 与 DRS 自动调参</text>
+  <text x="623" y="525" font-size="6.9" fill="#33414F" text-anchor="start">ss -ti 的 rwnd_limited / sndbuf_limited / notsent 能帮你定位</text>
+  <rect x="36" y="600" width="1128" height="56" rx="12" fill="#FFF9EE" stroke="#E7D4AE" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="623" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">一句话记住：发送端每收到一个 ACK 或定时器事件，就重新算一次额度。</text>
+  <text x="54" y="642" font-size="8" fill="#33414F" text-anchor="start">排查 TCP 时先问：是哪本账先见底——窗口、时间、内存，还是拥塞状态？</text>
+</svg>

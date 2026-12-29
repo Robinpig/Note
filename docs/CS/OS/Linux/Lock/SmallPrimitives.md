@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 `Lock/` 目录里那些"大块头"（spinlock / mutex / rwsem / RCU）之外，还有一批**为特定场景量身定做的小原语**：它们要么是为了省内存（把锁塞进一个字的某个 bit）、要么是为了把"关本地中断"这种隐式临界区变成 lockdep 可追踪的对象、要么是为某种极端的读写比做特殊优化。本篇逐个过一遍，重点讲清"它解决了什么、代价是什么、在哪用"。
 
 > seqlock 的源码级细节见 [rwlock / rwsem / seqlock](/docs/CS/OS/Linux/Lock/rwsem.md)；lockdep 死锁检测见 [lockdep](/docs/CS/OS/Linux/Lock/lockdep.md)。

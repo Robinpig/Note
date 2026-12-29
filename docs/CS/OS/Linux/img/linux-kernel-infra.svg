@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="606" viewBox="0 0 980 606" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="408" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="419" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="606" fill="#FCFBF6"/>
+  <rect width="980" height="606" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">内核基础设施：printk、kprobes、ftrace、Rust</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux 7.2.7：日志怎么写、断点怎么插、函数怎么跟、新驱动怎么用 Rust 写</text>
+  <rect x="30" y="82" width="212" height="330" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="188" height="4" rx="2" fill="#C8553D"/>
+  <text x="43" y="106" font-size="9.7" fill="#22303C" text-anchor="start" font-weight="700">printk：日志三阶段</text>
+  <text x="43" y="130" font-size="8.2" fill="#495057" text-anchor="start">vprintk_store() 写 ringbuffer</text>
+  <text x="43" y="145.4" font-size="8.2" fill="#495057" text-anchor="start">prb_reserve → 提交描述符</text>
+  <text x="43" y="160.8" font-size="8.2" fill="#495057" text-anchor="start">printk_ringbuffer：描述符环+文本环</text>
+  <text x="43" y="176.2" font-size="8.2" fill="#495057" text-anchor="start">console_unlock 分发 console</text>
+  <text x="43" y="191.6" font-size="8.2" fill="#495057" text-anchor="start">nbcon：panic/NMI 原子 write_atomic</text>
+  <text x="43" y="207" font-size="8.2" fill="#495057" text-anchor="start">dmesg 读 /dev/kmsg / syslog</text>
+  <text x="43" y="222.4" font-size="8.2" fill="#495057" text-anchor="start">pstore/ramoops 保留重启前日志</text>
+  <rect x="258" y="82" width="212" height="330" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="270" y="82" width="188" height="4" rx="2" fill="#C08A2E"/>
+  <text x="271" y="106" font-size="9.7" fill="#22303C" text-anchor="start" font-weight="700">kprobes：断点动态插桩</text>
+  <text x="271" y="130" font-size="8.2" fill="#495057" text-anchor="start">register_kprobe 保存原字节</text>
+  <text x="271" y="145.4" font-size="8.2" fill="#495057" text-anchor="start">写 int3(0xcc) → #BP 异常</text>
+  <text x="271" y="160.8" font-size="8.2" fill="#495057" text-anchor="start">kprobe_int3_handler → pre_handler</text>
+  <text x="271" y="176.2" font-size="8.2" fill="#495057" text-anchor="start">单步原指令 → post_handler</text>
+  <text x="271" y="191.6" font-size="8.2" fill="#495057" text-anchor="start">struct kprobe：addr/opcode/handler</text>
+  <text x="271" y="207" font-size="8.2" fill="#495057" text-anchor="start">optimize_kprobe 可改 jmp 到 trampoline</text>
+  <text x="271" y="222.4" font-size="8.2" fill="#495057" text-anchor="start">kretprobe 换返回地址；事件进 tracefs</text>
+  <rect x="486" y="82" width="212" height="330" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="498" y="82" width="188" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="499" y="106" font-size="9.7" fill="#22303C" text-anchor="start" font-weight="700">ftrace：函数跟踪底座</text>
+  <text x="499" y="130" font-size="8.2" fill="#495057" text-anchor="start">函数入口 call __fentry__</text>
+  <text x="499" y="145.4" font-size="8.2" fill="#495057" text-anchor="start">可改写为 nop 或 jmp ftrace_caller</text>
+  <text x="499" y="160.8" font-size="8.2" fill="#495057" text-anchor="start">register_ftrace_function 挂 ops</text>
+  <text x="499" y="176.2" font-size="8.2" fill="#495057" text-anchor="start">ftrace_caller → ops-&gt;func(ip,..)</text>
+  <text x="499" y="191.6" font-size="8.2" fill="#495057" text-anchor="start">function / function_graph tracer</text>
+  <text x="499" y="207" font-size="8.2" fill="#495057" text-anchor="start">事件写 per-cpu ringbuffer</text>
+  <text x="499" y="222.4" font-size="8.2" fill="#495057" text-anchor="start">tracefs 控制 filter 与 trace_pipe</text>
+  <text x="499" y="237.8" font-size="8.2" fill="#495057" text-anchor="start">BPF fentry/fexit 建在它上面</text>
+  <rect x="714" y="82" width="212" height="330" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="726" y="82" width="188" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="727" y="106" font-size="9.7" fill="#22303C" text-anchor="start" font-weight="700">Rust for Linux：受约束的驱动</text>
+  <text x="727" y="130" font-size="8.2" fill="#495057" text-anchor="start">kernel crate：Arc/Mutex/Device/Pci</text>
+  <text x="727" y="145.4" font-size="8.2" fill="#495057" text-anchor="start">Module trait：init 返回 Result&lt;Self&gt;</text>
+  <text x="727" y="160.8" font-size="8.2" fill="#495057" text-anchor="start">Drop 负责卸载清理</text>
+  <text x="727" y="176.2" font-size="8.2" fill="#495057" text-anchor="start">module! 宏声明元数据与参数</text>
+  <text x="727" y="191.6" font-size="8.2" fill="#495057" text-anchor="start">InPlaceModule + pin-init 就地构造</text>
+  <text x="727" y="207" font-size="8.2" fill="#495057" text-anchor="start">rustc(LLVM) → .o → Kbuild 成 .ko</text>
+  <text x="727" y="222.4" font-size="8.2" fill="#495057" text-anchor="start">与 C ABI 互操作；unsafe 需写安全前提</text>
+  <text x="727" y="237.8" font-size="8.2" fill="#495057" text-anchor="start">所有权/借用检查消除 UAF 与数据竞争</text>
+  <rect x="30" y="424" width="920" height="124" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="424" width="896" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="44" y="446" font-size="10.1" fill="#22303C" text-anchor="start" font-weight="700">四条线怎么连起来</text>
+  <text x="44" y="468" font-size="8.6" fill="#495057" text-anchor="start">① ftrace 是动态追踪底座：fentry/fexit、function tracer、BPF trampoline 都依赖它；kprobe 在不能改 fentry 的位置用 int3 兜底。</text>
+  <text x="44" y="484" font-size="8.6" fill="#495057" text-anchor="start">② printk 是最后输出通道：panic/NMI 走 nbcon 原子写，正常路径先入 ringbuffer 再异步刷 console。</text>
+  <text x="44" y="500" font-size="8.6" fill="#495057" text-anchor="start">③ Rust 模块与 C 模块 ABI 等价：同样的 module_init/exit 与导出符号，内部由所有权、借用检查与 pin-init 约束生命周期。</text>
+  <text x="44" y="516" font-size="8.6" fill="#495057" text-anchor="start">④ 观测链路：tracefs/perf 读 ftrace/kprobe 事件；bpftrace 把 kprobe/uprobe/tracepoint 变成 BPF 程序；排障先 dmesg，再 ftrace/BPF 抓现场。</text>
+  <rect x="30" y="560" width="920" height="36" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="583" font-size="8.8" fill="#33414F" text-anchor="start">读法：四列各自独立；下方四条线说明关系。先记“printk 输出、kprobe 断点、ftrace 钩子、Rust 写驱动”。</text>
+</svg>

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="630" viewBox="0 0 980 630" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="602" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="613" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="630" fill="#FCFBF6"/>
+  <rect width="980" height="630" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">性能案例地图：同一个症状，不同的内核机制</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">8 个教学案例：先找错位，再找机制；数字仅作量级示意，诊断逻辑来自 v7.2.7</text>
+  <rect x="30" y="84" width="450" height="108" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="84" width="426" height="4" rx="2" fill="#C8553D"/>
+  <text x="44" y="109" font-size="10.5" fill="#C8553D" text-anchor="start" font-weight="700">01</text>
+  <text x="72" y="109" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">CPU 45% 却每 100ms 抖一次</text>
+  <text x="44" y="132" font-size="8.4" fill="#495057" text-anchor="start">误判：CPU 有余量，不是 CPU 问题</text>
+  <text x="44" y="148.4" font-size="8.4" fill="#495057" text-anchor="start">真因：cgroup cpu.max 周期初抢光 quota</text>
+  <text x="44" y="164.8" font-size="8.4" fill="#495057" text-anchor="start">先看：cpu.stat 的 nr_throttled / throttled_usec</text>
+  <rect x="500" y="84" width="450" height="108" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="512" y="84" width="426" height="4" rx="2" fill="#C08A2E"/>
+  <text x="514" y="109" font-size="10.5" fill="#C08A2E" text-anchor="start" font-weight="700">02</text>
+  <text x="542" y="109" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">load 30，但 CPU 几乎空闲</text>
+  <text x="514" y="132" font-size="8.4" fill="#495057" text-anchor="start">误判：负载高就是 CPU 不够</text>
+  <text x="514" y="148.4" font-size="8.4" fill="#495057" text-anchor="start">真因：D 状态进程阻塞（NFS/块层/swap）</text>
+  <text x="514" y="164.8" font-size="8.4" fill="#495057" text-anchor="start">先看：ps 状态 D + iostat await + mount</text>
+  <rect x="30" y="204" width="450" height="108" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="204" width="426" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="44" y="229" font-size="10.5" fill="#7A5AA6" text-anchor="start" font-weight="700">03</text>
+  <text x="72" y="229" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">%sys 飙高，top 找不到热进程</text>
+  <text x="44" y="252" font-size="8.4" fill="#495057" text-anchor="start">误判：内核 bug 或系统调用多</text>
+  <text x="44" y="268.4" font-size="8.4" fill="#495057" text-anchor="start">真因：软中断/NET_RX 集中在单核</text>
+  <text x="44" y="284.8" font-size="8.4" fill="#495057" text-anchor="start">先看：/proc/softirqs、softnet_stat、mpstat</text>
+  <rect x="500" y="204" width="450" height="108" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="512" y="204" width="426" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="514" y="229" font-size="10.5" fill="#3C6E9F" text-anchor="start" font-weight="700">04</text>
+  <text x="542" y="229" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">核数翻倍，吞吐却不再增长</text>
+  <text x="514" y="252" font-size="8.4" fill="#495057" text-anchor="start">误判：CPU 不够，继续加核</text>
+  <text x="514" y="268.4" font-size="8.4" fill="#495057" text-anchor="start">真因：伪共享/全局锁/串行段</text>
+  <text x="514" y="284.8" font-size="8.4" fill="#495057" text-anchor="start">先看：perf c2c HITM、perf top、锁热点</text>
+  <rect x="30" y="324" width="450" height="108" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="324" width="426" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="44" y="349" font-size="10.5" fill="#2E7D5B" text-anchor="start" font-weight="700">05</text>
+  <text x="72" y="349" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">fsync 延迟呈周期性尖刺</text>
+  <text x="44" y="372" font-size="8.4" fill="#495057" text-anchor="start">误判：磁盘坏了或 IOPS 不够</text>
+  <text x="44" y="388.4" font-size="8.4" fill="#495057" text-anchor="start">真因：脏页回写节流 / 突发刷盘</text>
+  <text x="44" y="404.8" font-size="8.4" fill="#495057" text-anchor="start">先看：Dirty/Writeback 与尖刺时刻对齐</text>
+  <rect x="500" y="324" width="450" height="108" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="512" y="324" width="426" height="4" rx="2" fill="#C8553D"/>
+  <text x="514" y="349" font-size="10.5" fill="#C8553D" text-anchor="start" font-weight="700">06</text>
+  <text x="542" y="349" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">容器 OOMKilled，宿主内存充足</text>
+  <text x="514" y="372" font-size="8.4" fill="#495057" text-anchor="start">误判：宿主机内存不足</text>
+  <text x="514" y="388.4" font-size="8.4" fill="#495057" text-anchor="start">真因：memcg memory.max 被工作集撞上</text>
+  <text x="514" y="404.8" font-size="8.4" fill="#495057" text-anchor="start">先看：memory.events、memory.peak、PSI</text>
+  <rect x="30" y="444" width="450" height="108" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="444" width="426" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="44" y="469" font-size="10.5" fill="#7A5AA6" text-anchor="start" font-weight="700">07</text>
+  <text x="72" y="469" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">单流吞吐上不去，加带宽没用</text>
+  <text x="44" y="492" font-size="8.4" fill="#495057" text-anchor="start">误判：链路带宽不够</text>
+  <text x="44" y="508.4" font-size="8.4" fill="#495057" text-anchor="start">真因：接收窗口/应用消费慢/RCVBUF 锁</text>
+  <text x="44" y="524.8" font-size="8.4" fill="#495057" text-anchor="start">先看：ss -ti 的 rcv_space、Recv-Q</text>
+  <rect x="500" y="444" width="450" height="108" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="512" y="444" width="426" height="4" rx="2" fill="#6C7A88"/>
+  <text x="514" y="469" font-size="10.5" fill="#6C7A88" text-anchor="start" font-weight="700">08</text>
+  <text x="542" y="469" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">打开观测后服务反而更慢</text>
+  <text x="514" y="492" font-size="8.4" fill="#495057" text-anchor="start">误判：业务突然退化了</text>
+  <text x="514" y="508.4" font-size="8.4" fill="#495057" text-anchor="start">真因：perf 采样/kprobe/int3 探针开销</text>
+  <text x="514" y="524.8" font-size="8.4" fill="#495057" text-anchor="start">先看：关闭探针对照 + 探针命中频率</text>
+  <rect x="30" y="570" width="920" height="40" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="595" font-size="8.8" fill="#33414F" text-anchor="start">读法：先按症状找卡 → 用“先看”确认维度 → 到正文对应案例读机制、修复与复测；不要跳过第一步直接改参数。</text>
+</svg>

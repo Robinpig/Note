@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="610" viewBox="0 0 980 610" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="402" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="413" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="610" fill="#FCFBF6"/>
+  <rect width="980" height="610" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">内核安全原语：一次系统调用要过几道门</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux 7.2.7：seccomp 先筛系统调用，capability 判权，LSM 做策略，hardening 守内核自身</text>
+  <rect x="30" y="82" width="140" height="74" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="116" height="4" rx="2" fill="#6C7A88"/>
+  <text x="42" y="104" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">用户进程</text>
+  <text x="42" y="122" font-size="8.4" fill="#495057" text-anchor="start">syscall 指令</text>
+  <text x="42" y="137" font-size="8" fill="#495057" text-anchor="start">寄存器传参</text>
+  <path d="M171 119 L182 119" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="186" y="82" width="140" height="74" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="198" y="82" width="116" height="4" rx="2" fill="#C8553D"/>
+  <text x="198" y="104" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">seccomp</text>
+  <text x="198" y="122" font-size="8.4" fill="#495057" text-anchor="start">cBPF 过滤链</text>
+  <text x="198" y="137" font-size="8" fill="#495057" text-anchor="start">no_new_privs / CAP_SYS_ADMIN</text>
+  <path d="M327 119 L338 119" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="342" y="82" width="140" height="74" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="354" y="82" width="116" height="4" rx="2" fill="#C08A2E"/>
+  <text x="354" y="104" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">capability</text>
+  <text x="354" y="122" font-size="8.4" fill="#495057" text-anchor="start">cred 五组能力</text>
+  <text x="354" y="137" font-size="8" fill="#495057" text-anchor="start">沿 user_ns 向上判权</text>
+  <path d="M483 119 L494 119" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="498" y="82" width="140" height="74" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="82" width="116" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="510" y="104" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">LSM Hook</text>
+  <text x="510" y="122" font-size="8.4" fill="#495057" text-anchor="start">static call 展开</text>
+  <text x="510" y="137" font-size="8" fill="#495057" text-anchor="start">CONFIG_LSM 排序</text>
+  <path d="M639 119 L650 119" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="654" y="82" width="140" height="74" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="666" y="82" width="116" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="666" y="104" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">LSM 模块</text>
+  <text x="666" y="122" font-size="8.4" fill="#495057" text-anchor="start">SELinux / AppArmor</text>
+  <text x="666" y="137" font-size="8" fill="#495057" text-anchor="start">Landlock / BPF LSM / Yama</text>
+  <path d="M795 119 L806 119" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="810" y="82" width="140" height="74" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="822" y="82" width="116" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="822" y="104" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">对象</text>
+  <text x="822" y="122" font-size="8.4" fill="#495057" text-anchor="start">file / inode / socket</text>
+  <text x="822" y="137" font-size="8" fill="#495057" text-anchor="start">cred / key / bprm</text>
+  <rect x="30" y="180" width="448" height="150" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="180" width="424" height="4" rx="2" fill="#C8553D"/>
+  <text x="44" y="202" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">Capabilities：把 root 的万能权力拆成 40+ 个开关</text>
+  <text x="44" y="224" font-size="8.8" fill="#33414F" text-anchor="start">cred：cap_inheritable / permitted / effective / bset / ambient</text>
+  <text x="44" y="240.4" font-size="8.8" fill="#33414F" text-anchor="start">五个集合；执行文件时按 file capabilities 计算新集合。</text>
+  <text x="44" y="256.8" font-size="8.8" fill="#33414F" text-anchor="start">cap_capable_helper(cred, target_ns, cred_ns, cap)：从目标</text>
+  <text x="44" y="273.2" font-size="8.8" fill="#33414F" text-anchor="start">user_ns 一路往上找，直到 cred_ns；若父命名空间是 cred_ns</text>
+  <text x="44" y="289.6" font-size="8.8" fill="#33414F" text-anchor="start">且属主是 euid，则拥有子命名空间内全部能力。</text>
+  <text x="44" y="306" font-size="8.8" fill="#33414F" text-anchor="start">用户态走 capget/capset，内核用 ns_capable() 查当前 cred。</text>
+  <rect x="502" y="180" width="448" height="150" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="514" y="180" width="424" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="516" y="202" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">Seccomp：系统调用入口的第一道过滤</text>
+  <text x="516" y="224" font-size="8.8" fill="#33414F" text-anchor="start">seccomp_filter：单向链表 prev + bpf_prog + action_cache + notif；</text>
+  <text x="516" y="240.4" font-size="8.8" fill="#33414F" text-anchor="start">安装要求 no_new_privs 或当前 user_ns 的 CAP_SYS_ADMIN。</text>
+  <text x="516" y="256.8" font-size="8.8" fill="#33414F" text-anchor="start">seccomp_run_filters 从头到尾跑完全部 filter，动作优先级取最小</text>
+  <text x="516" y="273.2" font-size="8.8" fill="#33414F" text-anchor="start">（KILL &lt; TRAP &lt; ERRNO &lt; USER_NOTIF &lt; TRACE &lt; LOG &lt; ALLOW）。</text>
+  <text x="516" y="289.6" font-size="8.8" fill="#33414F" text-anchor="start">__secure_computing 在 syscall 入口切换 STRICT/FILTER/DEAD；</text>
+  <text x="516" y="306" font-size="8.8" fill="#33414F" text-anchor="start">返回值决定放行、返回 errno、发 SIGSYS、转发给 tracer/notifier。</text>
+  <rect x="30" y="348" width="292" height="144" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="348" width="268" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="44" y="370" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">LSM 框架：钩子怎么被调用</text>
+  <text x="44" y="392" font-size="8.5" fill="#33414F" text-anchor="start">lsm_hook_defs.h 列出全部钩子（file_open / bprm_check</text>
+  <text x="44" y="407.6" font-size="8.5" fill="#33414F" text-anchor="start">/ task_ptrace / bpf_prog_load / inode_* 等）。</text>
+  <text x="44" y="423.2" font-size="8.5" fill="#33414F" text-anchor="start">7.2.7 用 static call + static branch 每钩子一份：</text>
+  <text x="44" y="438.8" font-size="8.5" fill="#33414F" text-anchor="start">call_int_hook 用 LSM_LOOP_UNROLL 展开，按 CONFIG_LSM</text>
+  <text x="44" y="454.4" font-size="8.5" fill="#33414F" text-anchor="start">顺序调用；返回值不是默认值就提前结束。</text>
+  <text x="44" y="470" font-size="8.5" fill="#33414F" text-anchor="start">DEFINE_LSM 注册 lsm_info，blob_sizes 统合私有数据。</text>
+  <rect x="344" y="348" width="292" height="144" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="356" y="348" width="268" height="4" rx="2" fill="#C08A2E"/>
+  <text x="358" y="370" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">四大可叠加策略</text>
+  <text x="358" y="392" font-size="8.5" fill="#33414F" text-anchor="start">SELinux：标签 + AVC，默认拒绝的强制访问控制；</text>
+  <text x="358" y="407.6" font-size="8.5" fill="#33414F" text-anchor="start">AppArmor：路径/配置文件的 profile，LEGACY_MAJOR|EXCLUSIVE；</text>
+  <text x="358" y="423.2" font-size="8.5" fill="#33414F" text-anchor="start">Landlock：无特权规则集，create_ruleset / add_rule /</text>
+  <text x="358" y="438.8" font-size="8.5" fill="#33414F" text-anchor="start">restrict_self，规则集不可变且沿域层级继承；</text>
+  <text x="358" y="454.4" font-size="8.5" fill="#33414F" text-anchor="start">BPF LSM：把 BPF 程序挂到 bpf_lsm_* 弱符号上，</text>
+  <text x="358" y="470" font-size="8.5" fill="#33414F" text-anchor="start">适合按业务动态写策略；Yama/Loadpin/Lockdown 做补丁。</text>
+  <rect x="658" y="348" width="292" height="144" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="670" y="348" width="268" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="672" y="370" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">Hardening 与 keyring：守住内核自身</text>
+  <text x="672" y="392" font-size="8.5" fill="#33414F" text-anchor="start">KASLR：xf86 解压阶段 choose_random_location 随机化内核基址，</text>
+  <text x="672" y="407.6" font-size="8.5" fill="#33414F" text-anchor="start">kernel_randomize_memory 再随机化 direct map / vmalloc 区域。</text>
+  <text x="672" y="423.2" font-size="8.5" fill="#33414F" text-anchor="start">kCFI：编译期 -fsanitize=kcfi，间接调用前校验类型哈希，</text>
+  <text x="672" y="438.8" font-size="8.5" fill="#33414F" text-anchor="start">kernel/cfi.c 用 __kcfi_traps 记录不匹配地址并触发告警。</text>
+  <text x="672" y="454.4" font-size="8.5" fill="#33414F" text-anchor="start">IMA 度量/签名、模块 PKCS#7 签名、lockdown 阻断 kexec/</text>
+  <text x="672" y="470" font-size="8.5" fill="#33414F" text-anchor="start">debugfs/BTF 读取；keyring 把密钥挂在 cred 上随进程继承。</text>
+  <rect x="30" y="512" width="920" height="76" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="535" font-size="8.9" fill="#33414F" text-anchor="start">读法：上图是一条 syscall 经过的检查链，越晚的关卡越靠近具体对象；不是四选一，而是叠加生效。</text>
+  <text x="48" y="553.2" font-size="8.9" fill="#33414F" text-anchor="start">优先记：seccomp 管“能不能调这个 syscall”，capability 管“有没有这项权限”，LSM 管“这条策略允不允许”。</text>
+  <text x="48" y="571.4" font-size="8.9" fill="#33414F" text-anchor="start">对照：SELinux.md 看标签与 AVC；Security/LSM.md 看钩子框架；Security/hardening.md 看 KASLR/CFI/IMA/模块签名。</text>
+</svg>

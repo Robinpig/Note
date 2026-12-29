@@ -9,6 +9,8 @@
 
 SELinux 通过内核的 **LSM（Linux Security Modules）框架**挂载实现：LSM 在关键内核操作的路径上预留 hook，SELinux（以及 AppArmor、Smack 等）作为一个 LSM 模块实现这些 hook，在 DAC 检查通过后再做强制访问判定。
 
+LSM 框架本身与其他安全原语见 [Security 总览](/docs/CS/OS/Linux/Security/README.md) 与 [LSM](/docs/CS/OS/Linux/Security/LSM.md)。
+
 ## Security Context
 
 一切受控对象都有一个标签，形如四段（实际可更多段）：

@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 [物理内存主线](/docs/CS/OS/Linux/mm/pm.md)把内存按 NUMA 切成了 node，并强调一个事实：**本地内存与远端内存的访问延迟不等价**——跨 socket 访问可能慢一倍以上。但切完 node 只是"有了位置概念"，紧接着的问题是：进程和它访问的页，初始未必待在同一个 node 上。调度器把任务放到哪个 CPU、fork 后内存落在哪个 node、内存被多个 node 上的任务共享——这些都会造成大量"远端访问"。
 
 NUMA 平衡（NUMA balancing）回答的就是"**让任务和它的数据尽量待在同一个 node 上**"。它由两套互补的机制组成：一套是内核自动进行的 **AutoNUMA**（扫描页表制造 hinting fault，按需迁移页），另一套是用户通过 **mempolicy** 显式表达的放置策略；而 `zone_reclaim_mode` 则控制分配失败时"先本地回收还是直接用远端内存"。本篇按这条顺序展开。
@@ -63,8 +65,8 @@ AutoNUMA 是"内核猜"，但数据库等 workload 往往更清楚自己的访�
 | `MPOL_BIND` | 严格限定只能在给定 node 集合分配 |
 | `MPOL_INTERLEAVE` | 在多个 node 间轮询交错分配，打散热点 |
 | `MPOL_LOCAL` | 强制本地分配 |
-| `MPOL_PREFERRED_MANY` | 优先多个 node（6.x） |
-| `MPOL_WEIGHTED_INTERLEAVE` | 按权重交错（6.x，面向性能不对称的 node） |
+| `MPOL_PREFERRED_MANY` | 优先多个 node（7.2.7 仍支持） |
+| `MPOL_WEIGHTED_INTERLEAVE` | 按权重交错（7.2.7 仍支持，面向性能不对称的 node） |
 
 策略有三个作用层级：**进程默认**（`set_mempolicy`）、**单段 VMA**（`mbind`，`VMA` 上挂 `vm_policy`）、**单次分配**（`alloc_pages` 的 `MPOL_F_ADDR` 查 VMA 策略）。`mbind` 还能带 `MPOL_MF_MOVE` / `MPOL_MF_MOVE_ALL` 标志，把**已经分配**的页也迁到新策略指定的 node。带 `MPOL_F_NUMA_BALANCING` 的策略则表示"允许内核再用 AutoNUMA 优化"，是显式策略与自动平衡的衔接点。
 

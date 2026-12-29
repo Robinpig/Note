@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="748" viewBox="0 0 1040 748" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="721" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="732" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1040" height="748" fill="#FCFBF6"/>
+  <rect width="1040" height="748" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">性能案例怎么跨子系统串联：一条 I/O 请求的六站</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7：入口 → 文件系统/页缓存/块层 或 网络协议栈 → 调度/内存/中断底座 → 观测面；案例编号对应 Cases.md</text>
+  <rect x="30" y="86" width="980" height="70" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="86" width="956" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="111" font-size="11" fill="#22303C" text-anchor="start" font-weight="700">请求入口：系统调用与用户态 I/O</text>
+  <text x="46" y="132" font-size="8.4" fill="#33414F" text-anchor="start">read / write / fsync · send / recv · epoll / io_uring · mmap：先确认请求从哪条路径进入，避免把用户态等待误判成内核慢。</text>
+  <rect x="866" y="98" width="73.8" height="16" rx="7" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="902.9" y="109.5" font-size="7.6" fill="#3C6E9F" text-anchor="middle" font-weight="700">Case 8 / 11</text>
+  <rect x="30" y="176" width="548" height="232" rx="10" fill="#FBFCF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="176" width="524" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="46" y="200" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">A. 文件与块路径：读/写/刷盘</text>
+  <text x="46" y="218" font-size="8.2" fill="#6C7A88" text-anchor="start">每一站先问：在等锁、等页、等队列，还是在等设备？</text>
+  <rect x="46" y="236" width="116" height="150" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="54" y="236" width="100" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="58" y="259" font-size="8.9" fill="#22303C" text-anchor="start" font-weight="700">① VFS / 文件系统</text>
+  <text x="58" y="278" font-size="7.7" fill="#33414F" text-anchor="start">ext4 / xfs</text>
+  <text x="58" y="291.5" font-size="7.7" fill="#33414F" text-anchor="start">jbd2 journal</text>
+  <text x="58" y="305" font-size="7.7" fill="#33414F" text-anchor="start">O_DIRECT?</text>
+  <text x="58" y="318.5" font-size="7.7" fill="#33414F" text-anchor="start">fsync / commit</text>
+  <rect x="58" y="363" width="44.8" height="16" rx="7" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="80.4" y="374.5" font-size="7.6" fill="#2E7D5B" text-anchor="middle" font-weight="700">Case 5</text>
+  <rect x="184" y="236" width="116" height="150" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="192" y="236" width="100" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="196" y="259" font-size="8.9" fill="#22303C" text-anchor="start" font-weight="700">② 页缓存与内存</text>
+  <text x="196" y="278" font-size="7.7" fill="#33414F" text-anchor="start">PageCache</text>
+  <text x="196" y="291.5" font-size="7.7" fill="#33414F" text-anchor="start">dirty throttling</text>
+  <text x="196" y="305" font-size="7.7" fill="#33414F" text-anchor="start">Reclaim / MGLRU</text>
+  <text x="196" y="318.5" font-size="7.7" fill="#33414F" text-anchor="start">memcg / THP</text>
+  <rect x="196" y="363" width="85.4" height="16" rx="7" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="238.7" y="374.5" font-size="7.6" fill="#7A5AA6" text-anchor="middle" font-weight="700">Case 2,6,9,10</text>
+  <rect x="322" y="236" width="116" height="150" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="330" y="236" width="100" height="3" rx="2" fill="#C08A2E"/>
+  <text x="334" y="259" font-size="8.9" fill="#22303C" text-anchor="start" font-weight="700">③ 块层</text>
+  <text x="334" y="278" font-size="7.7" fill="#33414F" text-anchor="start">bio / request</text>
+  <text x="334" y="291.5" font-size="7.7" fill="#33414F" text-anchor="start">blk-mq tag</text>
+  <text x="334" y="305" font-size="7.7" fill="#33414F" text-anchor="start">queue depth</text>
+  <text x="334" y="318.5" font-size="7.7" fill="#33414F" text-anchor="start">NVMe / 驱动</text>
+  <rect x="334" y="363" width="62.2" height="16" rx="7" fill="#FFFFFF" stroke="#C08A2E" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="365.1" y="374.5" font-size="7.6" fill="#C08A2E" text-anchor="middle" font-weight="700">Case 5,11</text>
+  <rect x="460" y="236" width="104" height="150" rx="8" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.3" filter="url(#soft)"/>
+  <rect x="468" y="236" width="88" height="3" rx="2" fill="#C8553D"/>
+  <text x="472" y="259" font-size="8.9" fill="#22303C" text-anchor="start" font-weight="700">④ 完成与唤醒</text>
+  <text x="472" y="278" font-size="7.7" fill="#33414F" text-anchor="start">IRQ completion</text>
+  <text x="472" y="291.5" font-size="7.7" fill="#33414F" text-anchor="start">softirq / task</text>
+  <text x="472" y="305" font-size="7.7" fill="#33414F" text-anchor="start">唤醒等待者</text>
+  <text x="472" y="318.5" font-size="7.7" fill="#33414F" text-anchor="start">D 状态记账</text>
+  <rect x="472" y="363" width="44.8" height="16" rx="7" fill="#FFFFFF" stroke="#C8553D" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="494.4" y="374.5" font-size="7.6" fill="#C8553D" text-anchor="middle" font-weight="700">Case 2</text>
+  <path d="M162 310 L182 310" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M300 310 L320 310" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M438 310 L458 310" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="600" y="176" width="410" height="232" rx="10" fill="#FAFCFE" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="612" y="176" width="386" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="616" y="200" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">B. 网络路径：收发与连接</text>
+  <text x="616" y="218" font-size="8.2" fill="#6C7A88" text-anchor="start">每一站先问：窗口、队列、软中断，还是表项耗尽？</text>
+  <rect x="616" y="230" width="378" height="38" rx="7" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="624" y="230" width="3" height="38" rx="2" fill="#3C6E9F"/>
+  <text x="634" y="245" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">① socket / TCP</text>
+  <text x="634" y="260" font-size="7.5" fill="#33414F" text-anchor="start">rcv/snd buffer · window · pacing · TIME_WAIT</text>
+  <rect x="932" y="241" width="62.2" height="16" rx="7" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="963.1" y="252.5" font-size="7.6" fill="#3C6E9F" text-anchor="middle" font-weight="700">Case 7,14</text>
+  <path d="M805 268 L805 273" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="616" y="274" width="378" height="38" rx="7" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="624" y="274" width="3" height="38" rx="2" fill="#7A5AA6"/>
+  <text x="634" y="289" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">② netfilter / conntrack</text>
+  <text x="634" y="304" font-size="7.5" fill="#33414F" text-anchor="start">NF_HOOK · conntrack 表项 · NAT</text>
+  <rect x="932" y="285" width="50.6" height="16" rx="7" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="957.3" y="296.5" font-size="7.6" fill="#7A5AA6" text-anchor="middle" font-weight="700">Case 13</text>
+  <path d="M805 312 L805 317" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="616" y="318" width="378" height="38" rx="7" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="624" y="318" width="3" height="38" rx="2" fill="#C08A2E"/>
+  <text x="634" y="333" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">③ Qdisc / 驱动发送</text>
+  <text x="634" y="348" font-size="7.5" fill="#33414F" text-anchor="start">fq_codel · 队列 · TSQ / pacing</text>
+  <rect x="932" y="329" width="44.8" height="16" rx="7" fill="#FFFFFF" stroke="#C08A2E" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="954.4" y="340.5" font-size="7.6" fill="#C08A2E" text-anchor="middle" font-weight="700">Case 7</text>
+  <path d="M805 356 L805 361" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="616" y="362" width="378" height="38" rx="7" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="624" y="362" width="3" height="38" rx="2" fill="#C8553D"/>
+  <text x="634" y="377" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">④ NAPI / softirq / backlog</text>
+  <text x="634" y="392" font-size="7.5" fill="#33414F" text-anchor="start">预算 · time_squeeze · RPS · 中断绑核</text>
+  <rect x="932" y="373" width="44.8" height="16" rx="7" fill="#FFFFFF" stroke="#C8553D" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="954.4" y="384.5" font-size="7.6" fill="#C8553D" text-anchor="middle" font-weight="700">Case 3</text>
+  <path d="M495 176 L495 158" fill="none" stroke="#6C7A88" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+  <path d="M805 176 L805 158" fill="none" stroke="#6C7A88" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+  <rect x="30" y="426" width="980" height="138" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="450" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">共享底座：路径下面永远压着调度、内存与中断</text>
+  <rect x="46" y="462" width="300" height="88" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="56" y="462" width="280" height="3" rx="2" fill="#C08A2E"/>
+  <text x="62" y="486" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">调度与 CPU 配额</text>
+  <text x="62" y="505" font-size="7.8" fill="#33414F" text-anchor="start">EEVDF · cgroup cpu.max · cpufreq</text>
+  <text x="62" y="519" font-size="7.8" fill="#33414F" text-anchor="start">steal time · 锁争用 / cache line</text>
+  <rect x="260.2" y="520" width="73.8" height="16" rx="7" fill="#FFFFFF" stroke="#C08A2E" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="297.1" y="531.5" font-size="7.6" fill="#C08A2E" text-anchor="middle" font-weight="700">Case 1,4,12</text>
+  <rect x="360" y="462" width="310" height="88" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="370" y="462" width="290" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="376" y="486" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">内存底座</text>
+  <text x="376" y="505" font-size="7.8" fill="#33414F" text-anchor="start">allocator / buddy / slab / PSI</text>
+  <text x="376" y="519" font-size="7.8" fill="#33414F" text-anchor="start">reclaim · memcg · NUMA · refault</text>
+  <rect x="572.6" y="520" width="85.4" height="16" rx="7" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="615.3" y="531.5" font-size="7.6" fill="#7A5AA6" text-anchor="middle" font-weight="700">Case 2,6,9,10</text>
+  <rect x="684" y="462" width="310" height="88" rx="8" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="694" y="462" width="290" height="3" rx="2" fill="#C8553D"/>
+  <text x="700" y="486" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">中断与下半部</text>
+  <text x="700" y="505" font-size="7.8" fill="#33414F" text-anchor="start">IRQ affinity · softirq · workqueue</text>
+  <text x="700" y="519" font-size="7.8" fill="#33414F" text-anchor="start">NAPI / backlog / timer</text>
+  <rect x="925.6" y="520" width="56.4" height="16" rx="7" fill="#FFFFFF" stroke="#C8553D" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="953.8" y="531.5" font-size="7.6" fill="#C8553D" text-anchor="middle" font-weight="700">Case 3,8</text>
+  <path d="M180 408 L180 434" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M410 408 L410 434" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M805 408 L805 434" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="30" y="580" width="980" height="82" rx="10" fill="#F9F8F4" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="580" width="956" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="605" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">观测与工具旁路（也会反过来改变性能）</text>
+  <text x="46" y="626" font-size="8.4" fill="#33414F" text-anchor="start">PSI · /proc &amp; /sys · perf · ftrace · eBPF · strace：先选能回答当前问题的低成本层；探针本身有开销，对照开关再下结论。</text>
+  <rect x="880" y="592" width="44.8" height="16" rx="7" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="902.4" y="603.5" font-size="7.6" fill="#3C6E9F" text-anchor="middle" font-weight="700">Case 8</text>
+  <rect x="30" y="676" width="980" height="50" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="699" font-size="8.8" fill="#33414F" text-anchor="start" font-weight="700">读法：先在 Cases.md 按症状找 Case → 沿图判断卡在哪一站 → 点进对应子系统分册看机制，回到 Performance 分维度分册定排查与修复。</text>
+  <text x="46" y="718" font-size="8.2" fill="#6C7A88" text-anchor="start">配套：Performance/README（四维排查）、Principles（延迟账单与背压）、Tuning（杠杆与闭环）、CPU/Memory/IO/Network（分维度）。</text>
+</svg>

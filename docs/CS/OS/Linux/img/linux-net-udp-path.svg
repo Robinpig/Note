@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="670" viewBox="0 0 1220 670" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="863" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="874" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1220" height="670" fill="#FCFBF6"/>
+  <rect width="1220" height="670" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">UDP 的两条路：发送只组装一次，接收要查对 socket</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜UDP 不做连接状态机，但“找哪个 socket、收队列放不放得下”决定了它的性能与丢包</text>
+  <text x="36" y="90" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">发送：udp_sendmsg</text>
+  <rect x="36" y="102" width="264" height="120" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="102" width="248" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="121" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">① 地址与路由</text>
+  <text x="46" y="137" font-size="7.1" fill="#33414F" text-anchor="start">取 daddr/dport 或 connected</text>
+  <text x="46" y="150.2" font-size="7.1" fill="#33414F" text-anchor="start">BPF cgroup sendmsg hook</text>
+  <text x="46" y="163.4" font-size="7.1" fill="#33414F" text-anchor="start">查 sk_dst_cache / ip_route_output</text>
+  <text x="46" y="176.6" font-size="7.1" fill="#33414F" text-anchor="start">失败：ENETUNREACH / EACCES</text>
+  <rect x="330" y="102" width="264" height="120" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="338" y="102" width="248" height="3" rx="2" fill="#2B7A78"/>
+  <text x="340" y="121" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">② 构造数据报</text>
+  <text x="340" y="137" font-size="7.1" fill="#33414F" text-anchor="start">无 cork：ip_make_skb</text>
+  <text x="340" y="150.2" font-size="7.1" fill="#33414F" text-anchor="start">有 cork：ip_append_data 入写队列</text>
+  <text x="340" y="163.4" font-size="7.1" fill="#33414F" text-anchor="start">首部 transhdrlen = sizeof(udphdr)</text>
+  <text x="340" y="176.6" font-size="7.1" fill="#33414F" text-anchor="start">MSG_MORE / UDP_CORK 延迟发送</text>
+  <rect x="624" y="102" width="264" height="120" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="632" y="102" width="248" height="3" rx="2" fill="#C08A2E"/>
+  <text x="634" y="121" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">③ 收口</text>
+  <text x="634" y="137" font-size="7.1" fill="#33414F" text-anchor="start">udp_push_pending_frames</text>
+  <text x="634" y="150.2" font-size="7.1" fill="#33414F" text-anchor="start">或直接 udp_send_skb</text>
+  <text x="634" y="163.4" font-size="7.1" fill="#33414F" text-anchor="start">填 UDP 头：source/dest/len/check</text>
+  <text x="634" y="176.6" font-size="7.1" fill="#33414F" text-anchor="start">UDP_SEGMENT -&gt; SKB_GSO_UDP_L4</text>
+  <rect x="918" y="102" width="264" height="120" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="926" y="102" width="248" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="928" y="121" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">④ 交给 IP</text>
+  <text x="928" y="137" font-size="7.1" fill="#33414F" text-anchor="start">udp_send_skb</text>
+  <text x="928" y="150.2" font-size="7.1" fill="#33414F" text-anchor="start">硬件校验 or 软件伪头校验</text>
+  <text x="928" y="163.4" font-size="7.1" fill="#33414F" text-anchor="start">ip_send_skb -&gt; ip_local_out</text>
+  <text x="928" y="176.6" font-size="7.1" fill="#33414F" text-anchor="start">发送队列满：ENOBUFS / SNDBUFERRORS</text>
+  <path d="M302 162 L326 162" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M596 162 L620 162" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M890 162 L914 162" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="36" y="266" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">接收：udp_rcv -&gt; 查找 -&gt; 入队 -&gt; 唤醒</text>
+  <rect x="36" y="278" width="264" height="120" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="278" width="248" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="297" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">① 校验与裁剪</text>
+  <text x="46" y="313" font-size="7.1" fill="#33414F" text-anchor="start">pskb_may_pull(udphdr)</text>
+  <text x="46" y="326.2" font-size="7.1" fill="#33414F" text-anchor="start">ulen 范围检查、trim 到 ulen</text>
+  <text x="46" y="339.4" font-size="7.1" fill="#33414F" text-anchor="start">udp4_csum_init</text>
+  <text x="46" y="352.6" font-size="7.1" fill="#33414F" text-anchor="start">坏校验：UdpInErrors / CsumErrors</text>
+  <rect x="330" y="278" width="264" height="120" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="338" y="278" width="248" height="3" rx="2" fill="#2B7A78"/>
+  <text x="340" y="297" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">② 找 socket</text>
+  <text x="340" y="313" font-size="7.1" fill="#33414F" text-anchor="start">inet_steal_sock（early demux）</text>
+  <text x="340" y="326.2" font-size="7.1" fill="#33414F" text-anchor="start">否则 __udp4_lib_lookup_skb</text>
+  <text x="340" y="339.4" font-size="7.1" fill="#33414F" text-anchor="start">hash4 -&gt; hash2 -&gt; hash1</text>
+  <text x="340" y="352.6" font-size="7.1" fill="#33414F" text-anchor="start">多播/广播：所有匹配 listener</text>
+  <rect x="624" y="278" width="264" height="120" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="632" y="278" width="248" height="3" rx="2" fill="#C08A2E"/>
+  <text x="634" y="297" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">③ 入队前处理</text>
+  <text x="634" y="313" font-size="7.1" fill="#33414F" text-anchor="start">udp_queue_rcv_one_skb</text>
+  <text x="634" y="326.2" font-size="7.1" fill="#33414F" text-anchor="start">encap_rcv（VXLAN/Geneve）</text>
+  <text x="634" y="339.4" font-size="7.1" fill="#33414F" text-anchor="start">sk_filter、校验和、pktinfo</text>
+  <text x="634" y="352.6" font-size="7.1" fill="#33414F" text-anchor="start">__udp_enqueue_schedule_skb</text>
+  <rect x="918" y="278" width="264" height="120" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="926" y="278" width="248" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="928" y="297" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">④ 队列与唤醒</text>
+  <text x="928" y="313" font-size="7.1" fill="#33414F" text-anchor="start">per-NUMA udp_prod_queue</text>
+  <text x="928" y="326.2" font-size="7.1" fill="#33414F" text-anchor="start">rmem + truesize &gt; rcvbuf 则丢</text>
+  <text x="928" y="339.4" font-size="7.1" fill="#33414F" text-anchor="start">splice 到 sk_receive_queue</text>
+  <text x="928" y="352.6" font-size="7.1" fill="#33414F" text-anchor="start">sk_data_ready 唤醒 recvmsg/epoll</text>
+  <path d="M302 338 L326 338" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M596 338 L620 338" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M890 338 L914 338" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="36" y="420" width="560" height="124" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="420" width="544" height="3" rx="2" fill="#2B7A78"/>
+  <text x="46" y="439" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">UDP 的三级哈希表（udp_table）</text>
+  <text x="46" y="455" font-size="7" fill="#33414F" text-anchor="start">hash4：已 connect 的四元组，精确命中，冲突用 nulls 防 rehash 漂移</text>
+  <text x="46" y="468" font-size="7" fill="#33414F" text-anchor="start">hash2：本机地址 + 端口，找 bind 到具体 IP 的 socket</text>
+  <text x="46" y="481" font-size="7" fill="#33414F" text-anchor="start">hash：按端口兜底，覆盖通配地址与 bind 竞争窗口</text>
+  <text x="46" y="494" font-size="7" fill="#33414F" text-anchor="start">查表顺序：hash4 -&gt; hash2（非通配）-&gt; BPF sk_lookup -&gt; hash2（通配）-&gt; hash1</text>
+  <text x="46" y="507" font-size="7" fill="#33414F" text-anchor="start">socket 分布在多个槽，读路径用 RCU，增删改由桶锁保护；rehash 不阻塞查找</text>
+  <rect x="624" y="420" width="558" height="124" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="632" y="420" width="542" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="634" y="439" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">队列入队：先把包放进每 NUMA 的生产队列</text>
+  <text x="634" y="455" font-size="7" fill="#33414F" text-anchor="start">__udp_enqueue_schedule_skb() 先看 rcvbuf：满了直接丢</text>
+  <text x="634" y="468" font-size="7" fill="#33414F" text-anchor="start">未满则 llist_add 到 udp_prod_queue，只有一个线程负责 splice</text>
+  <text x="634" y="481" font-size="7" fill="#33414F" text-anchor="start">splice 时才做 sk_rmem_schedule() 与 forward_alloc 记账</text>
+  <text x="634" y="494" font-size="7" fill="#33414F" text-anchor="start">入队成功后逐个调用 sk_data_ready，唤醒阻塞的 recvmsg</text>
+  <text x="634" y="507" font-size="7" fill="#33414F" text-anchor="start">丢包统计：UdpRcvbufErrors / UdpMemErrors / UdpInErrors</text>
+  <rect x="36" y="558" width="1146" height="68" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="582" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">读法：UDP 没有 TCP 的重传与状态机，所以“无连接”不等于无状态；状态全在 socket 的队列、内存账本与哈希桶里。</text>
+  <text x="52" y="600.8" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">排障提示：UdpInErrors 先分校验/端口/内存；RcvbufErrors 看接收端 rmem 与消费速度，SndbufErrors 看发送端 sndbuf 或 qdisc 反压。</text>
+  <text x="52" y="619.6" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">源码：net/ipv4/udp.c、include/net/udp.h、include/linux/udp.h；主线位置见 network.md 的 Ingress / Egress。</text>
+</svg>

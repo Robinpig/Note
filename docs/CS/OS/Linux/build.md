@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 本页收拢内核**从拿到源码到产出可引导镜像**的全过程，回答三个问题：源码从哪来、怎么读、怎么配和编。
 
 这三步在实践中经常被跳过，但它们正是排查"为什么内核跑不出预期行为"的前提。两件最容易出错的事：**源码版本与运行版本不一致**——`uname -r` 给出的是运行版本，而 `/lib/modules/$(uname -r)/build` 指向的才是编译它所用的源码树，拿错树会让所有结论失效；**`.config` 不同**——同一份源码能编出行为完全不同的内核，抢占模型、调度器、页大小都由它决定。
@@ -38,7 +40,7 @@ cd /usr/src
 :set tags=tags
 ```
 
-> 在线阅读 [bootlin](https://elixir.bootlin.com/linux/v6.11/source)
+> 在线阅读 [bootlin](https://elixir.bootlin.com/linux/v7.2.7/source)
 
 #### Directory
 
@@ -117,7 +119,7 @@ fs可以通过不同的tools来构建
 
 编译Linux主要分两部分
 
-- kernel 下载[aliyun mirror](https://mirrors.aliyun.com/linux-kernel/v6.x/?spm=a2c6h.25603864.0.0.596f43c0uwxjrK)
+- kernel 下载[aliyun mirror](https://mirrors.aliyun.com/linux-kernel/v7.x/?spm=a2c6h.25603864.0.0.596f43c0uwxjrK)
 - fs 通常使用的是busybox
 
 #### Build Configuration
@@ -333,9 +335,9 @@ qemu-system-x86_64  -drive file=./linux.img -bios /usr/share/ovmf/OVMF.fd -m 1G 
 ##### **Ubuntu**
 
 ```shell
- wget https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.10.3.tar.xz
+ wget https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.2.7.tar.xz
  
- tar Jxf linux-6.10.3.tar.xz
+ tar Jxf linux-7.2.7.tar.xz
 ```
 
 > 异常: gelf.h: No such file or directory

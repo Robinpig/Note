@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 中断处理要快，但很多后续工作不快：要拿 mutex、要做 I/O、要分配可能触发回收的内存。
 这些**不能睡眠**的活没法在中断上下文里干，于是内核需要一种"把工作推后到进程上下文执行"的通用机制，
 这就是 **workqueue**。
@@ -27,7 +29,7 @@ Linux 的"下半部"其实有三套机制，它们不是替代关系，而是按
 选择规则很直接：**不睡眠且极高频**用 softirq/tasklet；**要睡眠、要拿锁、要跑很久**就用 workqueue。
 驱动里 90% 的场景其实该用 workqueue，只是因为历史习惯，tasklet 常被误用。
 
-6.12 还新增了 **BH workqueue**（`WQ_BH`），它在 softirq 上下文执行、开销接近 tasklet，
+6.12 引入、7.2.7 仍保留的 **BH workqueue**（`WQ_BH`）在 softirq 上下文执行、开销接近 tasklet，
 但复用 workqueue 的 API 与并发管理——相当于补上了"不睡眠但要简单接口"这一档。
 
 ## Five-layer Data Structures
@@ -234,7 +236,7 @@ worker 是真正的 kworker 线程**。多个 workqueue 可以共享同一个 po
 **unbound pool**：不绑 CPU，按属性（nice、cpumask、NUMA 节点）哈希共享，可在 CPU 间迁移，
 适合长跑或 CPU 密集的工作。代价是丢失缓存局部性。
 
-**BH pool（6.12 新增）**：per-CPU 的 `bh_worker_pools`，工作在 **softirq 上下文**通过
+**BH pool（6.12 引入，7.2.7 保留）**：per-CPU 的 `bh_worker_pools`，工作在 **softirq 上下文**通过
 `irq_work` 触发，因此**不能睡眠**。它给 tasklet 提供了一个现代化的替代接口：
 
 ```c
@@ -697,10 +699,10 @@ static void send_mayday(struct work_struct *work)
 
 ## Boundaries with Other Subsystems
 
-- **中断与 softirq**：上半部提交工作是最典型用法；6.12 起 `WQ_BH` / `system_bh_wq`
+- **中断与 softirq**：上半部提交工作是最典型用法；6.12 起引入、7.2.7 中仍在的 `WQ_BH` / `system_bh_wq`
   把工作放回 softirq 上下文，与 [softirq](/docs/CS/OS/Linux/Interrupt.md?id=softirq) 直接衔接。
 - **调度器**：worker 就是普通任务，带 `PF_WQ_WORKER` 标志，受 [调度器](/docs/CS/OS/Linux/proc/sche.md)
-  统一管理——包括 6.12 起若装载了 [sched_ext](/docs/CS/OS/Linux/proc/sched_ext.md) 调度器，
+  统一管理——包括 7.2.7 中若装载了 [sched_ext](/docs/CS/OS/Linux/proc/sched_ext.md) 调度器，
   kworker 也会被它接管。反过来，调度器通过 `wq_worker_running/sleeping/tick`
   三个钩子把睡眠事件回喂给 CMWQ，这是双向协作。
 - **内核线程**：worker 由 kthread 创建，见 [进程表示与内核线程](/docs/CS/OS/Linux/proc/process.md)。

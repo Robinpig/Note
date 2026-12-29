@@ -263,3 +263,4 @@ cgroup 层面对普通任务也有配额：`cpu.cfs_quota_us` / `cpu.cfs_period_
 - [rt](/docs/CS/OS/Linux/proc/rt.md)
 - [Scheduling 理论](/docs/CS/OS/scheduling.md)
 - [Processes 知识地图](/docs/CS/OS/Linux/proc/README.md)
+- [性能排查：CPU](/docs/CS/OS/Linux/Performance/CPU.md) — CFS bandwidth 与 quota 节流案例

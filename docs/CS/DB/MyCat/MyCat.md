@@ -15,24 +15,7 @@ MyCAT 是一个**服务器端数据库代理中间件**：前端讲 MySQL 原生
 
 一次查询在 MyCAT 内部的旅程可以概括成五段，全程对客户端透明：
 
-```
-应用（MySQL 协议）
-  │  connect 8066
-  ▼
-前端协议层 ── 伪装成 MySQL Server，解析握手、报文、命令
-  │
-  ▼
-SQL 解析 ── 默认 druidparser（server.xml 的 defaultSqlParser 可换）
-  │  产出分片列、分片条件、聚合/排序结构
-  ▼
-Router ── 查 schema.xml + rule.xml：哪些分片参与、SQL 改写成什么样
-  │
-  ▼
-执行与归并 ── 后端 JDBC 连接池并发下发，跨分片结果内存聚合/排序/分页
-  │
-  ▼
-MySQL 结果报文 ── 客户端看到的是一个单库单表的世界
-```
+![图 1. MyCAT 的五段流水线：读法——自左上到右下是「前端协议 → SQL 解析 → Router → 并发下发到各 dataNode → 进程内归并」；Router 这一段决定分片命中（等值单分片、范围多分片、无条件广播）；归并全部发生在中间件内存里，因此中间件内存就是分布式查询的上限；右下角是 MyCAT1 与 MyCAT2 两套内核的分野](./img/mycat-pipeline.svg)
 
 三个结构性事实：
 
@@ -40,15 +23,83 @@ MySQL 结果报文 ── 客户端看到的是一个单库单表的世界
 - **中间件不持有数据**：元数据、事务、持久化全部在后端 MySQL 集群，MyCAT 挂掉不丢数据，重启即恢复——这是它与 [TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase/OceanBase.md) 这类 NewSQL 的本质区别，也是它扩容/缩容时数据要搬家的原因。
 - **MyCAT1 与 MyCAT2 的执行内核不同**：1.x 的路由与归并逻辑内建于 `io.mycat.route` 与 `io.mycat.server`；2.x 把这部分交给 Calcite 的 rule+cost 优化器和自研物理执行引擎，还支持用自研 DSL 直接改写物理执行计划。跨库 join 的能力上限因此完全不同。
 
+### From Cobar to MyCAT
+
+2013 年，阿里开源的 Cobar 在社区使用中暴露出若干严重问题与使用限制，MyCAT 发起人做了第一代改良，MyCAT 由此诞生。它与 Cobar 的关系不是 fork 后打补丁，而是**彻底重构**：
+
+- **网络层用 NIO 重写**，替换 Cobar 的阻塞式线程模型，Buffer 内核一并优化——这是「解决高并发」的根基。
+- **增强了聚合、Join 等基本特性**：跨库两表 join、caltlet 多表 join、跨库分页都是这一层的产物。
+- **兼容绝大多数数据库**：从 MySQL 专用代理扩展为通用数据库中间件（前端 MySQL 协议不变，后端 JDBC 通用）。
+- **1.4 版本以后完全脱离 Cobar 内核**，此后叠加集群管理、自动扩容、智能优化等自有方向。
+
+2015 年 5 月《Mycat 权威指南》电子版发布（社区编写，开源项目中少有的成体系文档），同年项目已有 16 位 Committer、超过 300 个采用项目——这是 MyCAT 影响力的顶点，此后重心逐渐转向 MyCAT2。
+
+### The Five-Stage Pipeline
+
+#### 1. Frontend Protocol
+
+MyCAT 监听 8066 端口（管理口 9066），与客户端完成 MySQL 握手、认证（server.xml 里配置的逻辑用户）、命令解析。对客户端而言它只是一台 MySQL：`mysql -h mycat -P8066 -uroot` 直接可用，客户端不需要任何特殊驱动。1.6 起前端还支持 prepare 预编译指令（`COM_STMT_*`）、PostgreSQL native 协议（不只是 JDBC 后端）、IP 白名单 / SQL 黑名单 / 密码加密。
+
+这一层有一个必须记住的限制：**1.6 不支持一个连接内多条语句**（multi-statement）。
+
+#### 2. SQL Parsing
+
+路由之前先解析。默认解析器是 **druidparser**（server.xml 的 `defaultSqlParser` 指定，基于 Druid 的 SQL 解析器），输出的是「这条 SQL 碰了哪些逻辑表、WHERE 里有哪些分片列、条件是什么形态」。解析结果直接决定路由的可能性：
+
+- 分片列上出现**等值条件** → 精确路由，只打一个分片
+- 分片列上出现**范围条件** → 可能路由到多个分片
+- 分片列缺失或条件不可解析 → **全分片广播**
+
+#### 3. Routing
+
+Router 拿解析结果去查两样东西：schema.xml 里的逻辑表配置（dataNode、rule）和 rule.xml 里的分片算法。产出两部分决策——**节点集合**（哪些 dataNode 参与）与 **SQL 改写**（逻辑表名换物理表名、跨库 join 拆成多次单库查询、`LIMIT` 改写成各分片可执行的形式）。
+
+改写逻辑按表类型分流：全局表（`type="global"`）在每个节点都有全量，直接下发任一节点；ER 子表跟着父表的分片列走；普通分片表按 rule 计算。
+
+#### 4. Execution
+
+每个参与节点对应一个后端 JDBC 连接（dataHost 的 maxCon/minCon 控制连接池）。多分片查询是**并发下发**的，不是串行；连接池按 dataHost 隔离，读写分离的调度见 [Read_Write_Split](/docs/CS/DB/MyCat/Read_Write_Split.md)。
+
+#### 5. Result Merge
+
+归并是 MyCAT 最容易被低估的一层：聚合函数在分片本地算完再合并（1.6 起用 Direct Memory 做聚合，缓解大结果集的内存压力）、跨分片 `ORDER BY` 走多路归并、跨库分页是「各分片取窗口 → 归并排序 → 截断」而不是全量拉回、`UNION` 与去重按集合语义归并。归并全部发生在 MyCAT 进程内——**中间件的内存就是分布式查询的内存上限**，这是分片数不能无限扩大的隐性约束。
+
+### MyCAT1 与 MyCAT2：两套内核
+
+「MyCAT」这个名字下有两套完全不同的执行内核，选型前必须分清：
+
+| 维度 | MyCAT 1.x（Mycat-Server） | MyCAT 2.x（Mycat2） |
+| :--- | :--- | :--- |
+| 源码仓库 | MyCATApache/Mycat-Server | MyCATApache/Mycat2 |
+| 查询引擎 | 自研路由 + 内建归并逻辑 | **Apache Calcite**（规则优化 + 代价优化） |
+| 执行层 | 内建于 server 模块 | 独立物理执行引擎，支持自研 DSL 改写物理计划 |
+| 配置形态 | XML（server / schema / rule 三件套） | JSON（datasource.json / user.json 等） |
+| 运行环境 | Java（1.6-RELEASE 发行线） | **仅 Java 8**（README 明示） |
+| License | Apache-2.0 | 2023.8 前 GPL，此后 Apache-2.0 |
+| 跨库 join | 单库任意 join、跨库两表 join、caltlet 多表 | Calcite 优化器 + BKAJOIN、全局二级索引 |
+| 后端 | JDBC 通用 + PostgreSQL native | JDBC 通用 + 内置 ClickHouse 数据源 |
+| 集群能力 | ZooKeeper 协调主从切换（1.6） | 会话粘滞、Prometheus exporter、PHP-Admin |
+
+两行代码级的提醒：MyCAT2 的仓库模块名直接暴露了架构——`calcite`、`router`、`executor`、`replica`、`datasource`、`migrate`、`seata`，分别对应查询引擎、路由、执行、副本管理、数据源、迁移与事务集成；看到 `seata` 模块就知道它把外部事务协调者当一等公民。MyCAT2 还声称「查询引擎可以脱离网络框架运行」，即引擎与协议层解耦，这是 1.x 没有的设计。
+
+### 三条边界：MyCAT 不是什么
+
+- **不是高可用组件自身**：故障切换依赖后端 MySQL 主从复制状态或 Galera 集群，MyCAT 只做检测与摘除（见 [Read_Write_Split](/docs/CS/DB/MyCat/Read_Write_Split.md)）。多实例部署时彼此不共享状态，前面通常还要 LVS / HAProxy 层。
+- **不缓存数据**：1.x 有 ehcache 配置项，但默认不改变「每次查询都打后端」的形态；MyCAT2 显式提供了结果集缓存开关。
+- **不做共识**：元数据、binlog、事务持久化全在后端。中间件重启的代价是连接重建，不是数据风险。
+
 ## Map of This Section
 
-七个分册对应使用 MyCAT 时七类不同的问题：
+十个分册对应使用 MyCAT 时十类不同的问题（「它到底是什么形状」已并入上方 Architecture）：
 
-- **[Architecture](/docs/CS/DB/MyCat/Architecture.md)**——「它到底是什么形状」。Cobar 血脉、NIO 前端、解析—路由—归并五段流水线、MyCAT1 与 MyCAT2 两条内核的差异。理解其他分册的地图。
 - **[Configuration](/docs/CS/DB/MyCat/Configuration.md)**——「怎么把它配起来」。server.xml / schema.xml / rule.xml 三件套 + sequence + zkconf，含 rule.xml 出厂函数的完整清单与属性。几乎所有「为什么没分上片」的问题都收敛到这页。
 - **[Sharding_Rules](/docs/CS/DB/MyCat/Sharding_Rules.md)**——「数据按什么散开」。18 个分片算法的语义与选型、1.675 之后 `PartitionByLong` 分布不兼容这条暗礁、ER 分片与全局表两种「让 join 不跨库」的手段。
 - **[SQL_Routing](/docs/CS/DB/MyCat/SQL_Routing.md)**——「一条 SQL 会被拆成什么样」。单节点路由 vs 广播、跨库 join 的三档支持（单库任意 join / 跨库两表 / caltlet 多表）、聚合与跨库分页的归并语义、1.6 的能力禁区。
 - **[Read_Write_Split](/docs/CS/DB/MyCat/Read_Write_Split.md)**——「读请求去了哪、主库挂了怎么办」。balance / writeType / switchType 三组枚举值、心跳检测原理、Galera 集群支持，以及 MyCAT2 的连接回收与会话粘滞。
+- **[Result_Merge](/docs/CS/DB/MyCat/Result_Merge.md)**——「结果怎么合成一条」。流式与物化两条归并路径、跨分片 k 路归并的成本、`avg` 与 `count(distinct)` 为什么必须拆开重算、跨库 `LIMIT` 的 N 倍放大与游标翻页对策。
+- **[Connections](/docs/CS/DB/MyCat/Connections.md)**——「两头连接各自怎么管」。前端 NIO 与 buffer 池参数、session 与连接的区别、dataHost 的 `maxCon/minCon` 预算、心跳与空闲检测两个后台线程、误切主的成因。
+- **[Cross_Shard_Join](/docs/CS/DB/MyCat/Cross_Shard_Join.md)**——「join 会不会跨库」。ER 分片、全局表、同分片 join、ShareJoin hint、自定义 Catlet 五条路径的代价排序与排查顺序，以及「join 慢多数是路由问题」这条判据。
+- **[Global_Sequence](/docs/CS/DB/MyCat/Global_Sequence.md)**——「主键从哪来」。本地文件 / 数据库 / 时间戳 / ZooKeeper / 雪花五族的状态位置与撞号边界，序列压在写路径上就成瓶颈的判断。
 - **[Transactions](/docs/CS/DB/MyCat/Transactions.md)**——「一致性到什么程度」。弱 XA 与 XA（1.6.5 起）的语义边界、`next value for MYCATSEQ_GLOBAL` 全局序列、与 Seata 类外部事务协调者的分工。
 - **[Operations](/docs/CS/DB/MyCat/Operations.md)**——「怎么部署、怎么排障、怎么撤」。1.6 与 2.0 两条安装路径、命令行与 Web 监控、1.6 已知要避开的功能清单、1.x 到 2.x 的迁移与「换掉 MyCAT」的路径。
 

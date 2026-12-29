@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="814" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="825" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="700" fill="#FCFBF6"/>
+  <rect width="1000" height="700" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">netfilter 五个挂载点：优先级决定谁先看到包</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7：NF_HOOK 无回调时直接走 okfn；有回调按 priority 升序执行；conntrack/NAT/filter 各有固定站位</text>
+  <rect x="30" y="82" width="940" height="400" rx="10" fill="#FCF9F8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="916" height="4" rx="2" fill="#B03A2E"/>
+  <text x="46" y="106" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">入向与转发（Ingress / Forward）</text>
+  <rect x="44" y="122" width="88" height="46" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="52" y="122" width="72" height="3" rx="2" fill="#6C7A88"/>
+  <text x="55" y="142" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">网卡收包</text>
+  <rect x="158" y="118" width="224" height="70" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="166" y="118" width="208" height="3" rx="2" fill="#C08A2E"/>
+  <text x="169" y="138" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">PRE_ROUTING</text>
+  <text x="169" y="156" font-size="7.6" fill="#33414F" text-anchor="start">defrag -400</text>
+  <text x="169" y="169" font-size="7.6" fill="#33414F" text-anchor="start">conntrack -200</text>
+  <text x="169" y="182" font-size="7.6" fill="#33414F" text-anchor="start">DNAT -100</text>
+  <rect x="410" y="122" width="96" height="46" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="418" y="122" width="80" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="421" y="142" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">路由判定</text>
+  <text x="421" y="160" font-size="7" fill="#33414F" text-anchor="start">本机 / 转发</text>
+  <rect x="536" y="118" width="196" height="70" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="544" y="118" width="180" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="547" y="138" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">LOCAL_IN</text>
+  <text x="547" y="156" font-size="7.2" fill="#33414F" text-anchor="start">filter 0</text>
+  <text x="547" y="169" font-size="7.2" fill="#33414F" text-anchor="start">SNAT +100（本地重定向特例）</text>
+  <text x="547" y="182" font-size="7.2" fill="#33414F" text-anchor="start">confirm INT_MAX</text>
+  <rect x="766" y="122" width="132" height="46" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="774" y="122" width="116" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="777" y="142" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">传输层 / socket</text>
+  <text x="777" y="160" font-size="7" fill="#33414F" text-anchor="start">应用收到</text>
+  <path d="M134 145 L156 145" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M383 150 L408 150" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M507 145 L534 145" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M733 150 L764 150" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="446" y="232" width="118" height="46" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="454" y="232" width="102" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="457" y="252" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">FORWARD</text>
+  <text x="457" y="270" font-size="7.4" fill="#33414F" text-anchor="start">filter 0</text>
+  <rect x="600" y="220" width="196" height="70" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="608" y="220" width="180" height="3" rx="2" fill="#B03A2E"/>
+  <text x="611" y="240" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">POST_ROUTING</text>
+  <text x="611" y="258" font-size="7.4" fill="#33414F" text-anchor="start">SNAT / Masquerade +100</text>
+  <text x="611" y="271" font-size="7.4" fill="#33414F" text-anchor="start">confirm INT_MAX</text>
+  <rect x="824" y="232" width="112" height="46" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="832" y="232" width="96" height="3" rx="2" fill="#6C7A88"/>
+  <text x="835" y="252" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">网卡出</text>
+  <text x="835" y="270" font-size="7.7" fill="#33414F" text-anchor="start">驱动 / 对端</text>
+  <path d="M470 168 L490 230" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="446" y="204" font-size="7.4" fill="#6C7A88" text-anchor="start">非本机</text>
+  <path d="M565 255 L598 255" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M797 255 L822 255" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="46" y="330" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">本机发出（Egress）</text>
+  <rect x="44" y="348" width="102" height="46" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="52" y="348" width="86" height="3" rx="2" fill="#6C7A88"/>
+  <text x="55" y="368" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">socket 写入</text>
+  <text x="55" y="386" font-size="7.7" fill="#33414F" text-anchor="start">sendmsg</text>
+  <rect x="180" y="342" width="196" height="66" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="188" y="342" width="180" height="3" rx="2" fill="#2B7A78"/>
+  <text x="191" y="362" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">LOCAL_OUT</text>
+  <text x="191" y="380" font-size="7.4" fill="#33414F" text-anchor="start">conntrack -200</text>
+  <text x="191" y="393" font-size="7.4" fill="#33414F" text-anchor="start">filter 0 / DNAT -100</text>
+  <rect x="412" y="348" width="150" height="46" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="420" y="348" width="134" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="423" y="368" font-size="7.9" fill="#22303C" text-anchor="start" font-weight="700">重新路由 / 邻居</text>
+  <text x="423" y="386" font-size="6.9" fill="#33414F" text-anchor="start">DNAT 后可能换出口</text>
+  <path d="M147 371 L178 371" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M377 371 L410 371" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M563 368 Q640 368 640 294" fill="none" stroke="#3C6E9F" stroke-width="1.6" marker-end="url(#ar2)"/>
+  <text x="582" y="356" font-size="7.4" fill="#33414F" text-anchor="start">→ POST_ROUTING</text>
+  <text x="46" y="422" font-size="7.8" fill="#6C7A88" text-anchor="start">注：具体有没有某个 hook 取决于内核配置与规则集；无回调的挂载点走 jump label 快路径，几乎零成本。</text>
+  <rect x="30" y="500" width="455" height="172" rx="10" fill="#FBF8F1" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="500" width="431" height="4" rx="2" fill="#C08A2E"/>
+  <text x="46" y="524" font-size="9.5" fill="#22303C" text-anchor="start" font-weight="700">优先级与裁决：同一个包看到的是有序链</text>
+  <text x="46" y="546" font-size="7.6" fill="#33414F" text-anchor="start">defrag -400 → conntrack -200 → DNAT -100 → filter 0</text>
+  <text x="46" y="560.4" font-size="7.6" fill="#33414F" text-anchor="start">→ SNAT +100 → conntrack helper +300 → confirm INT_MAX</text>
+  <text x="46" y="574.8" font-size="7.6" fill="#33414F" text-anchor="start">verdict：ACCEPT / DROP / STOLEN / QUEUE / REPEAT</text>
+  <text x="46" y="589.2" font-size="7.6" fill="#33414F" text-anchor="start">nftables 规则被编译成 hook 回调；iptables 在多数新系统由 nft 兼容层承接</text>
+  <rect x="505" y="500" width="465" height="172" rx="10" fill="#F9FBFD" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="517" y="500" width="441" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="521" y="524" font-size="9.5" fill="#22303C" text-anchor="start" font-weight="700">conntrack 与 NAT：先记账，再改写</text>
+  <text x="521" y="546" font-size="7.5" fill="#33414F" text-anchor="start">· 新流首包在 PRE_ROUTING/LOCAL_OUT 建未确认条目，双向 tuple；</text>
+  <text x="521" y="560.2" font-size="7.5" fill="#33414F" text-anchor="start">· 在 LOCAL_IN/POST_ROUTING 的 INT_MAX 处 confirm 后才正式可查；</text>
+  <text x="521" y="574.4" font-size="7.5" fill="#33414F" text-anchor="start">· NAT 修改首包地址/端口，并把反向映射写入 nf_conn；</text>
+  <text x="521" y="588.6" font-size="7.5" fill="#33414F" text-anchor="start">· 表满/超限：nf_conntrack: table full, dropping packet；</text>
+  <text x="521" y="602.8" font-size="7.5" fill="#33414F" text-anchor="start">· 看 conntrack -S、/proc/sys/net/netfilter/nf_conntrack_count/max</text>
+  <rect x="30" y="680" width="940" height="16" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+</svg>

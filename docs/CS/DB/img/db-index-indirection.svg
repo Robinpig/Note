@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="540" viewBox="0 0 980 540" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="70" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="540" fill="#FCFBF6"/>
+  <rect width="980" height="540" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">二级索引指向哪里：记录偏移，还是主键</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">多两跳，换掉搬家时的指针维护</text>
+  <rect x="40" y="92" width="440" height="340" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">a) 直接引用 data entry</text>
+  <rect x="56" y="126" width="150" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="131.0" y="159.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">二级索引 A</text>
+  <text x="131.0" y="176.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">name → offset</text>
+  <rect x="56" y="200" width="150" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="131.0" y="233.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">二级索引 B</text>
+  <text x="131.0" y="250.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">city → offset</text>
+  <rect x="300" y="160" width="156" height="100" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="378.0" y="214.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">data entry</text>
+  <text x="378.0" y="231.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">整行在数据页里</text>
+  <path d="M208 152 L298 186" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M208 226 L298 226" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="56" y="300" font-size="9.5" fill="#6C7A88">读路径最短；记录被搬动就要改所有指向它的指针</text>
+  <rect x="500" y="92" width="440" height="340" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="107" font-size="10.5" fill="#D9822B" font-weight="700">b) 经主索引做间接层</text>
+  <rect x="516" y="126" width="130" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="581.0" y="157.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">二级索引 A</text>
+  <text x="581.0" y="174.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">name → pk</text>
+  <rect x="516" y="192" width="130" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="581.0" y="223.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">二级索引 B</text>
+  <text x="581.0" y="240.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">city → pk</text>
+  <rect x="676" y="150" width="130" height="90" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="741.0" y="199.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">主索引</text>
+  <text x="741.0" y="216.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">pk → 记录</text>
+  <rect x="836" y="150" width="88" height="90" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="880.0" y="199.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">data</text>
+  <text x="880.0" y="216.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">记录</text>
+  <path d="M648 152 L674 178" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M648 214 L674 214" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M808 196 L834 196" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="516" y="300" font-size="9.5" fill="#6C7A88">记录搬家只改主索引一处；读取多一次主索引查找（InnoDB 的两次查找）</text>
+  <text x="56" y="470" font-size="9.5" fill="#6C7A88">混合方案：二级索引同时存偏移与主键，先试偏移，失效才走主索引并回写新偏移</text>
+  <text x="56" y="492" font-size="9.5" fill="#6C7A88">判断哪种更合适只看一件事：写密集且索引多 → 间接层；读密集且索引少 → 直接引用</text>
+</svg>

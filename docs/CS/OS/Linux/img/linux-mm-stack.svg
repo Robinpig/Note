@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="624" viewBox="0 0 980 624" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="307" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="318" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="624" fill="#FCFBF6"/>
+  <rect width="980" height="624" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">内存全栈：从物理页到虚拟地址，再到页缓存与回收</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">顺着 mm/README 的主线：启动探测 → buddy/slab → VMA/页表/缺页 → PageCache → 回收与 OOM</text>
+  <text x="30" y="92" font-size="10.2" fill="#8A6A4F" text-anchor="start" font-weight="700">① 启动与物理页：memblock 探测 → node / zone 水位 → buddy 整页分配 / slab 小对象池</text>
+  <rect x="30" y="102" width="296" height="70" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="102" width="272" height="4" rx="2" fill="#C08A2E"/>
+  <text x="44" y="123" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">启动探测</text>
+  <text x="44" y="140" font-size="8.7" fill="#33414F" text-anchor="start">memblock 收集可用内存</text>
+  <text x="44" y="154.5" font-size="8.7" fill="#33414F" text-anchor="start">建 node/zone 与水位线</text>
+  <text x="44" y="169" font-size="8.7" fill="#33414F" text-anchor="start">memory / pm 分册</text>
+  <rect x="342" y="102" width="296" height="70" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="354" y="102" width="272" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="356" y="123" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">buddy 分配器</text>
+  <text x="356" y="140" font-size="8.7" fill="#33414F" text-anchor="start">整页按 order 分与合</text>
+  <text x="356" y="154.5" font-size="8.7" fill="#33414F" text-anchor="start">MIGRATE_* 减少碎片</text>
+  <text x="356" y="169" font-size="8.7" fill="#33414F" text-anchor="start">物理页的基本来源</text>
+  <rect x="654" y="102" width="296" height="70" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="666" y="102" width="272" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="668" y="123" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">slab / mempool</text>
+  <text x="668" y="140" font-size="8.7" fill="#33414F" text-anchor="start">kmalloc / kmem_cache 小对象池</text>
+  <text x="668" y="154.5" font-size="8.7" fill="#33414F" text-anchor="start">mempool 给紧急路径兜底</text>
+  <text x="668" y="169" font-size="8.7" fill="#33414F" text-anchor="start">字节级对象分配</text>
+  <text x="30" y="198" font-size="10.2" fill="#8A6A4F" text-anchor="start" font-weight="700">② 用户地址空间：mm_struct → VMA（maple tree）→ 多级页表 → 缺页处理（page fault）</text>
+  <rect x="30" y="208" width="212" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="208" width="188" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="42" y="229" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">mm_struct</text>
+  <text x="42" y="246" font-size="8.5" fill="#33414F" text-anchor="start">进程地址空间的根</text>
+  <text x="42" y="260" font-size="8.5" fill="#33414F" text-anchor="start">共享/私有、权限</text>
+  <text x="42" y="274" font-size="8.5" fill="#33414F" text-anchor="start">持有页表与 VMA 树</text>
+  <path d="M244 246 L256 246" fill="none" stroke="#8A94A0" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="258" y="208" width="212" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="270" y="208" width="188" height="4" rx="2" fill="#C08A2E"/>
+  <text x="270" y="229" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">VMA + maple tree</text>
+  <text x="270" y="246" font-size="8.5" fill="#33414F" text-anchor="start">一段段虚拟内存区间</text>
+  <text x="270" y="260" font-size="8.5" fill="#33414F" text-anchor="start">mmap / munmap 改这里</text>
+  <text x="270" y="274" font-size="8.5" fill="#33414F" text-anchor="start">缺页时先查 VMA</text>
+  <path d="M472 246 L484 246" fill="none" stroke="#8A94A0" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="486" y="208" width="212" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="498" y="208" width="188" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="498" y="229" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">多级页表 + TLB</text>
+  <text x="498" y="246" font-size="8.5" fill="#33414F" text-anchor="start">虚拟页 → 物理页映射</text>
+  <text x="498" y="260" font-size="8.5" fill="#33414F" text-anchor="start">按需建表，批量失效</text>
+  <text x="498" y="274" font-size="8.5" fill="#33414F" text-anchor="start">TLB 缓存最近映射</text>
+  <path d="M700 246 L712 246" fill="none" stroke="#8A94A0" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="714" y="208" width="212" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="726" y="208" width="188" height="4" rx="2" fill="#C8553D"/>
+  <text x="726" y="229" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">page fault</text>
+  <text x="726" y="246" font-size="8.5" fill="#33414F" text-anchor="start">缺页或没物理页时触发</text>
+  <text x="726" y="260" font-size="8.5" fill="#33414F" text-anchor="start">匿名页：分配 + 清零</text>
+  <text x="726" y="274" font-size="8.5" fill="#33414F" text-anchor="start">文件页：找 PageCache/读盘</text>
+  <text x="30" y="310" font-size="10.2" fill="#8A6A4F" text-anchor="start" font-weight="700">③ 文件页与回收：PageCache 是中心；内存压力下才走回收，回收不动才 OOM</text>
+  <rect x="30" y="320" width="212" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="320" width="188" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="42" y="341" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">PageCache</text>
+  <text x="42" y="358" font-size="8.5" fill="#33414F" text-anchor="start">文件读写先命中页缓存</text>
+  <text x="42" y="372" font-size="8.5" fill="#33414F" text-anchor="start">脏页回写、预读 readahead</text>
+  <text x="42" y="386" font-size="8.5" fill="#33414F" text-anchor="start">inode 的 address_space</text>
+  <path d="M244 358 L256 358" fill="none" stroke="#8A94A0" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="258" y="320" width="212" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="270" y="320" width="188" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="270" y="341" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">Reclaim / MGLRU</text>
+  <text x="270" y="358" font-size="8.5" fill="#33414F" text-anchor="start">水位不够 → kswapd / direct</text>
+  <text x="270" y="372" font-size="8.5" fill="#33414F" text-anchor="start">多代 LRU 老化、分类型回收</text>
+  <text x="270" y="386" font-size="8.5" fill="#33414F" text-anchor="start">文件页与匿名页分治</text>
+  <path d="M472 358 L484 358" fill="none" stroke="#8A94A0" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="486" y="320" width="212" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="498" y="320" width="188" height="4" rx="2" fill="#C08A2E"/>
+  <text x="498" y="341" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">zswap / Swap</text>
+  <text x="498" y="358" font-size="8.5" fill="#33414F" text-anchor="start">匿名页先压缩进 zswap 池</text>
+  <text x="498" y="372" font-size="8.5" fill="#33414F" text-anchor="start">池满或压缩失败才写 swap</text>
+  <text x="498" y="386" font-size="8.5" fill="#33414F" text-anchor="start">换出页换入时产生 I/O</text>
+  <path d="M700 358 L712 358" fill="none" stroke="#8A94A0" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="714" y="320" width="212" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="726" y="320" width="188" height="4" rx="2" fill="#C8553D"/>
+  <text x="726" y="341" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">OOM killer</text>
+  <text x="726" y="358" font-size="8.5" fill="#33414F" text-anchor="start">回收完仍不够 → 杀进程</text>
+  <text x="726" y="372" font-size="8.5" fill="#33414F" text-anchor="start">oom_score + memcg 限额</text>
+  <text x="726" y="386" font-size="8.5" fill="#33414F" text-anchor="start">最后兜底，不是常规路径</text>
+  <text x="30" y="418" font-size="10" fill="#8A6A4F" text-anchor="start" font-weight="700">横切机制与加速：同一套物理内存上叠加的专项能力</text>
+  <rect x="30" y="428" width="168" height="54" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="428" width="144" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="40" y="448" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">THP 大页</text>
+  <text x="40" y="465" font-size="8" fill="#495057" text-anchor="start">2MB 映射，降低 TLB miss</text>
+  <rect x="214" y="428" width="168" height="54" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="226" y="428" width="144" height="4" rx="2" fill="#C08A2E"/>
+  <text x="224" y="448" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">Compaction / CMA</text>
+  <text x="224" y="465" font-size="8" fill="#495057" text-anchor="start">腾出连续大块 / 预留连续区</text>
+  <rect x="398" y="428" width="168" height="54" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="410" y="428" width="144" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="408" y="448" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">NUMA / 分层内存</text>
+  <text x="408" y="465" font-size="8" fill="#495057" text-anchor="start">就近分配；热页升冷页降</text>
+  <rect x="582" y="428" width="168" height="54" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="594" y="428" width="144" height="4" rx="2" fill="#C8553D"/>
+  <text x="592" y="448" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">KSM / GUP / 迁移</text>
+  <text x="592" y="465" font-size="8" fill="#495057" text-anchor="start">去重、固定页、搬页</text>
+  <rect x="766" y="428" width="168" height="54" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="778" y="428" width="144" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="776" y="448" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">memcg / PSI / DAMON</text>
+  <text x="776" y="465" font-size="8" fill="#495057" text-anchor="start">按组限额、压力指标、访问监控</text>
+  <rect x="30" y="496" width="920" height="110" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="519" font-size="9.2" fill="#33414F" text-anchor="start">读法（一次缺页）：② 里先过 VMA 与页表 → 发现没有物理页 → 到 ① 的 buddy 取一页 → 匿名页清零或文件页读盘 → 填页表项再重试指令。</text>
+  <text x="46" y="540" font-size="9.2" fill="#33414F" text-anchor="start">读法（文件读写）：③ 的 PageCache 先命中就直接 copy；未命中才经具体文件系统到块层，读回的页同时进入 PageCache 供下次命中。</text>
+  <text x="46" y="561" font-size="9.2" fill="#33414F" text-anchor="start">压力路径：内存紧 → Reclaim 回收文件页 / 换出匿名页 → 仍不够触发 Compaction / CMA 或 OOM；memcg 把同一套账按 cgroup 分账，PSI 告诉你卡了多久。</text>
+  <text x="46" y="582" font-size="9.2" fill="#33414F" text-anchor="start">对照：VMA/mmap 在 mm/vm 与 mm/mmap，页表在 mm/pagetable，回收在 mm/Reclaim 与 mm/MGLRU，其余专题各占一册。</text>
+</svg>

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="500" viewBox="0 0 980 500" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="308" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="319" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="500" fill="#FCFBF6"/>
+  <rect width="980" height="500" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">VFS 四对象与一次 open/read：名字怎么变成数据</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">顺着 fs/README 的主线：注册与挂载 → 路径查找 → open 得 file → read 经 PageCache 到块层</text>
+  <rect x="30" y="82" width="212" height="78" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="188" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="42" y="103" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">super_block</text>
+  <text x="42" y="121" font-size="8.5" fill="#33414F" text-anchor="start">一个已挂载文件系统实例</text>
+  <text x="42" y="135.5" font-size="8.5" fill="#33414F" text-anchor="start">块设备、标志、操作表 s_op</text>
+  <rect x="258" y="82" width="212" height="78" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="270" y="82" width="188" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="270" y="103" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">inode</text>
+  <text x="270" y="121" font-size="8.5" fill="#33414F" text-anchor="start">一个文件本体：元数据/权限/大小</text>
+  <text x="270" y="135.5" font-size="8.5" fill="#33414F" text-anchor="start">address_space 管页缓存</text>
+  <rect x="486" y="82" width="212" height="78" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="498" y="82" width="188" height="4" rx="2" fill="#C08A2E"/>
+  <text x="498" y="103" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">dentry</text>
+  <text x="498" y="121" font-size="8.5" fill="#33414F" text-anchor="start">目录项：名字 → inode 的缓存</text>
+  <text x="498" y="135.5" font-size="8.5" fill="#33414F" text-anchor="start">dcache 让路径查找不必问磁盘</text>
+  <rect x="714" y="82" width="212" height="78" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="726" y="82" width="188" height="4" rx="2" fill="#C8553D"/>
+  <text x="726" y="103" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">file</text>
+  <text x="726" y="121" font-size="8.5" fill="#33414F" text-anchor="start">一次打开：fd 指向的打开实例</text>
+  <text x="726" y="135.5" font-size="8.5" fill="#33414F" text-anchor="start">f_pos、f_flags、私有数据</text>
+  <text x="30" y="186" font-size="10.2" fill="#8A6A4F" text-anchor="start" font-weight="700">一次 open 与 read 的路径</text>
+  <rect x="30" y="198" width="150" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="198" width="126" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="42" y="220" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">open(path, flags)</text>
+  <text x="42" y="237" font-size="8.6" fill="#33414F" text-anchor="start">用户态给出路径字符串</text>
+  <text x="42" y="251.5" font-size="8.6" fill="#33414F" text-anchor="start">和打开方式</text>
+  <rect x="206" y="198" width="300" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="218" y="198" width="276" height="4" rx="2" fill="#C08A2E"/>
+  <text x="218" y="220" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">路径查找</text>
+  <text x="218" y="237" font-size="8.6" fill="#33414F" text-anchor="start">逐级查 dentry（dcache 命中快）</text>
+  <text x="218" y="251.5" font-size="8.6" fill="#33414F" text-anchor="start">未命中交给具体文件系统读目录</text>
+  <rect x="536" y="198" width="414" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="548" y="198" width="390" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="548" y="220" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">dentry + inode → struct file</text>
+  <text x="548" y="237" font-size="8.6" fill="#33414F" text-anchor="start">权限与打开方式检查通过</text>
+  <text x="548" y="251.5" font-size="8.6" fill="#33414F" text-anchor="start">分配 fd，返回给用户</text>
+  <path d="M182 230 L204 230" fill="none" stroke="#8A94A0" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M508 230 L534 230" fill="none" stroke="#8A94A0" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="30" y="294" width="150" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="294" width="126" height="4" rx="2" fill="#C8553D"/>
+  <text x="42" y="316" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">read(fd, buf)</text>
+  <text x="42" y="333" font-size="8.4" fill="#33414F" text-anchor="start">从 f_pos 发起读</text>
+  <text x="42" y="347.5" font-size="8.4" fill="#33414F" text-anchor="start">fd → file → inode</text>
+  <rect x="206" y="294" width="250" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="218" y="294" width="226" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="218" y="316" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">PageCache</text>
+  <text x="218" y="333" font-size="8.4" fill="#33414F" text-anchor="start">inode-&gt;i_mapping 里的文件页</text>
+  <text x="218" y="347.5" font-size="8.4" fill="#33414F" text-anchor="start">命中：copied 给用户，快路径</text>
+  <rect x="482" y="294" width="240" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="494" y="294" width="216" height="4" rx="2" fill="#C08A2E"/>
+  <text x="494" y="316" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">具体文件系统 → 块层</text>
+  <text x="494" y="333" font-size="8.4" fill="#33414F" text-anchor="start">ext4 / XFS / btrfs 的 mapping</text>
+  <text x="494" y="347.5" font-size="8.4" fill="#33414F" text-anchor="start">bio → request → 设备</text>
+  <rect x="748" y="294" width="202" height="72" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="760" y="294" width="178" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="760" y="316" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">回填并唤醒等待者</text>
+  <text x="760" y="333" font-size="8.4" fill="#33414F" text-anchor="start">页写入 PageCache</text>
+  <text x="760" y="347.5" font-size="8.4" fill="#33414F" text-anchor="start">copy_to_user 后返回</text>
+  <path d="M740 262 L105 262 L105 292" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="405" y="279" font-size="8.6" fill="#6C7A88" text-anchor="middle">拿到 fd 后调用 read(fd)</text>
+  <path d="M182 330 L204 330" fill="none" stroke="#8A94A0" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="193" y="322" font-size="7.8" fill="#6C7A88" text-anchor="middle">先查</text>
+  <path d="M458 330 L480 330" fill="none" stroke="#8A94A0" stroke-width="1.9" marker-end="url(#ar5)"/>
+  <text x="469" y="322" font-size="7.8" fill="#6C7A88" text-anchor="middle">未命中</text>
+  <path d="M724 330 L746 330" fill="none" stroke="#8A94A0" stroke-width="1.9" marker-end="url(#ar4)"/>
+  <rect x="30" y="384" width="920" height="96" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="407" font-size="9.2" fill="#33414F" text-anchor="start">注册与挂载：file_system_type 先注册 → mount 把超级块接到挂载点，组装成一棵全局 dentry 树；每个挂载点把具体文件系统接在 VFS 树杈上。</text>
+  <text x="46" y="427" font-size="9.2" fill="#33414F" text-anchor="start">具体文件系统：ext4 / XFS 走日志（jbd2），btrfs 走 CoW 的多棵树，overlayfs 做分层合并；proc / sysfs 是伪文件系统，FUSE 把实现搬到用户态。</text>
+  <text x="46" y="447" font-size="9.2" fill="#33414F" text-anchor="start">读法：路径先变成 dentry，打开后变成 fd → file；read 先碰 PageCache，未命中才一路落到底层驱动，读回的页留在 PageCache 里等下次命中。</text>
+</svg>

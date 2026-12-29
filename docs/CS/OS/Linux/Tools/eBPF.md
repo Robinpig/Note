@@ -4,7 +4,9 @@
 
 **eBPF**（extended BPF）是一个**内嵌于 Linux 内核的安全可编程虚拟机**：无需重新编译内核、无需加载内核模块，就可以在事件发生时（系统调用、内核函数出入、网络包到达、tracepoint……）运行一小段经过校验的字节码，对内核行为进行观测、修改甚至注入策略。它是 [classic BPF](/docs/CS/OS/Linux/Tools/BPF.md)（包过滤虚拟机）的通用化扩展，二者在内核里共享同一套执行引擎与 `bpf(2)` 接口。
 
-eBPF 的根本价值是把"**内核可编程**"变得安全可控：程序在加载时由 verifier 静态证明其安全性（不越界、不崩溃、必然终止），运行时 JIT 成原生指令，因此既有接近内核原生代码的性能，又不会把系统搞挂。它已覆盖可观测性、网络、安全、调度四大方向（Cilium、Falco、Pixie、各类 BCC 工具、`sched_ext` 调度器均构建其上）。
+eBPF 的根本价值是把"**内核可编程**"变得安全可控：程序在加载时由 verifier 静态证明其安全性（不越界、不崩溃、必然终止），运行时 JIT 成原生指令，因此既有接近内核原生代码的性能，又不会把系统搞挂。
+
+本页偏工具与机制概览；按 7.2.7 源码逐层拆解 verifier、BTF/CO-RE、maps/ringbuf、trampoline 与 JIT 的实现视角见 [eBPF 内核实现](/docs/CS/OS/Linux/eBPF.md)。它已覆盖可观测性、网络、安全、调度四大方向（Cilium、Falco、Pixie、各类 BCC 工具、`sched_ext` 调度器均构建其上）。
 
 ## Architecture
 

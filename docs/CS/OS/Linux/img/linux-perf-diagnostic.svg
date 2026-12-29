@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="592" viewBox="0 0 980 592" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="305" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="316" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="592" fill="#FCFBF6"/>
+  <rect width="980" height="592" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">性能排查的收敛顺序：先定性，再定位，最后归因</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">从系统层到机制层逐级收敛；无效就换维度重来——对应 Performance/README 的第 0~5 步</text>
+  <rect x="150" y="82" width="540" height="48" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="162" y="82" width="516" height="4" rx="2" fill="#3C6E9F"/>
+  <circle cx="172" cy="106" r="9" fill="#3C6E9F" stroke="#3C6E9F" stroke-width="1" filter="url(#None)"/>
+  <text x="172" y="109.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">0</text>
+  <text x="188" y="103" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">确认这是不是性能问题</text>
+  <text x="188" y="120" font-size="8.9" fill="#495057" text-anchor="start">先排除依赖挂了、DNS 解析失败、证书过期、连接池耗尽、5xx 比例异常</text>
+  <path d="M420 131 L420 140" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="150" y="142" width="540" height="48" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="162" y="142" width="516" height="4" rx="2" fill="#6C7A88"/>
+  <circle cx="172" cy="166" r="9" fill="#6C7A88" stroke="#6C7A88" stroke-width="1" filter="url(#None)"/>
+  <text x="172" y="169.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">1</text>
+  <text x="188" y="163" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">拉基线</text>
+  <text x="188" y="180" font-size="8.9" fill="#495057" text-anchor="start">对比历史曲线或同集群正常实例；没有基线就别动手优化，800ms 是快是慢无从判断</text>
+  <path d="M420 191 L420 200" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="150" y="202" width="540" height="48" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="162" y="202" width="516" height="4" rx="2" fill="#C08A2E"/>
+  <circle cx="172" cy="226" r="9" fill="#C08A2E" stroke="#C08A2E" stroke-width="1" filter="url(#None)"/>
+  <text x="172" y="229.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">2</text>
+  <text x="188" y="223" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">系统层定性：四维全扫</text>
+  <text x="188" y="240" font-size="8.9" fill="#495057" text-anchor="start">top / vmstat / iostat / PSI 几条命令把 CPU / 内存 / I/O / 网络都过一遍，别只看一维</text>
+  <path d="M420 251 L420 260" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="150" y="262" width="540" height="48" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="162" y="262" width="516" height="4" rx="2" fill="#C08A2E"/>
+  <circle cx="172" cy="286" r="9" fill="#C08A2E" stroke="#C08A2E" stroke-width="1" filter="url(#None)"/>
+  <text x="172" y="289.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">3</text>
+  <text x="188" y="283" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">判定瓶颈维度</text>
+  <text x="188" y="300" font-size="8.9" fill="#495057" text-anchor="start">确认饱和的是哪一维；警惕 load 高但 CPU 很闲 —— 这是 D 状态堆积，不是 CPU 问题</text>
+  <path d="M420 311 L420 320" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="150" y="322" width="540" height="48" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="162" y="322" width="516" height="4" rx="2" fill="#2E7D5B"/>
+  <circle cx="172" cy="346" r="9" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="1" filter="url(#None)"/>
+  <text x="172" y="349.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">4</text>
+  <text x="188" y="343" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">进程层定位</text>
+  <text x="188" y="360" font-size="8.9" fill="#495057" text-anchor="start">top -H / pidstat / iotop / smaps：谁在吃资源，定位到进程、线程、fd 与状态</text>
+  <path d="M420 371 L420 380" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="150" y="382" width="540" height="48" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="162" y="382" width="516" height="4" rx="2" fill="#2E7D5B"/>
+  <circle cx="172" cy="406" r="9" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="1" filter="url(#None)"/>
+  <text x="172" y="409.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">5</text>
+  <text x="188" y="403" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">机制层归因</text>
+  <text x="188" y="420" font-size="8.9" fill="#495057" text-anchor="start">perf / ftrace / eBPF / bpftrace：为什么慢，时间花在哪个函数，内核为什么这样调度</text>
+  <path d="M420 431 L420 440" fill="none" stroke="#8A94A0" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="150" y="442" width="540" height="48" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="162" y="442" width="516" height="4" rx="2" fill="#C8553D"/>
+  <circle cx="172" cy="466" r="9" fill="#C8553D" stroke="#C8553D" stroke-width="1" filter="url(#None)"/>
+  <text x="172" y="469.3" font-size="9.6" fill="#FFFFFF" text-anchor="middle" font-weight="700">6</text>
+  <text x="188" y="463" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">验证与调优</text>
+  <text x="188" y="480" font-size="8.9" fill="#495057" text-anchor="start">一次只改一处，改完复测同一组指标；无效就回到第 2 步换一个维度重新定性</text>
+  <rect x="778" y="442" width="172" height="48" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="790" y="442" width="148" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="864" y="462" font-size="10.2" fill="#2E7D5B" text-anchor="middle" font-weight="700">有效 → 收工</text>
+  <text x="864" y="478" font-size="8.2" fill="#495057" text-anchor="middle">记录基线并观察是否反弹</text>
+  <path d="M692 466 L760 466" fill="none" stroke="#2E7D5B" stroke-width="1.6" marker-end="url(#ar4)"/>
+  <path d="M778 466 L724 466 L724 226 L692 226" fill="none" stroke="#B03A2E" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar3)" filter="url(#soft)"/>
+  <text x="732" y="340" font-size="8.8" fill="#C8553D" text-anchor="start" font-weight="700">无效：</text>
+  <text x="732" y="354" font-size="8.8" fill="#C8553D" text-anchor="start">换维度</text>
+  <text x="732" y="368" font-size="8.2" fill="#6C7A88" text-anchor="start">回到第 2 步</text>
+  <rect x="30" y="506" width="920" height="70" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="529" font-size="9.2" fill="#33414F" text-anchor="start">第 0~2 步成本极低，却决定方向：最常见的误判是 load 高就认定 CPU 不够 → 盲目扩容，真正卡住的是磁盘或网络。</text>
+  <text x="46" y="548" font-size="9.2" fill="#33414F" text-anchor="start">成本与精度同向递增：系统层（极低）→ 进程层（低）→ 调用栈层（中）→ 内核机制层（高），在能满足问题的最低层停下。</text>
+</svg>

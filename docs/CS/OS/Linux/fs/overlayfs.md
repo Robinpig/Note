@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 Overlayfs 是一个**联合挂载（union mount）**文件系统：它自己不存数据，而是把多个已有目录按优先级叠成一棵树，对外呈现为一个目录。上层可见、下层被遮挡；读时自上而下找第一个命中，写时落到最上层。
 
 它的价值在于把"只读的基底"和"可写的增量"解耦。容器镜像正是这个模型：镜像由若干只读层叠成 `lowerdir`，容器运行时的修改写进唯一的 `upperdir`，容器看到的是二者合并后的 `merged`。删除一个容器只需删掉 `upperdir`——镜像层一个字节都没动。这也是为什么 `docker build` 能复用层、为什么多个容器能共享同一份镜像。
@@ -492,7 +494,7 @@ static bool ovl_open_need_copy_up(struct dentry *dentry, int flags)
 
 ## References
 
-- [Linux 6.12 源码：fs/overlayfs/ovl_entry.h](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/overlayfs/ovl_entry.h?h=v6.12)
-- [Linux 6.12 源码：fs/overlayfs/copy_up.c](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/overlayfs/copy_up.c?h=v6.12)
-- [Linux 6.12 源码：fs/overlayfs/namei.c](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/overlayfs/namei.c?h=v6.12)
+- [Linux 7.2.7 源码：fs/overlayfs/ovl_entry.h](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/overlayfs/ovl_entry.h?h=v7.2.7)
+- [Linux 7.2.7 源码：fs/overlayfs/copy_up.c](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/overlayfs/copy_up.c?h=v7.2.7)
+- [Linux 7.2.7 源码：fs/overlayfs/namei.c](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/overlayfs/namei.c?h=v7.2.7)
 - [内核文档：Documentation/filesystems/overlayfs.rst](https://www.kernel.org/doc/html/latest/filesystems/overlayfs.html)

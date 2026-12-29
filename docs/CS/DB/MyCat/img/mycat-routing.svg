@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="590" viewBox="0 0 980 590" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="67" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="84" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="590" fill="#FCFBF6"/>
+  <rect width="980" height="590" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">路由与改写：路由决定去哪，改写决定正确</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">补字段与 LIMIT 改写是最容易被误判为 bug 的两步</text>
+  <rect x="40" y="108" width="210" height="74" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="145.0" y="149.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">逻辑 SQL</text>
+  <text x="145.0" y="166.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">带分片键 / 不带 / 带 hint</text>
+  <path d="M250 145 L286 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="286" y="100" width="210" height="90" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="391.0" y="149.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">解析 + 路由</text>
+  <text x="391.0" y="166.0" font-size="8" fill="#6C7A88" text-anchor="middle">druidparser → RouteResultset</text>
+  <rect x="306" y="210" width="170" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="391.0" y="226.4" font-size="9.5" fill="#495057" text-anchor="middle">单分片：精确路由</text>
+  <rect x="306" y="244" width="170" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="391.0" y="260.4" font-size="9.5" fill="#495057" text-anchor="middle">多分片：范围路由</text>
+  <rect x="306" y="278" width="170" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="391.0" y="294.4" font-size="9.5" fill="#495057" text-anchor="middle">广播：无分片键</text>
+  <path d="M392 190 L392 208" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="520" y="96" width="420" height="220" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="530" y="111" font-size="10.5" fill="#D9822B" font-weight="700">改写清单</text>
+  <text x="536" y="128" font-size="10" fill="#22303C">① 逻辑表名 → 物理表名（恒有）</text>
+  <text x="536" y="156" font-size="10" fill="#22303C">② LIMIT 100,10 → 各分片 LIMIT 0,110</text>
+  <text x="536" y="184" font-size="10" fill="#D9822B">③ 补字段：order by 列不在 select 里就补上</text>
+  <text x="536" y="212" font-size="10" fill="#22303C">④ 跨库 join 拆成多次单库查询</text>
+  <text x="536" y="240" font-size="10" fill="#22303C">⑤ avg / count(distinct) 拆中间列</text>
+  <text x="536" y="268" font-size="10" fill="#22303C">⑥ 读写分离下标注走主库</text>
+  <text x="536" y="298" font-size="9.5" fill="#6C7A88">补字段回包前再裁掉：后端 SQL 多一列不是 bug</text>
+  <path d="M496 145 L518 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M730 316 L730 350" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="600" y="350" width="260" height="62" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="730.0" y="385.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">物理 SQL</text>
+  <text x="730.0" y="402.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">发到具体分片的真实语句</text>
+  <rect x="40" y="350" width="470" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="365" font-size="10.5" fill="#D9822B" font-weight="700">hint：绕过路由判断</text>
+  <rect x="56" y="382" width="180" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="146.0" y="398.4" font-size="9.5" fill="#495057" text-anchor="middle">datanode=dn1 定点</text>
+  <rect x="250" y="382" width="180" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="340.0" y="398.4" font-size="9.5" fill="#495057" text-anchor="middle">db_type=master 强制主库</text>
+  <rect x="56" y="418" width="180" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="146.0" y="434.4" font-size="9.5" fill="#495057" text-anchor="middle">schema=... 指定逻辑库</text>
+  <rect x="250" y="418" width="160" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="330.0" y="434.4" font-size="9.5" fill="#495057" text-anchor="middle">catlet=... 替换执行</text>
+  <text x="56" y="468" font-size="9.5" fill="#B03A2E">救急有效，但把「广播或错分片」的代价藏进了 SQL 里</text>
+  <text x="56" y="496" font-size="9.5" fill="#B03A2E">datanode 用错 → 读到别的分片的数据，且完全看不出异常</text>
+  <rect x="40" y="508" width="900" height="68" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="523" font-size="10.5" fill="#D9822B" font-weight="700">缓存</text>
+  <text x="60" y="542" font-size="9.5" fill="#6C7A88">sqlRouteCache 以 SQL 文本为键：字面量不同即不命中；改 rule.xml / schema.xml 后必须重启或清缓存</text>
+</svg>

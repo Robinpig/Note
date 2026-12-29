@@ -1079,14 +1079,14 @@ Writing To Disk Sequentially
 文件系统调用从用户态进入后，先经过 VFS 这层与具体文件系统无关的抽象，再下沉到 ext4/xfs 等实现。关键路径（基于 Linux 7.2.7 源码）：
 
 ```
-openat(2)        fs/open.c:1385   → do_sys_openat2 (open.c:1359)
+openat(2)        fs/open.c   → do_sys_openat2 (open.c)
                                    → do_filp_open
-                                     → path_openat (fs/namei.c:4843)
-                                       → link_path_walk (fs/namei.c:2578)  // dentry/inode 解析
+                                     → path_openat (fs/namei.c)
+                                       → link_path_walk (fs/namei.c)  // dentry/inode 解析
                                          → vfs_open
-fstatat(2)       fs/stat.c:365 (vfs_fstatat) → vfs_statx (fs/stat.c:341)
-getdents64(2)    fs/readdir.c:87 (iterate_dir) → file->f_op->iterate_shared (readdir.c:110)
-readlinkat(2)    fs/stat.c:596 → do_readlinkat (559) → vfs_readlink (583)
+fstatat(2)       fs/stat.c (vfs_fstatat) → vfs_statx (fs/stat.c)
+getdents64(2)    fs/readdir.c (iterate_dir) → file->f_op->iterate_shared (readdir.c)
+readlinkat(2)    fs/stat.c → do_readlinkat (559) → vfs_readlink (583)
 ```
 
 - `link_path_walk` 逐级把路径分量解析成 dentry/inode，命中 dcache 时不落盘。

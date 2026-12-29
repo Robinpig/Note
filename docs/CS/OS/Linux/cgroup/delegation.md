@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 前两篇讲机制（[知识地图](/docs/CS/OS/Linux/cgroup/README.md) / [控制器接口](/docs/CS/OS/Linux/cgroup/controllers.md)），本文讲**这些机制在容器里怎么落地** —— 为什么你的容器里 `memory.max` 改不了、为什么 `nsdelegate` 必须在挂载时给、以及 systemd 的 `Delegate=` 到底委派了什么。
 
 委派的本质是**权限边界的划定**：把 cgroup 子树的一部分所有权交给一个受限的进程（容器内的 init、systemd 服务），让它能在自己的子树里配置资源，而不能越界影响全局。
@@ -47,7 +49,7 @@ v2 挂载时的 `nsdelegate` 选项是委派的**总开关**。它标记在 root
 
 ### Silent Failure: Cannot Change mount options Inside a Container
 
-v7.2 把所有 root flags 的应用都限制在 init namespace：
+v7.2.7 把所有 root flags 的应用都限制在 init namespace：
 
 ```c
 static void apply_cgroup_root_flags(unsigned int root_flags)
@@ -72,7 +74,7 @@ static void apply_cgroup_root_flags(unsigned int root_flags)
 	CFTYPE_NS_DELEGATABLE	= (1 << 2),	/* writeable beyond delegation boundaries */
 ```
 
-带这个标志的 cgroup 文件，即使写操作跨越了委派边界也会被放行。v7.2 里带此标志的只有少数几个：
+带这个标志的 cgroup 文件，即使写操作跨越了委派边界也会被放行。v7.2.7 里带此标志的只有少数几个：
 
 | 文件 | 控制器 | 意义 |
 | :-- | :-- | :-- |
@@ -174,7 +176,7 @@ docker inspect --format '{{.HostConfig.Memory}}' <container>
 
 ## A Common Pitfall: When memory.max Takes Effect
 
-`memory.max` 写小之后，**不是立刻杀掉超额进程**。v7.2 的 `memory_max_write()` 会同步做一轮回收：
+`memory.max` 写小之后，**不是立刻杀掉超额进程**。v7.2.7 的 `memory_max_write()` 会同步做一轮回收：
 
 ```c
 	try_to_free_mem_cgroup_pages(..., MEMCG_RECLAIM_MAY_SWAP, NULL);

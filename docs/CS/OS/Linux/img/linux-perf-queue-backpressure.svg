@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="613" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="624" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="560" fill="#FCFBF6"/>
+  <rect width="980" height="560" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">背压在哪里形成：块层与网络的三段队列</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7：每层都是“准入队列 + 额度/预算 + 完成释放”；等待时间藏在拿不到额度的函数里</text>
+  <rect x="30" y="82" width="450" height="344" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="426" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="106" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">块层：tag 是准入额度</text>
+  <rect x="50" y="120" width="410" height="46" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="58" y="120" width="394" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="64" y="143" font-size="9.2" fill="#22303C" text-anchor="start" font-weight="700">bio → blk_mq_submit_bio()</text>
+  <text x="64" y="161" font-size="8.2" fill="#33414F" text-anchor="start">plug 复用 / bio merge</text>
+  <path d="M255 166 L255 180" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="50" y="182" width="410" height="54" rx="8" fill="#FFFFFF" stroke="#C8553D" stroke-width="2" filter="url(#soft)"/>
+  <rect x="58" y="182" width="394" height="3" rx="2" fill="#C8553D"/>
+  <text x="64" y="205" font-size="9.2" fill="#22303C" text-anchor="start" font-weight="700">plug/merge → blk_mq_get_tag()</text>
+  <text x="64" y="223" font-size="8.2" fill="#33414F" text-anchor="start">tag 用完：申请者在这里等（块层反压点）</text>
+  <path d="M255 236 L255 250" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="50" y="252" width="410" height="44" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="58" y="252" width="394" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="64" y="275" font-size="9.2" fill="#22303C" text-anchor="start" font-weight="700">blk_mq_sched_insert_request() → 驱动 queue_rq</text>
+  <text x="64" y="293" font-size="8.2" fill="#33414F" text-anchor="start">none 直发 / scheduler 排队</text>
+  <path d="M255 296 L255 310" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="50" y="312" width="410" height="44" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="58" y="312" width="394" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="64" y="335" font-size="9.2" fill="#22303C" text-anchor="start" font-weight="700">设备完成 → 释放 tag → 唤醒等待者</text>
+  <text x="64" y="353" font-size="8.2" fill="#33414F" text-anchor="start">NVMe：中断或轮询回收 CQ</text>
+  <text x="50" y="380" font-size="8.2" fill="#33414F" text-anchor="start">额度：通用 BLKDEV_DEFAULT_RQ=128，NVMe 取 min(ctrl-&gt;sqsize, max_depth-1)</text>
+  <text x="50" y="402" font-size="8.2" fill="#33414F" text-anchor="start">指标：aqu-sz、await、tag 等待；队列越深吞吐↑，排队也↑</text>
+  <rect x="500" y="82" width="450" height="344" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="512" y="82" width="426" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="516" y="106" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">网络：budget 与 rcvbuf 是两道额度</text>
+  <rect x="520" y="120" width="410" height="44" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="528" y="120" width="394" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="534" y="143" font-size="9.2" fill="#22303C" text-anchor="start" font-weight="700">NIC DMA → 硬中断 napi_schedule()</text>
+  <text x="534" y="161" font-size="8.2" fill="#33414F" text-anchor="start">把收包交给软中断 NAPI</text>
+  <path d="M725 164 L725 178" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="520" y="180" width="410" height="54" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="2" filter="url(#soft)"/>
+  <rect x="528" y="180" width="394" height="3" rx="2" fill="#C08A2E"/>
+  <text x="534" y="203" font-size="9.2" fill="#22303C" text-anchor="start" font-weight="700">net_rx_action(): budget=300 / time_limit</text>
+  <text x="534" y="221" font-size="8.2" fill="#33414F" text-anchor="start">超额：time_squeeze + 剩余 NAPI 重新挂起</text>
+  <path d="M725 234 L725 248" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="520" y="250" width="410" height="44" rx="8" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="528" y="250" width="394" height="3" rx="2" fill="#C8553D"/>
+  <text x="534" y="273" font-size="9.2" fill="#22303C" text-anchor="start" font-weight="700">协议栈 → sk_rmem_schedule() / tcp_prune_queue()</text>
+  <text x="534" y="291" font-size="8.2" fill="#33414F" text-anchor="start">rcvbuf 满：缩窗口、整理/丢弃乱序队列</text>
+  <path d="M725 294 L725 308" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="520" y="310" width="410" height="44" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="528" y="310" width="394" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="534" y="333" font-size="9.2" fill="#22303C" text-anchor="start" font-weight="700">socket 接收队列 → 应用 read()</text>
+  <text x="534" y="351" font-size="8.2" fill="#33414F" text-anchor="start">应用读得慢：零窗口反压到发送端</text>
+  <text x="520" y="380" font-size="8.2" fill="#33414F" text-anchor="start">额度：netdev_budget=300、rmem/wmem 与 tcp_rmem/tcp_wmem</text>
+  <text x="520" y="402" font-size="8.2" fill="#33414F" text-anchor="start">指标：softnet_stat、/proc/softirqs、ss -ti Recv-Q；发送侧 TSQ</text>
+  <rect x="30" y="444" width="920" height="46" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="464" font-size="8.7" fill="#33414F" text-anchor="start">共同结构：准入队列 → 额度/预算 → 服务端完成释放。定位时先找任务卡在哪个拿额度的函数上，</text>
+  <text x="48" y="482" font-size="8.7" fill="#33414F" text-anchor="start">再看释放端是否被应用或设备拖住；不要只看“资源利用率”。</text>
+  <rect x="30" y="500" width="920" height="44" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="520" font-size="8.7" fill="#33414F" text-anchor="start">反压不是故障：它是把压力传回上游的机制；故障是额度耗尽后直接丢包/超时，或队列太深把尾延迟放大。</text>
+  <text x="48" y="538" font-size="8.7" fill="#33414F" text-anchor="start">读法：块层等 tag、网络等 budget 或 rcvbuf，本质都是“生产者比消费者快”时的排队。</text>
+</svg>

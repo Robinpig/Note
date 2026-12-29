@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 io_uring 是 Linux 5.1（2019，Jens Axboe）引入的**异步 I/O 接口**：应用与内核通过**共享的两个环形队列**——submission queue（SQ）提交请求、completion queue（CQ）收割结果——来协作，使一次 I/O 可以做到提交与完成都不阻塞、甚至完全不触发系统调用。
 
 要理解它解决的痛点，先看两条老路的局限：
@@ -7,7 +9,7 @@ io_uring 是 Linux 5.1（2019，Jens Axboe）引入的**异步 I/O 接口**：�
 - **epoll 只是"就绪通知"，不是异步**。它告诉应用"数据已在内核缓冲区就绪"，但阶段②（数据从内核拷到用户空间）仍要应用自己调 `read` 完成。海量连接下，每个请求至少是 `epoll_wait` + `read`/`write` 多次系统调用，上下文切换成本随连接数增长。
 - **Linux Native AIO（libaio / `io_submit`）长期残废**。它只在 **O_DIRECT** 下才真正异步，对 buffered I/O、网络 socket 大多仍会阻塞在提交路径，接口设计陈旧、错误处理反直觉。
 
-io_uring 把"提交一批操作"与"收割一批结果"都做成内存中共享环上的读写，并把网络、文件、甚至 `accept`/`openat`/`send`/`futex` 等非传统 I/O 操作都纳入同一套异步框架，让阶段①、阶段②都可由内核完成、完成后再通知，是 Linux 上最接近 Windows IOCP 的真异步接口。本笔记对照内核 **v6.12** 源码梳理：共享环设计 → UAPI 数据结构 → 三种工作模式 → 四个系统调用 → 一个请求的完整生命周期 → 固定资源与高级特性 → io-wq 回退与安全限制。
+io_uring 把"提交一批操作"与"收割一批结果"都做成内存中共享环上的读写，并把网络、文件、甚至 `accept`/`openat`/`send`/`futex` 等非传统 I/O 操作都纳入同一套异步框架，让阶段①、阶段②都可由内核完成、完成后再通知，是 Linux 上最接近 Windows IOCP 的真异步接口。本笔记对照内核 **v7.2.7** 源码梳理：共享环设计 → UAPI 数据结构 → 三种工作模式 → 四个系统调用 → 一个请求的完整生命周期 → 固定资源与高级特性 → io-wq 回退与安全限制。
 
 ## Shared Ring Design
 
@@ -57,13 +59,17 @@ struct io_uring_sqe {
 	union {
 		__u64	addr;	/* pointer to buffer or iovecs */
 		__u64	splice_off_in;
+		struct {
+			__u32	level;
+			__u32	optname;
+		};
 	};
-	__u32		len;	/* buffer size or number of iovecs */
+	__u32	len;		/* buffer size or number of iovecs */
 	union {
-		__kernel_rwf_t	rw_flags;
+		__u32		rw_flags;
 		__u32		fsync_flags;
-		__u16		poll_events;
-		__u32		poll32_events;
+		__u16		poll_events;	/* compatibility */
+		__u32		poll32_events;	/* word-reversed for BE */
 		__u32		sync_range_flags;
 		__u32		msg_flags;
 		__u32		timeout_flags;
@@ -73,26 +79,50 @@ struct io_uring_sqe {
 		__u32		statx_flags;
 		__u32		fadvise_advice;
 		__u32		splice_flags;
+		__u32		rename_flags;
+		__u32		unlink_flags;
+		__u32		hardlink_flags;
+		__u32		xattr_flags;
 		__u32		msg_ring_flags;
 		__u32		uring_cmd_flags;
+		__u32		waitid_flags;
 		__u32		futex_flags;
-		/* ... 更多操作的 flags ... */
+		__u32		install_fd_flags;
+		__u32		nop_flags;
+		__u32		pipe_flags;
 	};
 	__u64	user_data;	/* data to be passed back at completion time */
+	/* pack this to avoid bogus arm OABI complaints */
 	union {
-		__u16	buf_index;	/* index into fixed buffers */
-		__u16	buf_group;	/* for grouped buffer selection */
+		/* index into fixed buffers, if used */
+		__u16	buf_index;
+		/* for grouped buffer selection */
+		__u16	buf_group;
 	} __attribute__((packed));
+	/* personality to use, if used */
 	__u16	personality;
 	union {
 		__s32	splice_fd_in;
 		__u32	file_index;
+		__u32	zcrx_ifq_idx;
 		__u32	optlen;
+		struct {
+			__u16	addr_len;
+			__u16	__pad3[1];
+		};
+		struct {
+			__u8	write_stream;
+			__u8	__pad4[3];
+		};
 	};
 	union {
 		struct {
 			__u64	addr3;
 			__u64	__pad2[1];
+		};
+		struct {
+			__u64	attr_ptr; /* pointer to attribute information */
+			__u64	attr_type_mask; /* bit mask of attributes */
 		};
 		__u64	optval;
 		/*
@@ -104,7 +134,7 @@ struct io_uring_sqe {
 };
 ```
 
-大量 union 是因为不同操作复用同一批字段：`read`/`write` 用 `addr`(缓冲地址)+`len`+`off`；`readv`/`writev` 用 `addr` 指向 iovec、`len` 为 iovec 个数；`splice` 用 `splice_off_in`+`splice_fd_in`；`uring_cmd` 把末尾当命令数据。这样无论何种操作都能塞进同一条 64 字节表项。
+大量 union 是因为不同操作复用同一批字段：`read`/`write` 用 `addr`(缓冲地址)+`len`+`off`；`readv`/`writev` 用 `addr` 指向 iovec、`len` 为 iovec 个数；`splice` 用 `splice_off_in`+`splice_fd_in`；`uring_cmd` 把末尾当命令数据。7.2.7 里同一片空间又塞进了更多新操作所需的字段：`addr` union 里的 `level`/`optname` 给 `getsockopt`/`setsockopt` 用，flags union 增加 `waitid_flags`、`install_fd_flags`、`pipe_flags` 等，第三段 union 增加 `zcrx_ifq_idx` 与 `addr_len`/`write_stream`，末尾 union 增加 `attr_ptr`/`attr_type_mask`。这样无论何种操作都能塞进同一条 64 字节表项。
 
 ### CQE: Completion Entry
 
@@ -153,18 +183,18 @@ struct io_rings {
 
 ### opcode: One Interface for All Operations
 
-v6.12 已支持 60 多种 opcode，远不止读写。常见分类：
+7.2.7 的 `enum io_uring_op` 收录 65 个有效 opcode（`IORING_OP_LAST` 是边界哨兵），远不止读写。常见分类：
 
 | 类别 | 代表 opcode |
 | --- | --- |
-| 文件读写 | `READV`/`WRITEV`、`READ`/`WRITE`、`READ_FIXED`/`WRITE_FIXED` |
-| 文件操作 | `OPENAT`/`OPENAT2`、`CLOSE`、`FTRUNCATE`、`STATX`、`FADVISE`、`MADVISE` |
+| 文件读写 | `READV`/`WRITEV`、`READ`/`WRITE`、`READ_FIXED`/`WRITE_FIXED`、`READV_FIXED`/`WRITEV_FIXED`、`READ_MULTISHOT` |
+| 文件操作 | `OPENAT`/`OPENAT2`、`CLOSE`、`FTRUNCATE`、`STATX`、`FADVISE`、`MADVISE`、`FIXED_FD_INSTALL` |
 | 目录/路径 | `MKDIRAT`、`SYMLINKAT`、`LINKAT`、`RENAMEAT`、`UNLINKAT` |
-| 网络 | `SOCKET`、`BIND`、`LISTEN`、`ACCEPT`、`CONNECT`、`SEND`/`RECV`、`SENDMSG`/`RECVMSG`、`SHUTDOWN`、`EPOLL_CTL` |
-| 零拷贝 | `SEND_ZC`、`SENDMSG_ZC` |
+| 网络 | `SOCKET`、`BIND`、`LISTEN`、`ACCEPT`、`CONNECT`、`SEND`/`RECV`、`SENDMSG`/`RECVMSG`、`SHUTDOWN`、`EPOLL_CTL`、`EPOLL_WAIT`、`RECV_ZC` |
+| 零拷贝 | `SEND_ZC`、`SENDMSG_ZC`、`RECV_ZC` |
 | 轮询/超时 | `POLL_ADD`/`POLL_REMOVE`、`TIMEOUT`/`TIMEOUT_REMOVE` |
 | 同步原语 | `FUTEX_WAIT`/`FUTEX_WAKE`/`FUTEX_WAITV`、`WAITID` |
-| 其它 | `NOP`、`URING_CMD`（设备特定命令）、`MSG_RING`（环间通信）、`PROVIDE_BUFFERS`、`SPLICE`/`TEE` |
+| 其它 | `NOP`、`URING_CMD`（设备特定命令）、`MSG_RING`（环间通信）、`PROVIDE_BUFFERS`、`SPLICE`/`TEE`、`PIPE`、128 字节版 `NOP128`/`URING_CMD128` |
 
 这意味着一条提交链可以表达"accept → recv → 读文件 → send"这种完整工作流，全部在同一个异步上下文里推进。
 
@@ -192,6 +222,12 @@ IOPOLL 与 SQPOLL 同时开启时，应用连完成轮询都不用做——`io_s
 SYSCALL_DEFINE2(io_uring_setup, u32, entries,
 		struct io_uring_params __user *, params)
 {
+	int ret;
+
+	ret = io_uring_allowed();
+	if (ret)
+		return ret;
+
 	return io_uring_setup(entries, params);
 }
 ```
@@ -220,6 +256,22 @@ SQPOLL 模式下提交与完成都由 SQ 线程负责，此调用只是按需唤
 ```c
 SYSCALL_DEFINE4(io_uring_register, unsigned int, fd, unsigned int, opcode,
 		void __user *, arg, unsigned int, nr_args)
+{
+	struct io_ring_ctx *ctx;
+	long ret = -EBADF;
+	struct file *file;
+	bool use_registered_ring;
+
+	use_registered_ring = !!(opcode & IORING_REGISTER_USE_REGISTERED_RING);
+	opcode &= ~IORING_REGISTER_USE_REGISTERED_RING;
+
+	if (opcode >= IORING_REGISTER_LAST)
+		return -EINVAL;
+
+	if (fd == -1)
+		return io_uring_register_blind(opcode, arg, nr_args);
+	/* ... */
+}
 ```
 
 用于注册长期复用的资源（文件、缓冲、凭证等），是热路径性能优化的关键，详见后文「固定资源」。
@@ -230,11 +282,11 @@ SYSCALL_DEFINE4(io_uring_register, unsigned int, fd, unsigned int, opcode,
 
 ## Lifecycle of a Request
 
-下面跟踪一条普通 `READ` SQE 从提交到完成在内核里走过的路径（v6.12）。
+下面跟踪一条普通 `READ` SQE 从提交到完成在内核里走过的路径（v7.2.7）。
 
 ### Allocating the Request Object io_kiocb
 
-每个 SQE 在内核对应一个 `struct io_kiocb`（io_uring 的内核 I/O 控制块）。它从专用 slab 缓存 `req_cachep`（`KMEM_CACHE(io_kiocb, ...)`）分配，并有 per-context 的请求缓存做批量补充，避免每个请求都走 slab 分配器。`io_kiocb` 是连接一切的枢纽，关键字段：
+每个 SQE 在内核对应一个 `struct io_kiocb`（io_uring 的内核 I/O 控制块）。它从专用 slab 缓存 `req_cachep` 分配（7.2.7 中由 `io_uring/io_uring.c` 的 `kmem_cache_create("io_kiocb", sizeof(struct io_kiocb), ...)` 创建），并有 per-context 的请求缓存做批量补充，避免每个请求都走 slab 分配器。与旧版相比，7.2.7 的结构体用 `tctx`（`struct io_uring_task *`）取代了 `task`、用 `file_node` 取代了 `rsrc_node`、缓冲区联合只剩 `kbuf`/`buf_node`，并新增 `cancel_seq_set`；`hash_node`/`iopoll_node`/`rcu_head` 三个链表节点复用一个 union，`io_task_work` 与 `iopoll_start` 也复用同一片存储。`io_kiocb` 是连接一切的枢纽，关键字段：
 
 ```c
 struct io_kiocb {
@@ -246,27 +298,38 @@ struct io_kiocb {
 	u8				opcode;
 	u8				iopoll_completed;
 	u16				buf_index;
-	unsigned			nr_tw;
-	io_req_flags_t			flags;	/* REQ_F_* flags */
+
+	io_req_flags_t			flags;
 
 	struct io_cqe			cqe;
+
 	struct io_ring_ctx		*ctx;
-	struct task_struct		*task;
+	struct io_uring_task		*tctx;
 
 	union {
-		struct io_mapped_ubuf	*imu;	/* registered buffer */
-		struct io_buffer	*kbuf;	/* selected provided buffer */
-		struct io_buffer_list	*buf_list;
+		struct io_buffer	*kbuf;
+		struct io_rsrc_node	*buf_node;
 	};
 	union {
 		struct io_wq_work_node	comp_list;
 		__poll_t		apoll_events;
 	};
 
-	struct io_rsrc_node		*rsrc_node;
+	struct io_rsrc_node		*file_node;
+
 	atomic_t			refs;
-	struct io_task_work		io_task_work;
-	struct hlist_node		hash_node;
+	bool				cancel_seq_set;
+
+	union {
+		struct io_task_work	io_task_work;
+		u64			iopoll_start;
+	};
+
+	union {
+		struct hlist_node	hash_node;
+		struct list_head	iopoll_node;
+		struct rcu_head		rcu_head;
+	};
 	struct async_poll		*apoll;
 	void				*async_data;
 	atomic_t			poll_refs;
@@ -274,7 +337,7 @@ struct io_kiocb {
 	const struct cred		*creds;
 	struct io_wq_work		work;
 
-	struct {
+	struct io_big_cqe {
 		u64			extra1;
 		u64			extra2;
 	} big_cqe;
@@ -289,29 +352,52 @@ struct io_kiocb {
 
 ```c
 static int io_init_req(struct io_ring_ctx *ctx, struct io_kiocb *req,
-		       const struct io_uring_sqe *sqe)
+		       const struct io_uring_sqe *sqe, unsigned int *left)
+	__must_hold(&ctx->uring_lock)
 {
 	const struct io_issue_def *def;
 	unsigned int sqe_flags;
-	u8 opcode;
+	int personality;
 
-	/* req is partially pre-initialised, see io_preinit_req() */
-	req->opcode = opcode = READ_ONCE(sqe->opcode);
+	req->ctx = ctx;
+	req->opcode = READ_ONCE(sqe->opcode);
 	/* same numerical values with corresponding REQ_F_*, safe to copy */
 	sqe_flags = READ_ONCE(sqe->flags);
 	req->flags = (__force io_req_flags_t) sqe_flags;
 	req->cqe.user_data = READ_ONCE(sqe->user_data);
 	req->file = NULL;
-	req->rsrc_node = NULL;
-	req->task = current;
+	req->tctx = current->io_uring;
+	req->cancel_seq_set = false;
+	req->async_data = NULL;
 
-	if (unlikely(opcode >= IORING_OP_LAST)) {
+	if (unlikely(req->opcode >= IORING_OP_LAST)) {
 		req->opcode = 0;
 		return io_init_fail_req(req, -EINVAL);
 	}
-	def = &io_issue_defs[opcode];
-	/* ...校验 flags、调用 def->prep 做操作特定准备... */
+	req->opcode = array_index_nospec(req->opcode, IORING_OP_LAST);
+
+	def = &io_issue_defs[req->opcode];
+	if (def->is_128 && !(ctx->flags & IORING_SETUP_SQE128)) {
+		/*
+		 * A 128b op on a non-128b SQ requires mixed SQE support as
+		 * well as 2 contiguous entries.
+		 */
+		if (!(ctx->flags & IORING_SETUP_SQE_MIXED) || *left < 2 ||
+		    (unsigned)(sqe - ctx->sq_sqes) >= ctx->sq_entries - 1)
+			return io_init_fail_req(req, -EINVAL);
+		/*
+		 * A 128b operation on a mixed SQ uses two entries, so we have
+		 * to increment the head and cached refs, and decrement what's
+		 * left.
+		 */
+		current->io_uring->cached_refs++;
+		ctx->cached_sq_head++;
+		(*left)--;
+	}
+	/* ...校验 flags、限制规则，并调用 def->prep 做操作特定准备... */
 ```
+
+7.2.7 的 `io_init_req()` 多了一个 `unsigned int *left` 参数，并在入口处用 `array_index_nospec()` 约束 `opcode` 下标：当 128 字节 SQE 混排在普通 SQ 里（`IORING_SETUP_SQE_MIXED`）时，一次 128 字节操作会占两个相邻槽位，需要在这里同步推进 `cached_sq_head` 并扣减剩余配额。
 
 每个 opcode 在 `io_issue_defs[opcode]`（`struct io_issue_def`）里登记了自己的 `prep`（准备/校验）、`issue`（实际下发）函数和能力位，是一套典型的 opcode 分发表。注意这里读 SQE 都用 `READ_ONCE`——因为 SQE 在用户映射内存里，可能被应用随时改动。
 
@@ -320,22 +406,25 @@ static int io_init_req(struct io_ring_ctx *ctx, struct io_kiocb *req,
 普通请求经 `io_queue_sqe`，它先以内联、非阻塞方式尝试一次：
 
 ```c
-static inline void io_queue_sqe(struct io_kiocb *req)
+static inline void io_queue_sqe(struct io_kiocb *req, unsigned int extra_flags)
+	__must_hold(&req->ctx->uring_lock)
 {
+	unsigned int issue_flags = IO_URING_F_NONBLOCK |
+				   IO_URING_F_COMPLETE_DEFER | extra_flags;
 	int ret;
 
-	ret = io_issue_sqe(req, IO_URING_F_NONBLOCK|IO_URING_F_COMPLETE_DEFER);
+	ret = io_issue_sqe(req, issue_flags);
 
 	/*
 	 * We async punt it if the file wasn't marked NOWAIT, or if the file
 	 * doesn't support non-blocking read/write attempts
 	 */
 	if (unlikely(ret))
-		io_queue_async(req, ret);
+		io_queue_async(req, issue_flags, ret);
 }
 ```
 
-`IO_URING_F_NONBLOCK` 要求"绝不能阻塞"，`IO_URING_F_COMPLETE_DEFER` 表示"完成先攒着、批量提交结束再统一刷 CQ"。`io_issue_sqe` 调对应操作的 `issue` 函数（如读文件走 `io_read`、网络走相应 handler）。这一步有三种结果，决定请求走向。
+`IO_URING_F_NONBLOCK` 要求"绝不能阻塞"，`IO_URING_F_COMPLETE_DEFER` 表示"完成先攒着、批量提交结束再统一刷 CQ"。7.2.7 的 `io_queue_sqe()` 多了 `extra_flags` 参数：从 `io_submit_sqe()` 进来时传 `IO_URING_F_INLINE`（表示请求来自当前提交上下文，可走内联路径），并把最终 `issue_flags` 一并传给 `io_queue_async()`。`io_issue_sqe` 调对应操作的 `issue` 函数（如读文件走 `io_read`、网络走相应 handler）。这一步有三种结果，决定请求走向。
 
 ### Three Exit Paths
 
@@ -353,21 +442,29 @@ static inline void io_queue_sqe(struct io_kiocb *req)
 static __always_inline bool io_fill_cqe_req(struct io_ring_ctx *ctx,
 					    struct io_kiocb *req)
 {
+	bool is_cqe32 = req->cqe.flags & IORING_CQE_F_32;
 	struct io_uring_cqe *cqe;
 
-	if (unlikely(!io_get_cqe(ctx, &cqe)))
+	/*
+	 * If we can't get a cq entry, userspace overflowed the submission
+	 * (by quite a lot).
+	 */
+	if (unlikely(!io_get_cqe(ctx, &cqe, is_cqe32)))
 		return false;
 
 	memcpy(cqe, &req->cqe, sizeof(*cqe));
-	if (ctx->flags & IORING_SETUP_CQE32) {
+	if (ctx->flags & IORING_SETUP_CQE32 || is_cqe32) {
 		memcpy(cqe->big_cqe, &req->big_cqe, sizeof(*cqe));
 		memset(&req->big_cqe, 0, sizeof(req->big_cqe));
 	}
+
+	if (trace_io_uring_complete_enabled())
+		trace_call__io_uring_complete(req->ctx, req, cqe);
 	return true;
 }
 ```
 
-若 CQ 环已满（应用没及时收割），`io_get_cqe` 失败，完成项进入 `cq_overflow_list` 并累加 `cq_overflow` 计数，等应用腾出空间后由内核补刷。io-wq 线程里的完成走 `io_req_complete_post`，单独加锁填 CQE。完成回填后释放对 `io_kiocb` 的引用，最后一个引用把对象还回请求缓存。
+7.2.7 中 `io_get_cqe()` 多了第三个参数 `is_cqe32`（按 `req->cqe.flags & IORING_CQE_F_32` 或 `IORING_SETUP_CQE32` 决定是否写大 CQE），并支持 `IORING_SETUP_CQE_MIXED` 混合大小完成项。若 CQ 环已满（应用没及时收割），`io_get_cqe` 失败，完成项进入 `cq_overflow_list` 并累加 `cq_overflow` 计数，等应用腾出空间后由内核补刷。io-wq 线程里的完成走 `io_req_complete_post`，单独加锁填 CQE。完成回填后释放对 `io_kiocb` 的引用，最后一个引用把对象还回请求缓存。
 
 ### task_work: Finishing Up Using the Submitter's Context
 

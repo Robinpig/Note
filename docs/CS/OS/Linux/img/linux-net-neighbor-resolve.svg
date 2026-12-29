@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="921" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="932" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#FCFBF6"/>
+  <rect width="1200" height="640" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">邻居解析：查表、排队、探测与老化，一条下一跳记录的完整生命周期</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜neighbour 同时挂在哈希表与设备链表；NUD 定时器推进状态，GC 负责清长期不用的条目</text>
+  <rect x="36" y="78" width="350" height="120" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="78" width="334" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="97" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">① 查下一跳：键是 (dev, IP)</text>
+  <text x="46" y="113" font-size="7.2" fill="#33414F" text-anchor="start">路由给出 nexthop 与出口 dev</text>
+  <text x="46" y="126.8" font-size="7.2" fill="#33414F" text-anchor="start">neigh_lookup: 哈希键为设备索引 + 协议地址</text>
+  <text x="46" y="140.6" font-size="7.2" fill="#33414F" text-anchor="start">命中则 refcount 保护后直接使用</text>
+  <text x="46" y="154.4" font-size="7.2" fill="#33414F" text-anchor="start">未命中 -&gt; neigh_alloc 分配新 neighbour</text>
+  <text x="46" y="168.2" font-size="7.2" fill="#33414F" text-anchor="start">gc_thresh2/3 水位在分配时检查</text>
+  <rect x="412" y="78" width="350" height="120" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="420" y="78" width="334" height="3" rx="2" fill="#C08A2E"/>
+  <text x="422" y="97" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">② INCOMPLETE：先发请求，包先排队</text>
+  <text x="422" y="113" font-size="7.2" fill="#33414F" text-anchor="start">neigh_event_send -&gt; 置 INCOMPLETE</text>
+  <text x="422" y="126.8" font-size="7.2" fill="#33414F" text-anchor="start">neigh_probe 取队尾 SKB 克隆给 solicit</text>
+  <text x="422" y="140.6" font-size="7.2" fill="#33414F" text-anchor="start">ARP 请求广播/单播发出，启动定时器</text>
+  <text x="422" y="154.4" font-size="7.2" fill="#33414F" text-anchor="start">当前包按 skb-&gt;truesize 记入 arp_queue</text>
+  <text x="422" y="168.2" font-size="7.2" fill="#33414F" text-anchor="start">队列超预算：从队首丢旧包（QUEUEFULL）</text>
+  <rect x="788" y="78" width="376" height="120" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="796" y="78" width="360" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="798" y="97" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">③ 收到应答：更新条目并冲刷队列</text>
+  <text x="798" y="113" font-size="7.2" fill="#33414F" text-anchor="start">ARP reply 到本机 -&gt; neigh_update</text>
+  <text x="798" y="126.8" font-size="7.2" fill="#33414F" text-anchor="start">单播 reply 置 REACHABLE；广播/请求置 STALE</text>
+  <text x="798" y="140.6" font-size="7.2" fill="#33414F" text-anchor="start">刷新 confirmed 时间与 hh_cache 二层帧头</text>
+  <text x="798" y="154.4" font-size="7.2" fill="#33414F" text-anchor="start">neigh_update_process_arp_queue 重发排队包</text>
+  <text x="798" y="168.2" font-size="7.2" fill="#33414F" text-anchor="start">之后快路径：hh_cache 直接贴头 -&gt; dev_queue_xmit</text>
+  <path d="M388 138 L408 138" fill="none" stroke="#6C7A88" stroke-width="1.8" marker-end="url(#ar)"/>
+  <path d="M764 138 L784 138" fill="none" stroke="#6C7A88" stroke-width="1.8" marker-end="url(#ar)"/>
+  <rect x="36" y="272" width="165" height="108" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="44" y="272" width="149" height="3" rx="2" fill="#C08A2E"/>
+  <text x="46" y="292" font-size="8.4" fill="#C08A2E" text-anchor="start" font-weight="700">INCOMPLETE</text>
+  <text x="46" y="310" font-size="6.8" fill="#33414F" text-anchor="start">MAC 未知</text>
+  <text x="46" y="323.2" font-size="6.8" fill="#33414F" text-anchor="start">arp_queue 等待</text>
+  <text x="46" y="336.4" font-size="6.8" fill="#33414F" text-anchor="start">定时探测</text>
+  <path d="M202 327 L212 327" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="214" y="272" width="165" height="108" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="222" y="272" width="149" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="224" y="292" font-size="8.4" fill="#2E7D5B" text-anchor="start" font-weight="700">REACHABLE</text>
+  <text x="224" y="310" font-size="6.8" fill="#33414F" text-anchor="start">已确认可达</text>
+  <text x="224" y="323.2" font-size="6.8" fill="#33414F" text-anchor="start">confirmed 计时</text>
+  <text x="224" y="336.4" font-size="6.8" fill="#33414F" text-anchor="start">hh 快路径</text>
+  <path d="M380 327 L390 327" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="392" y="272" width="165" height="108" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="400" y="272" width="149" height="3" rx="2" fill="#2B7A78"/>
+  <text x="402" y="292" font-size="8.4" fill="#2B7A78" text-anchor="start" font-weight="700">STALE</text>
+  <text x="402" y="310" font-size="6.8" fill="#33414F" text-anchor="start">有 MAC 但已过期</text>
+  <text x="402" y="323.2" font-size="6.8" fill="#33414F" text-anchor="start">可先用旧 MAC</text>
+  <text x="402" y="336.4" font-size="6.8" fill="#33414F" text-anchor="start">下一个包触发确认</text>
+  <path d="M558 327 L568 327" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="570" y="272" width="165" height="108" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="578" y="272" width="149" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="580" y="292" font-size="8.4" fill="#3C6E9F" text-anchor="start" font-weight="700">DELAY</text>
+  <text x="580" y="310" font-size="6.8" fill="#33414F" text-anchor="start">等待上层确认</text>
+  <text x="580" y="323.2" font-size="6.8" fill="#33414F" text-anchor="start">5s 窗口</text>
+  <text x="580" y="336.4" font-size="6.8" fill="#33414F" text-anchor="start">包仍立即发出</text>
+  <path d="M736 327 L746 327" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="748" y="272" width="165" height="108" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="756" y="272" width="149" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="758" y="292" font-size="8.4" fill="#7A5AA6" text-anchor="start" font-weight="700">PROBE</text>
+  <text x="758" y="310" font-size="6.8" fill="#33414F" text-anchor="start">主动单播探测</text>
+  <text x="758" y="323.2" font-size="6.8" fill="#33414F" text-anchor="start">每秒重试</text>
+  <text x="758" y="336.4" font-size="6.8" fill="#33414F" text-anchor="start">不阻塞发包</text>
+  <path d="M914 327 L924 327" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="926" y="272" width="165" height="108" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="934" y="272" width="149" height="3" rx="2" fill="#B03A2E"/>
+  <text x="936" y="292" font-size="8.4" fill="#B03A2E" text-anchor="start" font-weight="700">FAILED</text>
+  <text x="936" y="310" font-size="6.8" fill="#33414F" text-anchor="start">重试耗尽</text>
+  <text x="936" y="323.2" font-size="6.8" fill="#33414F" text-anchor="start">释放排队包</text>
+  <text x="936" y="336.4" font-size="6.8" fill="#33414F" text-anchor="start">下个包可重试</text>
+  <text x="207.5" y="264" font-size="6.3" fill="#6C7A88" text-anchor="middle">ARP reply</text>
+  <text x="385.5" y="264" font-size="6.3" fill="#6C7A88" text-anchor="middle">可达超时</text>
+  <text x="563.5" y="264" font-size="6.3" fill="#6C7A88" text-anchor="middle">有包要发</text>
+  <text x="741.5" y="264" font-size="6.3" fill="#6C7A88" text-anchor="middle">5s 未确认</text>
+  <text x="919.5" y="264" font-size="6.3" fill="#6C7A88" text-anchor="middle">重试耗尽</text>
+  <path d="M652.5 272 C652.5 228 296.5 228 296.5 268" fill="none" stroke="#2E7D5B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar4)"/>
+  <text x="474.5" y="240" font-size="6.8" fill="#2E7D5B" text-anchor="middle">窗口内收到确认 -&gt; REACHABLE</text>
+  <path d="M830.5 380 C830.5 408 296.5 408 296.5 382" fill="none" stroke="#2E7D5B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar4)"/>
+  <text x="563.5" y="406" font-size="6.8" fill="#2E7D5B" text-anchor="middle">收到单播应答 -&gt; REACHABLE</text>
+  <rect x="36" y="436" width="360" height="88" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="436" width="344" height="3" rx="2" fill="#2B7A78"/>
+  <text x="46" y="455" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">时间戳：confirmed 与 used 分开看</text>
+  <text x="46" y="471" font-size="6.9" fill="#33414F" text-anchor="start">confirmed：最近一次被证实可达（应答/上层确认）</text>
+  <text x="46" y="484.2" font-size="6.9" fill="#33414F" text-anchor="start">used：最近一次有包要发</text>
+  <text x="46" y="497.4" font-size="6.9" fill="#33414F" text-anchor="start">REACHABLE 过期时看 used 决定 STALE 或 DELAY</text>
+  <rect x="412" y="436" width="360" height="88" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="420" y="436" width="344" height="3" rx="2" fill="#C08A2E"/>
+  <text x="422" y="455" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">队列与探测：按 truesize 记账</text>
+  <text x="422" y="471" font-size="6.9" fill="#33414F" text-anchor="start">QUEUE_LEN_BYTES 默认 SK_WMEM_DEFAULT</text>
+  <text x="422" y="484.2" font-size="6.9" fill="#33414F" text-anchor="start">只对 INCOMPLETE 入队；满则从队首丢旧包</text>
+  <text x="422" y="497.4" font-size="6.9" fill="#33414F" text-anchor="start">probes 达到 max 后转 FAILED（IPv6 可回 STALE）</text>
+  <rect x="788" y="436" width="376" height="88" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="796" y="436" width="360" height="3" rx="2" fill="#B03A2E"/>
+  <text x="798" y="455" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">GC：三级水位 + 周期扫描</text>
+  <text x="798" y="471" font-size="6.9" fill="#33414F" text-anchor="start">gc_thresh1/2/3 默认 128 / 512 / 1024</text>
+  <text x="798" y="484.2" font-size="6.9" fill="#33414F" text-anchor="start">超 thresh2 强制回收；超 thresh3 报 overflow</text>
+  <text x="798" y="497.4" font-size="6.9" fill="#33414F" text-anchor="start">周期任务只清 refcnt=1 且超 GC_STALETIME 的条目</text>
+  <rect x="36" y="538" width="1128" height="94" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="561" font-size="7.8" fill="#33414F" text-anchor="start" font-weight="700">读法：上排是一次解析的因果链，中排是 NUD 状态机，下排是支撑状态机的三个约束：时间戳、队列预算和 GC 水位。</text>
+  <text x="52" y="579" font-size="7.8" fill="#33414F" text-anchor="start" font-weight="700">排障：大量 INCOMPLETE/FAILED 先抓 ARP/NS 与查二层；解析慢丢包看 unres_discards；表满看容器/短生命周期条目与 thresh3。</text>
+  <text x="52" y="597" font-size="7.8" fill="#33414F" text-anchor="start" font-weight="700">源码：net/core/neighbour.c、net/ipv4/arp.c、net/ipv6/ndisc.c；参数位于 /proc/sys/net/ipv4/neigh/&lt;dev&gt;/。</text>
+</svg>

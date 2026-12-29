@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="51" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="68" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">数据库管理系统的四层与两条贯穿线</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">client/server 外壳里，请求只沿一条竖线往下走</text>
+  <rect x="56" y="96" width="150" height="60" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="131.0" y="130.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">client</text>
+  <text x="131.0" y="147.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">应用进程</text>
+  <rect x="56" y="470" width="150" height="60" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="131.0" y="504.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">server</text>
+  <text x="131.0" y="521.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">数据库实例</text>
+  <path d="M131 158 L131 466" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="250" y="88" width="620" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="260" y="103" font-size="10.5" fill="#D9822B" font-weight="700">transport 层</text>
+  <rect x="268" y="120" width="160" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="348.0" y="136.4" font-size="9.5" fill="#495057" text-anchor="middle">客户端连接与会话</text>
+  <rect x="444" y="120" width="160" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="524.0" y="136.4" font-size="9.5" fill="#495057" text-anchor="middle">跨节点 RPC 与复制</text>
+  <rect x="620" y="120" width="232" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="736.0" y="136.4" font-size="9.5" fill="#495057" text-anchor="middle">协议编解码与握手</text>
+  <rect x="250" y="196" width="620" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="260" y="211" font-size="10.5" fill="#D9822B" font-weight="700">查询处理器</text>
+  <rect x="268" y="230" width="130" height="72" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="333.0" y="270.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">解析</text>
+  <text x="333.0" y="287.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">语法与语义校验</text>
+  <rect x="414" y="230" width="150" height="72" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="489.0" y="270.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">优化器</text>
+  <text x="489.0" y="287.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">统计 + 代价模型</text>
+  <rect x="580" y="230" width="130" height="72" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="645.0" y="270.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">执行计划</text>
+  <text x="645.0" y="287.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">算子树 / 依赖树</text>
+  <rect x="726" y="230" width="126" height="72" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="789.0" y="270.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">访问控制</text>
+  <text x="789.0" y="287.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">解释后才可判定</text>
+  <path d="M398 266 L412 266" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M564 266 L578 266" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="250" y="336" width="620" height="106" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="260" y="351" font-size="10.5" fill="#D9822B" font-weight="700">执行引擎</text>
+  <rect x="268" y="368" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="343.0" y="384.4" font-size="9.5" fill="#495057" text-anchor="middle">算子流水线</text>
+  <rect x="434" y="368" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="509.0" y="384.4" font-size="9.5" fill="#495057" text-anchor="middle">向量化与编译</text>
+  <rect x="600" y="368" width="252" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="726.0" y="384.4" font-size="9.5" fill="#495057" text-anchor="middle">事务与并发控制（MVCC / 锁）</text>
+  <rect x="250" y="454" width="620" height="106" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="260" y="469" font-size="10.5" fill="#D9822B" font-weight="700">存储引擎</text>
+  <rect x="268" y="486" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="343.0" y="502.4" font-size="9.5" fill="#495057" text-anchor="middle">缓冲池与缓存</text>
+  <rect x="434" y="486" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="509.0" y="502.4" font-size="9.5" fill="#495057" text-anchor="middle">B-Tree 或 LSM</text>
+  <rect x="600" y="486" width="120" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="660.0" y="502.4" font-size="9.5" fill="#495057" text-anchor="middle">WAL 与恢复</text>
+  <rect x="736" y="486" width="116" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="794.0" y="502.4" font-size="9.5" fill="#495057" text-anchor="middle">数据与索引文件</text>
+  <path d="M560 186 L560 194" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <path d="M560 326 L560 334" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <path d="M560 444 L560 452" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="566" y="412" font-size="9.5" fill="#6C7A88">请求自上而下，结果自下而上</text>
+  <text x="56" y="560" font-size="9.5" fill="#6C7A88">两条贯穿线：容错（副本 / 日志 / 检查点）与并发（隔离级别 / 锁 / MVCC）横切这四层，不属于其中任何一层</text>
+  <text x="56" y="580" font-size="9.5" fill="#6C7A88">点线只表示调用方向，transport 同时还要承担节点间通信，所以它在图上与四层并列而非串在中间</text>
+</svg>

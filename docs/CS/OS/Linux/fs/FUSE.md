@@ -1,12 +1,12 @@
 ## Introduction
 
+版本基线 **v7.2.7**。⚠️ **v7.2.7 的代码组织与 API 已大改**，见文末的"v7.2.7 变化清单"——旧教程里的许多函数名已不存在。
+
 FUSE（Filesystem in Userspace）让**文件系统实现跑在用户态**。内核只提供一个"转发请求"的通道：应用发起 `read`/`write`/ syscall，内核把它打包成消息送到 `/dev/fuse`，用户态守护进程处理完回一个响应。
 
 它的价值在于：**文件系统不必编译进内核**。用 Python/Go/Rust 写一个文件系统只需几百行代码，崩溃了也只是用户态进程挂掉而非内核 panic。这是 Docker 存储、SSHFS、ntfs-3g、borg/restic 备份、浏览器沙箱等场景的基础设施。
 
 代价是**每次 I/O 都要往返用户态**（两次上下文切换 + 两次拷贝），所以 FUSE 的性能关键在**批量化**（`FUSE_MAX_PAGES`）与**页缓存**。
-
-版本基线 **v7.2**。⚠️ **v7.2 的代码组织与 API 已大改**，见文末的"v7.2 变化清单"——旧教程里的许多函数名已不存在。
 
 ## Request and Response
 
@@ -37,7 +37,7 @@ struct fuse_out_header {
 
 内核与用户态在挂载时交换能力位。**这是最重要的协商点** —— 用户态声明自己支持什么，内核据此调整行为。
 
-`include/uapi/linux/fuse.h` 的能力位表（v7.2 已去掉 `CAP_` 中缀）：
+`include/uapi/linux/fuse.h` 的能力位表（v7.2.7 已去掉 `CAP_` 中缀）：
 
 ```c
 #define FUSE_ASYNC_READ		(1 << 0)
@@ -82,7 +82,7 @@ struct fuse_out_header {
 #define FUSE_REQUEST_TIMEOUT		(1ULL << 42)
 ```
 
-> ⚠️ **命名全变了**：旧资料里的 `FUSE_CAP_ASYNC_READ` / `FUSE_CAP_POSIX_LOCKS` / `FUSE_CAP_BIG_WRITES` 等（带 `CAP_` 中缀）在 v7.2 **全部不存在**。**语义也翻转了** —— 旧的 `fc->want` 表达"内核期望什么"，现在改为"服务端单向声明自己支持什么"。
+> ⚠️ **命名全变了**：旧资料里的 `FUSE_CAP_ASYNC_READ` / `FUSE_CAP_POSIX_LOCKS` / `FUSE_CAP_BIG_WRITES` 等（带 `CAP_` 中缀）在 v7.2.7 **全部不存在**。**语义也翻转了** —— 旧的 `fc->want` 表达"内核期望什么"，现在改为"服务端单向声明自己支持什么"。
 
 **`FUSE_INIT_RESERVED` 占掉 bit 31** 是个 notable 的历史包袱：早期能力位设计没预留扩展空间，只能占一个位当"以后别用这儿的标志"。
 
@@ -117,7 +117,7 @@ struct fuse_out_header {
 #define FOPEN_KEEP_CACHE		(1 << 1)   /* don't invalidate the data cache on open */
 ```
 
-`FOPEN_DIRECT_IO` **让这个 fd 绕过页缓存**。注意 v7.2 里 **`fc->direct_io` 字段已不存在** —— DIRECT_IO 现在完全由 `fuse_file` 的 `open_flags` 承载，即**每个 fd 独立决定**（同一文件可以一个 fd 直写、一个 fd 走缓存）。
+`FOPEN_DIRECT_IO` **让这个 fd 绕过页缓存**。注意 v7.2.7 里 **`fc->direct_io` 字段已不存在** —— DIRECT_IO 现在完全由 `fuse_file` 的 `open_flags` 承载，即**每个 fd 独立决定**（同一文件可以一个 fd 直写、一个 fd 走缓存）。
 
 ## nodeid and inode Lifecycle
 
@@ -184,9 +184,9 @@ static inline u64 fuse_inode_to_nodeid(struct inode *inode) { return get_fuse_in
 
 ## Mount Options
 
-> ⚠️ **v7.2 用标准 `fs_parameter` API**（`fsparam_*`），**旧的 `FUSE_OPT` 宏已彻底移除**，`fs/fuse/options.c` **文件也不存在**（逻辑并入 `inode.c`）。`fuse_mount_opts` 结构改名为 **`struct fuse_fs_context`**。
+> ⚠️ **v7.2.7 用标准 `fs_parameter` API**（`fsparam_*`），**旧的 `FUSE_OPT` 宏已彻底移除**，`fs/fuse/options.c` **文件也不存在**（逻辑并入 `inode.c`）。`fuse_mount_opts` 结构改名为 **`struct fuse_fs_context`**。
 
-选项表在 `fs/fuse/inode.c:777-786`：
+选项表在 `fs/fuse/inode.c`：
 
 ```c
 	fsparam_string	("source",		OPT_SOURCE),
@@ -215,7 +215,7 @@ static inline u64 fuse_inode_to_nodeid(struct inode *inode) { return get_fuse_in
 
 `allow_other` 值得注意：**默认挂载只有挂载者可访问**。要给别人用必须开这个，且 `/etc/fuse.conf` 里要有 `user_allow_other`（`user_allow_other` 是 libfuse 层的检查）。
 
-`user_id` / `group_id` 有**额外校验**（v7.2 新增的 idmapping 支持）：uid/gid 必须在挂载的 idmapping 中可表示，否则挂载失败。这是为了配合 user namespace 做的正确性检查。
+`user_id` / `group_id` 有**额外校验**（v7.2.7 新增的 idmapping 支持）：uid/gid 必须在挂载的 idmapping 中可表示，否则挂载失败。这是为了配合 user namespace 做的正确性检查。
 
 ## CUSE: Character Device in Userspace
 
@@ -227,13 +227,13 @@ obj-$(CONFIG_CUSE) += cuse.o
 
 适合虚拟串口、虚拟网卡、加密转换层等场景。
 
-> ⚠️ **v7.2 的 CUSE 已重写**：`CUSE_IOC_*` ioctl、`cuse_lowlevel_setup()`、`cuse_send_ioctl()` 等旧 API **全部不存在**。`virtiofs`（`CONFIG_VIRTIO_FS`）是另一条更现代的路径 —— 通过 virtio 传输而不是 FUSE 协议。
+> ⚠️ **v7.2.7 的 CUSE 已重写**：`CUSE_IOC_*` ioctl、`cuse_lowlevel_setup()`、`cuse_send_ioctl()` 等旧 API **全部不存在**。`virtiofs`（`CONFIG_VIRTIO_FS`）是另一条更现代的路径 —— 通过 virtio 传输而不是 FUSE 协议。
 
-## v7.2 Change List
+## v7.2.7 Change List
 
-写 FUSE 代码前必读。以下是 v7.2 相对旧资料的差异：
+写 FUSE 代码前必读。以下是 v7.2.7 相对旧资料的差异：
 
-| 旧（不存在） | v7.2 | 备注 |
+| 旧（不存在） | v7.2.7 | 备注 |
 | :-- | :-- | :-- |
 | `fs/fuse/fuse.h` | `fuse_i.h` / `dev.h` | 头文件拆分 |
 | `fs/fuse/options.c` | 并入 `inode.c` | 文件消失 |

@@ -1,10 +1,20 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 Linux 内存管理维护的是三个对象之间的关系：**内存介质**（RAM + MMIO）、**物理地址空间**、**虚拟地址空间**。把这三者打通的，是一条贯穿内核上下的链路——开机先**探测**出有哪些物理内存，再把它们**组织**成 node / zone / page，交给 **buddy** 按页分配；内核用 **slab / mempool** 在其上切出字节级对象与预留担保，用户进程则通过 **虚拟地址空间 + page fault** 按需拿页，文件数据统一住进 **页缓存**；空闲页吃紧时由 **回收** 拿回来，实在救不回来才触发 **OOM** 杀进程；而 **memcg** 作为横切机制，把这条链沿 cgroup 层级整段切开记账与限额。
 
 本页是 `mm/` 目录的**链路总图**：按上面这条因果顺序串联各篇笔记，讲清每一环节"为什么要它、解决什么问题、与相邻环节什么关系"。需要细节时再进入对应笔记。
 
 > 物理内存并非"一页页"地躺在板上，页（struct page）只是内核做的逻辑划分；同理 MMIO 把设备寄存器/显存也映射进物理地址空间，所以物理地址空间里既含 RAM，也含外设（见 `/proc/iomem`）。
+
+<div style="text-align: center;">
+
+![内存全栈](../img/linux-mm-stack.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 内存全栈：一次缺页从 ② 的 VMA/页表落到 ① 的 buddy 取页，文件读写先碰 ③ 的 PageCache；压力下沿 Reclaim → 压缩/CMA → OOM 逐级兜底。</p>
 
 ## Starting Point: Boot-Time Probing and Early Memory
 
@@ -20,7 +30,7 @@ Linux 内存管理维护的是三个对象之间的关系：**内存介质**（R
 
 同一 node 内还要再分 **zone**，原因是**硬件对物理地址有硬性限制**：老设备做 DMA 只能访问低 4G（甚至低 16M）。于是 node 内划出 `DMA` / `DMA32` / `Normal`（64 位机通常只剩 DMA32 与 Normal 有意义），把"物理地址能力不同"的页分组，才能满足"这块内存必须能被网卡 DMA 到"这类约束。zone 与 `struct zone`（水位线、lowmem_reserve、冷热页链表、free_area）的完整定义见 [zone](/docs/CS/OS/Linux/mm/pm.md?id=zone)。
 
-每个 zone 管理一串物理页，每页一个 `struct page`。问题是物理内存不一定连续（热插拔、空洞、MMIO 都会制造空洞），内核不能用"页帧号下标数组"硬映射所有 page，这引出 **memory model**：[FLATMEM](/docs/CS/OS/Linux/mm/pm.md?id=flatmem)（连续平板）、[DISCONTIGMEM](/docs/CS/OS/Linux/mm/pm.md?id=discontigmem)（按 node 离散）、[SPARSEMEM](/docs/CS/OS/Linux/mm/pm.md?id=sparsemem)（按 section 稀疏，6.x 默认，支撑热插拔与巨大地址空间），回答"page 数组怎么和物理布局解耦"。
+每个 zone 管理一串物理页，每页一个 `struct page`。问题是物理内存不一定连续（热插拔、空洞、MMIO 都会制造空洞），内核不能用"页帧号下标数组"硬映射所有 page，这引出 **memory model**：[FLATMEM](/docs/CS/OS/Linux/mm/pm.md?id=flatmem)（连续平板）、[DISCONTIGMEM](/docs/CS/OS/Linux/mm/pm.md?id=discontigmem)（按 node 离散）、[SPARSEMEM](/docs/CS/OS/Linux/mm/pm.md?id=sparsemem)（按 section 稀疏，7.2.7 的 x86_64/arm64 等主流配置默认选用，支撑热插拔与巨大地址空间），回答"page 数组怎么和物理布局解耦"。
 
 介质就绪、分配器才能上岗，但**引导早期还没有伙伴系统**——临时由 [memblock](/docs/CS/OS/Linux/mm/pm.md?id=memblock) 接管 boot 期分配（记录可用/保留区间，边启动边收缩），等把内存交给伙伴系统后退居二线。运行时主力是 **buddy 伙伴系统**（[buddy](/docs/CS/OS/Linux/mm/pm.md?id=buddy)）：以**页**为最小单位，用 2 的幂次空闲块链表解决外部碎片，是内核所有"要物理连续内存"请求的源头——`vmalloc`、slab、内核栈要的页，最终都从 buddy 来。
 
@@ -28,7 +38,7 @@ Linux 内存管理维护的是三个对象之间的关系：**内存介质**（R
 
 ## Kernel Side: Byte-Level Objects and Emergency Guarantees
 
-buddy 只给整页，但内核的需求以**字节**为单位——为一个 20 字节的 `task_struct` 分配一整页是灾难。于是有了建在 buddy 之上的 [slab](/docs/CS/OS/Linux/mm/slab.md)：把整页再切成字节级对象池，并缓存常用对象的初始化状态、做 slab 着色提高 CPU cache 利用率。`task_struct` / `mm_struct` / `struct file` / `struct socket` 等频繁创建释放的对象都走专属 slab。**SLUB 是当前主线唯一实现**（SLOB 已在 v6.4、SLAB 在 v6.8 从主线移除；极小内存嵌入式场景由 `CONFIG_SLUB_TINY` 覆盖），6.18 起还引入可选的 per-CPU sheaves 缓存层进一步降低快路径开销。主干是 [kmem_cache](/docs/CS/OS/Linux/mm/slab.md?id=kmem_cache) 与通用入口 [kmalloc](/docs/CS/OS/Linux/mm/slab.md?id=kmalloc)。
+buddy 只给整页，但内核的需求以**字节**为单位——为一个 20 字节的 `task_struct` 分配一整页是灾难。于是有了建在 buddy 之上的 [slab](/docs/CS/OS/Linux/mm/slab.md)：把整页再切成字节级对象池，并缓存常用对象的初始化状态、做 slab 着色提高 CPU cache 利用率。`task_struct` / `mm_struct` / `struct file` / `struct socket` 等频繁创建释放的对象都走专属 slab。**SLUB 是当前主线唯一实现**（SLOB 已在 v6.4、SLAB 在 v6.8 从主线移除；极小内存嵌入式场景由 `CONFIG_SLUB_TINY` 覆盖），6.18 起引入、7.2.7 中已合入主线的可选 per-CPU sheaves 缓存层可进一步降低快路径开销。主干是 [kmem_cache](/docs/CS/OS/Linux/mm/slab.md?id=kmem_cache) 与通用入口 [kmalloc](/docs/CS/OS/Linux/mm/slab.md?id=kmalloc)。
 
 slab 解决"省"，但解决不了"绝不能失败"。块设备层做 I/O 时，请求对象的分配**必须成功、又不能触发可能睡眠的回收**，否则系统卡死。这就需要在 slab 之上再叠一层预留担保 [mempool](/docs/CS/OS/Linux/mm/mempool.md)：核心是 `min_nr` 个常驻保底元素，[mempool_alloc](/docs/CS/OS/Linux/mm/mempool.md?id=mempool_alloc) 在底层分配失败时才动用预留池，[mempool_free](/docs/CS/OS/Linux/mm/mempool.md?id=mempool_free) 则优先把元素补回池中自愈，从而保证前向进展。这是典型的"用空间换确定性"。
 
@@ -70,7 +80,7 @@ slab 解决"省"，但解决不了"绝不能失败"。块设备层做 I/O 时，
 
 ## Compressed Swap Cache: zswap
 
-匿名页被 [Reclaim](/docs/CS/OS/Linux/mm/Reclaim.md?id=shrink_folio_list-decision-tree-for-keeping-or-evicting-a-single-page) 选中换出时，[zswap](/docs/CS/OS/Linux/mm/zswap.md) 先在内存里开一个**压缩写回缓存**兜底：页先被压缩存进池子，而不是直接写盘；池子满或压缩失败才真正落到 swap 设备。它和 zram（压缩块设备）不同——zswap 是真实 swap 设备的**前端缓存**，store 成功即无 swap IO。v7.2 里它已 folio 化、用 xarray 多树索引、并由 memcg-aware 的 shrinker 负责把冷页回写；cgroup v2 的 `memory.zswap.max/current/writeback` 三接口把压缩占用也纳入容器限额。它是"换出"与"真实磁盘 IO"之间的一层缓冲，决定了匿名内存紧张时是省下 IO 还是吃掉更多内存。
+匿名页被 [Reclaim](/docs/CS/OS/Linux/mm/Reclaim.md?id=shrink_folio_list-decision-tree-for-keeping-or-evicting-a-single-page) 选中换出时，[zswap](/docs/CS/OS/Linux/mm/zswap.md) 先在内存里开一个**压缩写回缓存**兜底：页先被压缩存进池子，而不是直接写盘；池子满或压缩失败才真正落到 swap 设备。它和 zram（压缩块设备）不同——zswap 是真实 swap 设备的**前端缓存**，store 成功即无 swap IO。v7.2.7 里它已 folio 化、用 xarray 多树索引、并由 memcg-aware 的 shrinker 负责把冷页回写；cgroup v2 的 `memory.zswap.max/current/writeback` 三接口把压缩占用也纳入容器限额。它是"换出"与"真实磁盘 IO"之间的一层缓冲，决定了匿名内存紧张时是省下 IO 还是吃掉更多内存。
 
 ## Defragmentation: Memory Compaction
 
@@ -90,7 +100,7 @@ slab 解决"省"，但解决不了"绝不能失败"。块设备层做 I/O 时，
 
 ## Access Monitoring and Proactive Control: DAMON
 
-前面各机制都只在**压力到来之后**或**按粗粒度规则**行动：kswapd 看水位、MGLRU 按"代"老化、AutoNUMA 靠 hinting fault 猜冷热。[DAMON](/docs/CS/OS/Linux/mm/DAMON.md) 提供另一条路——它用**采样 + 自适应区域**独立观察访问热度（底层仍是读/清 PTE/PMD 的 Accessed 位，而非插桩访存），再把"观察"直接变成"动作"：**DAMOS**（DAMON-based Operation Schemes）按尺寸 / 访问频次 / age 三维区间筛出命中 region，然后施加 `DAMOS_PAGEOUT`（主动回收）、`DAMOS_LRU_PRIO/DEPRIO`（改写 LRU 顺序）、`DAMOS_MIGRATE_HOT/COLD`（按热度迁移）、`DAMOS_COLLAPSE`（促折叠大页）等动作。内置的 `damon_reclaim` 是 proactive reclaim 的 DAMON 实现（比 kswapd 更前置、目标更准，v7.2 起配额由 PSI 反馈自动调节），`damon_lru_sort` 则用采样结果直接挪动 LRU 位置。注意一个常被误解的点：DAMON 只做**冷热分类**，迁移的目标 node 由用户态按 `memory_tiering` 显式配置，它自己不推断 tier 拓扑。
+前面各机制都只在**压力到来之后**或**按粗粒度规则**行动：kswapd 看水位、MGLRU 按"代"老化、AutoNUMA 靠 hinting fault 猜冷热。[DAMON](/docs/CS/OS/Linux/mm/DAMON.md) 提供另一条路——它用**采样 + 自适应区域**独立观察访问热度（底层仍是读/清 PTE/PMD 的 Accessed 位，而非插桩访存），再把"观察"直接变成"动作"：**DAMOS**（DAMON-based Operation Schemes）按尺寸 / 访问频次 / age 三维区间筛出命中 region，然后施加 `DAMOS_PAGEOUT`（主动回收）、`DAMOS_LRU_PRIO/DEPRIO`（改写 LRU 顺序）、`DAMOS_MIGRATE_HOT/COLD`（按热度迁移）、`DAMOS_COLLAPSE`（促折叠大页）等动作。内置的 `damon_reclaim` 是 proactive reclaim 的 DAMON 实现（比 kswapd 更前置、目标更准，v7.2.7 起配额由 PSI 反馈自动调节），`damon_lru_sort` 则用采样结果直接挪动 LRU 位置。注意一个常被误解的点：DAMON 只做**冷热分类**，迁移的目标 node 由用户态按 `memory_tiering` 显式配置，它自己不推断 tier 拓扑。
 
 ## Moving Pages: Page Migration
 
@@ -120,7 +130,7 @@ slab 解决"省"，但解决不了"绝不能失败"。块设备层做 I/O 时，
 - ✅ **去重：KSM**：[KSM.md](/docs/CS/OS/Linux/mm/KSM.md)——stable/unstable 双树、`ksm_rmap_item` 即 unstable 节点、`MADV_MERGEABLE`、与 GUP 经 `PageAnonExclusive` 互斥、sysfs 全量接口。
 - ✅ **压缩换出缓存：zswap**：[zswap.md](/docs/CS/OS/Linux/mm/zswap.md)——xarray 多树索引、`zswap_store/load` 的 folio 化路径、memcg-aware shrinker 回写、`memory.zswap.*` 三接口、与 zram 的区分。
 - ✅ **分层与异构内存：Tiered_Memory**：[Tiered_Memory.md](/docs/CS/OS/Linux/mm/Tiered_Memory.md)——memory tier 抽象（adistance / tier 编号 / `virtual/memory_tiering` sysfs）、demote 路径（`shrink_folio_list` 之后、`no_demotion` 控制、`numa_demotion_enabled` 默认关）、promote 路径（AutoNUMA + `NUMA_BALANCING_MEMORY_TIERING` 位默认未置 + 速率限制）、HMAT/CXL 经 adistance 决定 tier 的完整因果链。
-- ✅ **访问监控与主动控制：DAMON**：[DAMON.md](/docs/CS/OS/Linux/mm/DAMON.md)——采样 + 自适应区域模型、`damon_va_ops` / `damon_pa_ops` 两个 monitor ops（全靠 PTE/PMD Accessed 位）、`struct damos` 三维匹配（尺寸 / 频次 / age）、`enum damos_action` 完整动作集（含 v7.2 新增 `DAMOS_COLLAPSE`）、`damon_reclaim`（PSI 反馈式配额 auto-tuning）/ `damon_lru_sort` / `damon_stat`、sysfs `admin/` 唯一接口（debugfs 已彻底移除）、`CONFIG_DAMON` 默认关。
+- ✅ **访问监控与主动控制：DAMON**：[DAMON.md](/docs/CS/OS/Linux/mm/DAMON.md)——采样 + 自适应区域模型、`damon_va_ops` / `damon_pa_ops` 两个 monitor ops（全靠 PTE/PMD Accessed 位）、`struct damos` 三维匹配（尺寸 / 频次 / age）、`enum damos_action` 完整动作集（含 v7.2.7 新增 `DAMOS_COLLAPSE`）、`damon_reclaim`（PSI 反馈式配额 auto-tuning）/ `damon_lru_sort` / `damon_stat`、sysfs `admin/` 唯一接口（debugfs 已彻底移除）、`CONFIG_DAMON` 默认关。
 - ✅ **压力失速观测：PSI**：[PSI.md](/docs/CS/OS/Linux/mm/PSI.md)——`some` vs `full` 语义、`psi_memstall_enter/leave` 在 direct reclaim / 同步 compaction / swap 读回的标记点、`NR_MEMSTALL_RUNNING` 为何独立计数（full 判定排除 reclaim 型任务）、`psi_group` / `psi_group_cpu` 与 EWMA 聚合（`PSI_FREQ` = 2s）、`/proc/pressure/*` 与 cgroup v2 `memory.pressure`（rw 但仅注册 trigger）、`CONFIG_PSI` 默认关。
 - ✅ **连续内存分配器：CMA**：[CMA.md](/docs/CS/OS/Linux/mm/CMA.md)——多段 `struct cma`（`base_pfn`/`bitmap` 下沉到 `cma_memrange`）、`MIGRATE_CMA=4` 受 buddy 保护、`cma_declare_contiguous_nid` 预留 + `cma_activate_area` 把页以 movable 复用、`cma_alloc` → `alloc_contig_frozen_range` → `start_isolate_page_range` + `migrate_pages(MR_CONTIG_RANGE)`、sysfs `/sys/kernel/mm/cma/<name>/` 与 debugfs `/sys/kernel/debug/cma/<name>/` 区分、`cma=` 由 `early_cma`（`kernel/dma/contiguous.c`）解析。
 - ✅ **页迁移引擎：Page Migration**：[Page_Migration.md](/docs/CS/OS/Linux/mm/Page_Migration.md)——`migrate_pages()` folio 链表入口、`migrate_folio_unmap` + `migrate_folio_move` 两段式（旧 `unmap_and_move` 已拆分）、`try_to_migrate`/`remove_migration_ptes` 经 rmap 改写映射、`folio_expected_ref_count()+1` 引用计数、GUP pin 经 rmap 拒绝 unshare + refcount 双重互斥、`MIGRATE_ASYNC/SYNC_LIGHT/SYNC` 三模式（无 `MIGRATE_SYNC_NO_COPY`）、`MR_*` 原因码、与 Compaction/Numa/Tiered/DAMON/THP/CMA/KSM 的调用关系。
@@ -131,6 +141,7 @@ slab 解决"省"，但解决不了"绝不能失败"。块设备层做 I/O 时，
 - [Swap 交换](/docs/CS/OS/Linux/Swap.md)
 - [cgroup](/docs/CS/OS/Linux/cgroup.md)
 - [Nginx Memory](/docs/CS/CN/nginx/memory.md) — 用户态自研内存池与共享内存 slab，与内核 slab 的对照
+- [性能排查：Memory](/docs/CS/OS/Linux/Performance/Memory.md) · [性能原理](/docs/CS/OS/Linux/Performance/Principles.md) — 内存指标、分配慢路径与回收链
 
 ## References
 

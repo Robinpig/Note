@@ -1,22 +1,31 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 块设备（block device）是按**固定大小的"块"**寻址、可以随机读写、并且能挂载文件系统的设备——磁盘、SSD、NVMe、虚拟磁盘（loop、ramdisk）都是。它与字符设备的根本差别不在"能不能随机读"，而在于：字符设备的一次 read/write 由驱动**立即**处理，数据可能只有几个字节；块设备面对的是高速存储介质，内核必须把大量并发的小块 I/O **合并、排序、批量**后再交给硬件，否则磁盘性能会被寻道和中断开销彻底拖垮。
 
 因此块设备驱动从不直接对接 read/write 系统调用，而是站在一条**分层 I/O 栈**的底端：文件系统 → PageCache → `bio` → 通用块层（block layer）→ `request` → I/O 调度器 → 多队列派发 → 驱动硬件队列。本页从驱动视角讲清这条链：用 `gendisk` 描述一个磁盘、用 `request_queue` 承载请求、用 blk-mq 把请求派到硬件，以及驱动如何把一个磁盘注册进设备模型。
 
 ## Three Core Objects
 
-写块驱动前先分清三个极易混淆的结构。它们在 6.12 里的关系是：**`gendisk` 描述物理磁盘，`block_device` 描述一个可打开的块设备节点，`request_queue` 负责排队和下发 I/O**。
+写块驱动前先分清三个极易混淆的结构。它们在 7.2.7 里的关系是：**`gendisk` 描述物理磁盘，`block_device` 描述一个可打开的块设备节点，`request_queue` 负责排队和下发 I/O**。
 
 **gendisk——一个磁盘**。`struct gendisk`（`include/linux/blkdev.h`）是驱动注册磁盘的主体，关键字段：
 
 ```c
 struct gendisk {
+	/*
+	 * major/first_minor/minors should not be set by any new driver, the
+	 * block core will take care of allocating them automatically.
+	 */
 	int major;
 	int first_minor;
 	int minors;
 
 	char disk_name[DISK_NAME_LEN];	/* name of major driver */
+
+	unsigned short events;		/* supported events */
+	unsigned short event_flags;	/* flags related to event processing */
 
 	struct xarray part_tbl;
 	struct block_device *part0;
@@ -26,14 +35,7 @@ struct gendisk {
 	void *private_data;
 
 	struct bio_set bio_split;
-
-	int flags;
-	unsigned long state;
-    ...
-	struct backing_dev_info	*bdi;
-    ...
-	u64 diskseq;
-    ...
+	/* ...队列约束、分区、事件与错误注入等其余字段略... */
 };
 ```
 
@@ -74,33 +76,37 @@ struct request_queue {
 
 	/* sw queues */
 	struct blk_mq_ctx __percpu	*queue_ctx;
-    ...
+
+	unsigned long		queue_flags;
+
+	unsigned int		queue_depth;
+
 	/* hw dispatch queues */
 	unsigned int		nr_hw_queues;
-	struct xarray		hctx_table;
+	struct blk_mq_hw_ctx * __rcu *queue_hw_ctx __counted_by_ptr(nr_hw_queues);
 
 	struct percpu_ref	q_usage_counter;
 
 	struct request		*last_merge;
 
 	spinlock_t		queue_lock;
-    ...
+
 	struct gendisk		*disk;
-    ...
+
 	struct queue_limits	limits;
-    ...
-	unsigned long		nr_requests;	/* Max # of requests */
-    ...
+
+	unsigned int		nr_requests;	/* Max # of requests */
+	/* ...其余字段略... */
 };
 ```
 
-`queuedata` 是驱动私有数据；`elevator` 指向 I/O 调度器；`nr_hw_queues` / `hctx_table` 是 blk-mq 的硬件队列；`limits` 描述扇区大小、最大扇区数、对齐、是否可丢弃等队列约束；`q_usage_counter` 是 percpu 引用计数，进入/退出 I/O 路径（`blk_queue_enter`/`blk_queue_exit`）靠它冻结队列。
+`private_data` 是驱动私有数据（对应早期版本的 `queuedata`）；`fops` 指向块设备操作集；`queue` 指向 `request_queue`。7.2.7 里扇区大小、最大扇区数、对齐、是否可丢弃等队列约束以及 I/O 调度器都挂在 `request_queue` 上（`limits`、`elevator`），不再直接属于 `gendisk`；`gendisk->part_tbl` 用 XArray 管分区、`part0` 指向整盘的 `block_device`。`request_queue->q_usage_counter` 是 percpu 引用计数，进入/退出 I/O 路径（`blk_queue_enter`/`blk_queue_exit`）靠它冻结队列。
 
 三者关系一句话：**一个 gendisk 持有一个 request_queue，并对应一个整盘 block_device（part0）；整盘和每个分区的 block_device 都指回同一个 gendisk、共享同一个 request_queue**。
 
 ## Operations Set: block_device_operations
 
-块驱动通过 `block_device_operations`（`include/linux/blkdev.h`）交出能力。它和字符设备的 `file_operations` 长得像，但内核在 6.12 里已经把传统的 `request_fn` 请求函数彻底移除，改为两种现代形态：
+块驱动通过 `block_device_operations`（`include/linux/blkdev.h`）交出能力。它和字符设备的 `file_operations` 长得像，7.2.7 的内核里早已把传统的 `request_fn` 请求函数彻底移除，改为两种现代形态：
 
 ```c
 struct block_device_operations {
@@ -111,11 +117,32 @@ struct block_device_operations {
 	void (*release)(struct gendisk *disk);
 	int (*ioctl)(struct block_device *bdev, blk_mode_t mode,
 			unsigned cmd, unsigned long arg);
-    ...
-	int (*getgeo)(struct block_device *, struct hd_geometry *);
-    ...
+	int (*compat_ioctl)(struct block_device *bdev, blk_mode_t mode,
+			unsigned cmd, unsigned long arg);
+	unsigned int (*check_events) (struct gendisk *disk,
+				      unsigned int clearing);
+	void (*unlock_native_capacity) (struct gendisk *);
+	int (*getgeo)(struct gendisk *, struct hd_geometry *);
+	int (*set_read_only)(struct block_device *bdev, bool ro);
+	void (*free_disk)(struct gendisk *disk);
+	/* this callback is with swap_lock and sometimes page table lock held */
+	void (*swap_slot_free_notify) (struct block_device *, unsigned long);
+	int (*report_zones)(struct gendisk *, sector_t sector,
+			    unsigned int nr_zones,
+			    struct blk_report_zones_args *args);
+	char *(*devnode)(struct gendisk *disk, umode_t *mode);
+	/* returns the length of the identifier or a negative errno: */
+	int (*get_unique_id)(struct gendisk *disk, u8 id[16],
+			enum blk_unique_id id_type);
 	struct module *owner;
-    ...
+	const struct pr_ops *pr_ops;
+
+	/*
+	 * Special callback for probing GPT entry at a given sector.
+	 * Needed by Android devices, used by GPT scanner and MMC blk
+	 * driver.
+	 */
+	int (*alternative_gpt_sector)(struct gendisk *disk, sector_t *sector);
 };
 ```
 
@@ -132,7 +159,7 @@ struct block_device_operations {
 
 ## Registering a Disk
 
-现代块驱动的注册流程（6.12）大致四步：分配 tag_set 与磁盘 → 填 gendisk → 注册块设备号（可选）→ 添加磁盘。
+现代块驱动的注册流程（7.2.7）大致四步：分配 tag_set 与磁盘 → 填 gendisk → 注册块设备号（可选）→ 添加磁盘。
 
 第一步，**分配硬件队列与磁盘**。request-based 驱动先初始化一个 `blk_mq_tag_set`，再用 `blk_mq_alloc_disk` 一次性分配 request_queue + gendisk：
 
@@ -188,7 +215,7 @@ static inline int add_disk(struct gendisk *disk)
 }
 ```
 
-注销走反向流程：`del_gendisk()` 摘除并触发分区清理，再 `put_disk()` 释放 gendisk（内部连带清理 request_queue），最后 `blk_mq_free_tag_set()` 释放 tag_set。注意 6.12 里旧的 `blk_cleanup_disk()` 已不存在，统一由 `put_disk()` 处理。
+注销走反向流程：`del_gendisk()` 摘除并触发分区清理，再 `put_disk()` 释放 gendisk（内部连带清理 request_queue），最后 `blk_mq_free_tag_set()` 释放 tag_set。注意 7.2.7 里旧的 `blk_cleanup_disk()` 同样不存在，统一由 `put_disk()` 处理。
 
 ## I/O Stack: How a bio Becomes a Hardware Command
 
@@ -288,6 +315,7 @@ struct blk_mq_ops {
 - [设备模型 device](/docs/CS/OS/Linux/dev/device.md)
 - [udev](/docs/CS/OS/Linux/dev/udev.md)
 - [内核协同链路](/docs/CS/OS/Linux/Architecture.md)
+- [性能排查：I/O](/docs/CS/OS/Linux/Performance/IO.md) · [性能原理](/docs/CS/OS/Linux/Performance/Principles.md) — await/aqu-sz 与 blk-mq 背压
 
 ## References
 

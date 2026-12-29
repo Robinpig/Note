@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="398" viewBox="0 0 980 398" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="302" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="313" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="398" fill="#FCFBF6"/>
+  <rect width="980" height="398" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">fork、vfork、clone 最终都汇到 kernel_clone()</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">用户看到的是不同系统调用；内核里统一组装 kernel_clone_args，再交给 copy_process()</text>
+  <rect x="30" y="82" width="200" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="176" height="4" rx="2" fill="#C8553D"/>
+  <text x="46" y="105" font-size="10.8" fill="#22303C" text-anchor="start" font-weight="700">fork()</text>
+  <text x="46" y="121" font-size="9.2" fill="#495057" text-anchor="start">复制地址空间</text>
+  <text x="46" y="136" font-size="8.4" fill="#495057" text-anchor="start">写时复制，返回两次</text>
+  <path d="M130 146 L130 160" fill="none" stroke="#8A94A0" stroke-width="1.5"/>
+  <rect x="255" y="82" width="200" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="267" y="82" width="176" height="4" rx="2" fill="#C08A2E"/>
+  <text x="271" y="105" font-size="10.8" fill="#22303C" text-anchor="start" font-weight="700">vfork()</text>
+  <text x="271" y="121" font-size="9.2" fill="#495057" text-anchor="start">共享地址空间</text>
+  <text x="271" y="136" font-size="8.4" fill="#495057" text-anchor="start">父进程阻塞到子 exec/exit</text>
+  <path d="M355 146 L355 160" fill="none" stroke="#8A94A0" stroke-width="1.5"/>
+  <rect x="480" y="82" width="200" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="492" y="82" width="176" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="496" y="105" font-size="10.8" fill="#22303C" text-anchor="start" font-weight="700">clone()</text>
+  <text x="496" y="121" font-size="9.2" fill="#495057" text-anchor="start">按 flags 组合</text>
+  <text x="496" y="136" font-size="8.4" fill="#495057" text-anchor="start">CLONE_VM/FILES/THREAD 等</text>
+  <path d="M580 146 L580 160" fill="none" stroke="#8A94A0" stroke-width="1.5"/>
+  <rect x="705" y="82" width="200" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="717" y="82" width="176" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="721" y="105" font-size="10.8" fill="#22303C" text-anchor="start" font-weight="700">clone3()</text>
+  <text x="721" y="121" font-size="9.2" fill="#495057" text-anchor="start">结构体传参</text>
+  <text x="721" y="136" font-size="8.4" fill="#495057" text-anchor="start">可扩展参数，新程序首选</text>
+  <path d="M805 146 L805 160" fill="none" stroke="#8A94A0" stroke-width="1.5"/>
+  <line x1="130" y1="160" x2="805" y2="160" stroke="#8A94A0" stroke-width="1.5"/>
+  <path d="M485 160 L485 176" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="250" y="178" width="480" height="60" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="262" y="178" width="456" height="4" rx="2" fill="#C8553D"/>
+  <text x="490" y="201" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">kernel_clone(args) → copy_process()</text>
+  <text x="490" y="222" font-size="9" fill="#495057" text-anchor="middle">统一入口：解析 flags / exit_signal / stack / stack_size，复制或共享资源、分配 pid</text>
+  <path d="M490 238 L490 256" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="250" y="258" width="480" height="50" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="262" y="258" width="456" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="490" y="280" font-size="9.9" fill="#22303C" text-anchor="middle" font-weight="700">返回 pid_t：成功给子进程 pid，失败返回负错误码</text>
+  <text x="490" y="298" font-size="8.8" fill="#495057" text-anchor="middle">新任务随后被唤醒，进入调度器等待上 CPU</text>
+  <rect x="30" y="322" width="920" height="64" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="343" font-size="9.2" fill="#33414F" text-anchor="start">四个入口的差别只在 flags：fork 复制页表并写时复制；vfork 共享 mm、阻塞父进程直到子进程 exec 或 exit；</text>
+  <text x="46" y="362" font-size="9.2" fill="#33414F" text-anchor="start">clone 是通用入口（线程 = clone 加 CLONE_VM|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD）；clone3 把参数收进结构体，可扩展性更好。</text>
+</svg>

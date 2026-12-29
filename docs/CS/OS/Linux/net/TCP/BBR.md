@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 BBR（Bottleneck Bandwidth and RTT）是 Linux 里唯一一个**不把丢包当作拥塞信号**的主流拥塞控制算法。Reno / CUBIC 那一脉的逻辑是"丢包 = 管道满了 = 该退让"，BBR 认为这个等式在 2016 年之后的网络上已经不成立了：浅缓冲、无线链路、流量整形器（policer）都会产生**与拥塞无关的丢包**，而深缓冲（bufferbloat）又让"队列真的满了"这件事在丢包发生前已经延迟了几百毫秒。基于丢包的算法只能在这两头之间二选一：要么在浅缓冲链路上白白退让，要么在深缓冲链路上先把延迟灌满再等到丢包。
 
 BBR 的解法是换一个观测量：**不去猜拥塞，而是直接测量这条路径的两个物理属性**——瓶颈带宽 BtlBw 和往返传播延迟 RTprop——然后把发送速率和 inflight 直接设到这两个量算出来的工作点上。丢包不再是指挥棒，只是"模型可能需要修正"的一个提示。
@@ -35,7 +37,7 @@ BDP = BtlBw × RTprop
 
 ### Fixed-point Numbers: BW_SCALE and BBR_SCALE
 
-内核里没有浮点，所有速率和增益都是定点整数。`tcp_bbr.c:75-79` 定义了两级放大：
+内核里没有浮点，所有速率和增益都是定点整数。`tcp_bbr.c` 定义了两级放大：
 
 ```c
 #define BW_SCALE 24
@@ -49,7 +51,7 @@ BDP = BtlBw × RTprop
 
 **BBR_SCALE = 8** 用于增益：`BBR_UNIT = 256` 就是增益 1.0。所以 `BBR_UNIT * 5 / 4 = 320` 表示 1.25，`BBR_UNIT * 3 / 4 = 192` 表示 0.75。
 
-把带宽换算成字节/秒的函数在 `tcp_bbr.c:245`，**乘法顺序是刻意安排的**，为了避免 u64 溢出：
+把带宽换算成字节/秒的函数在 `tcp_bbr.c`，**乘法顺序是刻意安排的**，为了避免 u64 溢出：
 
 ```c
 static u64 bbr_rate_bytes_per_sec(struct sock *sk, u64 rate, int gain)
@@ -64,7 +66,7 @@ static u64 bbr_rate_bytes_per_sec(struct sock *sk, u64 rate, int gain)
 }
 ```
 
-注意 `bbr_pacing_margin_percent = 1`（`tcp_bbr.c:148`）：**平均 pacing 速率刻意比估计带宽低 1%**。这不是误差补偿，是设计的一部分——注释说得很直白，目的是"把网络往更短的队列、更低的延迟方向推"，代价是理论吞吐的 1%。
+注意 `bbr_pacing_margin_percent = 1`（`tcp_bbr.c`）：**平均 pacing 速率刻意比估计带宽低 1%**。这不是误差补偿，是设计的一部分——注释说得很直白，目的是"把网络往更短的队列、更低的延迟方向推"，代价是理论吞吐的 1%。
 
 ### BtlBw: Windowed Max Three-slot Algorithm
 
@@ -78,7 +80,7 @@ struct minmax {
 
 算法维护"最优、次优、第三优"三个候选，并维持不变式**第 n 优的测量时间 ≥ 第 n-1 优的测量时间**。当窗口完全滑过而没有新值时，就把次优提升为最优、第三优提升为次优，新值填第三优（`minmax_subwin_update()`）。
 
-BBR 用它取最大带宽（`tcp_bbr.c:801`）：
+BBR 用它取最大带宽（`tcp_bbr.c`）：
 
 ```c
 if (!rs->is_app_limited || bw >= bbr_max_bw(sk)) {
@@ -89,12 +91,12 @@ if (!rs->is_app_limited || bw >= bbr_max_bw(sk)) {
 
 两个细节值得注意：
 
-1. **窗口长度是 10，单位是 round trip 而不是时间**。`bbr_bw_rtts = CYCLE_LEN + 2 = 10`（`tcp_bbr.c:134`），传入的 `t` 是 `bbr->rtt_cnt`。也就是说窗口是"最近 10 个 packet-timed round"，不是"最近 10 个 RTT 时长"。
+1. **窗口长度是 10，单位是 round trip 而不是时间**。`bbr_bw_rtts = CYCLE_LEN + 2 = 10`（`tcp_bbr.c`），传入的 `t` 是 `bbr->rtt_cnt`。也就是说窗口是"最近 10 个 packet-timed round"，不是"最近 10 个 RTT 时长"。
 2. **app-limited 样本被过滤掉，除非它不低于当前模型**。如果应用没数据可发，测出来的 delivery rate 反映的是应用行为而不是网络能力，直接用会把带宽估计拖下去、导致无谓的降速。所以只有 `bw >= bbr_max_bw(sk)` 的 app-limited 样本才被采纳。
 
 ### RTprop: 10-second Window and 'Opportunistic' Sampling
 
-min RTT 的更新在 `bbr_update_min_rtt()`（`tcp_bbr.c:942`）：
+min RTT 的更新在 `bbr_update_min_rtt()`（`tcp_bbr.c`）：
 
 ```c
 filter_expired = after(tcp_jiffies32,
@@ -125,7 +127,7 @@ if (rs->rtt_us >= 0 &&
 	}
 ```
 
-（`tcp_bbr.c:773`，`bbr_update_bw()`）
+（`tcp_bbr.c`，`bbr_update_bw()`）
 
 判据是"当前 ACK 对应的 `prior_delivered` 是否已经越过上一轮结束时的 `delivered` 计数"。也就是说，一个 round 的定义是**"从我标记的那一刻起发出去的包，都已经被确认了"**，而不是"过了 N 微秒"。
 
@@ -137,7 +139,7 @@ if (rs->rtt_us >= 0 &&
 
 ### State Diagram and Gain Table
 
-`enum bbr_mode`（`tcp_bbr.c:82`）只有四个状态，每个状态同时决定两个增益（`bbr_update_gains()`，`tcp_bbr.c:988`）：
+`enum bbr_mode`（`tcp_bbr.c`）只有四个状态，每个状态同时决定两个增益（`bbr_update_gains()`，`tcp_bbr.c`）：
 
 ```c
 	switch (bbr->mode) {
@@ -178,7 +180,7 @@ static const int bbr_high_gain  = BBR_UNIT * 2885 / 1000 + 1;
 
 数值上 `739 / 256 ≈ 2.887`，即 2/ln(2) ≈ 2.885。注释解释了取这个值的理由：它是**能让 pacing rate 平滑地每 RTT 翻一倍**的最小增益，使得 BBR 在 STARTUP 阶段每 RTT 发出的包数与"不做 pacing 的 Reno/CUBIC 慢启动"相同——也就是和现有算法保持同样的侵略性，不多也不少。
 
-探测"管道是否满了"的判据在 `bbr_check_full_bw_reached()`（`tcp_bbr.c:874`）：
+探测"管道是否满了"的判据在 `bbr_check_full_bw_reached()`（`tcp_bbr.c`）：
 
 ```c
 	bw_thresh = (u64)bbr->full_bw * bbr_full_bw_thresh >> BBR_SCALE;
@@ -193,7 +195,7 @@ static const int bbr_high_gain  = BBR_UNIT * 2885 / 1000 + 1;
 
 即：**连续 3 个 round（`bbr_full_bw_cnt`）里带宽增长都没有超过 25%（`bbr_full_bw_thresh = BBR_UNIT * 5/4`）**，就认为管道已满。为什么是 3 轮，注释给了分步解释：第 1 轮接收窗口自动调优把 rwin 撑大，第 2 轮填满更大的 rwin，第 3 轮才拿到更高的 delivery rate 样本。另外也给"临时性的交叉流量或无线噪声消失"留了观察时间。
 
-注意这个判据**只在 `round_start` 且非 app-limited 时才推进**（`tcp_bbr.c:880`），再次体现 packet-timed round 的作用。
+注意这个判据**只在 `round_start` 且非 app-limited 时才推进**（`tcp_bbr.c`），再次体现 packet-timed round 的作用。
 
 ### DRAIN: Drain with 1/2.885
 
@@ -203,7 +205,7 @@ static const int bbr_drain_gain = BBR_UNIT * 1000 / 2885;
 
 `88 / 256 ≈ 0.344`，即 1/2.885。这个值是算出来的：用 STARTUP 增益的倒数，正好可以在**一个 round 内**排掉 STARTUP 期间堆积的队列。注意 cwnd_gain 在 DRAIN 期间**保持 2.885 不变**——降的只是 pacing 速率，cwnd 不动，因为 cwnd 是上界而不是目标。
 
-退出条件在 `bbr_check_drain()`（`tcp_bbr.c:894`）：
+退出条件在 `bbr_check_drain()`（`tcp_bbr.c`）：
 
 ```c
 	if (bbr->mode == BBR_DRAIN &&
@@ -216,7 +218,7 @@ static const int bbr_drain_gain = BBR_UNIT * 1000 / 2885;
 
 ### PROBE_BW: 8-phase Gain Cycle
 
-稳态是 BBR 花时间最多的地方。增益在一个 8 元素数组里循环（`tcp_bbr.c:163`）：
+稳态是 BBR 花时间最多的地方。增益在一个 8 元素数组里循环（`tcp_bbr.c`）：
 
 ```c
 static const int bbr_pacing_gain[] = {
@@ -229,7 +231,7 @@ static const int bbr_pacing_gain[] = {
 
 一个完整周期是 `1.25, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0`：先用 1.25 探一下有没有更多带宽可用，紧接着用 0.75 把刚才可能堆起来的队列排掉（同时向其他流让出带宽），剩下 6 相以 1.0 巡航。平均下来 `(1.25 + 0.75 + 6)/8 = 1.0`，所以长期平均速率就是估计带宽——**探测是免费的**，这正是增益循环比"周期性大幅上调再回撤"优雅的地方。
 
-进入 PROBE_BW 时起始相位是**随机化**的（`bbr_reset_probe_bw_mode()`，`tcp_bbr.c:618`）：
+进入 PROBE_BW 时起始相位是**随机化**的（`bbr_reset_probe_bw_mode()`，`tcp_bbr.c`）：
 
 ```c
 	bbr->cycle_idx = CYCLE_LEN - 1 - get_random_u32_below(bbr_cycle_rand);
@@ -238,7 +240,7 @@ static const int bbr_pacing_gain[] = {
 
 `bbr_cycle_rand = 7`，即在前 7 相里随机挑一个作为起点。目的是**让多条 BBR 流的探测相位错开**，避免它们同时上调、同时排空造成同步振荡。
 
-相位推进的判据 `bbr_is_next_cycle_phase()`（`tcp_bbr.c:555`）按增益分三种情况：
+相位推进的判据 `bbr_is_next_cycle_phase()`（`tcp_bbr.c`）按增益分三种情况：
 
 ```c
 	if (bbr->pacing_gain == BBR_UNIT)
@@ -277,17 +279,17 @@ static const u32 bbr_probe_rtt_mode_ms = 200;
 static const u32 bbr_cwnd_min_target = 4;
 ```
 
-进入条件（`tcp_bbr.c:958`）：min_rtt 窗口（10 秒）过期 **且** 不是在 idle 重启 **且** 当前不在 PROBE_RTT。进入时把 cwnd 压到 **4 个包**，持续**至少 200ms 且至少经过一个 packet-timed round**（`tcp_bbr.c:970-981`）。
+进入条件（`tcp_bbr.c`）：min_rtt 窗口（10 秒）过期 **且** 不是在 idle 重启 **且** 当前不在 PROBE_RTT。进入时把 cwnd 压到 **4 个包**，持续**至少 200ms 且至少经过一个 packet-timed round**（`tcp_bbr.c`）。
 
 200ms 这个数字是算出来的：200ms / 10s = **2%**，即"为了持续获得准确的 RTprop，吞吐上界的损失约为 2%"。
 
-退出后回哪个状态由 `bbr_reset_mode()` 决定（`tcp_bbr.c:627`）——**取决于是否曾达到过满带宽**：满了回 PROBE_BW，没满回 STARTUP 重新填管道。
+退出后回哪个状态由 `bbr_reset_mode()` 决定（`tcp_bbr.c`）——**取决于是否曾达到过满带宽**：满了回 PROBE_BW，没满回 STARTUP 重新填管道。
 
 ## What Happens on One ACK: The Call Chain of bbr_main
 
 ### Scheduling Point: The Fork Between cong_control and cong_avoid
 
-BBR 之所以能完全绕开内核的拥塞状态机，是因为它注册的是 `cong_control` 而不是 `cong_avoid`。分岔点在 `tcp_cong_control()`（`net/ipv4/tcp_input.c:3858`）：
+BBR 之所以能完全绕开内核的拥塞状态机，是因为它注册的是 `cong_control` 而不是 `cong_avoid`。分岔点在 `tcp_cong_control()`（`net/ipv4/tcp_input.c`）：
 
 ```c
 static void tcp_cong_control(struct sock *sk, u32 ack, u32 acked_sacked,
@@ -313,9 +315,9 @@ static void tcp_cong_control(struct sock *sk, u32 ack, u32 acked_sacked,
 
 注意这个 `return`——**只要算法提供了 `cong_control`，内核的 cwnd 削减（`tcp_cwnd_reduction`）和通用 pacing 计算（`tcp_update_pacing_rate`）就都不会执行**。BBR 拿到了完全的控制权。
 
-对比一下被跳过的 `tcp_update_pacing_rate()`（`tcp_input.c:1138`）：它的逻辑是 `sk_pacing_rate = 200% × cwnd × mss / srtt`（慢启动时）或 120%（拥塞避免时）。这是个**基于 cwnd 的启发式**，而 BBR 的 pacing 是基于自己测出来的带宽模型，两者不是一回事。
+对比一下被跳过的 `tcp_update_pacing_rate()`（`tcp_input.c`）：它的逻辑是 `sk_pacing_rate = 200% × cwnd × mss / srtt`（慢启动时）或 120%（拥塞避免时）。这是个**基于 cwnd 的启发式**，而 BBR 的 pacing 是基于自己测出来的带宽模型，两者不是一回事。
 
-头文件里对这两个回调的分工有明确说明（`include/net/tcp.h:1327`）：`cong_avoid` 适用于"想复用内核标准 Reno/CUBIC 式丢包响应、ECN、pacing 计算"的算法；`cong_control` 适用于"想要完全自定义行为"的算法。
+头文件里对这两个回调的分工有明确说明（`include/net/tcp.h`）：`cong_avoid` 适用于"想复用内核标准 Reno/CUBIC 式丢包响应、ECN、pacing 计算"的算法；`cong_control` 适用于"想要完全自定义行为"的算法。
 
 ### bbr_main: Three Steps
 
@@ -333,9 +335,9 @@ __bpf_kfunc static void bbr_main(struct sock *sk, u32 ack, int flag, const struc
 }
 ```
 
-（`tcp_bbr.c:1028`）
+（`tcp_bbr.c`）
 
-`bbr_update_model()` 是五个更新的固定顺序（`tcp_bbr.c:1017`）：
+`bbr_update_model()` 是五个更新的固定顺序（`tcp_bbr.c`）：
 
 ```c
 static void bbr_update_model(struct sock *sk, const struct rate_sample *rs)
@@ -368,7 +370,7 @@ static void bbr_set_pacing_rate(struct sock *sk, u32 bw, int gain)
 }
 ```
 
-（`tcp_bbr.c:287`）
+（`tcp_bbr.c`）
 
 默认行为是**只允许 pacing 速率上升，不允许下降**——除非已经达到满带宽。原因是带宽滤波器的 max 值只会随时间窗口滑出才下降，而**主动降速会自我强化**（降速 → 测到更低带宽 → 再降速），形成负反馈陷阱。所以在 STARTUP 阶段（还没确认满带宽）速率单调不减。
 
@@ -396,7 +398,7 @@ done:
 		tcp_snd_cwnd_set(tp, min(tcp_snd_cwnd(tp), bbr_cwnd_min_target));
 ```
 
-（`tcp_bbr.c:520`）
+（`tcp_bbr.c`）
 
 关键分支：**只有在确认填满管道之后才允许把 cwnd 砍到目标值以下**（`min(cwnd + acked, target_cwnd)`）；在 STARTUP 期间 cwnd 只增不减。最后 PROBE_RTT 阶段无条件压到 4 包。
 
@@ -417,9 +419,9 @@ static u32 bbr_bdp(struct sock *sk, u32 bw, int gain)
 }
 ```
 
-（`tcp_bbr.c:361`）注意 `min_rtt_us == ~0U` 表示从未拿到有效 RTT 样本（注释说明：这种情况发生在连接没开时间戳、且到目前为止所有 SYN/SYNACK/数据的 ACK 都来自重传包），此时保守地用 `TCP_INIT_CWND`。
+（`tcp_bbr.c`）注意 `min_rtt_us == ~0U` 表示从未拿到有效 RTT 样本（注释说明：这种情况发生在连接没开时间戳、且到目前为止所有 SYN/SYNACK/数据的 ACK 都来自重传包），此时保守地用 `TCP_INIT_CWND`。
 
-BDP 算出来之后还要加一个"量化预算"（`tcp_bbr.c:396`）：
+BDP 算出来之后还要加一个"量化预算"（`tcp_bbr.c`）：
 
 ```c
 	cwnd += 3 * bbr_tso_segs_goal(sk);
@@ -459,7 +461,7 @@ static u32 bbr_packets_in_net_at_edt(struct sock *sk, u32 inflight_now)
 }
 ```
 
-（`tcp_bbr.c:438`）
+（`tcp_bbr.c`）
 
 公式是注释里那行：**`in_network_at_edt = inflight_at_edt - (EDT - now) × bw`**。从现在到下一个 skb 的 EDT 时刻这段时间内，按当前带宽会有 `interval_delivered` 个包被交付掉，所以到时候真正在网络里的只剩差值。增益 > 1 时还要把 EDT 那个 skb 本身算进去（因为要判断"发出它会不会超过目标"）。
 
@@ -471,7 +473,7 @@ static u32 bbr_packets_in_net_at_edt(struct sock *sk, u32 inflight_now)
 
 问题场景：接收端（或中间设备）把多个 ACK 攒起来一起发，形成"ACK 突发"。突发之间是一段静默，BBR 在这段静默里会因为没有 ACK 而停止发送，管道出现空洞。
 
-补偿方式是测量"比预期多确认了多少数据"（`bbr_update_ack_aggregation()`，`tcp_bbr.c:818`）：在一个 epoch 内，用 `bbr_bw × epoch 时长` 算出**预期应该确认多少**，实际确认数减去它就是 `extra_acked`。取最近 5~10 个 round 的最大值，然后加进 cwnd：
+补偿方式是测量"比预期多确认了多少数据"（`bbr_update_ack_aggregation()`，`tcp_bbr.c`）：在一个 epoch 内，用 `bbr_bw × epoch 时长` 算出**预期应该确认多少**，实际确认数减去它就是 `extra_acked`。取最近 5~10 个 round 的最大值，然后加进 cwnd：
 
 ```c
 	max_aggr_cwnd = ((u64)bbr_bw(sk) * bbr_extra_acked_max_us)
@@ -491,7 +493,7 @@ static u32 bbr_packets_in_net_at_edt(struct sock *sk, u32 inflight_now)
 
 令牌桶整形（policer）在网络里很常见（SIGCOMM 2016 的 "An Internet-Wide Analysis of Traffic Policing"）。面对 policer，BBR 的带宽探测会持续撞上令牌耗尽导致的丢包，探测行为本身变得有害。
 
-检测逻辑在 `bbr_lt_bw_sampling()`（`tcp_bbr.c:689`），判据是**连续两个采样间隔的吞吐量一致且丢包率高**：
+检测逻辑在 `bbr_lt_bw_sampling()`（`tcp_bbr.c`），判据是**连续两个采样间隔的吞吐量一致且丢包率高**：
 
 ```c
 	/* Is loss rate (lost/delivered) >= lt_loss_thresh? If not, wait. */
@@ -501,7 +503,7 @@ static u32 bbr_packets_in_net_at_edt(struct sock *sk, u32 inflight_now)
 
 `bbr_lt_loss_thresh = 50`，即 `lost/delivered ≥ 50/256 ≈ 19.5%`（注释里简称 20%）。
 
-两个间隔的带宽"一致"的判据（`bbr_lt_bw_interval_done()`，`tcp_bbr.c:659`）是二选一：
+两个间隔的带宽"一致"的判据（`bbr_lt_bw_interval_done()`，`tcp_bbr.c`）是二选一：
 
 ```c
 		diff = abs(bw - bbr->lt_bw);
@@ -522,18 +524,18 @@ static u32 bbr_packets_in_net_at_edt(struct sock *sk, u32 inflight_now)
 
 绝对判据是为了低速场景——这时候 1/8 的相对差太小，几乎不可能满足。
 
-一旦判定被整形，就用两个间隔的平均值作为 `lt_bw`，并把 `pacing_gain` 钉在 1.0（不再探测）。这个状态最多持续 **48 个 round**（`bbr_lt_bw_max_rtts`）然后重置、重新进入增益循环（`tcp_bbr.c:697-703`）。
+一旦判定被整形，就用两个间隔的平均值作为 `lt_bw`，并把 `pacing_gain` 钉在 1.0（不再探测）。这个状态最多持续 **48 个 round**（`bbr_lt_bw_max_rtts`）然后重置、重新进入增益循环（`tcp_bbr.c`）。
 
 还有几个防御性细节值得注意：
 
-- **等到第一次丢包才开始采样**（`tcp_bbr.c:710`）：让 policer 先把令牌耗尽，这样测到的才是 policer 允许的稳态速率；过早采样会把突发速率算进去，高估带宽。
-- **采样间隔以丢包结束**（`tcp_bbr.c:736`）：同上，令牌耗尽才说明到了稳态。
-- **app-limited 就重置**（`tcp_bbr.c:718`）：避免低估。
+- **等到第一次丢包才开始采样**（`tcp_bbr.c`）：让 policer 先把令牌耗尽，这样测到的才是 policer 允许的稳态速率；过早采样会把突发速率算进去，高估带宽。
+- **采样间隔以丢包结束**（`tcp_bbr.c`）：同上，令牌耗尽才说明到了稳态。
+- **app-limited 就重置**（`tcp_bbr.c`）：避免低估。
 - **间隔长度限制**：至少 4 个 round（`bbr_lt_intvl_min_rtts`），超过 `4 × 4 = 16` 个 round 就重置。
 
 ### What to Do on Packet Loss: Packet Conservation
 
-BBR 的核心不响应丢包，但完全无视丢包会让丢包率失控。折中方案在 `bbr_set_cwnd_to_recover_or_restore()`（`tcp_bbr.c:481`）：
+BBR 的核心不响应丢包，但完全无视丢包会让丢包率失控。折中方案在 `bbr_set_cwnd_to_recover_or_restore()`（`tcp_bbr.c`）：
 
 ```c
 	/* An ACK for P pkts should release at most 2*P packets. We do this
@@ -564,7 +566,7 @@ BBR 的核心不响应丢包，但完全无视丢包会让丢包率失控。折�
 
 注意这里 `bbr->next_rtt_delivered = tp->delivered` 手动开了一个新 round——进入恢复等于一次"重新计时"。
 
-保存/恢复 cwnd 的逻辑在 `bbr_save_cwnd()`（`tcp_bbr.c:322`）：
+保存/恢复 cwnd 的逻辑在 `bbr_save_cwnd()`（`tcp_bbr.c`）：
 
 ```c
 	if (bbr->prev_ca_state < TCP_CA_Recovery && bbr->mode != BBR_PROBE_RTT)
@@ -575,7 +577,7 @@ BBR 的核心不响应丢包，但完全无视丢包会让丢包率失控。折�
 
 即：不在恢复态时直接记录当前 cwnd（认为它"够好"）；在恢复态或 PROBE_RTT 里（cwnd 已被临时压低）则只往上取最大值，避免把压低后的值记成"好 cwnd"。
 
-还有一处和 RTO 的配合（`bbr_set_state()`，`tcp_bbr.c:1130`）：
+还有一处和 RTO 的配合（`bbr_set_state()`，`tcp_bbr.c`）：
 
 ```c
 	if (new_state == TCP_CA_Loss) {
@@ -611,14 +613,14 @@ static struct tcp_congestion_ops tcp_bbr_cong_ops __read_mostly = {
 };
 ```
 
-（`tcp_bbr.c:1144`）
+（`tcp_bbr.c`）
 
 几个值得说明的：
 
 - **`TCP_CONG_NON_RESTRICTED`**：允许非特权用户设置这个算法（受限算法需要 `CAP_NET_ADMIN`）。
 - **没有 `cong_avoid`**：走的是 `cong_control` 路径，完全接管（前面讲过）。
 - **`sndbuf_expand = 3`**：`bbr_sndbuf_expand()` 返回 3，注释说"因为 BBR 即使在恢复期也可能慢启动"，所以发送缓冲要按 3 倍 cwnd 预留。
-- **只有 `cwnd_event_tx_start`，没有通用的 `cwnd_event`**：BBR 只关心"开始发送"这一个事件。它的作用是从 idle 恢复时重置 ACK 聚合 epoch，并在 PROBE_BW 期间把 pacing 速率重设为 1.0×bw（`tcp_bbr.c:333`）——因为从空闲恢复时不需要激进探测，按估计带宽走就行。
+- **只有 `cwnd_event_tx_start`，没有通用的 `cwnd_event`**：BBR 只关心"开始发送"这一个事件。它的作用是从 idle 恢复时重置 ACK 聚合 epoch，并在 PROBE_BW 期间把 pacing 速率重设为 1.0×bw（`tcp_bbr.c`）——因为从空闲恢复时不需要激进探测，按估计带宽走就行。
 - **`min_tso_segs`**：低速时（`sk_pacing_rate < 1.2Mbps/8`）强制 TSO 段数为 1，避免在低带宽下攒大包造成突发。
 
 `bbr_init()` 里有两件事值得单独记：
@@ -635,7 +637,7 @@ static struct tcp_congestion_ops tcp_bbr_cong_ops __read_mostly = {
 
 ### Observation: What ss Can See
 
-`bbr_get_info()`（`tcp_bbr.c:1108`）通过 `INET_DIAG_BBRINFO` 暴露内部状态：
+`bbr_get_info()`（`tcp_bbr.c`）通过 `INET_DIAG_BBRINFO` 暴露内部状态：
 
 ```c
 		u64 bw = bbr_bw(sk);

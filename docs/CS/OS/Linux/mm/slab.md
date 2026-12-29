@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 在 Linux 中，[buddy allocator](/docs/CS/OS/Linux/mm/pm.md?id=buddy) 以**页**为单位管理和分配内存，但内核里的需求往往以**字节**为单位——为一个 20 字节的 `task_struct` 分配一整页是灾难。slab 分配器分配内存以字节为单位，基于伙伴分配器的大内存进一步细分成小内存块：它仍然从 buddy 申请整页，再对申请来的页做细分管理。
 
 除了"切小内存"，slab 还承担两项职责：
@@ -22,7 +24,7 @@ slab 的概念最早由 Sun 的 **Jeff Bonwick** 在 Solaris 2.4 中设计并公
 > [!WARNING]
 > 本文里凡是标注来自 `mm/slab.c` 的代码（如 `__kmem_cache_create` 里的 `CFLGS_OFF_SLAB`、`SLAB_RED_ZONE` 处理逻辑、`__cache_free` 等）都是**历史 SLAB 分配器**的实现，在主线程 7.x 中已不存在。它们仅用于理解原始设计，现行代码路径全部在 `mm/slub.c`。SLUB 同样支持 debug（通过 `slub_debug=` 而非旧的 `SLAB_*` 标志），下文会区分说明。
 
-现代内核常用实现是 **SLUB**。SLUB 之上，6.18 又引入了 **per-CPU sheaves**（见 [Allocation](#allocation)）作为可选的对象缓存层，进一步降低快路径的原子开销。
+现代内核常用实现是 **SLUB**。SLUB 之上，6.18 引入、7.2.7 中已合入的 **per-CPU sheaves**（见 [Allocation](#allocation)）作为可选的对象缓存层，进一步降低快路径的原子开销。
 
 ### Architecture
 
@@ -473,7 +475,7 @@ EXPORT_SYMBOL(kmem_cache_alloc_noprof);
 
 ### SLUB Fast Path
 
-在 6.18 之前（以及未启用 sheaves 的 cache），SLUB 快路径依赖每 CPU 的 `kmem_cache_cpu`：它持有当前活跃 slab 的 `freelist`（空闲对象链表头）与 `tid`（事务 ID）。分配时**无锁**地用 `this_cpu_cmpxchg_double` 把 `freelist` 与 `tid` 一起原子更新；若 freelist 为空或 cmpxchg 失败（被抢占/迁移到别的 CPU），才退化到慢路径。freelist 指针存放在**对象自身内部**（`offset` 处），分配出去时被真实数据覆盖——因此不额外占内存。
+未启用 sheaves 的 cache（6.18 之前的旧路径），SLUB 快路径依赖每 CPU 的 `kmem_cache_cpu`：它持有当前活跃 slab 的 `freelist`（空闲对象链表头）与 `tid`（事务 ID）。分配时**无锁**地用 `this_cpu_cmpxchg_double` 把 `freelist` 与 `tid` 一起原子更新；若 freelist 为空或 cmpxchg 失败（被抢占/迁移到别的 CPU），才退化到慢路径。freelist 指针存放在**对象自身内部**（`offset` 处），分配出去时被真实数据覆盖——因此不额外占内存。
 
 慢路径 `__slab_alloc` 负责：从 node 的 `partial` 链表取一个 slab、必要时向 buddy 申请新页并切出对象、处理 debug 钩子。这一"CPU 本地 → node partial → 向 buddy 要新 slab"的三级回退是 SLUB 多年来的稳定骨架。
 

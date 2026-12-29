@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 mmap() 在调用进程的虚拟地址空间中创建一段新的映射。
 
 > [!NOTE]
@@ -29,7 +31,6 @@ mmap 有两种映射方式，一种是匿名映射，常用于进程动态的向
 当我们调用 mmap 之后，OS 内核只是会为我们分配一段虚拟内存，然后将虚拟内存与磁盘文件进行映射，整个过程都只是在和虚拟内存打交道，并未出现任何物理内存的身影
 
 这句话还差一半：**mmap 建立的是 VMA，不是页表**。此时这段地址在内核眼里只是"一段约定了性质的虚拟区间"，页表树上连对应的 PTE 表都还没分配。直到第一次真正访问这段地址触发缺页，内核才沿地址逐级把页表建出来（`p4d_alloc` / `pud_alloc` / `pmd_alloc`）并填入 PTE。所以"只和虚拟内存打交道"的假象，本质是**页表树的按需生长**在兜底——见 [页表](/docs/CS/OS/Linux/mm/pagetable.md?id=lazy-growth-building-tables-level-by-level-on-page-fault)。对称地，munmap 一侧也不只是删掉 VMA：页表要沿 [free_pgtables](/docs/CS/OS/Linux/mm/pagetable.md?id=releasing-page-tables-recursive-descent) 自顶向下逐级回收，并走 [mmu_gather](/docs/CS/OS/Linux/mm/pagetable.md?id=mmu_gather-batch-tlb-invalidation) 批量失效 TLB。
-
 
 ```c
 #include <sys/mman.h>
@@ -69,7 +70,6 @@ SYSCALL_DEFINE6(mmap, unsigned long, addr, unsigned long, len,
 }
 ```
 ### ksys_mmap_pgoff
-
 
 ```c
 unsigned long ksys_mmap_pgoff(unsigned long addr, unsigned long len,
@@ -438,7 +438,6 @@ do_mmap 是 mmap 系统调用的核心函数，内核会在这里完成内存映
 >
 > - [在Java里会抛出OOM: Map failed异常](/docs/CS/Java/JDK/IO/NIO.md?id=mappedbytebuffer)
 
-
 - get_unmapped_area
 - calc_vm_flag_bits
 - mmap_region
@@ -652,242 +651,114 @@ mmap 的调用
 
 mmap_region 主要做三件事：初始化 vm_area_struct 对象、完成映射，以及将对象插入 maple_tree（VMA 的索引结构，见 [maple tree](/docs/CS/OS/Linux/mm/maple_tree.md)）。
 
-> 6.12 中 `mmap_region()` 是一层薄封装，先做 MDWE（memory deny write execute）检查，再调用内部的 `__mmap_region()`，下面贴的主体即 `__mmap_region` 的逻辑。
-
+> 7.2.7 中 `mmap_region()` 仍然是一层薄封装：先把旧式 `vm_flags_t` 通过 `legacy_to_vma_flags()` 转成 `vma_flags_t`，做 MDWE（memory deny write execute）与架构 flag 检查、处理共享可写文件映射的 `mapping_map_writable()`，再调用 `mm/vma.c` 里的 `__mmap_region()`，最后统一 `validate_mm()`。真正的主体已改为围绕 `MMAP_STATE` 与 `vm_area_desc` 组织，并新增了驱动可参与的 `mmap_prepare` / `mmap_action_complete` 钩子。
 
 非匿名映射的情况下 mmap最终还是靠驱动提供的文件mmap操作实现的(file->f_op->mmap), 也就是说 mmap 究竟产生了什么效果最终是由驱动决定的
 
 ```c
 unsigned long mmap_region(struct file *file, unsigned long addr,
-		unsigned long len, vm_flags_t vm_flags, unsigned long pgoff,
-		struct list_head *uf)
+			  unsigned long len, vm_flags_t vm_flags,
+			  unsigned long pgoff, struct list_head *uf)
+{
+	unsigned long ret;
+	bool writable_file_mapping = false;
+	const vma_flags_t vma_flags = legacy_to_vma_flags(vm_flags);
+
+	mmap_assert_write_locked(current->mm);
+
+	/* Check to see if MDWE is applicable. */
+	if (map_deny_write_exec(&vma_flags, &vma_flags))
+		return -EACCES;
+
+	/* Allow architectures to sanity-check the vm_flags. */
+	if (!arch_validate_flags(vm_flags))
+		return -EINVAL;
+
+	/* Map writable and ensure this isn't a sealed memfd. */
+	if (file && is_shared_maywrite(&vma_flags)) {
+		int error = mapping_map_writable(file->f_mapping);
+
+		if (error)
+			return error;
+		writable_file_mapping = true;
+	}
+
+	ret = __mmap_region(file, addr, len, vma_flags, pgoff, uf);
+
+	/* Clear our write mapping regardless of error. */
+	if (writable_file_mapping)
+		mapping_unmap_writable(file->f_mapping);
+
+	validate_mm(current->mm);
+	return ret;
+}
+```
+
+```c
+static unsigned long __mmap_region(struct file *file, unsigned long addr,
+		unsigned long len, vma_flags_t vma_flags,
+		unsigned long pgoff, struct list_head *uf)
 {
 	struct mm_struct *mm = current->mm;
 	struct vm_area_struct *vma = NULL;
-	struct vm_area_struct *next, *prev, *merge;
-	pgoff_t pglen = len >> PAGE_SHIFT;
-	unsigned long charged = 0;
-	unsigned long end = addr + len;
-	unsigned long merge_start = addr, merge_end = end;
-	bool writable_file_mapping = false;
-	pgoff_t vm_pgoff;
-	int error;
+	bool have_mmap_prepare = file && file->f_op->mmap_prepare;
 	VMA_ITERATOR(vmi, mm, addr);
+	MMAP_STATE(map, mm, &vmi, addr, len, pgoff, vma_flags, file);
+	struct vm_area_desc desc = {
+		.mm = mm,
+		.file = file,
+		.action = {
+			.type = MMAP_NOTHING, /* Default to no further action. */
+		},
+		.vm_ops = &vma_dummy_vm_ops,
+	};
+	bool allocated_new = false;
+	int error;
 
-	/* Check against address space limit. */
-	if (!may_expand_vm(mm, vm_flags, len >> PAGE_SHIFT)) {
-		unsigned long nr_pages;
+	map.check_ksm_early = can_set_ksm_flags_early(&map);
 
-		/*
-		 * MAP_FIXED may remove pages of mappings that intersects with
-		 * requested mapping. Account for the pages it would unmap.
-		 */
-		nr_pages = count_vma_pages_range(mm, addr, end);
+	error = __mmap_setup(&map, &desc, uf);
+	if (!error && have_mmap_prepare)
+		error = call_mmap_prepare(&map, &desc);
+	if (error)
+		goto abort_munmap;
 
-		if (!may_expand_vm(mm, vm_flags,
-					(len >> PAGE_SHIFT) - nr_pages))
-			return -ENOMEM;
+	if (map.check_ksm_early)
+		update_ksm_flags(&map);
+
+	/* Attempt to merge with adjacent VMAs... */
+	if (map.prev || map.next) {
+		VMG_MMAP_STATE(vmg, &map, /* vma = */ NULL);
+
+		vma = vma_merge_new_range(&vmg);
 	}
 
-	/* Unmap any existing mapping in the area */
-	if (do_vmi_munmap(&vmi, mm, addr, len, uf, false))
-		return -ENOMEM;
-
-	/*
-	 * Private writable mapping: check memory availability
-	 */
-	if (accountable_mapping(file, vm_flags)) {
-		charged = len >> PAGE_SHIFT;
-		if (security_vm_enough_memory_mm(mm, charged))
-			return -ENOMEM;
-		vm_flags |= VM_ACCOUNT;
-	}
-
-	next = vma_next(&vmi);
-	prev = vma_prev(&vmi);
-	if (vm_flags & VM_SPECIAL) {
-		if (prev)
-			vma_iter_next_range(&vmi);
-		goto cannot_expand;
-	}
-
-	if (next && next->vm_start == end && !vma_policy(next) &&
-	    can_vma_merge_before(next, vm_flags, NULL, file, pgoff+pglen,
-				 NULL_VM_UFFD_CTX, NULL)) {
-		merge_end = next->vm_end;
-		vma = next;
-		vm_pgoff = next->vm_pgoff - pglen;
-	}
-
-	if (prev && prev->vm_end == addr && !vma_policy(prev) &&
-	    (vma ? can_vma_merge_after(prev, vm_flags, vma->anon_vma, file,
-				       pgoff, vma->vm_userfaultfd_ctx, NULL) :
-		   can_vma_merge_after(prev, vm_flags, NULL, file, pgoff,
-				       NULL_VM_UFFD_CTX, NULL))) {
-		merge_start = prev->vm_start;
-		vma = prev;
-		vm_pgoff = prev->vm_pgoff;
-	} else if (prev) {
-		vma_iter_next_range(&vmi);
-	}
-
-	/* Actually expand, if possible */
-	if (vma &&
-	    !vma_expand(&vmi, vma, merge_start, merge_end, vm_pgoff, next)) {
-		khugepaged_enter_vma(vma, vm_flags);
-		goto expanded;
-	}
-
-	if (vma == prev)
-		vma_iter_set(&vmi, addr);
-cannot_expand:
-
-	vma = vm_area_alloc(mm);
+	/* ...but if we can't, allocate a new VMA. */
 	if (!vma) {
-		error = -ENOMEM;
-		goto unacct_error;
-	}
-
-	vma_iter_config(&vmi, addr, end);
-	vma->vm_start = addr;
-	vma->vm_end = end;
-	vm_flags_init(vma, vm_flags);
-	vma->vm_page_prot = vm_get_page_prot(vm_flags);
-	vma->vm_pgoff = pgoff;
-
-	if (file) {
-		vma->vm_file = get_file(file);
-		error = call_mmap(file, vma);
+		error = __mmap_new_vma(&map, &vma, &desc.action);
 		if (error)
-			goto unmap_and_free_vma;
+			goto unacct_error;
+		allocated_new = true;
+	}
 
-		if (vma_is_shared_maywrite(vma)) {
-			error = mapping_map_writable(file->f_mapping);
-			if (error)
-				goto close_and_free_vma;
+	if (have_mmap_prepare)
+		set_vma_user_defined_fields(vma, &map);
 
-			writable_file_mapping = true;
-		}
+	__mmap_complete(&map, vma);
 
-		error = -EINVAL;
-		if (WARN_ON((addr != vma->vm_start)))
-			goto close_and_free_vma;
-
-		vma_iter_config(&vmi, addr, end);
-		if (unlikely(vm_flags != vma->vm_flags && prev)) {
-			merge = vma_merge_new_vma(&vmi, prev, vma,
-						  vma->vm_start, vma->vm_end,
-						  vma->vm_pgoff);
-			if (merge) {
-				fput(vma->vm_file);
-				vm_area_free(vma);
-				vma = merge;
-				/* Update vm_flags to pick up the change. */
-				vm_flags = vma->vm_flags;
-				goto unmap_writable;
-			}
-		}
-
-		vm_flags = vma->vm_flags;
-	} else if (vm_flags & VM_SHARED) {
-		error = shmem_zero_setup(vma);
+	if (have_mmap_prepare && allocated_new) {
+		error = mmap_action_complete(vma, &desc.action,
+					     /*is_compat=*/false);
 		if (error)
-			goto free_vma;
-	} else {
-		vma_set_anonymous(vma);
+			return error;
 	}
 
-	if (map_deny_write_exec(vma, vma->vm_flags)) {
-		error = -EACCES;
-		goto close_and_free_vma;
-	}
-
-	/* Allow architectures to sanity-check the vm_flags */
-	error = -EINVAL;
-	if (!arch_validate_flags(vma->vm_flags))
-		goto close_and_free_vma;
-
-	error = -ENOMEM;
-	if (vma_iter_prealloc(&vmi, vma))
-		goto close_and_free_vma;
-
-	/* Lock the VMA since it is modified after insertion into VMA tree */
-	vma_start_write(vma);
-	vma_iter_store(&vmi, vma);
-	mm->map_count++;
-	if (vma->vm_file) {
-		i_mmap_lock_write(vma->vm_file->f_mapping);
-		if (vma_is_shared_maywrite(vma))
-			mapping_allow_writable(vma->vm_file->f_mapping);
-
-		flush_dcache_mmap_lock(vma->vm_file->f_mapping);
-		vma_interval_tree_insert(vma, &vma->vm_file->f_mapping->i_mmap);
-		flush_dcache_mmap_unlock(vma->vm_file->f_mapping);
-		i_mmap_unlock_write(vma->vm_file->f_mapping);
-	}
-
-	/*
-	 * vma_merge() calls khugepaged_enter_vma() either, the below
-	 * call covers the non-merge case.
-	 */
-	khugepaged_enter_vma(vma, vma->vm_flags);
-
-	/* Once vma denies write, undo our temporary denial count */
-unmap_writable:
-	if (writable_file_mapping)
-		mapping_unmap_writable(file->f_mapping);
-	file = vma->vm_file;
-	/* KSM: per-VMA merge registration is NOT done in mmap_region on v7.2;
-	 * it is driven by madvise(MADV_MERGEABLE) -> __ksm_enter -> ksm_add_vmas
-	 * -> __ksm_add_vma. See [KSM](/docs/CS/OS/Linux/mm/KSM.md). */
-expanded:
-	perf_event_mmap(vma);
-
-	vm_stat_account(mm, vm_flags, len >> PAGE_SHIFT);
-	if (vm_flags & VM_LOCKED) {
-		if ((vm_flags & VM_SPECIAL) || vma_is_dax(vma) ||
-					is_vm_hugetlb_page(vma) ||
-					vma == get_gate_vma(current->mm))
-			vm_flags_clear(vma, VM_LOCKED_MASK);
-		else
-			mm->locked_vm += (len >> PAGE_SHIFT);
-	}
-
-	if (file)
-		uprobe_mmap(vma);
-
-	vm_flags_set(vma, VM_SOFTDIRTY);
-
-	vma_set_page_prot(vma);
-
-	validate_mm(mm);
 	return addr;
-
-close_and_free_vma:
-	if (file && vma->vm_ops && vma->vm_ops->close)
-		vma->vm_ops->close(vma);
-
-	if (file || vma->vm_file) {
-unmap_and_free_vma:
-		fput(vma->vm_file);
-		vma->vm_file = NULL;
-
-		vma_iter_set(&vmi, vma->vm_end);
-		/* Undo any partial mapping done by a device driver. */
-		unmap_region(mm, &vmi.mas, vma, prev, next, vma->vm_start,
-			     vma->vm_end, vma->vm_end, true);
-	}
-	if (writable_file_mapping)
-		mapping_unmap_writable(file->f_mapping);
-free_vma:
-	vm_area_free(vma);
-unacct_error:
-	if (charged)
-		vm_unacct_memory(charged);
-	validate_mm(mm);
-	return error;
+	/* ...错误回滚路径（unacct_error / abort_munmap 等）略... */
 }
 ```
+
+> KSM 提示：per-VMA 合并注册不走 `mmap_region()` 的主路径，7.2.7 里仍由 `madvise(MADV_MERGEABLE)` → `__ksm_enter` → `ksm_add_vmas` 驱动，详见 [KSM](/docs/CS/OS/Linux/mm/KSM.md)。
 
 ```c
 int generic_file_mmap(struct file *file, struct vm_area_struct *vma)
@@ -950,9 +821,6 @@ static const struct vm_operations_struct shmem_vm_ops = {
 - 第二类与第一类类似，只不过物理内存不是现成的，需要先申请内存然后做映射
 - 第三类， 驱动的mmap 并不提供映射操作，由异常触发实际映射动作 mmap 返回后，实际上并没有完成内存映射的动作，返回的只是没有物理内存与之对应的虚拟地址。
   稍后访问该地址会导致内存访问异常，内核处理该异常则会回调驱动的vm_operations_struct的fault操作， 驱动的fault操作中， 一般需要申请物理内存赋值给vm_fault的page字段并完成自身的逻辑，内核会完成虚拟内存和物理内存的映射。
-
-
-
 
 > 在内核中，brk并没有问用mmap来实现，但它实际上是一个简单的mmap
 

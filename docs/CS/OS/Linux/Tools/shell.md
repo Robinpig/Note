@@ -1,8 +1,10 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 shell 是用户态程序，但它的行为几乎完全由内核机制决定：进程创建靠 `clone`、管道靠 `pipe`、作业控制靠 tty 与进程组、信号处理靠 `signal`、脚本执行靠 `execve`。不理解这些，"Ctrl-C 为什么杀掉整个管道""`&` 到底做了什么"这类问题就答不上来。
 
-本页分两层：先看有哪些 shell、脚本怎么写（用户态），再看 shell 依赖的内核机制（这部分是理解行为的根本）。所有内核机制在 **v7.2** 核实。
+本页分两层：先看有哪些 shell、脚本怎么写（用户态），再看 shell 依赖的内核机制（这部分是理解行为的根本）。所有内核机制均按该基线核实。
 
 ## Common Shells
 
@@ -55,7 +57,7 @@ shebang 由内核识别：`execve()` 读文件前两字节若是 `#!`，就按�
 
 ## Kernel Mechanism: Pipe
 
-shell 管道（`cmd1 | cmd2`）是内核 `pipe()` 系统调用提供的。**v7.2 已经没有 `sys_pipe()`，只有 `pipe2()`**（`fs/pipe.c:1152`）。源码注释解释了为什么：
+shell 管道（`cmd1 | cmd2`）是内核 `pipe()` 系统调用提供的。**v7.2.7 已经没有 `sys_pipe()`，只有 `pipe2()`**（`fs/pipe.c`）。源码注释解释了为什么：
 
 > `sys_pipe()` is the normal C calling standard for creating a pipe. It's not the way Unix traditionally does this, though.
 
@@ -65,20 +67,20 @@ shell 管道（`cmd1 | cmd2`）是内核 `pipe()` 系统调用提供的。**v7.2
 
 | 常量 | 值 | 位置 | 含义 |
 | :-- | :-- | :-- | :-- |
-| `PIPE_DEF_BUFFERS` | **16** 页 | `include/linux/pipe_fs_i.h:5` | 默认缓冲 16 页 = **64 KiB** |
-| `PIPE_MIN_DEF_BUFFERS` | **2** 页 | `fs/pipe.c:49` | 非特权用户超配额时的下限 |
-| `pipe_max_size` | **1048576**（1 MB） | `fs/pipe.c:55` | 非 root 用户可增长的上限 |
+| `PIPE_DEF_BUFFERS` | **16** 页 | `include/linux/pipe_fs_i.h` | 默认缓冲 16 页 = **64 KiB** |
+| `PIPE_MIN_DEF_BUFFERS` | **2** 页 | `fs/pipe.c` | 非特权用户超配额时的下限 |
+| `pipe_max_size` | **1048576**（1 MB） | `fs/pipe.c` | 非 root 用户可增长的上限 |
 
 `PIPE_MIN_DEF_BUFFERS` 为什么是 2 而不是 1？源码注释给了理由：低于 2 时非满管道也可能阻塞，**影响 GNU make jobserver 把管道当信号量的用法** —— 管道若只有 1 页，write 就可能阻塞在"尚未被读走"的槽位上。2 页保证至少有 1 页能空出来承载信号。
 
-`/proc/sys/fs/pipe-max-size` 可调这个 1 MB 上限；超过需 `CAP_SYS_RESOURCE`（`pipe.c:1484`）。
+`/proc/sys/fs/pipe-max-size` 可调这个 1 MB 上限；超过需 `CAP_SYS_RESOURCE`（`pipe.c`）。
 
 > **注意区分**：`pipe_max_size`（内核，1 MB）与 `ulimit -p`（shell 的 pipe 缓冲上限）是**两套独立限制**，取更小者生效。
 
 ### O_NONBLOCK Semantics
 
 ```c
-	/* 读端，pipe.c:466 附近 */
+	/* 读端，pipe.c 附近 */
 	if (filp->f_flags & O_NONBLOCK)
 		return -EAGAIN;      /* 空管道立即返回，不阻塞 */
 	/* 否则 */
@@ -87,14 +89,14 @@ shell 管道（`cmd1 | cmd2`）是内核 `pipe()` 系统调用提供的。**v7.2
 
 | 端 | 满/空时 + `O_NONBLOCK` |
 | :-- | :-- |
-| 读空 | 返回 `-EAGAIN`（`pipe.c:466`） |
-| 写满 | 返回 `-EAGAIN`（`pipe.c:646`） |
+| 读空 | 返回 `-EAGAIN`（`pipe.c`） |
+| 写满 | 返回 `-EAGAIN`（`pipe.c`） |
 
 **`O_NONBLOCK` 是在 `pipe2()` 创建时传的，会同时作用于两端**。传统上要用 `fcntl()` 单独设置某个 fd 的 `O_NONBLOCK`，`pipe2()` 把它做进了创建接口。
 
 ### Evolution of the Ring Buffer
 
-`pipe.c:63-68` 的注释标注了这段代码的来源（David Howells, 2019-09-23）：
+`pipe.c` 的注释标注了这段代码的来源（David Howells, 2019-09-23）：
 
 ```c
 	/* head/tail 不掩码，自然回绕；ring 必须 2 的幂且 ≤ 2^31 */
@@ -115,7 +117,7 @@ static inline struct pipe_buffer *pipe_buf(struct pipe_inode_info *pipe, unsigne
 
 ### copy_to_user / access_ok
 
-shell 脚本的每个变量读写，本质上都是**从用户地址空间拷数据**。v7.2 里 `copy_to_user()` / `copy_from_user()` **已完全内联进 `include/linux/uaccess.h`**（`mm/memory.c` 里没有定义）：
+shell 脚本的每个变量读写，本质上都是**从用户地址空间拷数据**。v7.2.7 里 `copy_to_user()` / `copy_from_user()` **已完全内联进 `include/linux/uaccess.h`**（`mm/memory.c` 里没有定义）：
 
 ```c
 static __always_inline unsigned long copy_from_user(void *to, const void __user *from,
@@ -141,7 +143,7 @@ static __always_inline unsigned long copy_from_user(void *to, const void __user 
 
 **`barrier_nospec()` 的位置是关键** —— 注释说明它防止"错误的 `access_ok()` 预测在拷贝之后才产生副作用"。这与内核在用户空间缓解 Spectre 上的努力同源。
 
-`access_ok()` 在 v7.2 已成可选内联（`user_access_begin()` 直接展开成 `access_ok()`）。
+`access_ok()` 在 v7.2.7 已成可选内联（`user_access_begin()` 直接展开成 `access_ok()`）。
 
 ### execve and shebang
 
@@ -161,11 +163,11 @@ static __always_inline unsigned long copy_from_user(void *to, const void __user 
 
 | 环节 | 位置 |
 | :-- | :-- |
-| 判断是否需要投递 | `get_signal()` — `signal.c:2810` |
-| 架构入口 | `arch_do_signal_or_restart()` — `arch/x86/kernel/signal.c:333` |
-| 构栈帧并跳到 handler | `handle_signal()` — `arch/x86/kernel/signal.c:255` |
-| 恢复信号掩码 | `signal_delivered()` — `signal.c:3069` |
-| 分发包装 | `signal_setup_done()` — `signal.c:3089` |
+| 判断是否需要投递 | `get_signal()` — `signal.c` |
+| 架构入口 | `arch_do_signal_or_restart()` — `arch/x86/kernel/signal.c` |
+| 构栈帧并跳到 handler | `handle_signal()` — `arch/x86/kernel/signal.c` |
+| 恢复信号掩码 | `signal_delivered()` — `signal.c` |
+| 分发包装 | `signal_setup_done()` — `signal.c` |
 
 `signal_delivered()` 的注释说明了投递后必须做的事：
 
@@ -180,24 +182,24 @@ static __always_inline unsigned long copy_from_user(void *to, const void __user 
 
 **默认行为是把当前信号重新加回阻塞掩码**（除非 `SA_NODEFER`）—— 这就是"Ctrl-C 之后进程还能继续"的原因：处理完 handler 后该信号仍被阻塞，不会立刻再次触发。
 
-> ⚠️ 旧资料里的 `signal_deliver()` 在 v7.2 **不存在**。
+> ⚠️ 旧资料里的 `signal_deliver()` 在 v7.2.7 **不存在**。
 
 ### Why Ctrl-C Only Kills One Process Group
 
 `^C` 发送给 **前台进程组**（`tty->ctrl.pgrp`）的**所有**成员。这是设计如此：`cmd1 | cmd2` 两个进程同属一个前台进程组，按一次 Ctrl-C 两个都死。
 
-而 `tty->pgrp` 在 v7.2 已移入 **`tty->ctrl.pgrp`**（`include/linux/tty.h`）—— 前面多了 `ctrl` 一层，因为前台/后台/会话相关的进程组信息现在归在一起管。
+而 `tty->pgrp` 在 v7.2.7 已移入 **`tty->ctrl.pgrp`**（`include/linux/tty.h`）—— 前面多了 `ctrl` 一层，因为前台/后台/会话相关的进程组信息现在归在一起管。
 
 ## Kernel Mechanism: Job Control
 
 | 概念 | 机制 |
 | :-- | :-- |
-| 进程组 | `setpgid()` / `getpgid()`（`kernel/sys.c:1114`/`1215`） |
-| 会话 | `setsid()`（`ksys_setsid` 在 `sys.c:1268`） |
-| 前台进程组 | ioctl `TIOCSPGRP` / `TIOCGPGRP`（`tty_io.c:2897`/`2896`） |
-| 孤儿进程组 | `is_current_pgrp_orphaned()`（`include/linux/tty.h:419`） |
+| 进程组 | `setpgid()` / `getpgid()`（`kernel/sys.c`/`1215`） |
+| 会话 | `setsid()`（`ksys_setsid` 在 `sys.c`） |
+| 前台进程组 | ioctl `TIOCSPGRP` / `TIOCGPGRP`（`tty_io.c`/`2896`） |
+| 孤儿进程组 | `is_current_pgrp_orphaned()`（`include/linux/tty.h`） |
 
-> ⚠️ **`tcsetpgrp()` / `tcgetpgrp()` 是 ioctl 不是系统调用**（libc 才包装成函数）。v7.2 的 tty 作业控制状态机在 **`drivers/tty/tty_jobctrl.c`**（593 行）—— `kernel/tty.c` 在 v7.2 **已不存在**，拆成了 `tty_io.c` / `tty_ioctl.c` / `tty_jobctrl.c` / `tty_buffer.c` 等多个文件。
+> ⚠️ **`tcsetpgrp()` / `tcgetpgrp()` 是 ioctl 不是系统调用**（libc 才包装成函数）。v7.2.7 的 tty 作业控制状态机在 **`drivers/tty/tty_jobctrl.c`**（593 行）—— `kernel/tty.c` 在 v7.2.7 **已不存在**，拆成了 `tty_io.c` / `tty_ioctl.c` / `tty_jobctrl.c` / `tty_buffer.c` 等多个文件。
 
 `setsid()` 做了四件事，其中一件容易忽略：
 
@@ -217,7 +219,7 @@ static __always_inline unsigned long copy_from_user(void *to, const void __user 
 | :-- | :-- |
 | `ptmx_open()` | 打开 `/dev/ptmx`，分配从设备号 |
 | `unix98_pty_init()` | 注册 master/slave 两个驱动 |
-| `tty_init_dev()` | 真正创建设备（**在 `tty_io.c:1384`，不在 pty.c**） |
+| `tty_init_dev()` | 真正创建设备（**在 `tty_io.c`，不在 pty.c**） |
 
 `ptmx_open()` 里有个安全相关的细节：
 
@@ -233,15 +235,15 @@ master 与 slave 的 `init_termios` 初值不同：**master 侧全零**（`c_ifl
 
 ## Kernel Mechanism: dup and fd Sharing
 
-shell 的 `cmd > file 2>&1` 靠 `dup2()`。v7.2 的实现**在 `fs/file.c`**（`kernel/fcntl.c` 已不存在）：
+shell 的 `cmd > file 2>&1` 靠 `dup2()`。v7.2.7 的实现**在 `fs/file.c`**（`kernel/fcntl.c` 已不存在）：
 
 | 函数 | 位置 |
 | :-- | :-- |
-| `do_dup2()` | `fs/file.c:1292` |
-| `ksys_dup3()` | `fs/file.c:1423` |
-| `SYSCALL_DEFINE3(dup3, ...)` | `fs/file.c:1457` |
-| `SYSCALL_DEFINE2(dup2, ...)` | `fs/file.c:1462` → `ksys_dup3(oldfd, newfd, 0)` |
-| `SYSCALL_DEFINE1(dup, ...)` | `fs/file.c:1481` |
+| `do_dup2()` | `fs/file.c` |
+| `ksys_dup3()` | `fs/file.c` |
+| `SYSCALL_DEFINE3(dup3, ...)` | `fs/file.c` |
+| `SYSCALL_DEFINE2(dup2, ...)` | `fs/file.c` → `ksys_dup3(oldfd, newfd, 0)` |
+| `SYSCALL_DEFINE1(dup, ...)` | `fs/file.c` |
 
 **三个系统调用共用一个内部实现** `ksys_dup3()` —— `dup2` 就是 `dup3(oldfd, newfd, 0)`（不带 `O_CLOEXEC`）。
 
@@ -249,7 +251,7 @@ shell 的 `cmd > file 2>&1` 靠 `dup2()`。v7.2 的实现**在 `fs/file.c`**（`
 
 ## Kernel Mechanism: System Call Boundary
 
-v7.2 的 `SYSCALL_DEFINE` 与内部 `ksys_*` 分离已成模式（`kernel/sys.c:1268` 的 `ksys_setsid()` → `1303` 的 `SYSCALL_DEFINE0(setsid)`）。分工是：**`ksys_*` 放实现、外面包一层系统调用定义**，便于 seccomp、tracepoint、ptrace 挂在系统调用边界上。
+v7.2.7 的 `SYSCALL_DEFINE` 与内部 `ksys_*` 分离已成模式（`kernel/sys.c` 的 `ksys_setsid()` → `1303` 的 `SYSCALL_DEFINE0(setsid)`）。分工是：**`ksys_*` 放实现、外面包一层系统调用定义**，便于 seccomp、tracepoint、ptrace 挂在系统调用边界上。
 
 注意 `kernel/sys.c` 是 uid/gid/pid/uname/rlimit/prctl 等的实现（3000+ 行），`kernel/ksys.c` **不存在**。
 

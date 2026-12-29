@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 本目录收拢 Linux **从加电到用户态 1 号进程**的完整链路。它是 `Linux/` 下唯一一条**时间轴单向**的链路——没有并发分支、没有回退，每一段只把控制权交给下一段，直到 `execve("/sbin/init")` 把用户态接管过来。
 
 这条链在源码里横跨三种完全不同的执行环境：**固件提供的实模式下 BIOS 调用**、**内核自举期只有汇编和临时页表的原始状态**、**`start_kernel()` 之后的完整内核环境**。越靠前的阶段能用的东西越少——早期连堆都没有、不能调用任何依赖 slab 的函数，这也解释了内核为什么必须准备 `early_param`、`memblock`、`fixmap` 这一整套"还没准备好时的替代品"。
@@ -17,6 +19,14 @@
 **④ `start_kernel()`**。汇编跑完后的第一个 C 函数。它内部依次完成早期参数解析、内存探测、`setup_arch()`、以及各类子系统的早期初始化，最终走到 `rest_init()`。[init](/docs/CS/OS/Linux/boot/init.md) 顺着 `arch/x86/boot/main.c` → `i386_start_kernel()` → `start_kernel()` → `rest_init()` → `kernel_init()` 往下读，把这段"内核自己把自己装配起来"的过程逐层展开。
 
 **⑤ `rest_init()` 与 1 号进程**。`rest_init()` 做三件事：把当前上下文交给 idle 线程、创建 `kthreadd`（2 号，负责后续所有内核线程的派生）、创建 `kernel_init`（1 号）。`kernel_init` 里跑完 `do_initcalls()` 后，就 `execve` 掉自己变成用户态第一个进程——至此内核初始化结束，后续的挂载硬盘、加载模块都改用系统调用完成了。
+
+<div style="text-align: center;">
+
+![启动的五段接力](../img/linux-boot-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 启动的五段接力：固件 → 引导器 → 内核自举 → start_kernel → rest_init/kernel_init，每一段只把控制权与整理好的状态交给下一段。</p>
 
 ## initcall: Why Initialization Order Is a Hard Constraint
 

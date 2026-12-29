@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="816" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="827" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="620" fill="#FCFBF6"/>
+  <rect width="1000" height="620" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">ICMP 的两条路：查询应答与差错反馈</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7：Echo 由内核直接回；差错报文按内嵌原始 IP 头找到 socket；PMTUD 靠 type 3 code 4 携带的 MTU</text>
+  <rect x="30" y="82" width="420" height="185" rx="10" fill="#FAFCF9" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="396" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="46" y="108" font-size="9.6" fill="#22303C" text-anchor="start" font-weight="700">查询：Echo Request → Echo Reply</text>
+  <rect x="46" y="124" width="130" height="48" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="54" y="124" width="114" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="57" y="144" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">对端发 Echo</text>
+  <text x="57" y="158" font-size="7" fill="#33414F" text-anchor="start">type 8，内核外不经过服务</text>
+  <rect x="228" y="124" width="190" height="48" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="236" y="124" width="174" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="239" y="144" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">icmp_rcv → icmp_echo</text>
+  <text x="239" y="158" font-size="7" fill="#33414F" text-anchor="start">交换源/目的、type 改 0</text>
+  <text x="239" y="169.8" font-size="7" fill="#33414F" text-anchor="start">沿原路发回</text>
+  <path d="M178 148 L224 148" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M324 148 L462 148" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="46" y="200" font-size="7.8" fill="#33414F" text-anchor="start" font-weight="700">ping 通不代表服务端口通：Echo 是内核直接应答，不经过监听 socket。</text>
+  <text x="46" y="224" font-size="7.6" fill="#6C7A88" text-anchor="start">反过来，很多主机屏蔽 Echo 也仍能建立 TCP 连接。</text>
+  <rect x="470" y="82" width="500" height="185" rx="10" fill="#F9FBFD" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="482" y="82" width="476" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="486" y="108" font-size="9.6" fill="#22303C" text-anchor="start" font-weight="700">差错：构造差错报文，按四元组找 socket</text>
+  <rect x="486" y="124" width="144" height="48" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="494" y="124" width="128" height="3" rx="2" fill="#C08A2E"/>
+  <text x="497" y="144" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">出错的原始包</text>
+  <text x="497" y="158" font-size="6.9" fill="#33414F" text-anchor="start">TTL=0 / 无路由 / DF 超 MTU</text>
+  <rect x="656" y="124" width="142" height="48" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="664" y="124" width="126" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="667" y="144" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">icmp_send()</text>
+  <text x="667" y="158" font-size="6.9" fill="#33414F" text-anchor="start">回填原始 IP 头 + 类型/代码</text>
+  <text x="667" y="169.8" font-size="6.9" fill="#33414F" text-anchor="start">type/code/info</text>
+  <rect x="824" y="124" width="130" height="48" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="832" y="124" width="114" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="835" y="144" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">对端 icmp_rcv()</text>
+  <text x="835" y="158" font-size="6.9" fill="#33414F" text-anchor="start">按原始四元组查 socket</text>
+  <path d="M632 148 L654 148" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M800 148 L822 148" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="486" y="200" font-size="7.5" fill="#33414F" text-anchor="start">TCP：更新 PMTU / 连接错误与重传决策；UDP：IP_RECVERR 时进入 error queue，</text>
+  <text x="486" y="214" font-size="7.5" fill="#33414F" text-anchor="start">否则通常静默；traceroute 依赖 TTL 超时（Time Exceeded）逐跳返回。</text>
+  <rect x="30" y="285" width="560" height="245" rx="10" fill="#FBF8F1" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="285" width="536" height="4" rx="2" fill="#C08A2E"/>
+  <text x="46" y="310" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">PMTU：大包不黑洞，靠 ICMP 把 MTU 告诉发送方</text>
+  <rect x="46" y="326" width="130" height="62" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="54" y="326" width="114" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="57" y="346" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">发送方</text>
+  <text x="57" y="360" font-size="7.2" fill="#33414F" text-anchor="start">IP 头置 DF=1</text>
+  <text x="57" y="371.8" font-size="7.2" fill="#33414F" text-anchor="start">按当前 PMTU 发送</text>
+  <rect x="222" y="326" width="140" height="62" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="230" y="326" width="124" height="3" rx="2" fill="#C08A2E"/>
+  <text x="233" y="346" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">中间路由器</text>
+  <text x="233" y="360" font-size="7.2" fill="#33414F" text-anchor="start">出接口 MTU 更小</text>
+  <text x="233" y="371.8" font-size="7.2" fill="#33414F" text-anchor="start">DF=1 → 不分片</text>
+  <rect x="408" y="326" width="166" height="62" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="416" y="326" width="150" height="3" rx="2" fill="#B03A2E"/>
+  <text x="419" y="346" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">回 ICMP 3 / 4</text>
+  <text x="419" y="360" font-size="7.2" fill="#33414F" text-anchor="start">Fragmentation Needed</text>
+  <text x="419" y="371.8" font-size="7.2" fill="#33414F" text-anchor="start">携带下一跳 MTU</text>
+  <path d="M178 357 L220 357" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M364 357 L406 357" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M408 380 Q420 414 286 414 Q154 414 112 390" fill="none" stroke="#B03A2E" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar3)"/>
+  <text x="48" y="452" font-size="7.7" fill="#33414F" text-anchor="start" font-weight="700">发送方把 dst_pmtu / TCP MSS 调小后重传；若 ICMP 被过滤 → 大包黑洞（小包通、握手后卡住）。</text>
+  <text x="46" y="476" font-size="7.5" fill="#33414F" text-anchor="start">内核有基于丢包的 MTU 探测回退（tcp_mtu_probing）；它不是绕过所有连通性问题的万能钥匙，</text>
+  <text x="46" y="490" font-size="7.5" fill="#33414F" text-anchor="start">隧道/VXLAN/云网络仍要显式给 underlay MTU 留出封装余量，并放行必要的 ICMP 差错。</text>
+  <rect x="610" y="285" width="360" height="245" rx="10" fill="#FBF9FD" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="622" y="285" width="336" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="626" y="310" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">限速、安全与排错</text>
+  <text x="626" y="334" font-size="7.4" fill="#33414F" text-anchor="start">· 差错报文按目标做限速：icmp_ratelimit、</text>
+  <text x="626" y="348.2" font-size="7.4" fill="#33414F" text-anchor="start">  icmp_ratemask；防放大/风暴，也可能压掉 PMTU 通知。</text>
+  <text x="626" y="362.4" font-size="7.4" fill="#33414F" text-anchor="start">· 不要一刀切封禁所有 ICMP；至少保证：</text>
+  <text x="626" y="376.6" font-size="7.4" fill="#33414F" text-anchor="start">  type 3 code 4（frag needed）可达。</text>
+  <text x="626" y="390.8" font-size="7.4" fill="#33414F" text-anchor="start">· 观察：/proc/net/snmp 的 Icmp 计数、</text>
+  <text x="626" y="405" font-size="7.4" fill="#33414F" text-anchor="start">  nstat -az Icmp*、tcpdump -i any icmp。</text>
+  <text x="626" y="419.2" font-size="7.4" fill="#33414F" text-anchor="start">· 排障：先 ping（小包）再 ping -M do -s 1400，</text>
+  <text x="626" y="433.4" font-size="7.4" fill="#33414F" text-anchor="start">  对比判断是否 MTU/PMTU 黑洞。</text>
+  <rect x="30" y="548" width="940" height="38" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="44" y="572" font-size="8.5" fill="#33414F" text-anchor="start" font-weight="700">一句话：Echo 证明“IP 可达”，差错报文决定“路径会沟通”——PMTUD 依赖它，别把 ICMP 当成可随意封禁的诊断协议。</text>
+</svg>

@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 Linux Native AIO（常以用户态库 **libaio** 暴露）是内核自 2.5 时代就提供的**文件**异步 I/O 接口：应用通过 `io_setup` 建一个上下文，用 `io_submit` 提交一批读/写请求，再用 `io_getevents` 收割完成。它的设计初衷与 Windows IOCP 类似——让阶段①（数据准备）和阶段②（数据拷贝）都由内核完成、完成后再通知，从而把"真异步"带上 Linux。
 
 但现实是：Native AIO 在 Linux 上**长期不温不火**，并最终被 [io_uring](/docs/CS/OS/Linux/IO/io_uring.md)（5.1+）取代。本笔记对照内核 **v7.2.7** 源码（`fs/aio.c`）梳理它到底能做什么、为什么连"异步"都名不副实，并解释 **JDK 为何从未采用它**——这与 Java 侧 [AsynchronousFileChannel 是线程池模拟](/docs/CS/Java/JDK/IO/AsyncFileChannel.md) 的结论恰好咬合。

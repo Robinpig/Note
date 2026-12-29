@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="620" viewBox="0 0 1220 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="822" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="833" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1220" height="620" fill="#FCFBF6"/>
+  <rect width="1220" height="620" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">接收主线：从网线到 socket 的六次交接</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜上半是硬件到 IP，下半是 L4 唤醒与 backlog 旁路；NAPI 状态机、budget、GRO、RPS 细节见 NAPI</text>
+  <rect x="40" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="48" y="124" width="164" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="50" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">① 网卡 DMA / RX Ring</text>
+  <text x="50" y="159" font-size="7.2" fill="#33414F" text-anchor="start">DMA 写 rx_desc</text>
+  <text x="50" y="172" font-size="7.2" fill="#33414F" text-anchor="start">Ring 满：驱动/网卡丢</text>
+  <text x="50" y="185" font-size="7.2" fill="#33414F" text-anchor="start">XDP 在 skb 之前执行</text>
+  <text x="50" y="198" font-size="7.2" fill="#33414F" text-anchor="start">填充 skb 元数据</text>
+  <rect x="236" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="244" y="124" width="164" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="246" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">② 硬中断登记 NAPI</text>
+  <text x="246" y="159" font-size="7.2" fill="#33414F" text-anchor="start">igb_msix_ring()</text>
+  <text x="246" y="172" font-size="7.2" fill="#33414F" text-anchor="start">napi_schedule_irqoff()</text>
+  <text x="246" y="185" font-size="7.2" fill="#33414F" text-anchor="start">raise NET_RX_SOFTIRQ</text>
+  <text x="246" y="198" font-size="7.2" fill="#33414F" text-anchor="start">上半部只做登记</text>
+  <rect x="432" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="440" y="124" width="164" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="442" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">③ 软中断 poll</text>
+  <text x="442" y="159" font-size="7.2" fill="#33414F" text-anchor="start">net_rx_action -&gt; napi_poll</text>
+  <text x="442" y="172" font-size="7.2" fill="#33414F" text-anchor="start">budget 用尽先收尾</text>
+  <text x="442" y="185" font-size="7.2" fill="#33414F" text-anchor="start">未清空：repoll</text>
+  <text x="442" y="198" font-size="7.2" fill="#33414F" text-anchor="start">igb_poll: RX + TX 完成</text>
+  <rect x="628" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="636" y="124" width="164" height="3" rx="2" fill="#2B7A78"/>
+  <text x="638" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">④ GRO 与批量交付</text>
+  <text x="638" y="159" font-size="7.2" fill="#33414F" text-anchor="start">napi_gro_receive</text>
+  <text x="638" y="172" font-size="7.2" fill="#33414F" text-anchor="start">同流连续包合并</text>
+  <text x="638" y="185" font-size="7.2" fill="#33414F" text-anchor="start">napi_skb_finish</text>
+  <text x="638" y="198" font-size="7.2" fill="#33414F" text-anchor="start">netif_receive_skb_list</text>
+  <rect x="824" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="832" y="124" width="164" height="3" rx="2" fill="#C08A2E"/>
+  <text x="834" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">⑤ L2 分发与 IP 入口</text>
+  <text x="834" y="159" font-size="7.2" fill="#33414F" text-anchor="start">ptype_all -&gt; tcpdump</text>
+  <text x="834" y="172" font-size="7.2" fill="#33414F" text-anchor="start">ip_rcv: PRE_ROUTING</text>
+  <text x="834" y="185" font-size="7.2" fill="#33414F" text-anchor="start">ip_rcv_finish_core 查路由</text>
+  <text x="834" y="198" font-size="7.2" fill="#33414F" text-anchor="start">本机 / 转发 / 丢弃</text>
+  <rect x="1020" y="124" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="1028" y="124" width="164" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="1030" y="143" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">⑥ 本机 IP 交付</text>
+  <text x="1030" y="159" font-size="7.2" fill="#33414F" text-anchor="start">ip_local_deliver</text>
+  <text x="1030" y="172" font-size="7.2" fill="#33414F" text-anchor="start">分片重组 ip_defrag</text>
+  <text x="1030" y="185" font-size="7.2" fill="#33414F" text-anchor="start">NF_INET_LOCAL_IN</text>
+  <text x="1030" y="198" font-size="7.2" fill="#33414F" text-anchor="start">ip_protocol_deliver_rcu</text>
+  <path d="M222 176 L232 176" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M418 176 L428 176" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M614 176 L624 176" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M810 176 L820 176" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M1006 176 L1016 176" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M140 222 L140 298" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="40" y="300" width="440" height="176" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="48" y="300" width="424" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="50" y="319" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">⑦ 传输层到 socket 唤醒</text>
+  <text x="50" y="335" font-size="7.2" fill="#33414F" text-anchor="start">tcp_v4_rcv / udp_rcv</text>
+  <text x="50" y="348" font-size="7.2" fill="#33414F" text-anchor="start">按四元组或端口查 socket</text>
+  <text x="50" y="361" font-size="7.2" fill="#33414F" text-anchor="start">skb 进入 socket 接收队列</text>
+  <text x="50" y="374" font-size="7.2" fill="#33414F" text-anchor="start">sk_data_ready = sock_def_readable</text>
+  <text x="50" y="387" font-size="7.2" fill="#33414F" text-anchor="start">唤醒等待队列 / epoll 回调</text>
+  <rect x="500" y="300" width="320" height="176" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="508" y="300" width="304" height="3" rx="2" fill="#2B7A78"/>
+  <text x="510" y="319" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">⑧ 另一条入口：loopback / backlog</text>
+  <text x="510" y="335" font-size="7.2" fill="#33414F" text-anchor="start">loopback_xmit -&gt; __netif_rx</text>
+  <text x="510" y="348" font-size="7.2" fill="#33414F" text-anchor="start">enqueue_to_backlog</text>
+  <text x="510" y="361" font-size="7.2" fill="#33414F" text-anchor="start">per-CPU input_pkt_queue</text>
+  <text x="510" y="374" font-size="7.2" fill="#33414F" text-anchor="start">process_backlog 作为 poll</text>
+  <text x="510" y="387" font-size="7.2" fill="#33414F" text-anchor="start">在 netif_receive_skb 汇合</text>
+  <rect x="840" y="300" width="340" height="176" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="848" y="300" width="324" height="3" rx="2" fill="#B03A2E"/>
+  <text x="850" y="319" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">⑨ 收包丢点与观测</text>
+  <text x="850" y="335" font-size="7.2" fill="#33414F" text-anchor="start">RX Ring 满：ethtool -S 看 drop</text>
+  <text x="850" y="348" font-size="7.2" fill="#33414F" text-anchor="start">NAPI budget：延后，不是丢包</text>
+  <text x="850" y="361" font-size="7.2" fill="#33414F" text-anchor="start">backlog 满：softnet_stat 的 drops</text>
+  <text x="850" y="374" font-size="7.2" fill="#33414F" text-anchor="start">socket rmem 满：TCP 反压 / UDP 丢</text>
+  <text x="850" y="387" font-size="7.2" fill="#33414F" text-anchor="start">定位顺序先 hard/softnet，再 TCP</text>
+  <rect x="40" y="502" width="1140" height="74" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="56" y="528" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">读法：①→⑥ 是硬件收包的交接；⑦ 是应用被唤醒前的最后一公里；⑧ 是环回、RPS 与隧道共用的兜底队列。</text>
+  <text x="56" y="547" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">最容易混淆的是“软中断没处理完”和“包已经丢了”：budget 用尽只是把 poll 延后，Ring 满和 backlog 满才是真的丢。</text>
+  <text x="56" y="566" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">下一步：NAPI 的状态机与 repoll 看 NAPI；驱动 RX 描述符看 BringUp；softnet 计数与丢包定位看 Performance/Network。</text>
+</svg>

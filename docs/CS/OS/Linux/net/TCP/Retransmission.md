@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 TCP 的全部复杂性，几乎都来自一个无法消除的困境：**发送方永远分不清"包丢了"和"包晚到了"**。它拿到的反馈只有 ACK——没收到 ACK，可能是包丢了，可能是 ACK 丢了，也可能只是还没到。而这两种情况的代价完全相反：过早重传会浪费带宽并加剧拥塞，过晚重传则让整条连接空转一个 RTO。
 
 所以重传不是一个动作，而是**三个量共同决定的一个判断**：
@@ -10,13 +12,13 @@ TCP 的全部复杂性，几乎都来自一个无法消除的困境：**发送�
 
 本篇沿这条线走：先讲 RTT 怎么测、RTO 怎么算，再讲除了"等 RTO"之外内核还有哪些更早的判据。全部对照 v7.2.7 源码。RTO 到点之后的退避与放弃逻辑，[TCP](/docs/CS/OS/Linux/net/TCP/TCP.md?id=retry) 的 `## retry` 一节有代码摘录，本篇侧重讲那个超时值是怎么来的、以及为什么要尽量避免走到它。
 
-一个容易事先搞错的事实：**在 v7.2.7 上，RACK 和 TLP 都是默认开启的**（`tcp_ipv4.c:3474-3475`），不是什么需要手动打开的新特性。所以"用重复 ACK 判丢包"这套教科书叙述，已经不是当前内核的主路径了。
+一个容易事先搞错的事实：**在 v7.2.7 上，RACK 和 TLP 都是默认开启的**（`tcp_ipv4.c`），不是什么需要手动打开的新特性。所以"用重复 ACK 判丢包"这套教科书叙述，已经不是当前内核的主路径了。
 
 ## RTT: Measure Accurately Before Retransmission
 
 ### Where a Measurement Comes From: Priority of Three Sources
 
-每个 ACK 都可能携带一个 RTT 样本，但可信度不同。`tcp_ack_update_rtt()` 同时收到三个候选（`net/ipv4/tcp_input.c:3459`）：
+每个 ACK 都可能携带一个 RTT 样本，但可信度不同。`tcp_ack_update_rtt()` 同时收到三个候选（`net/ipv4/tcp_input.c`）：
 
 ```c
 static bool tcp_ack_update_rtt(struct sock *sk, const int flag,
@@ -38,13 +40,13 @@ static bool tcp_ack_update_rtt(struct sock *sk, const int flag,
 
 - **`seq_rtt_us`**——用"这个 skb 的发送时间"到"ACK 到达时间"直接相减。最可信，因为它依赖本地时钟，不依赖对端填的字段。但它**只能对从未重传、且刚被 ACK 推进 snd_una 的 skb 计算**。
 - **`sack_rtt_us`**——来自 SACK 块对应的发送时间。当 ACK 没有推进 snd_una（比如只带 SACK 的重复 ACK）时用它。
-- **`ca_rtt_us`**——来自时间戳选项的 TSecr 回显。只有当 ACK 确认了新数据时才采用（`tcp_input.c:3479`），这是 RFC 7323 的 RTTM 规则，防止纯 ACK 或重传 ACK 污染测量。
+- **`ca_rtt_us`**——来自时间戳选项的 TSecr 回显。只有当 ACK 确认了新数据时才采用（`tcp_input.c`），这是 RFC 7323 的 RTTM 规则，防止纯 ACK 或重传 ACK 污染测量。
 
 优先用第一个，退到第二个，再退到第三个，三个都拿不到就返回 false——**这一次 ACK 不产生 RTT 样本**。
 
 ### Jacobson Algorithm and Its Fixed-point Amplification
 
-拿到了样本之后，`tcp_rtt_estimator()` 做平滑（`tcp_input.c:1070`）。这段代码在内核里躺了三十年，注释本身就是史料：
+拿到了样本之后，`tcp_rtt_estimator()` 做平滑（`tcp_input.c`）。这段代码在内核里躺了三十年，注释本身就是史料：
 
 ```c
 	/*	The following amusing code comes from Jacobson's
@@ -99,7 +101,7 @@ static bool tcp_ack_update_rtt(struct sock *sk, const int flag,
 
 ### mdev_max and rttvar: Why Use Two Layers
 
-平滑后的 mdev 并不直接用于 RTO，中间还夹了一层（`tcp_input.c:1112`）：
+平滑后的 mdev 并不直接用于 RTO，中间还夹了一层（`tcp_input.c`）：
 
 ```c
 		if (tp->mdev_us > tp->mdev_max_us) {
@@ -122,7 +124,7 @@ static bool tcp_ack_update_rtt(struct sock *sk, const int flag,
 
 ### First Measurement: Why 3xRTT
 
-没有任何历史样本时（`tcp_input.c:1125`）：
+没有任何历史样本时（`tcp_input.c`）：
 
 ```c
 	} else {
@@ -141,7 +143,7 @@ static bool tcp_ack_update_rtt(struct sock *sk, const int flag,
 
 Karn 算法的原始表述是"重传过的包，其 ACK 不能用于 RTT 测量"——因为你分不清这个 ACK 是在应答原始包还是重传包。Linux 上有两处实现，第一处就是前面看到的"只采未重传 skb 的发送时间"。
 
-第二处在 RACK 的推进逻辑里（`tcp_input.c:1583`）：
+第二处在 RACK 的推进逻辑里（`tcp_input.c`）：
 
 ```c
 static void tcp_rack_advance(struct tcp_sock *tp, u8 sacked,
@@ -171,7 +173,7 @@ static void tcp_rack_advance(struct tcp_sock *tp, u8 sacked,
 
 ### Formula
 
-有了 srtt 和 rttvar，RTO 就是一行（`include/net/tcp.h:879`）：
+有了 srtt 和 rttvar，RTO 就是一行（`include/net/tcp.h`）：
 
 ```c
 static inline u32 __tcp_set_rto(const struct tcp_sock *tp)
@@ -182,16 +184,16 @@ static inline u32 __tcp_set_rto(const struct tcp_sock *tp)
 
 即 **RTO = SRTT + RTTVAR**，其中 RTTVAR 已经是 4 倍放大的平均偏差——这正是 Jacobson 论文里的 `RTO = rtt + 4·mdev`。
 
-`tcp_set_rto()` 算出后会做上界钳制（`tcp_input.c:1188`）：
+`tcp_set_rto()` 算出后会做上界钳制（`tcp_input.c`）：
 
 ```c
 	inet_csk(sk)->icsk_rto = __tcp_set_rto(tp);
 	tcp_bound_rto(sk);
 ```
 
-而 `tcp_bound_rto()` 只做一件事（`tcp.h:874`）：`icsk_rto = min(icsk_rto, tcp_rto_max(sk))`。**下界不在这里钳**——注释说得很清楚（`tcp_input.c:1196`）：算法本身保证 RTO 不会低于 `TCP_RTO_MIN`，不需要额外夹一次。下界在 `tcp_rto_min()` 里体现，它是 `icsk_rto_min`（逐 socket 可设）与路由度量 `RTAX_RTO_MIN` 的合并结果。
+而 `tcp_bound_rto()` 只做一件事（`tcp.h`）：`icsk_rto = min(icsk_rto, tcp_rto_max(sk))`。**下界不在这里钳**——注释说得很清楚（`tcp_input.c`）：算法本身保证 RTO 不会低于 `TCP_RTO_MIN`，不需要额外夹一次。下界在 `tcp_rto_min()` 里体现，它是 `icsk_rto_min`（逐 socket 可设）与路由度量 `RTAX_RTO_MIN` 的合并结果。
 
-相关常量（`include/net/tcp.h:160-168`）：
+相关常量（`include/net/tcp.h`）：
 
 | 常量 | 值 | 含义 |
 |---|---|---|
@@ -203,7 +205,7 @@ static inline u32 __tcp_set_rto(const struct tcp_sock *tp)
 
 ### Backoff Is Reset Only When It Is Reset
 
-指数退避的 `icsk_backoff` 只在**拿到有效 RTT 样本**时清零（`tcp_input.c:3495`）：
+指数退避的 `icsk_backoff` 只在**拿到有效 RTT 样本**时清零（`tcp_input.c`）：
 
 ```c
 	/* RFC6298: only reset backoff on valid RTT measurement. */
@@ -217,9 +219,9 @@ static inline u32 __tcp_set_rto(const struct tcp_sock *tp)
 
 ### The Backbone of tcp_retransmit_timer
 
-RTO 到点进入 `tcp_retransmit_timer()`（`net/ipv4/tcp_timer.c:537`）。它有两个必须知道的例外分支。
+RTO 到点进入 `tcp_retransmit_timer()`（`net/ipv4/tcp_timer.c`）。它有两个必须知道的例外分支。
 
-**第一个例外：零窗口探测不算数。** 如果对端把接收窗口缩到 0，重传会退化成零窗探测，此时**不能**按"连接超时"处理（`tcp_timer.c:564`）：
+**第一个例外：零窗口探测不算数。** 如果对端把接收窗口缩到 0，重传会退化成零窗探测，此时**不能**按"连接超时"处理（`tcp_timer.c`）：
 
 ```c
 	if (!tp->snd_wnd && !sock_flag(sk, SOCK_DEAD) &&
@@ -244,11 +246,11 @@ RTO 到点进入 `tcp_retransmit_timer()`（`net/ipv4/tcp_timer.c:537`）。它�
 
 注意最后这个参数 `1`——**RTO 只重传重传队列的队首一个包**，不像快速重传那样可以一次重传多个被标丢失的包。RTO 后没有可靠的丢包信息，只能从头开始，这也是它进入 `TCP_CA_Loss` 状态（慢启动重传）而非 `TCP_CA_Recovery` 的原因。
 
-首次 RTO 时还会按当时的拥塞状态记不同的计数器（`tcp_timer.c:609-628`）：Recovery 状态下超时记 `TCPSACKRECOVERYFAIL`（Reno 记 `TCPRENORECOVERYFAIL`），Loss 状态记 `TCPLOSSFAILURES`，Disorder 记 `TCPSACKFAILURES`。**这几个计数器是"快速重传没能救回来"的直接证据**，排障时比 `TCPTimeouts` 更能说明问题。
+首次 RTO 时还会按当时的拥塞状态记不同的计数器（`tcp_timer.c`）：Recovery 状态下超时记 `TCPSACKRECOVERYFAIL`（Reno 记 `TCPRENORECOVERYFAIL`），Loss 状态记 `TCPLOSSFAILURES`，Disorder 记 `TCPSACKFAILURES`。**这几个计数器是"快速重传没能救回来"的直接证据**，排障时比 `TCPTimeouts` 更能说明问题。
 
 ### Backoff: Exponential Primarily, Thin Streams Use Linear
 
-退避在 `out_reset_timer` 标签之后，但对"薄流"（thin stream，如 SSH、在线游戏的交互流量）有特殊处理（`tcp_timer.c:660`）：
+退避在 `out_reset_timer` 标签之后，但对"薄流"（thin stream，如 SSH、在线游戏的交互流量）有特殊处理（`tcp_timer.c`）：
 
 ```c
 	if (sk->sk_state == TCP_ESTABLISHED &&
@@ -267,7 +269,7 @@ RTO 到点进入 `tcp_retransmit_timer()`（`net/ipv4/tcp_timer.c:537`）。它�
 
 这是本篇最容易被误解的一点。`tcp_retries2 = 15` 看上去是"重传 15 次就放弃"，实际不是。
 
-判据在 `retransmits_timed_out()`（`tcp_timer.c:215`）：
+判据在 `retransmits_timed_out()`（`tcp_timer.c`）：
 
 ```c
 	start_ts = tp->retrans_stamp;
@@ -280,9 +282,9 @@ RTO 到点进入 `tcp_retransmit_timer()`（`net/ipv4/tcp_timer.c:537`）。它�
 	}
 ```
 
-`retrans_stamp` 是**这一轮丢包中第一次重传的时刻**（`tcp_retransmit_skb()` 里设置，`tcp_output.c:3711`）。判定的是"从那时起到现在过去了多久"，超过 `tcp_model_timeout()` 算出来的预算就放弃。
+`retrans_stamp` 是**这一轮丢包中第一次重传的时刻**（`tcp_retransmit_skb()` 里设置，`tcp_output.c`）。判定的是"从那时起到现在过去了多久"，超过 `tcp_model_timeout()` 算出来的预算就放弃。
 
-`tcp_model_timeout()` 建模的是"如果真的重传了 N 次、每次指数退避，总耗时是多少"（`tcp_timer.c:188`）：
+`tcp_model_timeout()` 建模的是"如果真的重传了 N 次、每次指数退避，总耗时是多少"（`tcp_timer.c`）：
 
 ```c
 	linear_backoff_thresh = ilog2(tcp_rto_max(sk) / rto_base);
@@ -303,7 +305,7 @@ RTO 到点进入 `tcp_retransmit_timer()`（`net/ipv4/tcp_timer.c:537`）。它�
 
 **约 15.4 分钟**。这就是那个流传已久的"tcp_retries2 默认大约 15 分钟"的真实来源——它不是 15 次重传的时间，是 15 次重传**预算**的时间。实际重传次数取决于真实 RTO 增长得多快，通常会少于 15 次。
 
-三档重试的分工（`tcp_timer.c:243` 起的 `tcp_write_timeout()`）：
+三档重试的分工（`tcp_timer.c` 起的 `tcp_write_timeout()`）：
 
 | 档位 | 默认 | 触发什么 |
 |---|---|---|
@@ -321,9 +323,9 @@ RTO 到点进入 `tcp_retransmit_timer()`（`net/ipv4/tcp_timer.c:537`）。它�
 
 ### dupthresh: Counting N Duplicates Means Loss
 
-最原始的判据是"收到 N 个重复 ACK"。内核里这个阈值叫 `reordering`，默认 `TCP_FASTRETRANS_THRESH = 3`（`include/net/tcp.h:94`），并且**会随观测到的重排程度动态调整**（上限 `sysctl_tcp_max_reordering = 300`）。
+最原始的判据是"收到 N 个重复 ACK"。内核里这个阈值叫 `reordering`，默认 `TCP_FASTRETRANS_THRESH = 3`（`include/net/tcp.h`），并且**会随观测到的重排程度动态调整**（上限 `sysctl_tcp_max_reordering = 300`）。
 
-没有 SACK 能力时走 `tcp_newreno_mark_lost()`（`net/ipv4/tcp_recovery.c:142`）：
+没有 SACK 能力时走 `tcp_newreno_mark_lost()`（`net/ipv4/tcp_recovery.c`）：
 
 ```c
 void tcp_newreno_mark_lost(struct sock *sk, bool snd_una_advanced)
@@ -339,7 +341,7 @@ void tcp_newreno_mark_lost(struct sock *sk, bool snd_una_advanced)
 
 ### SACK Scoreboard: A Six-state Transition Diagram
 
-有 SACK 之后，内核维护的是一张"哪些段到了、哪些没到"的计分板。每个 skb 的 `TCP_SKB_CB(skb)->sacked` 是这张表的位图，`tcp_input.c:1355` 那段长注释给出了完整定义：
+有 SACK 之后，内核维护的是一张"哪些段到了、哪些没到"的计分板。每个 skb 的 `TCP_SKB_CB(skb)->sacked` 是这张表的位图，`tcp_input.c` 那段长注释给出了完整定义：
 
 ```
  * Valid combinations are:
@@ -354,7 +356,7 @@ void tcp_newreno_mark_lost(struct sock *sk, bool snd_una_advanced)
 
 六个状态由四个比特组合而成：`TCPCB_SACKED_ACKED`（S）、`TCPCB_LOST`（L）、`TCPCB_SACKED_RETRANS`（R）。`InFlight` 那一列是状态机的精要——它决定了 `packets_out` 怎么算，而 `packets_out` 又是拥塞控制的输入。
 
-驱动这张表的事件有四类（`tcp_input.c:1372`）：新 ACK/SACK 到达、重传发生、丢失检测判定、以及 **D-SACK 把任何状态改成 S**。
+驱动这张表的事件有四类（`tcp_input.c`）：新 ACK/SACK 到达、重传发生、丢失检测判定、以及 **D-SACK 把任何状态改成 S**。
 
 注释里还点出了一个很漂亮的性质：
 
@@ -366,7 +368,7 @@ void tcp_newreno_mark_lost(struct sock *sk, bool snd_una_advanced)
 
 D-SACK（RFC 2883）是 SACK 的扩展：接收方用它报告"这个范围的字节我**已经收到过**了"。这是唯一能让发送方确认"我刚才那次重传是多余的"的机制。
 
-内核的识别逻辑在 `tcp_check_dsack()`（`tcp_input.c:1484`）：
+内核的识别逻辑在 `tcp_check_dsack()`（`tcp_input.c`）：
 
 ```c
 	if (before(start_seq_0, TCP_SKB_CB(ack_skb)->ack_seq)) {
@@ -385,7 +387,7 @@ D-SACK（RFC 2883）是 SACK 的扩展：接收方用它报告"这个范围的�
 
 两种形态：**第一个 SACK 块落在 ACK 序号之下**（说明是重复数据），或者**第一个块被第二个块完全覆盖**（重复报告乱序段）。都不是就不是 DSACK。
 
-识别出来之后还要过一道"可疑 DSACK"过滤（`tcp_input.c:1232`）：
+识别出来之后还要过一道"可疑 DSACK"过滤（`tcp_input.c`）：
 
 ```c
 	seq_len = end_seq - start_seq;
@@ -401,7 +403,7 @@ D-SACK（RFC 2883）是 SACK 的扩展：接收方用它报告"这个范围的�
 DSACK 的两个用途：
 
 1. **检测重排**：DSACK 出现在"已 SACK 过又被重传"的段上，说明原始包不是丢了只是晚到。这是 `rack.dsack_seen` 的来源，RACK 用它来调大重排窗口。
-2. **撤销虚假重传的代价**：`tp->undo_retrans` 递减（`tcp_input.c:1515`），配合 `tcp_undo_cwnd_reduction()` 恢复被误砍的拥塞窗口。
+2. **撤销虚假重传的代价**：`tp->undo_retrans` 递减（`tcp_input.c`），配合 `tcp_undo_cwnd_reduction()` 恢复被误砍的拥塞窗口。
 
 ## Loss Criterion Two: RACK - Moving the Criterion from Sequence Space to Time Domain
 
@@ -413,7 +415,7 @@ DSACK 的两个用途：
 - **重传之后再丢**：重传的包又丢了，收到的重复 ACK 无法区分是在说原始包还是重传包。
 - **重排与丢失混淆**：链路有重排时，dupthresh 只能靠调大阈值来容忍，而调大又意味着**真正的丢包也要等更久才被发现**。
 
-RACK（Recent ACKnowledgment）换了判据的度量。内核注释把三种判据的差别讲得极清楚（`net/ipv4/tcp_recovery.c:38`）：
+RACK（Recent ACKnowledgment）换了判据的度量。内核注释把三种判据的差别讲得极清楚（`net/ipv4/tcp_recovery.c`）：
 
 ```c
 /* RACK loss detection (IETF RFC8985):
@@ -437,7 +439,7 @@ RACK（Recent ACKnowledgment）换了判据的度量。内核注释把三种判�
 
 ### The Criterion Itself
 
-核心就一个不等式（`tcp_recovery.c:32`）：
+核心就一个不等式（`tcp_recovery.c`）：
 
 ```c
 s32 tcp_rack_skb_timeout(struct tcp_sock *tp, struct sk_buff *skb, u32 reo_wnd)
@@ -447,7 +449,7 @@ s32 tcp_rack_skb_timeout(struct tcp_sock *tp, struct sk_buff *skb, u32 reo_wnd)
 }
 ```
 
-`rack.rtt_us` 是最近一次被确认的包的 RTT，`tcp_stamp_us_delta(...)` 是这个 skb 发出去多久了。返回值就是"**还能再等多久**"，小于等于 0 就判丢（`tcp_recovery.c:84`）：
+`rack.rtt_us` 是最近一次被确认的包的 RTT，`tcp_stamp_us_delta(...)` 是这个 skb 发出去多久了。返回值就是"**还能再等多久**"，小于等于 0 就判丢（`tcp_recovery.c`）：
 
 ```c
 		remaining = tcp_rack_skb_timeout(tp, skb, reo_wnd);
@@ -464,15 +466,15 @@ s32 tcp_rack_skb_timeout(struct tcp_sock *tp, struct sk_buff *skb, u32 reo_wnd)
 
 ### The Traversed Queue Is 'Sorted by Send Time'
 
-RACK 要按时间比较，所以内核额外维护了一个队列（`include/linux/tcp.h:285`）：
+RACK 要按时间比较，所以内核额外维护了一个队列（`include/linux/tcp.h`）：
 
 ```c
 	struct list_head tsorted_sent_queue; /* time-sorted sent but un-SACKed skbs */
 ```
 
-`tcp_rack_detect_loss()` 遍历的是它，不是按序号组织的 `tcp_rtx_queue`（`tcp_recovery.c:66`）。遍历在遇到第一个"发送时间晚于参照点"的包时 `break`——因为后面的包都更晚发出，不可能被判丢。
+`tcp_rack_detect_loss()` 遍历的是它，不是按序号组织的 `tcp_rtx_queue`（`tcp_recovery.c`）。遍历在遇到第一个"发送时间晚于参照点"的包时 `break`——因为后面的包都更晚发出，不可能被判丢。
 
-参照点 `tp->rack` 的定义（`include/linux/tcp.h:382`）：
+参照点 `tp->rack` 的定义（`include/linux/tcp.h`）：
 
 ```c
 	struct tcp_rack {
@@ -492,7 +494,7 @@ RACK 要按时间比较，所以内核额外维护了一个队列（`include/lin
 
 ### Reordering Window: The Margin Left for 'Late Arrivals'
 
-`reo_wnd` 是 RACK 里的关键参数，它决定"多久算晚"（`tcp_recovery.c:5`）：
+`reo_wnd` 是 RACK 里的关键参数，它决定"多久算晚"（`tcp_recovery.c`）：
 
 ```c
 static u32 tcp_rack_reo_wnd(const struct sock *sk)
@@ -527,13 +529,13 @@ static u32 tcp_rack_reo_wnd(const struct sock *sk)
 
 1. **没观测到重排时可以激进**——如果 dupthresh 已经满足（进入快速重传的现场）或已在 Recovery，窗口直接给 0，不等。
 2. **基础值是 `min_rtt/4`**。注释解释了为什么用 min_rtt 而不是 srtt：重排是**路径属性**（多路径、并行链路），跟排队延迟无关，用最小 RTT 更能反映路径本身的特性。
-3. **上限是 srtt**，且可以因 DSACK 而放大：`reo_wnd_steps` 每见一次 DSACK 加 1（`tcp_input.c:4264`），上限 0xFF；连续 `TCP_RACK_RECOVERY_THRESH`（16）次恢复都没再见 DSACK 就退回 1。
+3. **上限是 srtt**，且可以因 DSACK 而放大：`reo_wnd_steps` 每见一次 DSACK 加 1（`tcp_input.c`），上限 0xFF；连续 `TCP_RACK_RECOVERY_THRESH`（16）次恢复都没再见 DSACK 就退回 1。
 
 也就是说，**RACK 是从观测到的重排中学习的**，而不是靠人工调阈值——这正是它相对 dupthresh 的核心优势。
 
 ### Entry: Reno and SACK Diverge Here
 
-`tcp_identify_packet_loss()` 是每次收到 ACK 后做丢失判定的统一入口（`tcp_input.c:3297`）：
+`tcp_identify_packet_loss()` 是每次收到 ACK 后做丢失判定的统一入口（`tcp_input.c`）：
 
 ```c
 static void tcp_identify_packet_loss(struct sock *sk, int *ack_flag)
@@ -558,7 +560,7 @@ static void tcp_identify_packet_loss(struct sock *sk, int *ack_flag)
 
 代码非常直白：**没有 SACK 才走 dupthresh，否则一律走 RACK**。在 v7.2.7 的默认值下（SACK 默认开），绝大多数连接走的是 RACK 分支。
 
-还有一处值得注意：进入恢复的判据 `tcp_time_to_recover()` 在 v7.2.7 已经简化成一行（`tcp_input.c:2717`）：
+还有一处值得注意：进入恢复的判据 `tcp_time_to_recover()` 在 v7.2.7 已经简化成一行（`tcp_input.c`）：
 
 ```c
 static bool tcp_time_to_recover(const struct tcp_sock *tp)
@@ -580,7 +582,7 @@ TLP（Tail Loss Probe）的解法是：**与其干等 RTO，不如先主动发�
 
 ### PTO Calculation
 
-探测超时叫 PTO，由 `tcp_schedule_loss_probe()` 设置（`net/ipv4/tcp_output.c:3099`）：
+探测超时叫 PTO，由 `tcp_schedule_loss_probe()` 设置（`net/ipv4/tcp_output.c`）：
 
 ```c
 	/* Probe timeout is 2*rtt. Add minimum RTO to account
@@ -604,7 +606,7 @@ TLP（Tail Loss Probe）的解法是：**与其干等 RTO，不如先主动发�
 - 只有 1 个包在途时加 `rto_min`——因为对端大概率在延迟确认，要等一个 delack 超时才会回 ACK；
 - 否则只加 `TCP_TIMEOUT_MIN_US`（2ms），避免定时器抖动导致过早触发。
 
-最后还要跟 RTO 取小（`tcp_output.c:3137`）：
+最后还要跟 RTO 取小（`tcp_output.c`）：
 
 ```c
 	/* If the RTO formula yields an earlier time, then use that time. */
@@ -617,11 +619,11 @@ TLP（Tail Loss Probe）的解法是：**与其干等 RTO，不如先主动发�
 
 **TLP 永远不会比 RTO 晚**。如果算出来的 PTO 比 RTO 剩余时间还长，那就没意义了（等 RTO 更合理）。
 
-触发条件也要看清（`tcp_output.c:3116`）：需要 `sysctl_tcp_early_retrans` 为 3 或 4（**默认值就是 3**）、连接支持 SACK、且处于 Open 或 CWR 状态——**已经在恢复中的连接不做 TLP**。
+触发条件也要看清（`tcp_output.c`）：需要 `sysctl_tcp_early_retrans` 为 3 或 4（**默认值就是 3**）、连接支持 SACK、且处于 Open 或 CWR 状态——**已经在恢复中的连接不做 TLP**。
 
 ### What Probing Sends: Prefer New Data
 
-`tcp_send_loss_probe()` 的第一个选择可能反直觉（`tcp_output.c:3182`）：
+`tcp_send_loss_probe()` 的第一个选择可能反直觉（`tcp_output.c`）：
 
 ```c
 	tp->tlp_retrans = 0;
@@ -637,13 +639,13 @@ TLP（Tail Loss Probe）的解法是：**与其干等 RTO，不如先主动发�
 
 **先试着重传……不对，是先试着发新数据**。如果有未发送的新数据且窗口允许，就发一个新段（注意 `tcp_write_xmit` 的第 4 个参数 `2`，那是 `push_one` 的特殊值，表示强制发一个）。发新数据的好处是它既能触发 ACK，又不浪费带宽——万一尾包没丢，这个新数据也是有用的。
 
-没有新数据才重传重传队列的最后一个包（`tcp_output.c:3190`）：
+没有新数据才重传重传队列的最后一个包（`tcp_output.c`）：
 
 ```c
 	skb = skb_rb_last(&sk->tcp_rtx_queue);
 ```
 
-重传之前还有一道检查——`skb_still_in_host_queue()`（`tcp_output.c:3152`）：
+重传之前还有一道检查——`skb_still_in_host_queue()`（`tcp_output.c`）：
 
 ```c
 /* Thanks to skb fast clones, we can detect if a prior transmit of
@@ -654,11 +656,11 @@ TLP（Tail Loss Probe）的解法是：**与其干等 RTO，不如先主动发�
 
 如果上一个副本还卡在本机的 qdisc 或驱动队列里，重传毫无意义，统计进 `TCPSpuriousRtxHostQueues` 并跳过。**TSQ 或驱动拥塞造成的"假超时"就靠这个挡掉**。
 
-最后记录 `tp->tlp_high_seq = tp->snd_nxt`（`tcp_output.c:3222`）用于丢失判定，计数 `TCPLossProbes`，然后重新武装 RTO 定时器。
+最后记录 `tp->tlp_high_seq = tp->snd_nxt`（`tcp_output.c`）用于丢失判定，计数 `TCPLossProbes`，然后重新武装 RTO 定时器。
 
 ## Three Mechanisms Share One Timer
 
-RTO、TLP、RACK 重排超时三者**共用同一个 `sk->tcp_retransmit_timer`**，靠 `icsk_pending` 区分当前挂的是哪种（`net/ipv4/tcp_timer.c:714`）：
+RTO、TLP、RACK 重排超时三者**共用同一个 `sk->tcp_retransmit_timer`**，靠 `icsk_pending` 区分当前挂的是哪种（`net/ipv4/tcp_timer.c`）：
 
 ```c
 	switch (event) {
@@ -681,7 +683,7 @@ RTO、TLP、RACK 重排超时三者**共用同一个 `sk->tcp_retransmit_timer`*
 
 这个设计有个重要推论：**同一时刻只有一个重传类定时器在跑**。`tcp_rearm_rto()` 重新武装 RTO 时，会把已经在跑的 TLP 或 REO_TIMEOUT 替换掉——所以前面 `tcp_send_loss_probe()` 结尾必须调 `tcp_rearm_rto()`，否则探测之后就没有兜底了。
 
-替换时还会补偿已经流逝的时间（`tcp_input.c:3540`）：
+替换时还会补偿已经流逝的时间（`tcp_input.c`）：
 
 ```c
 		/* Offset the time elapsed after installing regular RTO */
@@ -696,7 +698,7 @@ RTO、TLP、RACK 重排超时三者**共用同一个 `sk->tcp_retransmit_timer`*
 
 ## What Is Actually Retransmitted
 
-判定完成后，实际发包由 `tcp_xmit_retransmit_queue()` 完成（`net/ipv4/tcp_output.c:3725`）。它遍历重传队列，但有几个明确的停止条件：
+判定完成后，实际发包由 `tcp_xmit_retransmit_queue()` 完成（`net/ipv4/tcp_output.c`）。它遍历重传队列，但有几个明确的停止条件：
 
 ```c
 		if (tp->retrans_out >= tp->lost_out) {
@@ -717,9 +719,9 @@ RTO、TLP、RACK 重排超时三者**共用同一个 `sk->tcp_retransmit_timer`*
 - **已重传的数量追平丢失数量就停**（`retrans_out >= lost_out`），避免重传风暴
 - **`TCPFASTRETRANS` 与 `TCPSLOWSTARTRETRANS` 的区别就是"是否在 Loss 状态"**——前者是快速重传（有丢包信息），后者是 RTO 之后的慢启动重传
 
-单个包的重传在 `__tcp_retransmit_skb()`（`tcp_output.c:3550`），里面有几处容易被忽略的处理：
+单个包的重传在 `__tcp_retransmit_skb()`（`tcp_output.c`），里面有几处容易被忽略的处理：
 
-**窗口收缩之后不再盲目重传**（`tcp_output.c:3593`）：
+**窗口收缩之后不再盲目重传**（`tcp_output.c`）：
 
 ```c
 	/* If receiver has shrunk his window, and skb is out of
@@ -736,11 +738,11 @@ RTO、TLP、RACK 重排超时三者**共用同一个 `sk->tcp_retransmit_timer`*
 	}
 ```
 
-**TSO 要重新分段**：MSS 可能已经变了（PMTU 变化、对端选项变化），重传前要按当前 MSS 重新计算分段（`tcp_output.c:3624`），必要时调用 `tcp_fragment()` 拆包。
+**TSO 要重新分段**：MSS 可能已经变了（PMTU 变化、对端选项变化），重传前要按当前 MSS 重新计算分段（`tcp_output.c`），必要时调用 `tcp_fragment()` 拆包。
 
-**重传时顺手合并小包**：`tcp_retrans_try_collapse()`（`tcp_output.c:3631`）——重传是小包时，如果后面还有能塞进同一个 MSS 的数据，就合并了再发。这能显著改善重传效率，由 `sysctl_tcp_retrans_collapse` 控制（默认开）。
+**重传时顺手合并小包**：`tcp_retrans_try_collapse()`（`tcp_output.c`）——重传是小包时，如果后面还有能塞进同一个 MSS 的数据，就合并了再发。这能显著改善重传效率，由 `sysctl_tcp_retrans_collapse` 控制（默认开）。
 
-**ECN 会在反复超时后回退**（`tcp_output.c:3634`）：
+**ECN 会在反复超时后回退**（`tcp_output.c`）：
 
 ```c
 	if (!tcp_ecn_mode_pending(tp) || icsk->icsk_retransmits > 1) {
@@ -805,7 +807,7 @@ RTO、TLP、RACK 重排超时三者**共用同一个 `sk->tcp_retransmit_timer`*
 | `net.ipv4.tcp_frto` | 2 | F-RTO：RTO 后通过收到的 ACK 判断是丢包还是只是延迟 |
 | `net.ipv4.tcp_thin_linear_timeouts` | 0 | 薄流线性超时 |
 
-`tcp_frto` 值得单独提一句：它是 `tcp_enter_loss()` 里设置的（`tcp_input.c:2596`），作用是**在 RTO 重传后通过第一个回来的 ACK 判断这次超时是不是虚假的**——如果 ACK 确认的是重传之前就发出的数据，说明原始包只是延迟，可以撤销拥塞窗口的削减。它和 RACK 是互补的：RACK 防的是"不必要的 RTO"，F-RTO 治的是"已经发生的 RTO 造成的损失"。
+`tcp_frto` 值得单独提一句：它是 `tcp_enter_loss()` 里设置的（`tcp_input.c`），作用是**在 RTO 重传后通过第一个回来的 ACK 判断这次超时是不是虚假的**——如果 ACK 确认的是重传之前就发出的数据，说明原始包只是延迟，可以撤销拥塞窗口的削减。它和 RACK 是互补的：RACK 防的是"不必要的 RTO"，F-RTO 治的是"已经发生的 RTO 造成的损失"。
 
 ## Links
 

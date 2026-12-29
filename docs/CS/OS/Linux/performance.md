@@ -1,6 +1,6 @@
 ## Introduction
 
-
+版本基线 **v7.2.7**。
 
 偶发线上访问超时
 
@@ -10,7 +10,6 @@
 
 CPU 负载激增 甚至100%
 - 是否是版本更新导致
-
 
 ## load average
 
@@ -45,7 +44,6 @@ pde = proc_create_single("loadavg", 0, NULL, loadavg_proc_show);
 return 0;
 }
 ```
-
 
 ```c
 // fs/proc/loadavg.c
@@ -113,7 +111,6 @@ void tick_setup_sched_timer(bool hrtimer)
 	tick_nohz_activate(ts);
 }
 ```
-
 
 ```c
 static enum hrtimer_restart tick_nohz_handler(struct hrtimer *timer)
@@ -215,7 +212,6 @@ void do_timer(unsigned long ticks)
 	jiffies_64 += ticks;
 	calc_global_load();
 }
-
 
 void calc_global_load(void)
 {

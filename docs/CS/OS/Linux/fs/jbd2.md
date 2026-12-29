@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 一个文件系统的一次逻辑修改，往往要动多处磁盘结构：在目录里加一项要改目录块、改 inode 位图、改 inode 表、改块位图、改组描述符、改超级块。这些写入不是原子的——断电可能停在中间任何一步，留下"位图说块已分配但没人指向它"或"目录项指向一个还被别人占用的 inode"这类结构性损坏。**日志（journaling）** 的作用不是阻止崩溃，而是让崩溃后的修复变成一次确定性的重放：先把这次修改的**元数据**按事务写到一个专门的环形区域（日志），落盘后再写回真实位置；崩溃后只需扫描日志，把已提交事务重放一遍即可。
 
 JBD2（journaling block device, v2）是 Linux 的通用日志层，源自 ext3、现被 ext4 与 ocfs2 使用。它是**块设备层**的日志：只认块号与 `buffer_head`，不理解 inode 或目录语义，因此与具体文件系统解耦；文件系统负责声明"我要改哪些块"，JBD2 负责原子提交与恢复。本文讲 JBD2 自身的机制——[ext4.md](/docs/CS/OS/Linux/fs/ext4.md) 从文件系统视角讲的挂载模式与特性，这里不再重复。
@@ -676,10 +678,11 @@ revoke 解决的问题很具体：块 B 在事务 100 里被写进日志，随�
 - [Linux 文件系统链路总览](/docs/CS/OS/Linux/fs/README.md)
 - [XFS](/docs/CS/OS/Linux/fs/xfs.md) — 另一种日志思路：逻辑日志 + CIL 合并 + AIL 推进尾部
 - [Linux 内核总览](/docs/CS/OS/Linux/Linux.md)
+- [性能排查：I/O](/docs/CS/OS/Linux/Performance/IO.md) — fsync 尖刺与日志提交延迟
 
 ## References
 
-- [Linux 6.12 源码：include/linux/jbd2.h](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/include/linux/jbd2.h?h=v6.12)
-- [Linux 6.12 源码：fs/jbd2/commit.c](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/jbd2/commit.c?h=v6.12)
-- [Linux 6.12 源码：fs/jbd2/revoke.c](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/jbd2/revoke.c?h=v6.12)
+- [Linux 7.2.7 源码：include/linux/jbd2.h](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/include/linux/jbd2.h?h=v7.2.7)
+- [Linux 7.2.7 源码：fs/jbd2/commit.c](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/jbd2/commit.c?h=v7.2.7)
+- [Linux 7.2.7 源码：fs/jbd2/revoke.c](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/jbd2/revoke.c?h=v7.2.7)
 - [ext4 磁盘布局与日志文档（kernel.org）](https://www.kernel.org/doc/html/latest/filesystems/ext4/journal.html)

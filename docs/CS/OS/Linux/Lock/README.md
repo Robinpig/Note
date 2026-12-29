@@ -12,6 +12,14 @@
 
 本页是 `Lock/` 目录的索引：先看下面的分类与[对比表](#对比表)判断该用哪类原语，再进对应的笔记看实现。
 
+<div style="text-align: center;">
+
+![锁的选型地图](../img/linux-lock-choice.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 锁的选型地图：第一刀看会不会睡眠，第二刀看读多写少，第三刀看能否用每核副本或 RCU 掉锁；拿不准时用 lockdep 验证锁序。</p>
+
 ## Categories
 
 | 层次 | 原语 | 说明 |

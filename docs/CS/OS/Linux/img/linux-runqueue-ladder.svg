@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="428" viewBox="0 0 980 428" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="303" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="314" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="428" fill="#FCFBF6"/>
+  <rect width="980" height="428" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">运行队列的层级：从 rq 到 sched_entity，再到 task_struct</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">每个 CPU 一个 rq，rq 里按调度类分队列；以普通任务的 cfs_rq / 红黑树为例（Linux 7.2.7）</text>
+  <rect x="30" y="106" width="120" height="58" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="106" width="96" height="4" rx="2" fill="#C08A2E"/>
+  <text x="90" y="131" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">cpuN</text>
+  <text x="90" y="149" font-size="8.6" fill="#495057" text-anchor="middle">每 CPU 一项</text>
+  <path d="M152 135 L206 135" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="179" y="127" font-size="8.2" fill="#6C7A88" text-anchor="middle">cpu_rq()</text>
+  <rect x="208" y="82" width="334" height="176" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="220" y="82" width="310" height="4" rx="2" fill="#C8553D"/>
+  <text x="224" y="104" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">struct rq（每个 CPU 的通用就绪队列）</text>
+  <rect x="222" y="118" width="304" height="36" rx="7" fill="#FFFDF8" stroke="#3C6E9F" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="234" y="134" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">cfs_rq</text>
+  <text x="234" y="148" font-size="8.2" fill="#495057" text-anchor="start">普通任务队列：权重、min_vruntime、nr_running</text>
+  <rect x="222" y="162" width="304" height="36" rx="7" fill="#FFFDF8" stroke="#C8553D" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="234" y="178" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">rt_rq</text>
+  <text x="234" y="192" font-size="8.2" fill="#495057" text-anchor="start">实时任务队列：FIFO / RR 优先级数组</text>
+  <rect x="222" y="206" width="304" height="36" rx="7" fill="#FFFDF8" stroke="#C08A2E" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="234" y="222" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">dl_rq</text>
+  <text x="234" y="236" font-size="8.2" fill="#495057" text-anchor="start">截止时间队列：按 deadline 排序的红黑树</text>
+  <rect x="612" y="96" width="154" height="66" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="624" y="96" width="130" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="624" y="118" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">rb_root</text>
+  <text x="624" y="134" font-size="8.2" fill="#495057" text-anchor="start">cfs_rq 的 tasks_timeline</text>
+  <text x="624" y="149" font-size="8.2" fill="#495057" text-anchor="start">按 vruntime 排的红黑树</text>
+  <path d="M536 136 L610 130" fill="none" stroke="#3C6E9F" stroke-width="1.9" marker-end="url(#ar2)"/>
+  <text x="570" y="122" font-size="8.4" fill="#6C7A88" text-anchor="start">根</text>
+  <rect x="800" y="96" width="150" height="66" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="812" y="96" width="126" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="812" y="118" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">sched_entity</text>
+  <text x="812" y="134" font-size="8.4" fill="#495057" text-anchor="start">load · vruntime</text>
+  <text x="812" y="149" font-size="8.4" fill="#495057" text-anchor="start">run_node（树节点）</text>
+  <path d="M768 129 L798 129" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="783" y="120" font-size="8.2" fill="#6C7A88" text-anchor="start">节点</text>
+  <rect x="612" y="194" width="154" height="68" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="624" y="194" width="130" height="4" rx="2" fill="#C08A2E"/>
+  <text x="624" y="215" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">task_struct</text>
+  <text x="624" y="232" font-size="8.4" fill="#495057" text-anchor="start">se：调度实体</text>
+  <text x="624" y="247" font-size="8.4" fill="#495057" text-anchor="start">sched_class：调度类</text>
+  <path d="M700 192 L700 166" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="707" y="184" font-size="8.2" fill="#6C7A88" text-anchor="start">se 字段</text>
+  <path d="M768 214 L798 214" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="800" y="194" width="150" height="68" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="812" y="194" width="126" height="4" rx="2" fill="#C8553D"/>
+  <text x="812" y="215" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">sched_class</text>
+  <text x="812" y="232" font-size="8.4" fill="#495057" text-anchor="start">&amp;fair_sched_class</text>
+  <text x="812" y="247" font-size="8.4" fill="#495057" text-anchor="start">enqueue / pick_next</text>
+  <path d="M800 150 L768 142" fill="none" stroke="#8A94A0" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+  <text x="796" y="133" font-size="8" fill="#6C7A88" text-anchor="end">挂树</text>
+  <rect x="30" y="276" width="920" height="110" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="300" font-size="9.2" fill="#33414F" text-anchor="start">rq 是每 CPU 运行队列的顶层：pick_next_task 按调度类优先级逐个询问，cfs_rq 只是其中普通任务的一格。</text>
+  <text x="46" y="321" font-size="9.2" fill="#33414F" text-anchor="start">cfs_rq → rb_root → sched_entity：就绪的 task_struct 通过自己的 se（sched_entity）挂在红黑树上，run_node 是它的树节点。</text>
+  <text x="46" y="342" font-size="9.2" fill="#33414F" text-anchor="start">task_struct → sched_class：指向 &amp;fair_sched_class（普通任务；7.2.7 里 EEVDF 也实现在 fair 类内），换调度策略就是换这组方法。</text>
+  <text x="46" y="363" font-size="9.2" fill="#33414F" text-anchor="start">读图顺序：左边问“这个 CPU 有哪些队列”，右边问“一个任务如何在队列里排队、被谁选中”；调度上下文切换见 proc/sche。</text>
+</svg>

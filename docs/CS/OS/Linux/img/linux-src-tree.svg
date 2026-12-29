@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="500" viewBox="0 0 980 500" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1121" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1132" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="500" fill="#FCFBF6"/>
+  <rect width="980" height="500" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">Linux 源码树导览：哪个目录管哪一摊</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">以源码根目录的一级目录为地图；每张卡片下半行给出本库对应的入口</text>
+  <rect x="30" y="86" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="42" y="108" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">kernel/</text>
+  <text x="42" y="126" font-size="9" fill="#33414F" text-anchor="start">进程、调度、信号、时间、模块</text>
+  <text x="42" y="141" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：proc/ · timer.md</text>
+  <rect x="260" y="86" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="272" y="108" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">mm/</text>
+  <text x="272" y="126" font-size="9" fill="#33414F" text-anchor="start">内存管理：分配、页表、缓存、回收</text>
+  <text x="272" y="141" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：mm/README.md</text>
+  <rect x="490" y="86" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="502" y="108" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">fs/</text>
+  <text x="502" y="126" font-size="9" fill="#33414F" text-anchor="start">VFS 与 ext4 / XFS / btrfs 等</text>
+  <text x="502" y="141" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：fs/README.md</text>
+  <rect x="720" y="86" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="732" y="108" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">net/</text>
+  <text x="732" y="126" font-size="9" fill="#33414F" text-anchor="start">socket、IP/TCP、netfilter、NAPI</text>
+  <text x="732" y="141" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：net/README.md</text>
+  <rect x="30" y="158" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="42" y="180" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">drivers/</text>
+  <text x="42" y="198" font-size="9" fill="#33414F" text-anchor="start">各类设备驱动与总线（源码最大头）</text>
+  <text x="42" y="213" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：dev/README.md</text>
+  <rect x="260" y="158" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="272" y="180" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">arch/</text>
+  <text x="272" y="198" font-size="9" fill="#33414F" text-anchor="start">按 CPU 架构分的底层与启动代码</text>
+  <text x="272" y="213" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：boot/arm.md</text>
+  <rect x="490" y="158" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="502" y="180" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">include/</text>
+  <text x="502" y="198" font-size="9" fill="#33414F" text-anchor="start">公共头：linux/ · uapi/ · asm/</text>
+  <text x="502" y="213" font-size="8.8" fill="#6C7A88" text-anchor="start">查符号先从这里进</text>
+  <rect x="720" y="158" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="732" y="180" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">block/</text>
+  <text x="732" y="198" font-size="9" fill="#33414F" text-anchor="start">块层：bio / request、blk-mq</text>
+  <text x="732" y="213" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：dev/block.md</text>
+  <rect x="30" y="230" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="42" y="252" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">io_uring/</text>
+  <text x="42" y="270" font-size="9" fill="#33414F" text-anchor="start">异步 I/O 的实现</text>
+  <text x="42" y="285" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：IO/io_uring.md</text>
+  <rect x="260" y="230" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="272" y="252" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">ipc/</text>
+  <text x="272" y="270" font-size="9" fill="#33414F" text-anchor="start">System V IPC 与 POSIX 消息队列</text>
+  <text x="272" y="285" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：proc/IPC.md</text>
+  <rect x="490" y="230" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="502" y="252" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">security/</text>
+  <text x="502" y="270" font-size="9" fill="#33414F" text-anchor="start">LSM 框架、SELinux、能力检查</text>
+  <text x="502" y="285" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：SELinux.md</text>
+  <rect x="720" y="230" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="732" y="252" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">init/</text>
+  <text x="732" y="270" font-size="9" fill="#33414F" text-anchor="start">start_kernel：内核自己的初始化</text>
+  <text x="732" y="285" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：boot/README.md</text>
+  <rect x="30" y="302" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="42" y="324" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">crypto/</text>
+  <text x="42" y="342" font-size="9" fill="#33414F" text-anchor="start">加密算法与内核加密 API</text>
+  <text x="42" y="357" font-size="8.8" fill="#6C7A88" text-anchor="start">按需查阅，没有独立笔记</text>
+  <rect x="260" y="302" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="272" y="324" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">lib/</text>
+  <text x="272" y="342" font-size="9" fill="#33414F" text-anchor="start">内核通用库：排序、位图、树</text>
+  <text x="272" y="357" font-size="8.8" fill="#6C7A88" text-anchor="start">入口：struct/README.md</text>
+  <rect x="490" y="302" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="502" y="324" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">rust/</text>
+  <text x="502" y="342" font-size="9" fill="#33414F" text-anchor="start">用 Rust 写内核组件的支撑</text>
+  <text x="502" y="357" font-size="8.8" fill="#6C7A88" text-anchor="start">新代码，按版本核实</text>
+  <rect x="720" y="302" width="222" height="64" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="732" y="324" font-size="11.5" fill="#22303C" text-anchor="start" font-weight="700">Documentation/</text>
+  <text x="732" y="342" font-size="9" fill="#33414F" text-anchor="start">官方文档 rst（可能旧于源码）</text>
+  <text x="732" y="357" font-size="8.8" fill="#6C7A88" text-anchor="start">以源码为准，见 References</text>
+  <rect x="30" y="388" width="920" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="412" font-size="10.2" fill="#495057" text-anchor="start">读法：先认四个骨干——kernel/ 管时间、mm/ 管空间、fs/ 管持久化、net/ 管收发；再按「设备 → drivers + block」「启动 → arch + init」「安全 → security」找支线。</text>
+  <text x="48" y="434" font-size="10.2" fill="#495057" text-anchor="start">别被目录名骗：很多机制是跨目录落地的——调度在 kernel/sched/、页缓存在 mm/、TCP 在 net/ipv4/、网卡驱动在 drivers/net/。</text>
+  <text x="48" y="458" font-size="10.2" fill="#8A6A4F" text-anchor="start">路径会随版本搬迁、改名（如 tty 已拆进 drivers/tty/），引用前先核实对应 tag 源码；核实口径与端点见本页 Subtree Organization。</text>
+</svg>

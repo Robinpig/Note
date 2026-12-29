@@ -1,10 +1,10 @@
 ## Introduction
 
+版本基线 **v7.2.7**。⚠️ 本篇开头有一批 v7.2.7 的 API 重命名（`spi_master`→`spi_controller`、regmap 字节序字段拆分、`gpiod_get`→`gpiod_get_index`），旧资料照抄会编译不过。
+
 一条总线的工作可以拆成三段：**发现设备 → 匹配驱动 → 绑定并操作**。Linux 用统一模型覆盖所有总线 —— 设备树描述拓扑，driver model 负责配对，总线类型提供统一的操作原语（读写寄存器、DMA、中断）。
 
 本篇是总线族的**横向串联**：讲清共性机制与三套支撑设施（regmap / pinctrl+GPIO / clk），总线特有的部分（PCI 的 BAR、URB 模型、I2C 时序）点到为止并给出独立笔记入口。
-
-版本基线 **v7.2**。⚠️ 本篇开头有一批 v7.2 的 API 重命名（`spi_master`→`spi_controller`、regmap 字节序字段拆分、`gpiod_get`→`gpiod_get_index`），旧资料照抄会编译不过。
 
 ## Three-Phase Pattern: Discovery / Matching / Binding
 
@@ -75,11 +75,11 @@ BAR 0~5 是标准六条（32 位或 64 位），`0x30` 起是扩展寄存器：
 	pci_enable_device(dev);       /* IORESOURCE_MEM | IORESOURCE_IO */
 ```
 
-> ⚠️ **v7.2 的变化**：旧的 `pci_enable_device_io()` / `pci_enable_device_bars()` **不存在**。要精确控制用 `pci_enable_device_flags()` 传自定义 flags。
+> ⚠️ **v7.2.7 的变化**：旧的 `pci_enable_device_io()` / `pci_enable_device_bars()` **不存在**。要精确控制用 `pci_enable_device_flags()` 传自定义 flags。
 
 ### pcim_*: The devres-Aware Renaming
 
-> ⚠️ **v7.2 的变化**：`pci_iomap` / `pci_iomap_range` / `pci_iomap_kasme` / `struct pci_devres` **全部不存在**，改为 `pcim_*` 家族：
+> ⚠️ **v7.2.7 的变化**：`pci_iomap` / `pci_iomap_range` / `pci_iomap_kasme` / `struct pci_devres` **全部不存在**，改为 `pcim_*` 家族：
 
 ```c
 	pcim_iomap(pdev, bar, maxlen)
@@ -119,7 +119,7 @@ flags：
 
 ### Configuration Space Access
 
-v7.2 的抽象是 **`struct pci_raw_ops`**（不是 `pci_ecam_...` 命名）：
+v7.2.7 的抽象是 **`struct pci_raw_ops`**（不是 `pci_ecam_...` 命名）：
 
 ```c
 const struct pci_raw_ops pci_mmcfg = { .read = pci_mmcfg_read, .write = pci_mmcfg_write };
@@ -128,7 +128,7 @@ const struct pci_raw_ops pci_direct_conf1 = { .read = pci_conf1_read, .write = p
 
 两种实现：**ECAM/MMCONFIG**（内存映射配置空间，64 位快）与 **legacy CF8/CFC**（端口 IO，慢但通用）。`pci_read_config_dword()` 是通用入口。
 
-> **路径变化**：`arch/x86/kernel/pci/` 在 v7.2 **已不存在**，迁至 `arch/x86/pci/`（含 `mmconfig_64.c` / `direct.c` / `common.c`）。`include/linux/pci_regs.h` 也移到了 `include/uapi/linux/pci_regs.h`。
+> **路径变化**：`arch/x86/kernel/pci/` 在 v7.2.7 **已不存在**，迁至 `arch/x86/pci/`（含 `mmconfig_64.c` / `direct.c` / `common.c`）。`include/linux/pci_regs.h` 也移到了 `include/uapi/linux/pci_regs.h`。
 
 ### Initialization Timing
 
@@ -164,7 +164,7 @@ int pci_vfs_assigned(struct pci_dev *dev);
 
 ### URB: The Carrier of All Transfers
 
-USB 的核心抽象是 **URB（USB Request Block）**。`struct urb` 在 v7.2 有 1300 余行，关键字段：
+USB 的核心抽象是 **URB（USB Request Block）**。`struct urb` 在 v7.2.7 有 1300 余行，关键字段：
 
 ```c
 	struct usb_anchor *anchor;          /* 用于取消/超时处理 */
@@ -193,7 +193,7 @@ USB 的核心抽象是 **URB（USB Request Block）**。`struct urb` 在 v7.2 �
 	struct usb_iso_packet_descriptor iso_frame_desc[];
 ```
 
-> ⚠️ **v7.2 的重要变化**：`struct urb` **既没有 `type` 字段也没有 `user_data` 字段**！
+> ⚠️ **v7.2.7 的重要变化**：`struct urb` **既没有 `type` 字段也没有 `user_data` 字段**！
 > - **类型由 pipe 编码推导**：`usb_pipetype(pipe)` 从高位取值
 > - **驱动私有数据用 `context`**
 
@@ -260,7 +260,7 @@ void usb_fill_int_urb(...);
 
 `URB_ZERO_PACKET` 对 bulk 传输特别重要 —— **批量传输必须以 ZLP 结束**，否则设备可能一直等不到短包。
 
-> ⚠️ 旧的 `URB_NO_FSBR` 在 v7.2 **不存在**。`0x0008`/`0x0010`/`0x0020` 是空洞。
+> ⚠️ 旧的 `URB_NO_FSBR` 在 v7.2.7 **不存在**。`0x0008`/`0x0010`/`0x0020` 是空洞。
 
 ### Descriptor Parsing
 
@@ -281,7 +281,7 @@ static int usb_parse_configuration(struct usb_device *dev, ...)
 
 ### Registration and Ports
 
-> ⚠️ **v7.2 的变化**：`usb_add_interface()` / `usb_add_interface_locked()` **不存在** —— 绑定改由 driver model 驱动（`device_attach(&intf->dev)`）。`usb_register` 是宏：
+> ⚠️ **v7.2.7 的变化**：`usb_add_interface()` / `usb_add_interface_locked()` **不存在** —— 绑定改由 driver model 驱动（`device_attach(&intf->dev)`）。`usb_register` 是宏：
 
 ```c
 #define usb_register(driver) usb_register_driver(driver, THIS_MODULE, KBUILD_MODNAME)
@@ -289,7 +289,7 @@ static int usb_parse_configuration(struct usb_device *dev, ...)
 	module_driver(__usb_driver, usb_register, usb_deregister)
 ```
 
-端口事件处理也从 `hub_port_event()` 改名 **`port_event()`**；没有 `usb_add_port()` —— v7.2 改为**预建 `struct usb_port` 对象**（`hub->ports[port1 - 1]`）。
+端口事件处理也从 `hub_port_event()` 改名 **`port_event()`**；没有 `usb_add_port()` —— v7.2.7 改为**预建 `struct usb_port` 对象**（`hub->ports[port1 - 1]`）。
 
 Gadget 侧（设备模式）主入口是 `usb_gadget_register_driver_owner()`，composite 框架用 `usb_composite_probe()`（`drivers/usb/gadget/composite.c`）。
 
@@ -297,7 +297,7 @@ Gadget 侧（设备模式）主入口是 `usb_gadget_register_driver_owner()`，
 
 ### Algorithms and Adapters
 
-> ⚠️ **v7.2 的变化**：`struct i2c_algorithm` 的 `master_xfer` 降级为 **union 别名**（新名 `xfer`）：
+> ⚠️ **v7.2.7 的变化**：`struct i2c_algorithm` 的 `master_xfer` 降级为 **union 别名**（新名 `xfer`）：
 
 ```c
 	union {
@@ -366,7 +366,7 @@ Gadget 侧（设备模式）主入口是 `usb_gadget_register_driver_owner()`，
 
 **只有 `-EAGAIN` 才重试**（表示"总线忙，稍后"），且受 `retries`（次数）与 `timeout`（jiffies 时限）双重限制 —— 用 jiffies 而非真实时间，说明这段代码假定运行在可抢占的上下文。
 
-判空那行有个 v7.2 特征：
+判空那行有个 v7.2.7 特征：
 
 ```c
 	if (!adap->algo->master_xfer)
@@ -414,7 +414,7 @@ const struct i2c_algorithm i2c_bit_algo = { .xfer = bit_xfer, .xfer_atomic = bit
 
 ## SPI
 
-> ⚠️ **v7.2 的重大重命名**：`struct spi_master` → **`struct spi_controller`**，`spi_register_master()` → `spi_register_controller()`。**全树替换**，照抄旧代码会编译不过。
+> ⚠️ **v7.2.7 的重大重命名**：`struct spi_master` → **`struct spi_controller`**，`spi_register_master()` → `spi_register_controller()`。**全树替换**，照抄旧代码会编译不过。
 
 `struct spi_controller` 的关键字段：
 
@@ -485,7 +485,7 @@ int spi_sync_locked(struct spi_device *spi, struct spi_message *message);
 
 `spi_optimize_message()` 可让驱动把多个 `spi_transfer` 合并成一次控制器级传输（`ctlr->transfer` 回调），`devm_spi_optimize_message()` 用 devres 管理。
 
-> `spi_finalize_message` 在 v7.2 改为面向 provider 的 `spi_finalize_current_message()` / `spi_finalize_current_transfer()`。
+> `spi_finalize_message` 在 v7.2.7 改为面向 provider 的 `spi_finalize_current_message()` / `spi_finalize_current_transfer()`。
 
 ## Three Supporting Facilities
 
@@ -493,14 +493,14 @@ int spi_sync_locked(struct spi_device *spi, struct spi_message *message);
 
 I2C/SPI/MMIO 三种总线的寄存器访问逻辑高度相似（都是"写地址 → 写/读数据"），regmap 把它们统一成一套带缓存的 API。
 
-> ⚠️ **v7.2 的重要变化**：`struct regmap_config` **没有单一的 `format` 字段**，字节序拆成两个独立字段：
+> ⚠️ **v7.2.7 的重要变化**：`struct regmap_config` **没有单一的 `format` 字段**，字节序拆成两个独立字段：
 > ```c
 > enum regmap_endian reg_format_endian;
 > enum regmap_endian val_format_endian;
 > ```
 > 也没有 `debug` / `verbose` 字段。
 
-**8/16/32 位宽度 API 也不存在** —— 旧的 `regmap_readb` / `regmap_writeb` 等在 v7.2 统一为：
+**8/16/32 位宽度 API 也不存在** —— 旧的 `regmap_readb` / `regmap_writeb` 等在 v7.2.7 统一为：
 
 ```c
 int regmap_read(struct regmap *map, unsigned int reg, unsigned int *val);
@@ -523,7 +523,7 @@ int regmap_update_bits(struct regmap *map, unsigned int reg, unsigned int mask, 
 
 ### Cache: The enum Member Is the "Backend Implementation Name"
 
-> ⚠️ **v7.2 的变化**：`enum regcache_type` 的成员**从"存储粒度"改成了"后端实现名"**：
+> ⚠️ **v7.2.7 的变化**：`enum regcache_type` 的成员**从"存储粒度"改成了"后端实现名"**：
 > ```c
 > enum regcache_type {
 > 	REGCACHE_NONE,
@@ -639,7 +639,7 @@ struct pinctrl *devm_pinctrl_get(struct device *dev);
 
 ### gpiod: The Descriptor-Based GPIO
 
-> ⚠️ **v7.2 的变化**：`gpiod_get()` / `gpiod_get_from_dev()` **不存在**，统一为：
+> ⚠️ **v7.2.7 的变化**：`gpiod_get()` / `gpiod_get_from_dev()` **不存在**，统一为：
 > ```c
 > struct gpio_desc *gpiod_get_index(struct device *dev, const char *con_id, unsigned int index);
 > struct gpio_desc *gpiod_get_optional(struct device *dev, const char *con_id);
@@ -667,13 +667,13 @@ bool gpiod_cansleep(struct gpio_desc *desc);
 
 > ⚠️ `gpiod_set_irq()` / `devm_gpiod_request_irq()` **不存在**。请求 GPIO 中断的惯用路径是 `gpiod_to_irq()` + `request_irq()`。
 
-> ⚠️ **`/sys/class/gpio` 在 v7.2 仍然存在**（`drivers/gpio/gpiolib-sysfs.c`），同时 `drivers/gpio/gpiolib-cdev.c` 提供字符设备与 `GPIO_V2_LINE_*` ioctl。**两个接口并存**，"sysfs 已废弃"的说法在 v7.2 不成立。
+> ⚠️ **`/sys/class/gpio` 在 v7.2.7 仍然存在**（`drivers/gpio/gpiolib-sysfs.c`），同时 `drivers/gpio/gpiolib-cdev.c` 提供字符设备与 `GPIO_V2_LINE_*` ioctl。**两个接口并存**，"sysfs 已废弃"的说法在 v7.2.7 不成立。
 
 ### clk: The Clock Framework
 
 > ⚠️ `struct clk_ops` 在 **`include/linux/clk-provider.h`**（不在 `clk.h`）。`struct clk_core` 定义在 `drivers/clk/clk.c` 内部（私有）。
 
-`struct clk_ops` 的成员（v7.2）：
+`struct clk_ops` 的成员（v7.2.7）：
 
 ```c
 	int (*prepare)(struct clk_hw *hw);
@@ -702,7 +702,7 @@ bool gpiod_cansleep(struct gpio_desc *desc);
 	void (*debug_init)(struct clk_hw *hw, struct dentry *dentry);
 ```
 
-> ⚠️ **无 `is_essential` / `pll_ops`** —— v7.2 新增了 `determine_rate()`（新式 rate 请求接口）。
+> ⚠️ **无 `is_essential` / `pll_ops`** —— v7.2.7 新增了 `determine_rate()`（新式 rate 请求接口）。
 
 ### Three Basic Cell Types
 
@@ -798,7 +798,7 @@ clock-names = "ref_clk", "pll";
 
 **`#clock-cells` 决定索引的含义**：0 表示只有一个时钟，1 表示后面跟一个参数（如 mux 的选择位）。
 
-> ⚠️ `of_clk_parse` 在 v7.2 **不存在**。
+> ⚠️ `of_clk_parse` 在 v7.2.7 **不存在**。
 
 ### Debugging
 

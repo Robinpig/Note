@@ -1,6 +1,8 @@
 ## Introduction
 
-cgroup 是 Linux 的资源控制机制。v7.2 里它的核心实现在 **`kernel/cgroup/cgroup.c`**（7500 余行）—— 注意这个路径：`kernel/cgroup.c` 顶层文件在 v7.2 只有 41 行，真正的核心在 `kernel/cgroup/` 目录里。同目录下 `cgroup-v1.o` 单独编译，是为兼容 v1 而存在的历史包袱。
+版本基线 **v7.2.7**。
+
+cgroup 是 Linux 的资源控制机制。v7.2.7 里它的核心实现在 **`kernel/cgroup/cgroup.c`**（约 7500 行）—— 注意这个路径：顶层文件 `kernel/cgroup.c` 已不存在，全部实现都收在 `kernel/cgroup/` 目录里。同目录下 `cgroup-v1.o` 单独编译，是为兼容 v1 而存在的历史包袱。
 
 cgroup v2 提供的核心能力只有一句话：**在统一的层级树上，让每棵子树按各自的配置记账与调度。** 它替代了 v1 时代"每个控制器挂一棵独立树"的做法。
 
@@ -13,6 +15,14 @@ ls /sys/fs/cgroup
 ```
 
 v1 则是每控制器一个独立挂载点：`/sys/fs/cgroup/cpu`、`/sys/fs/cgroup/memory`、`/sys/fs/cgroup/pids` 等，各自是一棵完整树。
+
+<div style="text-align: center;">
+
+![cgroup v2 统一树](../img/linux-cgroup-v2-tree.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. cgroup v2 统一树：控制器沿 cgroup.subtree_control 逐级下沉，除 root 外开启子树授权的节点不挂进程；进程只住在叶子，限额沿祖先记账。</p>
 
 ## Three Classes of Bitmasks: The Key to Understanding v2
 
@@ -243,7 +253,7 @@ static bool cgroup_is_threaded(struct cgroup *cgrp)
 
 一是**有 threaded 子节点**（自下而上成为 thread root），二是**自己有进程且启用了可 threaded 控制器**（自上而下）。第二条正是"线程级计费"的实际入口。
 
-`cgroup_is_valid_domain()` 里的注释有个源码级 typo，可以作为"这段代码在 v7.2 确实这样写"的旁证：
+`cgroup_is_valid_domain()` 里的注释有个源码级 typo，可以作为"这段代码在 v7.2.7 确实这样写"的旁证：
 
 ```c
 /* a domain which isn't connected to the root w/o brekage can't be used */

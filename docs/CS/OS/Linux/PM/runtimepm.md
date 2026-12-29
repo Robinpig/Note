@@ -1,10 +1,10 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 runtime PM 管的是**单个设备的电源开关**，而且是"按需"的 —— 设备没人用了就自动断电，有人用了再自动通电。它与 [suspend](/docs/CS/OS/Linux/PM/suspend.md) 是两个层次：suspend 是**整机**睡眠，runtime PM 是**单个设备**在系统运行时进出省电状态。
 
 它解决的问题很实际：PCIe 设备、PHY、eSATA 控制器、无线模块、音频 codec 这些东西即使不传输数据也在耗电。runtime PM 让它们"不用就关"，而不需要卸载驱动或断电重启。
-
-版本基线 **v7.2**。
 
 ## Core Model: Reference Counting + State Machine
 
@@ -36,7 +36,7 @@ enum rpm_status {
 };
 ```
 
-**v7.2 的重要变化**：`runtime_status` 是这个 **6 值枚举**，而旧资料里是位标志（`RPM_ACTIVE` / `RPM_SUSPENDED` / `RPM_ERROR` 等可按位或）。改成枚举后**不能再用位运算组合状态**。
+**v7.2.7 的重要变化**：`runtime_status` 是这个 **6 值枚举**，而旧资料里是位标志（`RPM_ACTIVE` / `RPM_SUSPENDED` / `RPM_ERROR` 等可按位或）。改成枚举后**不能再用位运算组合状态**。
 
 各状态语义（源码注释原文）：
 
@@ -111,7 +111,7 @@ struct dev_pm_ops {
 
 `->runtime_idle()` 是**可选**的：设备空闲但不一定要断电时用它做轻量的部分省电（如降低链路速率、关 PLL 但保持寄存器）。
 
-> ⚠️ **v7.2 的变化**：`struct dev_pm_ops` **没有** `def_runtime_resume` / `power_state_name` 字段；`DEFINE_FLEXOS_CLEANUP` 宏也不存在（改用 `DEFINE_GUARD` / `DEFINE_FREE`）。
+> ⚠️ **v7.2.7 的变化**：`struct dev_pm_ops` **没有** `def_runtime_resume` / `power_state_name` 字段；`DEFINE_FLEXOS_CLEANUP` 宏也不存在（改用 `DEFINE_GUARD` / `DEFINE_FREE`）。
 
 ### Macro System
 

@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 Linux 时间子系统是管理和维护系统时间的软件和硬件组件集合，对计算机系统运行和应用程序至关重要
 Linux 时间子系统包括时钟驱动程序、时钟中断处理程序、系统时间管理程序、时钟同步协议等
 其中，RTC（Real Time Clock，实时时钟）子系统是 Linux 内核中的一个重要部分，用于管理和操作硬件上的实时时钟
@@ -91,8 +93,6 @@ void ktime_get_real_ts64(struct timespec64 *ts)
 EXPORT_SYMBOL(ktime_get_real_ts64);
 ```
 
-
-
 timekeeping_get_ns
 
 ```c
@@ -134,14 +134,14 @@ static __always_inline void timespec64_add_ns(struct timespec64 *a, u64 ns)
 }
 ```
 
-上面这段代码（`kernel/time/timekeeping.c:940`）在 v7.2.7 上**仍然成立**，一个字没变。它本身就是这套设计的说明书：
+上面这段代码（`kernel/time/timekeeping.c`）在 v7.2.7 上**仍然成立**，一个字没变。它本身就是这套设计的说明书：
 
 - `timekeeping_cycles_to_ns()` 的核心是最后一行 **`((delta * tkr->mult) + tkr->xtime_nsec) >> tkr->shift`**。
   为什么写成定点乘法加移位，而不是 `delta / freq * NSEC_PER_SEC`？
   因为**除法在每秒被调用上亿次的时间读数路径上太贵**，定点乘法加移位只要两条指令。
-  `mult` 与 `shift` 由 `clocks_calc_mult_shift()`（`clocksource.c:61`）在注册时算好，
+  `mult` 与 `shift` 由 `clocks_calc_mult_shift()`（`clocksource.c`）在注册时算好，
   它枚举移位量直到 `(to << sft) / from` 不溢出，从而在精度与范围之间取平衡。
-- `max_cycles` 是防溢出的护栏：`clocks_calc_max_nsecs()`（`clocksource.c:1043`）用
+- `max_cycles` 是防溢出的护栏：`clocks_calc_max_nsecs()`（`clocksource.c`）用
   `do_div(max_cycles, mult + maxadj)` 反推出"多大的 cycles 差还能安全乘进 64 位"。
   一旦超过，说明计数器异常跳变（或发生了负数走），此时按情况退回 `xtime_nsec >> shift` 或 `delta_to_ns_safe()`。
 - `delta = (cycles - tkr->cycle_last) & mask` 里的按位与，是利用**无符号环绕**自动处理计数器回绕——
@@ -175,7 +175,7 @@ timekeeper 内部维护的不是一个时间，而是**一组共享同一硬件�
 | `ktime_get_mono_fast_ns()` 等 `_fast_ns` 系列 | 同语义，**NMI 安全** | **是** |
 
 `coarse` 版本快的原因很直白：它在每个 tick 的 `update_wall_time()` 里就把结果算好存进
-`tk_xtime_coarse`（`tk_update_coarse_nsecs()`，`timekeeping.c:230`），读的时候直接取，
+`tk_xtime_coarse`（`tk_update_coarse_nsecs()`，`timekeeping.c`），读的时候直接取，
 既不读硬件也不做乘法——代价是精度退化到一个 tick。
 
 ### Why the Read Side Does Not Use Locks: shadow and latch seqcount
@@ -185,7 +185,7 @@ timekeeper 内部维护的不是一个时间，而是**一组共享同一硬件�
 **第一层是 shadow timekeeper。** `struct tk_data` 里有两份 timekeeper：
 
 ```c
-/* kernel/time/timekeeping.c:48 */
+/* kernel/time/timekeeping.c */
 struct tk_data {
 	seqcount_raw_spinlock_t	seq;
 	struct timekeeper	timekeeper;
@@ -195,13 +195,13 @@ struct tk_data {
 ```
 
 所有更新都先在 `shadow_timekeeper` 上改，改完在 `timekeeping_update_from_shadow()`
-（`timekeeping.c:789`）里一把 `memcpy` 提交。源码注释（`timekeeping.c:827`）解释了为什么用 memcpy 而不是换指针：
+（`timekeeping.c`）里一把 `memcpy` 提交。源码注释（`timekeeping.c`）解释了为什么用 memcpy 而不是换指针：
 换指针会破坏读者侧的缓存行布局（正式结构与读侧共享同一 cacheline），还多一次间接寻址。
 
 **第二层是 latch seqcount。** 给 NMI 用的快路径走的是另一份数据：
 
 ```c
-/* kernel/time/timekeeping.c:105 */
+/* kernel/time/timekeeping.c */
 struct tk_fast {
 	seqcount_latch_t	seq;
 	struct tk_read_base	base[2];
@@ -211,7 +211,7 @@ struct tk_fast {
 latch 的语义是：写者交替改 `base[0]` / `base[1]`，读者按 `seq & 0x01` 选当前稳定的那一半：
 
 ```c
-/* kernel/time/timekeeping.c:499 */
+/* kernel/time/timekeeping.c */
 do {
 	seq = read_seqcount_latch(&tkf->seq);
 	tkr = tkf->base + (seq & 0x01);
@@ -227,13 +227,13 @@ do {
 ### Watchdog: Identifying the Lying clocksource
 
 clocksource 是硬件，会坏、会被虚拟化环境伪造、会因固件 bug 频率漂移。内核的应对是
-**拿两个时钟源互相对表**：`clocksource_watchdog`（`clocksource.c:643`）每 `HZ/2` 跑一次，
+**拿两个时钟源互相对表**：`clocksource_watchdog`（`clocksource.c`）每 `HZ/2` 跑一次，
 比较主时钟源与看门狗时钟源在同一时间窗内走过的 cycles 数。
 
 v7.2.7 的判定阈值已经不再是老版本的单一 `WATCHDOG_THRESHOLD`，而是按**频率偏差**分级：
 
 ```c
-/* kernel/time/clocksource.c:150 */
+/* kernel/time/clocksource.c */
 /* Shift values to calculate the approximate $N ppm of a given delta. */
 #define SHIFT_500PPM			11
 #define SHIFT_4000PPM			8
@@ -246,9 +246,9 @@ v7.2.7 的判定阈值已经不再是老版本的单一 `WATCHDOG_THRESHOLD`，�
 ```
 
 除频率偏差外，还有一类更隐蔽的失效：**跨 CPU 读取不一致**（不同核读同一 counter 得到不同值），
-判据是 `delta > cs->max_raw_delta`（`clocksource.c:1083`，约 `0.875 × mask`）。
+判据是 `delta > cs->max_raw_delta`（`clocksource.c`，约 `0.875 × mask`）。
 
-一旦判定不可靠，`clocksource_mark_unstable()`（`clocksource.c:226`）会清掉
+一旦判定不可靠，`clocksource_mark_unstable()`（`clocksource.c`）会清掉
 `CLOCK_SOURCE_VALID_FOR_HRES` 与看门狗标志、置上 `CLOCK_SOURCE_UNSTABLE`，
 随后 `clocksource_select_fallback()` 把主时钟源降级——**现实中 TSC 在部分虚拟机与固件上是重灾区**，
 被降级后系统退回 HPET 或 ACPI_PM，典型表现是"某台虚拟机里 `clock_gettime` 变慢且抖动变大"。
@@ -258,19 +258,19 @@ v7.2.7 的判定阈值已经不再是老版本的单一 `WATCHDOG_THRESHOLD`，�
 v7.2.7 有一个此前没有的结构：**多个 timekeeper**。
 
 ```c
-/* kernel/time/timekeeping.c:55 */
+/* kernel/time/timekeeping.c */
 static struct tk_data timekeeper_data[TIMEKEEPERS_MAX];
 
 /* The core timekeeper */
 #define tk_core		(timekeeper_data[TIMEKEEPER_CORE])
 ```
 
-`enum timekeeper_ids`（`include/linux/timekeeper_internal.h:17-27`）在 `TIMEKEEPER_CORE` 之后
+`enum timekeeper_ids`（`include/linux/timekeeper_internal.h`）在 `TIMEKEEPER_CORE` 之后
 还留了 `TIMEKEEPER_AUX_FIRST` 到 `TIMEKEEPER_AUX_LAST` 一段，由 `CONFIG_POSIX_AUX_CLOCKS` 控制，
-`tk_is_aux()`（`timekeeping.c:66`）判断一个 timekeeper 是否属于 aux。
+`tk_is_aux()`（`timekeeping.c`）判断一个 timekeeper 是否属于 aux。
 
 它把 **PTP 硬件时钟之类的独立时间源**作为独立 POSIX 时钟暴露给用户态（`CLOCK_AUX + n`），
-而对 aux 的校准只动它自己的 `offs_aux`（`tk_update_aux_offs()`，`timekeeping.c:87`），
+而对 aux 的校准只动它自己的 `offs_aux`（`tk_update_aux_offs()`，`timekeeping.c`），
 **不会影响 core 时钟源的单调性**。这是个很年轻的设计，排障时看到 `aux` 字样不必惊讶。
 
 ## Tick: jiffies and tick
@@ -330,12 +330,11 @@ static inline u64 get_jiffies_64(void)
 }
 #endif
 
-
 __visible u64 jiffies_64 __cacheline_aligned_in_smp = INITIAL_JIFFIES;
 ```
 
-32 位平台上 `jiffies` 与 `jiffies_64` **低 32 位共享同一地址**（`jiffies.h:75-79`），
-所以要原子读 64 位就得靠 seqlock（`jiffies.c:42-58`）；64 位平台直接别名即可。
+32 位平台上 `jiffies` 与 `jiffies_64` **低 32 位共享同一地址**（`jiffies.h`），
+所以要原子读 64 位就得靠 seqlock（`jiffies.c`）；64 位平台直接别名即可。
 
 Have the 32 bit jiffies value wrap 5 minutes after boot so jiffies wrap bugs show up earlier.
 
@@ -348,7 +347,7 @@ Have the 32 bit jiffies value wrap 5 minutes after boot so jiffies wrap bugs sho
 所以比较两个 jiffies 必须用环绕语义的宏，不能直接写 `a > b`：
 
 ```c
-/* include/linux/jiffies.h:123 */
+/* include/linux/jiffies.h */
 #define time_after(a,b)		\
 	(typecheck(unsigned long, a) && \
 	 typecheck(unsigned long, b) && \
@@ -359,15 +358,15 @@ Have the 32 bit jiffies value wrap 5 minutes after boot so jiffies wrap bugs sho
 
 ### tick Interrupt and tick Device
 
-每个 CPU 有一个 tick 设备，由 `tick_check_new_device()`（`tick-common.c:326`）从注册的 clockevent 里挑：
+每个 CPU 有一个 tick 设备，由 `tick_check_new_device()`（`tick-common.c`）从注册的 clockevent 里挑：
 优先支持 oneshot 的、其次 rating 高的、且本 CPU 本地的优于非本地的。
 
-周期模式下每个 tick 走 `tick_periodic()`（`tick-common.c:86`），它做三件事：
+周期模式下每个 tick 走 `tick_periodic()`（`tick-common.c`），它做三件事：
 `do_timer(1)` 推进 jiffies、`update_wall_time()` 推进时间基准、`update_process_times()` 更新进程记账。
 而 `do_timer()` 如今已经非常轻：
 
 ```c
-/* kernel/time/timekeeping.c:2785 */
+/* kernel/time/timekeeping.c */
 void do_timer(unsigned long ticks)
 {
 	jiffies_64 += ticks;
@@ -376,7 +375,7 @@ void do_timer(unsigned long ticks)
 ```
 
 **这里有历史包袱要看清楚**：`update_wall_time()` 与 `update_process_times()` 已经从 `do_timer` 里拆出去了。
-推进 jiffies 的逻辑也独立成了 `tick_do_update_jiffies64()`（`tick-sched.c:57`），
+推进 jiffies 的逻辑也独立成了 `tick_do_update_jiffies64()`（`tick-sched.c`），
 它把"推进 jiffies 的职责"与"哪个 CPU 的 tick 在跑"**解耦**：职责 CPU（`tick_do_timer_cpu`）失联后
 任意 CPU 都能接管；若某 CPU 的 tick 卡住，`tick_limited_update_jiffies64()` 会配合
 `MAX_STALLED_JIFFIES = 5` 强制补推进，避免 jiffies 长期停滞。
@@ -388,11 +387,11 @@ void do_timer(unsigned long ticks)
 | `NO_HZ_IDLE`（默认） | 只在 CPU 空闲时停 tick | 无额外要求 |
 | `NO_HZ_FULL` | 运行时也尝试停 tick | SMP、context tracking，通常配 `nohz_full=` 与 CPU 隔离 |
 
-停 tick 的判据分别是 `can_stop_idle_tick()`（`tick-sched.c:1097`）与 `can_stop_full_tick()`（`:381`），
+停 tick 的判据分别是 `can_stop_idle_tick()`（`tick-sched.c`）与 `can_stop_full_tick()`（`:381`），
 前者要求无 `need_resched()`、无待处理的 idle softirq，且**不能是 do_timer 职责 CPU**：
 
 ```c
-/* kernel/time/tick-sched.c:1110 */
+/* kernel/time/tick-sched.c */
 if (tick_nohz_full_enabled()) {
 	int tick_cpu = READ_ONCE(tick_do_timer_cpu);
 
@@ -413,7 +412,7 @@ if (tick_nohz_full_enabled()) {
 tick 停了，"再过 4ms 推进 jiffies"这件事由谁保证？答案是用一个 per-CPU 的 hrtimer 顶替：
 
 ```c
-/* kernel/time/tick-sched.c:1495 */
+/* kernel/time/tick-sched.c */
 void tick_setup_sched_timer(bool hrtimer)
 {
 	struct tick_sched *ts = this_cpu_ptr(&tick_cpu_sched);
@@ -436,8 +435,8 @@ void tick_setup_sched_timer(bool hrtimer)
 不能被推到软中断去，否则时间推进会延迟）；`sched_skew_tick` 把各 CPU 的 tick 错开半个周期，
 **专门用来避免所有 CPU 抢同一把 `jiffies_lock`**。
 
-停 tick 之后由谁唤醒，交给 `tick_nohz_next_event()`（`tick-sched.c:820`）配合
-`get_next_timer_interrupt()`（`timer.c:2291`）算出"最近一个将到期的定时器或调度时刻"，
+停 tick 之后由谁唤醒，交给 `tick_nohz_next_event()`（`tick-sched.c`）配合
+`get_next_timer_interrupt()`（`timer.c`）算出"最近一个将到期的定时器或调度时刻"，
 再把本地 clockevent 编程到那一刻。
 
 ### Timer Migration and tick broadcast
@@ -446,14 +445,14 @@ tick 停下会带来两个新问题。
 
 **问题一：空闲 CPU 上的全局定时器谁来管？** 定时器可以挂在任意 CPU 上，但如果那颗 CPU 已经进入深空闲，
 它的定时器就没人触发了。`timer_migration.c` 解决这个：它维护一棵 `tmigr_group` / `tmigr_cpu` 的层级树
-（每层最多 `TMIGR_CHILDREN_PER_GROUP = 8` 个子节点，`timer_migration.h:6` 要求必须是 2 的幂），
+（每层最多 `TMIGR_CHILDREN_PER_GROUP = 8` 个子节点，`timer_migration.h` 要求必须是 2 的幂），
 CPU 进入空闲时调 `tmigr_cpu_deactivate()` 把本 CPU 的最近到期事件向上层传播，
 由仍在运行的 CPU 代为触发（`run_timer_softirq` 里的 `tmigr_handle_remote()` 就是接手点）。
 
 **注意：这个特性在本树里没有对应的 Kconfig 条目**——遍查 `kernel/time/Kconfig` 与全树 `Kconfig*`
-都找不到 `config TIMER_MIGRATION`，只有 `!CONFIG_TIMER_MIGRATION` 下的空桩（`timer_migration.h:163`）。
+都找不到 `config TIMER_MIGRATION`，只有 `!CONFIG_TIMER_MIGRATION` 下的空桩（`timer_migration.h`）。
 也就是说它**默认编入**、无法通过配置关掉，只能用 `tmigr_exclude_isolated` 这个 static key
-（`timer_migration.c:436`，默认关）控制"是否排除隔离 CPU"。
+（`timer_migration.c`，默认关）控制"是否排除隔离 CPU"。
 
 **问题二：深空闲时本地 timer 直接断电了（`CLOCK_EVT_FEAT_C3STOP`），谁来叫醒？**
 这是 tick broadcast 的职责：由一颗共享广播设备统一编程，到点向相关 CPU 发中断。
@@ -466,7 +465,7 @@ CPU 进入空闲时调 `tmigr_cpu_deactivate()` 把本 CPU 的最近到期事件
 （全局 `tick_dep_mask`、per-CPU `ts->tick_dep_mask`、per-task、per-signal）：
 
 ```c
-/* include/linux/tick.h:111 */
+/* include/linux/tick.h */
 enum tick_dep_bits {
 	TICK_DEP_BIT_POSIX_TIMER	= 0,
 	TICK_DEP_BIT_PERF_EVENTS	= 1,
@@ -477,7 +476,7 @@ enum tick_dep_bits {
 };
 ```
 
-`check_tick_dependency()`（`tick-sched.c:341`）在 `can_stop_full_tick()` 里把这四层全查一遍，
+`check_tick_dependency()`（`tick-sched.c`）在 `can_stop_full_tick()` 里把这四层全查一遍，
 **任何一层置位就禁止停 tick**。其中 `TICK_DEP_BIT_POSIX_TIMER` 的存在尤其说明问题：
 CPU 时钟定时器（见后文）依赖 tick 推进，只要有人在用它，tick 就不能停。
 
@@ -497,7 +496,7 @@ void __init init_timers(void)
 }
 ```
 
-v7.2.7 里这个函数叫 **`timers_init()`**（`timer.c:2575`），内容不变：
+v7.2.7 里这个函数叫 **`timers_init()`**（`timer.c`），内容不变：
 
 ```c
 void __init timers_init(void)
@@ -513,7 +512,7 @@ open [softirq](/docs/CS/OS/Linux/Interrupt.md?id=softirq)
 软中断处理函数同样有两处变化——**base 从两个变成三个，且 softirq 回调不再接收参数**：
 
 ```c
-// kernel/time/timer.c:2401（v7.2.7）
+// kernel/time/timer.c（v7.2.7）
 static __latent_entropy void run_timer_softirq(void)
 {
 	run_timer_base(BASE_LOCAL);
@@ -544,11 +543,11 @@ static __latent_entropy void run_timer_softirq(struct softirq_action *h)
 
 | | 旧版本 | v7.2.7 |
 |---|---|---|
-| 回调签名 | `void f(struct softirq_action *h)` | **`void f(void)`**，`open_softirq` 声明为 `void (*action)(void)`（`interrupt.h:607`） |
-| timer base | `BASE_STD` / `BASE_DEF` 两个 | **`BASE_LOCAL` / `BASE_GLOBAL` / `BASE_DEF` 三个**（`timer.c:194-197`） |
+| 回调签名 | `void f(struct softirq_action *h)` | **`void f(void)`**，`open_softirq` 声明为 `void (*action)(void)`（`interrupt.h`） |
+| timer base | `BASE_STD` / `BASE_DEF` 两个 | **`BASE_LOCAL` / `BASE_GLOBAL` / `BASE_DEF` 三个**（`timer.c`） |
 | 迁移接入 | 无 | `tmigr_handle_remote()` 直接在这里接手远端定时器 |
 
-三个 base 的分派规则在 `timer.c:916-930`：
+三个 base 的分派规则在 `timer.c`：
 **`TIMER_PINNED` 的进 `BASE_LOCAL`（绑 CPU）、deferrable 的进 `BASE_DEF`、其余默认进 `BASE_GLOBAL`**。
 `BASE_GLOBAL` 是新增的一档——它存在的意义正是配合定时器迁移：非 pinned 的定时器允许被别的 CPU 代跑，
 所以可以和 `BASE_LOCAL` 分开管理，迁移时只动 global 那一份。
@@ -576,7 +575,7 @@ struct timer_list {
 它的索引结构是**时间轮**，定义在 `kernel/time/timer.c` 顶部（不是 `include/linux/timer.h`）：
 
 ```c
-/* kernel/time/timer.c:167 */
+/* kernel/time/timer.c */
 #define LVL_BITS	6
 #define LVL_SIZE	(1UL << LVL_BITS)
 #define LVL_MASK	(LVL_SIZE - 1)
@@ -604,7 +603,7 @@ struct timer_list {
 hrtimer 的核心是**每个 CPU 每个时钟基一棵红黑树**：
 
 ```c
-/* include/linux/hrtimer_defs.h:38 */
+/* include/linux/hrtimer_defs.h */
 enum hrtimer_base_type {
 	HRTIMER_BASE_MONOTONIC,
 	HRTIMER_BASE_REALTIME,
@@ -622,7 +621,7 @@ enum hrtimer_base_type {
 软基不是额外的时钟，而是**同一批时钟在软中断上下文里的副本**，初始化时靠除半定位：
 
 ```c
-/* kernel/time/hrtimer.c:1901 */
+/* kernel/time/hrtimer.c */
 base = softtimer ? HRTIMER_MAX_CLOCK_BASES / 2 : 0;
 base += hrtimer_clockid_to_base(clock_id);
 ```
@@ -643,7 +642,7 @@ struct hrtimer {
 };
 ```
 
-v7.2.7 的现状（`include/linux/hrtimer_types.h:41`）：
+v7.2.7 的现状（`include/linux/hrtimer_types.h`）：
 
 ```c
 struct hrtimer {
@@ -666,7 +665,7 @@ struct hrtimer {
 | 树节点类型 | `struct timerqueue_node` | **`struct timerqueue_linked_node`**（带父指针，删除时不必从根搜索） |
 | 状态表示 | `u8 state` 位掩码 | **`bool is_queued`**，其余拆成独立 bool |
 | 新增字段 | — | `is_lazy`（对应 `HRTIMER_MODE_LAZY_REARM`） |
-| "运行中"状态 | 在 `state` 里 | **不在 hrtimer 上，而是 base 的 `running` 指针**（`hrtimer_defs.h:33`） |
+| "运行中"状态 | 在 `state` 里 | **不在 hrtimer 上，而是 base 的 `running` 指针**（`hrtimer_defs.h`） |
 
 最后一行是要点：在新结构里 **"运行中"不是定时器自身的属性，而是它所属 base 的一个指针**。
 
@@ -675,7 +674,7 @@ struct hrtimer {
 回调在什么上下文执行，由 mode 决定：
 
 ```c
-/* include/linux/hrtimer.h:35 */
+/* include/linux/hrtimer.h */
 	HRTIMER_MODE_ABS	= 0x00,
 	HRTIMER_MODE_REL	= 0x01,
 	HRTIMER_MODE_PINNED	= 0x02,
@@ -687,7 +686,7 @@ struct hrtimer {
 默认行为取决于内核是否开了 `PREEMPT_RT`：
 
 ```c
-/* kernel/time/hrtimer.c:1886 */
+/* kernel/time/hrtimer.c */
 if (IS_ENABLED(CONFIG_PREEMPT_RT) && !(mode & HRTIMER_MODE_HARD))
 	softtimer = true;
 ```
@@ -709,7 +708,7 @@ if (IS_ENABLED(CONFIG_PREEMPT_RT) && !(mode & HRTIMER_MODE_HARD))
 
 ### The Complete Path of One Expiration
 
-硬中断侧入口是 `hrtimer_interrupt()`（`hrtimer.c:2192`）：
+硬中断侧入口是 `hrtimer_interrupt()`（`hrtimer.c`）：
 
 ```c
 retry:
@@ -736,12 +735,12 @@ retry:
 1. **`deferred_rearm` + `expires_next = KTIME_MAX`**：跑回调期间**主动禁止远端 CPU 往这棵树上排队**，
    避免边遍历边被插入带来的复杂度；本地 CPU 自己的重排不受影响。
 2. **软基定时器在这里只是被"举手"**：满足条件就 `raise_timer_softirq(HRTIMER_SOFTIRQ)`，
-   真正执行交给 `hrtimer_run_softirq()`（`hrtimer.c:2110`）。
+   真正执行交给 `hrtimer_run_softirq()`（`hrtimer.c`）。
 
 然后是防死循环：
 
 ```c
-/* kernel/time/hrtimer.c:2230 */
+/* kernel/time/hrtimer.c */
 	/*
 	 * We need to prevent that we loop forever in the hrtiner interrupt
 	 * routine. We give it 3 attempts to avoid overreacting on some
@@ -771,7 +770,7 @@ retry:
 ### After the Clock Is Changed: clock_was_set
 
 `settimeofday` 把 REALTIME 向前跳了一小时，那些按**绝对 REALTIME** 排的定时器就会立刻全部到期——
-这显然不对。处理机制是 `clock_was_set()`（`hrtimer.c:975`）：重算各基 offset，
+这显然不对。处理机制是 `clock_was_set()`（`hrtimer.c`）：重算各基 offset，
 并让每个 CPU 重新评估最早到期定时器。由于这件事不能在中断上下文做，
 另有 `clock_was_set_delayed()`（`:1018`）把它丢给 workqueue。
 
@@ -798,7 +797,7 @@ destroy_hrtimer_on_stack(&t.timer);
 
 两个常被问到的细节：
 
-- **绝对定时器被打断后不重启**：`hrtimer_nanosleep()` 对绝对时间返回 `-ERESTARTNOHAND`（`hrtimer.c:2458`），
+- **绝对定时器被打断后不重启**：`hrtimer_nanosleep()` 对绝对时间返回 `-ERESTARTNOHAND`（`hrtimer.c`），
   因为绝对时刻已过，重启没有意义；只有相对时间才设 restart block。
 - **栈上的 hrtimer 必须 `hrtimer_cancel` 后再 `destroy_hrtimer_on_stack`**，
   否则栈帧返回后定时器若还挂着，回调就会踩到已失效的栈内存。
@@ -847,14 +846,14 @@ struct timezone {
 ### Why clock_gettime Does Not Enter the Kernel
 
 因为内核把算"现在"所需的那几个数**直接映射进了用户地址空间**（VVAR 页）：
-`update_vsyscall`（`kernel/time/vsyscall.c:18`）把 `tkr_mono` / `tkr_raw` 的
+`update_vsyscall`（`kernel/time/vsyscall.c`）把 `tkr_mono` / `tkr_raw` 的
 `cycle_last` / `mask` / `mult` / `shift` 拷进 vDSO 数据页。用户态用同一套
 `(delta * mult) >> shift` 公式、读取**同一个硬件计数器**（TSC 可从用户态直接 `rdtsc`），
 再套上内核写进页里的 seqlock 保护，就得到了时间——**全程零系统调用**。
 
 但这条快路径有明确边界：
 
-- **支持的 clockid**（`include/vdso/datapage.h:35`）：REALTIME、MONOTONIC、BOOTTIME、TAI
+- **支持的 clockid**（`include/vdso/datapage.h`）：REALTIME、MONOTONIC、BOOTTIME、TAI
   及它们的 COARSE 变体、MONOTONIC_RAW、以及 aux clocks。
 - **必然回退到系统调用的**：`CLOCK_PROCESS_CPUTIME_ID` / `CLOCK_THREAD_CPUTIME_ID`（CPU 时钟）、
   `CLOCK_*_ALARM`（alarmtimer）、动态 POSIX 时钟（PTP）。
@@ -880,7 +879,7 @@ struct timezone {
 **timerfd 是给事件循环用的**，它的到期处理很简洁：
 
 ```c
-/* fs/timerfd.c:58 */
+/* fs/timerfd.c */
 static void __timerfd_triggered(struct timerfd_ctx *ctx)
 {
 	lockdep_assert_held(&ctx->wqh.lock);
@@ -895,11 +894,11 @@ static void __timerfd_triggered(struct timerfd_ctx *ctx)
 丢的只是"次数被合并显示"。另外这个函数**不重新装载定时器**（注释在 `:67`），
 重装推迟到下一次被访问时，这是一处省开销的惰性设计。
 
-**POSIX timer 的到期**发生在 hrtimer 回调里（注释在 `posix-timers.c:370` 特意说明
+**POSIX timer 的到期**发生在 hrtimer 回调里（注释在 `posix-timers.c` 特意说明
 "the HRTIMER interrupt (soft interrupt on RT kernels)"）：
 
 ```c
-/* kernel/time/posix-timers.c:375 */
+/* kernel/time/posix-timers.c */
 static enum hrtimer_restart posix_timer_fn(struct hrtimer *timer)
 {
 	struct k_itimer *timr = container_of(timer, struct k_itimer, it.real.timer);
@@ -929,7 +928,7 @@ static enum hrtimer_restart posix_timer_fn(struct hrtimer *timer)
 `unshare(CLONE_NEWTIME)` 能虚拟化的时钟**只有两个**：
 
 ```c
-/* kernel/time/namespace.c:30 */
+/* kernel/time/namespace.c */
 	switch (clockid) {
 	case CLOCK_MONOTONIC:
 		offset = timespec64_to_ktime(ns_offsets->monotonic);
@@ -945,10 +944,10 @@ static enum hrtimer_restart posix_timer_fn(struct hrtimer *timer)
 
 **REALTIME 与 TAI 不可虚拟化**（它们对全系统必须是同一个值）。
 因为 vDSO 不走系统调用，namespace 的 offset 也必须写进用户页——所以每个 ns 会额外分配一个 vvar 页，
-并把 `clock_mode` 标成 `VDSO_CLOCKMODE_TIMENS`（`namespace_vdso.c:55`）。
+并把 `clock_mode` 标成 `VDSO_CLOCKMODE_TIMENS`（`namespace_vdso.c`）。
 
 两个坑：offset 必须在有任务进入该 ns **之前**设好；一旦有任务进入就被冻结，
-再写 `/proc/self/timens_offsets` 返回 `-EACCES`（`namespace.c:312`）。
+再写 `/proc/self/timens_offsets` 返回 `-EACCES`（`namespace.c`）。
 
 ## Interfaces with Other Subsystems
 
@@ -967,8 +966,8 @@ static enum hrtimer_restart posix_timer_fn(struct hrtimer *timer)
 
 1. **`HRTIMER_MAX_CLOCK_BASES` 是 8 不是 4**——四个硬基加四个软基，初始化时靠 `MAX/2` 定位软基起点。
 2. **`hrtimer_resolution` 的初值是 `LOW_RES_NSEC`，而 `LOW_RES_NSEC = TICK_NSEC`**
-   （`include/vdso/ktime.h:13`）：没进高精度模式前，所谓"hrtimer 分辨率"就是一个 tick。
-3. **高精度模式不是开机就开的**：由 `hrtimer_switch_to_hres()`（`hrtimer.c:771`）在 tick 切到 oneshot 时
+   （`include/vdso/ktime.h`）：没进高精度模式前，所谓"hrtimer 分辨率"就是一个 tick。
+3. **高精度模式不是开机就开的**：由 `hrtimer_switch_to_hres()`（`hrtimer.c`）在 tick 切到 oneshot 时
    才升级，升级后才把 `hrtimer_resolution` 改成 `HIGH_RES_NSEC = 1`。
 4. **普通内核里 hrtimer 回调默认跑在硬中断上下文**（不是软中断）；RT 内核才反过来，
    且可用 `HRTIMER_MODE_HARD` 单独要求留在硬中断。
@@ -978,7 +977,7 @@ static enum hrtimer_restart posix_timer_fn(struct hrtimer *timer)
 8. **NO_HZ_FULL 下也一定有一颗 CPU 在跑周期 tick**，负责推进 jiffies，由 `tick_do_timer_cpu` 指定。
 9. **`sched_skew_tick` 把各 CPU 的 tick 错开半个周期**，目的是避免抢 `jiffies_lock`。
 10. **`timer_migration.c` 没有 Kconfig 条目**——默认编入，只能靠 static key 排除隔离 CPU。
-11. **低精度时间轮的层数定义在 `.c` 里而不是 `.h` 里**（`kernel/time/timer.c:167` 的 `LVL_*` 一族）；
+11. **低精度时间轮的层数定义在 `.c` 里而不是 `.h` 里**（`kernel/time/timer.c` 的 `LVL_*` 一族）；
     同时 timer base 已从 2 个变成 3 个（`BASE_LOCAL` / `BASE_GLOBAL` / `BASE_DEF`）。
 12. **`INITIAL_JIFFIES` 是负数**，故意让 32 位 jiffies 开机 5 分钟后回绕，尽早暴露回绕 bug。
 13. **`jiffies` 与 `ktime_get` 不是两套独立时钟**：jiffies 由 `last_jiffies_update` 按 tick 周期累积，
@@ -992,8 +991,8 @@ static enum hrtimer_restart posix_timer_fn(struct hrtimer *timer)
 18. **`SIGEV_THREAD` 不是内核线程**，内核只发信号，线程由 glibc 建。
 19. **`timerfd` 不会丢 tick**：`ticks` 累加，只有 `read()` 清零；重装还是惰性的。
 20. **time namespace 只能虚拟化 MONOTONIC 与 BOOTTIME**，且 offset 一旦被任务使用就冻结。
-21. **`init_timers()` 已改名 `timers_init()`**（`timer.c:2575`）；`open_softirq` 的回调签名
-    也从 `void (*)(struct softirq_action *)` 变成了 **`void (*)(void)`**（`interrupt.h:607`）——
+21. **`init_timers()` 已改名 `timers_init()`**（`timer.c`）；`open_softirq` 的回调签名
+    也从 `void (*)(struct softirq_action *)` 变成了 **`void (*)(void)`**（`interrupt.h`）——
     照老书抄代码会编译不过。
 
 ## Troubleshooting Quick Reference

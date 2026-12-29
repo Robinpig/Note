@@ -147,6 +147,7 @@ compaction 处在 [alloc_pages_slowpath](/docs/CS/OS/Linux/mm/pm.md?id=alloc_pag
 
 - [内存管理知识地图](/docs/CS/OS/Linux/mm/README.md)
 - [Swap 交换](/docs/CS/OS/Linux/Swap.md)
+- [性能排查：Memory](/docs/CS/OS/Linux/Performance/Memory.md) — 同步压缩、compact_stall 与延迟放大
 
 ## References
 

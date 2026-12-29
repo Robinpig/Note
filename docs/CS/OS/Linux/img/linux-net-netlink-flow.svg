@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="650" viewBox="0 0 1220 650" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="864" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="875" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1220" height="650" fill="#FCFBF6"/>
+  <rect width="1220" height="650" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">Netlink：用户态与内核之间的一条消息总线</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜socket 负责排队与唤醒，消息头负责路由，dump 回调负责分批导出；多播与 ACK 都走同一条队列</text>
+  <rect x="36" y="92" width="264" height="122" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="92" width="248" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="111" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">① 用户 sendmsg</text>
+  <text x="46" y="127" font-size="7.1" fill="#33414F" text-anchor="start">socket(AF_NETLINK, ..., NETLINK_ROUTE)</text>
+  <text x="46" y="140.2" font-size="7.1" fill="#33414F" text-anchor="start">fill nlmsghdr + attrs</text>
+  <text x="46" y="153.4" font-size="7.1" fill="#33414F" text-anchor="start">netlink_sendmsg</text>
+  <text x="46" y="166.6" font-size="7.1" fill="#33414F" text-anchor="start">校验 family / 目标 portid</text>
+  <rect x="330" y="92" width="264" height="122" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="338" y="92" width="248" height="3" rx="2" fill="#2B7A78"/>
+  <text x="340" y="111" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">② 内核投递</text>
+  <text x="340" y="127" font-size="7.1" fill="#33414F" text-anchor="start">netlink_unicast / broadcast</text>
+  <text x="340" y="140.2" font-size="7.1" fill="#33414F" text-anchor="start">netlink_trim 缩尾</text>
+  <text x="340" y="153.4" font-size="7.1" fill="#33414F" text-anchor="start">目标内核 socket：netlink_unicast_kernel</text>
+  <text x="340" y="166.6" font-size="7.1" fill="#33414F" text-anchor="start">否则 netlink_attachskb 入队</text>
+  <rect x="624" y="92" width="264" height="122" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="632" y="92" width="248" height="3" rx="2" fill="#C08A2E"/>
+  <text x="634" y="111" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">③ 解析入口</text>
+  <text x="634" y="127" font-size="7.1" fill="#33414F" text-anchor="start">netlink_rcv(skb) 回调</text>
+  <text x="634" y="140.2" font-size="7.1" fill="#33414F" text-anchor="start">netlink_rcv_skb 逐条遍历</text>
+  <text x="634" y="153.4" font-size="7.1" fill="#33414F" text-anchor="start">检查 NLM_F_REQUEST、消息长度</text>
+  <text x="634" y="166.6" font-size="7.1" fill="#33414F" text-anchor="start">rtnetlink_rcv / genl_rcv</text>
+  <rect x="918" y="92" width="264" height="122" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="926" y="92" width="248" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="928" y="111" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">④ 分发处理</text>
+  <text x="928" y="127" font-size="7.1" fill="#33414F" text-anchor="start">rtnetlink_rcv_msg</text>
+  <text x="928" y="140.2" font-size="7.1" fill="#33414F" text-anchor="start">按 nlmsg_type 查 rtnl_link 表</text>
+  <text x="928" y="153.4" font-size="7.1" fill="#33414F" text-anchor="start">genl_rcv_msg 按 family/cmd 查</text>
+  <text x="928" y="166.6" font-size="7.1" fill="#33414F" text-anchor="start">非 GET 检查 CAP_NET_ADMIN</text>
+  <path d="M302 154 L326 154" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M596 154 L620 154" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M890 154 L914 154" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="36" y="250" width="364" height="132" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="250" width="348" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="46" y="269" font-size="8.6" fill="#22303C" text-anchor="start" font-weight="700">普通请求：doit + ACK</text>
+  <text x="46" y="285" font-size="7.2" fill="#33414F" text-anchor="start">RTNL_FLAG_DOIT_UNLOCKED？</text>
+  <text x="46" y="298.2" font-size="7.2" fill="#33414F" text-anchor="start">否则持 rtnl_lock 调 link-&gt;doit()</text>
+  <text x="46" y="311.4" font-size="7.2" fill="#33414F" text-anchor="start">错误/设置了 NLM_F_ACK -&gt; netlink_ack</text>
+  <text x="46" y="324.6" font-size="7.2" fill="#33414F" text-anchor="start">nlmsgerr 回给原 portid</text>
+  <rect x="430" y="250" width="364" height="132" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="438" y="250" width="348" height="3" rx="2" fill="#C08A2E"/>
+  <text x="440" y="269" font-size="8.6" fill="#22303C" text-anchor="start" font-weight="700">表查询：dump 分片导出</text>
+  <text x="440" y="285" font-size="7.2" fill="#33414F" text-anchor="start">NLM_F_DUMP -&gt; __netlink_dump_start</text>
+  <text x="440" y="298.2" font-size="7.2" fill="#33414F" text-anchor="start">nlk-&gt;cb_running + cb.dump()</text>
+  <text x="440" y="311.4" font-size="7.2" fill="#33414F" text-anchor="start">每次分配 skb 装尽可能多的消息</text>
+  <text x="440" y="324.6" font-size="7.2" fill="#33414F" text-anchor="start">用户 recvmsg 后 rmem 降半继续 dump</text>
+  <rect x="824" y="250" width="364" height="132" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="832" y="250" width="348" height="3" rx="2" fill="#B03A2E"/>
+  <text x="834" y="269" font-size="8.6" fill="#22303C" text-anchor="start" font-weight="700">通知：多播到订阅者</text>
+  <text x="834" y="285" font-size="7.2" fill="#33414F" text-anchor="start">kernel -&gt; netlink_broadcast</text>
+  <text x="834" y="298.2" font-size="7.2" fill="#33414F" text-anchor="start">按 group 遍历 listener</text>
+  <text x="834" y="311.4" font-size="7.2" fill="#33414F" text-anchor="start">克隆 skb 或 skb_get 共享数据</text>
+  <text x="834" y="324.6" font-size="7.2" fill="#33414F" text-anchor="start">队列满：netlink_overrun -&gt; ENOBUFS</text>
+  <path d="M168 216 L168 246" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M562 216 L562 246" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M1050 216 L1050 246" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="36" y="424" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">一条消息长什么样：nlmsghdr 对齐后接 payload，payload 里再嵌套 TLV 属性</text>
+  <rect x="36" y="438" width="96" height="76" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.3" filter="url(#none)"/>
+  <text x="44" y="460" font-size="8.4" fill="#3C6E9F" text-anchor="start" font-weight="700">nlmsghdr</text>
+  <text x="44" y="480" font-size="6.9" fill="#33414F" text-anchor="start">len/type/flags/seq/pid</text>
+  <rect x="132" y="438" width="168" height="76" rx="4" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.3" filter="url(#none)"/>
+  <text x="140" y="460" font-size="8.4" fill="#2B7A78" text-anchor="start" font-weight="700">payload</text>
+  <text x="140" y="480" font-size="6.9" fill="#33414F" text-anchor="start">rtgenmsg / genlmsghdr / ifinfomsg</text>
+  <rect x="300" y="438" width="372" height="76" rx="4" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.3" filter="url(#none)"/>
+  <text x="308" y="460" font-size="8.4" fill="#C08A2E" text-anchor="start" font-weight="700">attrs (TLV)</text>
+  <text x="308" y="480" font-size="6.9" fill="#33414F" text-anchor="start">nlattr: len + type + value</text>
+  <rect x="660" y="430" width="522" height="92" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="668" y="430" width="506" height="3" rx="2" fill="#B03A2E"/>
+  <text x="670" y="449" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">接收队列与背压（用户态 socket）</text>
+  <text x="670" y="465" font-size="7" fill="#33414F" text-anchor="start">netlink_attachskb() 先按 sk_rmem_alloc + truesize 与 sk_rcvbuf 比较</text>
+  <text x="670" y="478" font-size="7" fill="#33414F" text-anchor="start">队列满：阻塞发送或直接 -EAGAIN；内核丢失通知 -&gt; NETLINK_OVERRUN / ENOBUFS</text>
+  <text x="670" y="491" font-size="7" fill="#33414F" text-anchor="start">netlink_recvmsg() 从 sk_receive_queue 取一条；dump 期间消费后自动续传</text>
+  <rect x="36" y="542" width="1146" height="82" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="566" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">读法：左边是“请求/应答”和“批量 dump”，右边是“内核主动多播”；三条路径最终都落到目标 socket 的 sk_receive_queue。</text>
+  <text x="52" y="585" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">最容易混淆：rtnetlink 与 generic netlink 都不是新的 socket 类型，它们复用 NETLINK_ROUTE / NETLINK_GENERIC 协议号，只靠 type / family 分发。</text>
+  <text x="52" y="604" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">排障：ENOBUFS/丢事件先提升接收端 SO_RCVBUF 并加快消费；dump 中断看 NLM_F_DUMP_INTR；权限问题确认 CAP_NET_ADMIN 与 netns。</text>
+  <text x="52" y="623" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">源码：net/netlink/af_netlink.c、net/core/rtnetlink.c、net/netlink/genetlink.c；include/uapi/linux/netlink.h。</text>
+</svg>

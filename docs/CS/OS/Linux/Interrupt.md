@@ -1368,3 +1368,4 @@ tasklet 与 softirq 都运行在中断上下文，**不能睡眠**。若推后�
 - [Linux](/docs/CS/OS/Linux/Linux.md)
 - [Interrupt](/docs/CS/OS/interrupt.md)
 - [timer 时间子系统](/docs/CS/OS/Linux/timer.md)
+- [性能排查：Network](/docs/CS/OS/Linux/Performance/Network.md) · [性能排查：CPU](/docs/CS/OS/Linux/Performance/CPU.md) — 软中断、NAPI 与中断绑核

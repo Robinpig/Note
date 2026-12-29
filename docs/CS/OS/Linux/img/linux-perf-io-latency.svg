@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="688" viewBox="0 0 1000 688" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="732" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="743" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="688" fill="#FCFBF6"/>
+  <rect width="1000" height="688" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">一次 I/O 的延迟花在哪里：从系统调用到设备完成</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7：buffered/fsync 与 O_DIRECT 走不同路径；await 包含排队，%util 在 NVMe 上会失真</text>
+  <rect x="30" y="84" width="940" height="222" rx="10" fill="#F9FBFD" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="84" width="916" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="108" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">路径 A：buffered write / fsync</text>
+  <text x="46" y="128" font-size="8.4" fill="#33414F" text-anchor="start">应用 → PageCache（拷贝/脏页）→ 回写/日志提交 → blk-mq 队列 → 设备 → 完成中断</text>
+  <rect x="46" y="148" width="160" height="128" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="54" y="148" width="144" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="58" y="170" font-size="8.7" fill="#22303C" text-anchor="start" font-weight="700">① 应用 / syscall</text>
+  <text x="58" y="188" font-size="7.6" fill="#33414F" text-anchor="start">write / fsync</text>
+  <text x="58" y="201.4" font-size="7.6" fill="#33414F" text-anchor="start">写缓冲与拷贝</text>
+  <text x="58" y="214.8" font-size="7.6" fill="#33414F" text-anchor="start">组提交以减少 fsync</text>
+  <rect x="226" y="148" width="160" height="128" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="234" y="148" width="144" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="238" y="170" font-size="8.7" fill="#22303C" text-anchor="start" font-weight="700">② PageCache / 文件系统</text>
+  <text x="238" y="188" font-size="7.6" fill="#33414F" text-anchor="start">dirty page 记脏</text>
+  <text x="238" y="201.4" font-size="7.6" fill="#33414F" text-anchor="start">ext4 / jbd2 日志</text>
+  <text x="238" y="214.8" font-size="7.6" fill="#33414F" text-anchor="start">Dirty / Writeback</text>
+  <rect x="406" y="148" width="160" height="128" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="414" y="148" width="144" height="3" rx="2" fill="#C08A2E"/>
+  <text x="418" y="170" font-size="8.7" fill="#22303C" text-anchor="start" font-weight="700">③ 块层 blk-mq</text>
+  <text x="418" y="188" font-size="7.6" fill="#33414F" text-anchor="start">bio → request</text>
+  <text x="418" y="201.4" font-size="7.6" fill="#33414F" text-anchor="start">tag / 队列深度</text>
+  <text x="418" y="214.8" font-size="7.6" fill="#33414F" text-anchor="start">合并与调度</text>
+  <rect x="586" y="148" width="160" height="128" rx="8" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="594" y="148" width="144" height="3" rx="2" fill="#C8553D"/>
+  <text x="598" y="170" font-size="8.7" fill="#22303C" text-anchor="start" font-weight="700">④ 设备 / NVMe</text>
+  <text x="598" y="188" font-size="7.6" fill="#33414F" text-anchor="start">硬件队列并行</text>
+  <text x="598" y="201.4" font-size="7.6" fill="#33414F" text-anchor="start">服务时间</text>
+  <text x="598" y="214.8" font-size="7.6" fill="#33414F" text-anchor="start">设备本身慢？</text>
+  <rect x="766" y="148" width="164" height="128" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.25" filter="url(#soft)"/>
+  <rect x="774" y="148" width="148" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="778" y="170" font-size="8.7" fill="#22303C" text-anchor="start" font-weight="700">⑤ 完成 / 唤醒</text>
+  <text x="778" y="188" font-size="7.6" fill="#33414F" text-anchor="start">IRQ + softirq</text>
+  <text x="778" y="201.4" font-size="7.6" fill="#33414F" text-anchor="start">完成回调 → wakeup</text>
+  <text x="778" y="214.8" font-size="7.6" fill="#33414F" text-anchor="start">等待者变可运行</text>
+  <path d="M204 212 L224 212" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M384 212 L404 212" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M564 212 L584 212" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M744 212 L764 212" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="46" y="294" font-size="8.2" fill="#6C7A88" text-anchor="start">直接路径：O_DIRECT 的数据绕过 PageCache（元数据仍可能走日志与块分配），要求缓冲/偏移/长度对齐；异步完成还要看 io_uring 的提交/轮询开销。</text>
+  <rect x="30" y="322" width="450" height="230" rx="10" fill="#FCFBF7" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="322" width="426" height="4" rx="2" fill="#C08A2E"/>
+  <text x="46" y="346" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">读指标：先分清排队还是服务慢</text>
+  <text x="46" y="369" font-size="7.9" fill="#33414F" text-anchor="start">await = 排队时间 + 设备服务时间（先差分再相除）</text>
+  <text x="46" y="385" font-size="7.9" fill="#33414F" text-anchor="start">aqu-sz 高：队列里有积压，通常和 await 一起升</text>
+  <text x="46" y="401" font-size="7.9" fill="#33414F" text-anchor="start">高 await + 高 aqu-sz + 高吞吐 → 设备被打满：先减量或扩容</text>
+  <text x="46" y="417" font-size="7.9" fill="#33414F" text-anchor="start">高 await + 低 aqu-sz + 低吞吐 → 单请求就是慢：查降级/热/坏道/RAID</text>
+  <text x="46" y="433" font-size="7.9" fill="#33414F" text-anchor="start">%util：只表示“至少一个请求在飞”的时间占比，NVMe 不可信</text>
+  <text x="46" y="486" font-size="7.8" fill="#6C7A88" text-anchor="start">口径来自 /proc/diskstats：nsecs 累计、io_ticks、in_flight。</text>
+  <text x="46" y="504" font-size="7.8" fill="#6C7A88" text-anchor="start">r_await = Δnsecs[READ] / Δios[READ]。</text>
+  <rect x="496" y="322" width="474" height="230" rx="10" fill="#FAFCF9" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="508" y="322" width="450" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="512" y="346" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">写路径的常见假象</text>
+  <text x="512" y="369" font-size="7.9" fill="#33414F" text-anchor="start">应用 write 很快：可能只是进了 PageCache，fsync 才是持久化成本</text>
+  <text x="512" y="385" font-size="7.9" fill="#33414F" text-anchor="start">写延迟呈波浪：脏页攒到水位后集中回写，撞上 fsync</text>
+  <text x="512" y="401" font-size="7.9" fill="#33414F" text-anchor="start">磁盘很忙但应用没读写：查 swap、日志、备份、脏页回写</text>
+  <text x="512" y="417" font-size="7.9" fill="#33414F" text-anchor="start">顺序吞吐达标不等于数据库没问题：4K 随机 + fsync 才是关键</text>
+  <text x="512" y="433" font-size="7.9" fill="#33414F" text-anchor="start">NFS / FUSE / overlayfs：本地盘空闲也可能在等远端或元数据</text>
+  <text x="512" y="486" font-size="7.8" fill="#6C7A88" text-anchor="start">fsync 单位成本 = 日志提交 + 数据落盘 + 设备 flush。</text>
+  <text x="512" y="504" font-size="7.8" fill="#6C7A88" text-anchor="start">降低它优先组提交，而不是删掉持久化。</text>
+  <rect x="30" y="568" width="940" height="50" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="590" font-size="8.8" fill="#33414F" text-anchor="start" font-weight="700">排查顺序：先看 iostat 的 await/aqu-sz 判断排队还是设备慢 → 看 Dirty/Writeback 排除回写 → 看 fsync 延迟排除持久化 → 最后才看队列深度与调度器。</text>
+  <text x="46" y="608" font-size="8.3" fill="#6C7A88" text-anchor="start">图表判读口诀：高 await 不等于盘慢，先配 aqu-sz；高 %util 不等于饱和，NVMe 先看 await 与并发。</text>
+  <rect x="30" y="632" width="940" height="44" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="658" font-size="8.6" fill="#33414F" text-anchor="start" font-weight="700">回到分册：Memory（脏页/回写/swap）、CPU（iowait/软中断）、Network（NFS/FUSE）都可能伪装成 I/O 问题。</text>
+</svg>

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="612" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="623" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="680" fill="#FCFBF6"/>
+  <rect width="980" height="680" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">一个分配请求的慢路径：从快路径到 OOM</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7 __alloc_pages_slowpath：按代价逐级尝试；回收/压缩段是 PSI memstall 与尾延迟放大的位置</text>
+  <rect x="36" y="84" width="548" height="58" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="44" y="84" width="532" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="50" y="108" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">alloc_pages() / 缺页 → get_page_from_freelist()</text>
+  <text x="50" y="127" font-size="8.2" fill="#33414F" text-anchor="start">快路径：zone 水位检查 + PCP/buddy；成功直接返回，通常只有几十纳秒</text>
+  <path d="M310 142 L310 158" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="36" y="160" width="548" height="52" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="44" y="160" width="532" height="3" rx="2" fill="#C08A2E"/>
+  <text x="50" y="184" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">wake_all_kswapds() + 重试 get_page_from_freelist()</text>
+  <text x="50" y="203" font-size="8.2" fill="#33414F" text-anchor="start">唤醒后台 kswapd 异步回收；它不保证立刻给页，失败继续往下</text>
+  <path d="M310 212 L310 228" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="36" y="230" width="548" height="62" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="44" y="230" width="532" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="50" y="254" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">先 reclaim 还是 compact？</text>
+  <text x="50" y="273" font-size="8.2" fill="#33414F" text-anchor="start">compact_first = costly_order(order &gt; 3) 或高阶不可迁移；</text>
+  <text x="50" y="288" font-size="8.2" fill="#33414F" text-anchor="start">否则先 direct reclaim 再 direct compact，失败后再重试</text>
+  <path d="M190 292 L160 310" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M430 292 L460 310" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="36" y="312" width="268" height="76" rx="8" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="44" y="312" width="252" height="3" rx="2" fill="#C8553D"/>
+  <text x="50" y="336" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">direct reclaim（同步回收）</text>
+  <text x="50" y="355" font-size="8.2" fill="#33414F" text-anchor="start">__alloc_pages_direct_reclaim()</text>
+  <text x="50" y="370" font-size="8.2" fill="#33414F" text-anchor="start">→ shrink_lruvec() / shrink_inactive_list()</text>
+  <text x="50" y="385" font-size="8.2" fill="#33414F" text-anchor="start">扫描 LRU、回写/换出；PSI memstall</text>
+  <rect x="316" y="312" width="268" height="76" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="324" y="312" width="252" height="3" rx="2" fill="#C08A2E"/>
+  <text x="330" y="336" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">direct compact（同步压缩）</text>
+  <text x="330" y="355" font-size="8.2" fill="#33414F" text-anchor="start">__alloc_pages_direct_compact()</text>
+  <text x="330" y="370" font-size="8.2" fill="#33414F" text-anchor="start">→ compact_zone()：迁移页、锁页、改页表</text>
+  <text x="330" y="385" font-size="8.2" fill="#33414F" text-anchor="start">高阶分配与 THP 常见；compact_stall</text>
+  <path d="M170 388 L250 408" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M450 388 L370 408" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="36" y="410" width="548" height="48" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="44" y="410" width="532" height="3" rx="2" fill="#6C7A88"/>
+  <text x="50" y="434" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">should_reclaim_retry / should_compact_retry → goto retry</text>
+  <text x="50" y="453" font-size="8.2" fill="#33414F" text-anchor="start">有进展才继续重试；__GFP_NORETRY、代价高的高阶分配可能提前放弃</text>
+  <path d="M310 458 L310 476" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="36" y="478" width="548" height="56" rx="8" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.4" filter="url(#soft)"/>
+  <rect x="44" y="478" width="532" height="3" rx="2" fill="#C8553D"/>
+  <text x="50" y="502" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">__alloc_pages_may_oom()</text>
+  <text x="50" y="521" font-size="8.2" fill="#33414F" text-anchor="start">回收/压缩失败且允许 OOM；__GFP_NOFAIL 则 cond_resched() 后回到 retry 循环</text>
+  <path d="M36 434 L18 434 L18 186 L36 186" fill="none" stroke="#6C7A88" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <rect x="612" y="84" width="338" height="126" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="624" y="84" width="314" height="4" rx="2" fill="#C8553D"/>
+  <text x="628" y="108" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">PSI memstall 记在哪里</text>
+  <text x="628" y="132" font-size="8.4" fill="#33414F" text-anchor="start">vmscan.c / compaction.c / filemap.c 等慢路径</text>
+  <text x="628" y="150" font-size="8.4" fill="#33414F" text-anchor="start">psi_memstall_enter() → psi_memstall_leave()</text>
+  <text x="628" y="168" font-size="8.4" fill="#33414F" text-anchor="start">PSI memory some/full 随之上升</text>
+  <text x="628" y="186" font-size="8.4" fill="#33414F" text-anchor="start">只有进入慢路径的任务被计时；快路径不计</text>
+  <rect x="612" y="220" width="338" height="118" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="624" y="220" width="314" height="4" rx="2" fill="#C08A2E"/>
+  <text x="628" y="244" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">memcg 两档限额</text>
+  <text x="628" y="268" font-size="8.4" fill="#33414F" text-anchor="start">try_charge_memcg() 在分配路径计费</text>
+  <text x="628" y="286" font-size="8.4" fill="#33414F" text-anchor="start">memory.high：软限，超限节流 + 优先回收</text>
+  <text x="628" y="304" font-size="8.4" fill="#33414F" text-anchor="start">memory.max：硬限，回收失败 → mem_cgroup_out_of_memory()</text>
+  <rect x="612" y="348" width="338" height="126" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="624" y="348" width="314" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="628" y="372" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">refault 与 MGLRU</text>
+  <text x="628" y="396" font-size="8.4" fill="#33414F" text-anchor="start">workingset_refault() 评估刚回收页又被访问的 refault distance</text>
+  <text x="628" y="414" font-size="8.4" fill="#33414F" text-anchor="start">若 CONFIG_LRU_GEN_ENABLED，转到 lru_gen_refault()</text>
+  <text x="628" y="432" font-size="8.4" fill="#33414F" text-anchor="start">指标：workingset_refault / workingset_activate 增长</text>
+  <text x="628" y="450" font-size="8.4" fill="#33414F" text-anchor="start">现象：内存看似够，P99 却持续抖</text>
+  <rect x="612" y="484" width="338" height="108" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="624" y="484" width="314" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="628" y="508" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">先读哪些证据</text>
+  <text x="628" y="532" font-size="8.4" fill="#33414F" text-anchor="start">pgscan_direct / compact_stall / allocstall 增量</text>
+  <text x="628" y="550" font-size="8.4" fill="#33414F" text-anchor="start">PSI memory some/full 与业务尖刺对齐</text>
+  <text x="628" y="568" font-size="8.4" fill="#33414F" text-anchor="start">快路径失败 ≠ 没内存：先看水位/碎片/memcg</text>
+  <rect x="30" y="606" width="920" height="52" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="628" font-size="8.7" fill="#33414F" text-anchor="start">一句话：慢路径用同步时间换页；延迟来自 reclaim 扫描、compact 迁移与 memcg 归还，而不是 free 的读数。</text>
+  <text x="48" y="648" font-size="8.7" fill="#33414F" text-anchor="start">优化顺序：降工作集与高阶分配 → 提前回收/设 memory.high → 再考虑碎片与水位参数；不要用 drop_caches 当常态。</text>
+</svg>

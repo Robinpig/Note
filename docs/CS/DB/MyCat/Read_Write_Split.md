@@ -73,6 +73,7 @@ MyCAT2 在连接与会话管理上补了 1.x 没有的机制（均出自其 rele
 
 ## Links
 
+- [Connections](/docs/CS/DB/MyCat/Connections.md)
 - [MyCat](/docs/CS/DB/MyCat/MyCat.md)
 - [Configuration](/docs/CS/DB/MyCat/Configuration.md)
 - [SQL_Routing](/docs/CS/DB/MyCat/SQL_Routing.md)

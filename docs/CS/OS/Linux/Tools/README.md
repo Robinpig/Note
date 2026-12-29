@@ -45,3 +45,4 @@ FTrace 和 Perf 有重叠也有分工：**ftrace 强在函数级的确切调用�
 - [Linux](/docs/CS/OS/Linux/Linux.md)
 - [proc](/docs/CS/OS/Linux/fs/proc.md)
 - [performance](/docs/CS/OS/Linux/performance.md)
+- [性能排查总纲](/docs/CS/OS/Linux/Performance/README.md) — 按层次与症状选择性能工具

@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 字符设备是最古老、也最普适的一类设备接口：串口、键盘、鼠标、帧缓冲、/dev/null、/dev/zero、GPU、KVM、FUSE 全都是。它的特征只有一条——**按字节流访问，语义由驱动自己定义**。块设备必须接受"以块为单位、可随机寻址、经 PageCache 缓存"这一整套约定，网络设备干脆没有文件节点；字符设备则把解释权完全交给驱动：可以只读、可以只写、可以 seek、也可以完全不 seek，可以带缓冲也可以不带。
 
 这种自由度带来一个直接后果：**字符设备是 VFS 与驱动之间最薄的那一层**。驱动只要填一张 `struct file_operations` 表，剩下的路径查找、权限检查、fd 分配全由 VFS 负责。理解字符设备，本质上就是理解"一个 `/dev/xxx` 的文件操作怎么落到驱动代码里"。
@@ -216,7 +218,7 @@ static struct kobject *base_probe(dev_t dev, int *part, void *data)
 
 ## Operations Set: file_operations
 
-驱动的全部能力都体现在这张表上（6.12 `include/linux/fs.h`）：
+驱动的全部能力都体现在这张表上（7.2.7 `include/linux/fs.h`）：
 
 ```c
 struct file_operations {
@@ -250,7 +252,9 @@ struct file_operations {
 	long (*fallocate)(struct file *file, int mode, loff_t offset,
 			  loff_t len);
 	void (*show_fdinfo)(struct seq_file *m, struct file *f);
-	...
+#ifndef CONFIG_MMU
+	unsigned (*mmap_capabilities)(struct file *);
+#endif
 	ssize_t (*copy_file_range)(struct file *, loff_t, struct file *,
 			loff_t, size_t, unsigned int);
 	loff_t (*remap_file_range)(struct file *file_in, loff_t pos_in,
@@ -260,6 +264,7 @@ struct file_operations {
 	int (*uring_cmd)(struct io_uring_cmd *ioucmd, unsigned int issue_flags);
 	int (*uring_cmd_iopoll)(struct io_uring_cmd *, struct io_comp_batch *,
 				unsigned int poll_flags);
+	int (*mmap_prepare)(struct vm_area_desc *);
 } __randomize_layout;
 ```
 
@@ -276,7 +281,7 @@ struct file_operations {
 | 现代 I/O | `iopoll` / `uring_cmd` | 让设备接入 [io_uring](/docs/CS/OS/Linux/IO/io_uring.md) 的轮询与命令直通 |
 | 零拷贝 | `splice_read` / `splice_write` | 与管道互传，避免用户态中转 |
 
-`fop_flags` 是 6.x 新增的能力位（如 `FOP_UNSIGNED_OFFSET` 给 `/dev/mem` 用），一般驱动留空即可。
+`fop_flags` 是 7.2.7 仍保留的能力位字段（类型为 `fop_flags_t`）：`FOP_UNSIGNED_OFFSET` 给 `/dev/mem` 这类偏移按无符号解释的设备使用，另有 `FOP_BUFFER_RASYNC` / `FOP_BUFFER_WASYNC` / `FOP_MMAP_SYNC` / `FOP_DIO_PARALLEL_WRITE` / `FOP_HUGE_PAGES` / `FOP_ASYNC_LOCK` / `FOP_DONTCACHE` 等，一般驱动留空即可。7.2.7 还在表尾新增了 `mmap_prepare` 钩子，配合新的 VMA 建立流程（`vm_area_desc`）。
 
 ## Registering a Character Device
 

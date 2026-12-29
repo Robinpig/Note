@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 内存排查的第一课是**别看 `free`**。
 
 `free -h` 里 `free` 列常年接近 0，这是**正常状态**，不是故障。Linux 的内存管理策略是"空闲内存是浪费的内存"——所有没被进程占用的物理页都会拿去做页缓存（page cache），一旦进程要分配，内核立刻从缓存里回收。所以"free 很低"恰恰说明缓存机制在工作。
@@ -12,7 +14,7 @@
 
 ## MemAvailable: The Right Metric
 
-内核怎么算 `MemAvailable`，在 v7.2 里是 `mm/show_mem.c` 的 `si_mem_available()`：
+内核怎么算 `MemAvailable`，在 v7.2.7 里是 `mm/show_mem.c` 的 `si_mem_available()`：
 
 ```c
 long si_mem_available(void)
@@ -126,7 +128,7 @@ full avg10=0.00 avg60=0.00 avg300=0.00 total=0
 2. **同步 compaction** —— 拿不到物理连续块时同步压缩；
 3. **swap 读回** —— 换出的页被读回来。
 
-在 v7.2 的 `mm/vmscan.c` 里，direct reclaim 的入口就带着 memstall 标记：
+在 v7.2.7 的 `mm/vmscan.c` 里，direct reclaim 的入口就带着 memstall 标记：
 
 ```c
 	trace_mm_vmscan_balance_pgdat_begin(pgdat->node_id, order,
@@ -149,6 +151,14 @@ cat /sys/fs/cgroup/<path>/memory.pressure
 ```
 
 这是判断 **Pod 是否内存受迫**的前置信号——它早于 `OOMKilled` 出现。机制细节见 [PSI](/docs/CS/OS/Linux/mm/PSI.md)。
+
+<div style="text-align: center;">
+
+![内存压力与回收链](../img/linux-perf-memory-reclaim.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 内存压力从哪来：MemAvailable、PSI 与回收链：左侧是内存不足的四级升级，右侧区分匿名页与文件页的回收成本；越往下越接近用户感知到的“慢”或“失败”。</p>
 
 ## vmstat: Reclaim and Swap Activity
 
@@ -379,7 +389,7 @@ cat /sys/fs/cgroup/<path>/memory.events
 
 ### THP: A Trade-off, Not a Free Lunch
 
-透明大页用更大的页减少 TLB miss，但代价是内部碎片和 compaction 开销。全局 `enabled` 取 `always` / `madvise` / `never`；**v7.2 的 `defrag` 默认是 `madvise`**（只在 madvised VMA 上允许阻塞式造连续块），`always` 下每次大页缺页都可能触发同步压缩。别凭默认值下结论，先看 `/sys/kernel/mm/transparent_hugepage/` 下的实际值。
+透明大页用更大的页减少 TLB miss，但代价是内部碎片和 compaction 开销。全局 `enabled` 取 `always` / `madvise` / `never`；**v7.2.7 的 `defrag` 默认是 `madvise`**（只在 madvised VMA 上允许阻塞式造连续块），`always` 下每次大页缺页都可能触发同步压缩。别凭默认值下结论，先看 `/sys/kernel/mm/transparent_hugepage/` 下的实际值。
 
 | 场景 | 建议 | 原因 |
 | --- | --- | --- |
@@ -388,6 +398,42 @@ cat /sys/fs/cgroup/<path>/memory.events
 | 延迟敏感、内存紧张 | `madvise` + `defrag=defer` | 避免同步 compaction 阻塞分配 |
 
 `MADV_HUGEPAGE` 只置 VMA 标志、不立即分配大页；折叠由 khugepaged 在后台做。多尺寸 THP、拆分路径、sysfs ABI 见 [THP](/docs/CS/OS/Linux/mm/THP.md)——本节只讲取舍。
+
+### Dirty Pages, Overcommit and Watermarks in 7.2.7
+
+内存调优里最常被分开看的两件事——**脏页回写**和**内存分配策略**——其实都在 `mm/` 里，且都会把压力转移到别的维度。
+
+**脏页回写是内存与 I/O 的接缝**。7.2.7 的默认值：
+
+```c
+/* mm/page-writeback.c */
+static int dirty_background_ratio = 10;
+static int vm_dirty_ratio = 20;
+unsigned int dirty_writeback_interval = 5 * 100;   /* 5 s */
+unsigned int dirty_expire_interval = 30 * 100;     /* 30 s */
+```
+
+- 后台回写线程每 5 s 醒一次；脏页超过 30 s 标记为过期并优先回写；可脏页达到 10% 开始后台刷，达到 20% 时写者被节流并参与回写。
+- `vm.dirty_background_bytes` / `vm.dirty_bytes` 是绝对字节版本，**与对应的 ratio 互斥**：写 bytes 会把 ratio 清零，写 ratio 会把 bytes 清零。大内存机器上 20% 可能是很大的绝对量，延迟敏感场景往往更适合用 bytes 设一个可解释的水位。
+- 调低 `dirty_ratio` 能避免一次积压太多脏页导致突发 I/O，但会让写者更早被节流；调高能换来短时写吞吐，却增加掉电丢数据窗口与 `fsync` 尖刺。**改它之前先分清瓶颈是“写吞吐不够”还是“尾延迟抖动”。**
+
+**overcommit 决定虚拟内存能不能“先承诺后兑现”**：
+
+| `vm.overcommit_memory` | 策略 | 行为 | 适用 |
+| --- | --- | --- | --- |
+| 0（默认） | `OVERCOMMIT_GUESS` | 明显超额的映射被拒绝，其余按启发式 | 通用默认 |
+| 1 | `OVERCOMMIT_ALWAYS` | 几乎总是允许 `mmap`/`brk` | 依赖大额虚拟保留的应用（如某些 `fork` 场景），代价是 OOM 风险上升 |
+| 2 | `OVERCOMMIT_NEVER` | 按 `CommitLimit` 严格记账，超限直接失败 | 需要把 OOM 提前成分配失败的特殊环境 |
+
+不要为了“彻底避免 OOM”就把 2 当成通用解：它会让 `fork()`、`mmap()` 在没碰到物理内存前就返回 `ENOMEM`，而且对容器/弹性负载很不友好。排查 OOM 先看 `memory.events` 与 `dmesg`，而不是先改 overcommit。
+
+**水位参数**：
+
+- `vm.min_free_kbytes` 启动时由 `nr_free_buffer_pages()` 的平方根公式算出（`int_sqrt(lowmem_kbytes * 16)`），再 clamp 到 `[128, 262144]` KiB；手动设得太大能减少紧急回收，但直接占用可用内存。
+- `vm.watermark_scale_factor` 默认 10，表示 low/high 水位间距约为 zone 管理页数的 `10/10000 = 0.1%`；内存紧张、kswapd 启动太晚或太频繁时再评估它，而不是把 `min_free_kbytes` 一把拉高。
+- 判断改动是否有效，看 `/proc/zoneinfo` 的 `min/low/high` 与 `/proc/pressure/memory`，不要只看 `MemFree`。
+
+更完整的回收、memcg 与 THP 取舍见上文，以及 [内存管理知识地图](/docs/CS/OS/Linux/mm/README.md)。
 
 ### Validate the Change
 
@@ -558,6 +604,7 @@ grep -E '^(Pss|Private_Dirty):' /proc/<pid>/smaps_rollup
 ## Links
 
 - [性能排查总纲](/docs/CS/OS/Linux/Performance/README.md)
+- [性能优化：杠杆、默认值与实验闭环](/docs/CS/OS/Linux/Performance/Tuning.md)
 - [内存管理知识地图](/docs/CS/OS/Linux/mm/README.md)
 - [PSI 压力失速](/docs/CS/OS/Linux/mm/PSI.md)
 - [内存回收 Reclaim](/docs/CS/OS/Linux/mm/Reclaim.md)

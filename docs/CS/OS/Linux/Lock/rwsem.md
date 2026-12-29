@@ -578,7 +578,7 @@ typedef struct seqcount {
 
 `seqlock_t` = `seqcount_t` + 一把 spinlock（由写侧持有，提供互斥）。`seqcount_spinlock_t` 这类变体则把计数器与"外部已有的锁"绑定。
 
-读侧的 `read_seqbegin()` / `read_seqretry()` 只是对 `seqcount` 的包装（`include/linux/seqlock.h:835` / `:852`）。
+读侧的 `read_seqbegin()` / `read_seqretry()` 只是对 `seqcount` 的包装（`include/linux/seqlock.h` / `:852`）。
 
 必须记住的三条限制：
 

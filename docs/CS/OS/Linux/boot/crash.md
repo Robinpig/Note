@@ -1,11 +1,13 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 内核 panic 之后，系统已经不具备继续运行的条件，但现场的寄存器、栈、内核数据结构都还有巨大调试价值。Linux 提供两条互补的路径把它们留下来：
 
 - **崩溃转储（crash dump）** —— 用 kexec 跳过一个全新内核启动，直接进入"转储捕获内核"，把崩溃内核的物理内存整块导出成 ELF 文件。**完整但要占用一块常驻内存**。
 - **持久日志（pstore）** —— panic 前把日志写进一块掉电不丢的存储区（通常是固件保留的 RAM），重启后从 `/sys/fs/pstore` 读回。**廉价且几乎不占资源，但只有日志，没有内存镜像**。
 
-两者不是二选一：生产环境通常同时开，pstore 保证"至少能看到最后几行"，kdump 保证"能看到全貌"。本文按内核源码里的实际调用链展开，版本基线 **v7.2**（所有行号与常量均在该版本核实）。
+两者不是二选一：生产环境通常同时开，pstore 保证"至少能看到最后几行"，kdump 保证"能看到全貌"。本文按内核源码里的实际调用链展开，所有函数名与常量在该版本核实。
 
 ## panic: The Fork Point
 
@@ -140,7 +142,7 @@ void kdump_nmi_shootdown_cpus(void)
 
 kdump 需要一块内存放第二内核。关键点是这块区域**必须从内核的线性映射里摘掉**，否则运行中的 DMA 会把转储镜像写花。源码注释直接点明了这个后果："This ensures that ongoing Direct Memory Access (DMA) from the system kernel does not corrupt the dump-capture kernel."
 
-v7.2 里这块预留的实现已从 `kernel/crash.c` 拆到独立的 **`kernel/crash_reserve.c`**，全局描述符有两个：
+v7.2.7 里这块预留的实现已从 `kernel/crash.c` 拆到独立的 **`kernel/crash_reserve.c`**，全局描述符有两个：
 
 ```c
 struct resource crashk_res = {
@@ -185,7 +187,7 @@ struct resource crashk_low_res = { /* 同上，另一个名字 */ };
 
 - `CRASH_ALIGN` 是 2 MiB —— 因为普通页不足以描述这段预留，必须 2M 对齐才能用大页。
 - `CRASH_ADDR_LOW_MAX` = 4 GiB 就是"DMA 无法触及"的硬件边界，也解释了 `crashk_low_res` 的存在意义。
-- ⚠️ **`DEFAULT_CRASH_KERNEL_LOW_SIZE` 在 v7.2 是 128 MiB**。内核文档（`Documentation/admin-guide/kdump/kdump.rst`）写的是 "at least 256M"，这是**过时**的——`reserve_crashkernel_generic()` 在自动降级到高端内存时会用这个常量作为低内存预留量，以源码为准。
+- ⚠️ **`DEFAULT_CRASH_KERNEL_LOW_SIZE` 在 v7.2.7 是 128 MiB**。内核文档（`Documentation/admin-guide/kdump/kdump.rst`）写的是 "at least 256M"，这是**过时**的——`reserve_crashkernel_generic()` 在自动降级到高端内存时会用这个常量作为低内存预留量，以源码为准。
 
 ### Degradation Logic of Automatic Address Selection
 
@@ -205,9 +207,9 @@ struct resource crashk_low_res = { /* 同上，另一个名字 */ };
 
 `kmemleak_ignore_phys()` 这一步不做好，kmemleak 会持续扫描这块已保留但不可读的内存，误报大量泄漏。
 
-### New Form in CMA v7.2
+### New Form in CMA v7.2.7
 
-`reserve_crashkernel_cma()` 在 v7.2 里支持**分块降级**：声明 CMA 失败时把请求大小**折半重试**（`request_size = roundup(request_size / 2, PAGE_SIZE)`），最多积累 `CRASHKERNEL_CMA_RANGES_MAX`（4）个区间。原因是转储内核只需要一个连续大区，但系统可能已经被别的 CMA 占用切碎了。
+`reserve_crashkernel_cma()` 在 v7.2.7 里支持**分块降级**：声明 CMA 失败时把请求大小**折半重试**（`request_size = roundup(request_size / 2, PAGE_SIZE)`），最多积累 `CRASHKERNEL_CMA_RANGES_MAX`（4）个区间。原因是转储内核只需要一个连续大区，但系统可能已经被别的 CMA 占用切碎了。
 
 ## Loading the Crash Kernel with kexec
 
@@ -375,7 +377,7 @@ MODULE_PARM_DESC(update_ms, "milliseconds before pstore updates its content "
 
 ### Compression
 
-`PSTORE_COMPRESS` 在 v7.2 **默认 y**（Kconfig 里 `default y`），用 zlib 的 deflate：
+`PSTORE_COMPRESS` 在 v7.2.7 **默认 y**（Kconfig 里 `default y`），用 zlib 的 deflate：
 
 ```c
 static int pstore_compress(const void *in, void *out,

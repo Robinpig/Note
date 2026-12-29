@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="64" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="81" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">两侧连接与两个后台线程</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">前端连接数是客户端的事，后端连接数是 maxCon 的事</text>
+  <rect x="40" y="120" width="150" height="76" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="115.0" y="162.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">客户端</text>
+  <text x="115.0" y="179.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">成百上千连接</text>
+  <path d="M190 158 L226 158" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="226" y="100" width="310" height="250" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="236" y="115" font-size="10.5" fill="#D9822B" font-weight="700">前端（8066 / 9066）</text>
+  <rect x="242" y="132" width="130" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="307.0" y="167.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">buffer chunk</text>
+  <text x="307.0" y="184.0" font-size="7.5" fill="#6C7A88" text-anchor="middle">processorBufferChunk</text>
+  <rect x="386" y="132" width="134" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="453.0" y="167.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">buffer 池</text>
+  <text x="453.0" y="184.0" font-size="7.5" fill="#6C7A88" text-anchor="middle">processorBufferPool</text>
+  <rect x="242" y="210" width="278" height="62" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="381.0" y="245.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">processor 线程池</text>
+  <text x="381.0" y="262.0" font-size="8" fill="#6C7A88" text-anchor="middle">解析命令，不阻塞 IO 线程</text>
+  <rect x="242" y="282" width="278" height="54" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="381.0" y="313.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">session</text>
+  <text x="381.0" y="330.0" font-size="8" fill="#6C7A88" text-anchor="middle">库 / 字符集 / 事务状态</text>
+  <path d="M330 194 L330 208" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M330 272 L330 280" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="900" y="150" font-size="8" fill="#6C7A88"></text>
+  <rect x="560" y="100" width="380" height="250" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="570" y="115" font-size="10.5" fill="#D9822B" font-weight="700">后端：按 dataHost 分池</text>
+  <rect x="576" y="132" width="348" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="750.0" y="164.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">dataHost A：maxCon / minCon</text>
+  <text x="750.0" y="181.0" font-size="8" fill="#6C7A88" text-anchor="middle">主 + 从实例</text>
+  <rect x="576" y="200" width="162" height="56" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="657.0" y="232.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">从库读</text>
+  <text x="657.0" y="249.0" font-size="7.5" fill="#6C7A88" text-anchor="middle">balance</text>
+  <rect x="762" y="200" width="162" height="56" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="843.0" y="232.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">主库写</text>
+  <text x="843.0" y="249.0" font-size="7.5" fill="#6C7A88" text-anchor="middle">writeType</text>
+  <rect x="576" y="272" width="348" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="750.0" y="304.0" font-size="9.5" fill="#22303C" text-anchor="middle" font-weight="700">超时三档</text>
+  <text x="750.0" y="321.0" font-size="7.5" fill="#6C7A88" text-anchor="middle">connectionTimeout / readTimeout / writeTimeout</text>
+  <path d="M520 308 Q548 270 574 186" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="40" y="372" width="900" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="387" font-size="10.5" fill="#D9822B" font-weight="700">两个后台线程：谁判活、谁回收</text>
+  <rect x="56" y="404" width="420" height="64" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="266.0" y="440.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">dataNodeHeartbeatPeriod</text>
+  <text x="266.0" y="457.0" font-size="8" fill="#6C7A88" text-anchor="middle">周期性发心跳 SQL，兼做存活判断</text>
+  <rect x="496" y="404" width="420" height="64" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="706.0" y="440.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">dataNodeIdleCheckPeriod</text>
+  <text x="706.0" y="457.0" font-size="8" fill="#6C7A88" text-anchor="middle">回收空闲后端连接，与 minCon 配合</text>
+  <text x="56" y="500" font-size="9.5" fill="#B03A2E">心跳失败 ≠ 库挂了：慢查询占满池时心跳同样超时，这是误切主的头号原因</text>
+  <rect x="40" y="514" width="900" height="86" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="529" font-size="10.5" fill="#D9822B" font-weight="700">容量预算</text>
+  <text x="60" y="546" font-size="10" fill="#6C7A88">8 个 dataHost × maxCon=100 = 800 条后端长连接；后端每实例 max_connections 要留足余量</text>
+  <text x="60" y="570" font-size="10" fill="#6C7A88">扩分片先撞连接预算：分片数上去，先爆的往往是连接而不是磁盘</text>
+</svg>

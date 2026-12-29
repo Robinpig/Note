@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 **ptrace** 是 Linux 给"一个进程观测并控制另一个进程"提供的唯一系统调用入口。 tracer 通过它可以读写 tracee 的**内存**与**寄存器**、让 tracee 在指定事件上**停下来**、**单步**执行它、以及**拦截并改写**它的系统调用。[strace](/docs/CS/OS/Linux/Tools/strace.md) 打印系统调用序列、[GDB](/docs/CS/C/GDB.md) 下断点做单步，底层都是这一套接口。
 
 ptrace 的实现横跨三层：
@@ -234,12 +236,12 @@ static inline int ptrace_reparented(struct task_struct *child)
 
 | 字段 | 位置 | 含义 |
 | --- | --- | --- |
-| `ptrace` | `include/linux/sched.h:849` | 位图：`PT_PTRACED`/`PT_SEIZED` + 各事件开关 + `PT_EXITKILL` |
-| `ptraced` | `sched.h:1103` | 链表头：本任务正在跟踪的所有 tracee |
-| `ptrace_entry` | `sched.h:1104` | 本任务挂在 tracer 的 `ptraced` 链表上的节点 |
-| `ptracer_cred` | `sched.h:1161` | attach 瞬间 tracer 的凭证快照，用于后续授权判断 |
-| `ptrace_message` | `sched.h:1316` | `PTRACE_GETEVENTMSG` 读到的事件附加数据 |
-| `last_siginfo` | `sched.h:1317` | 本次 stop 对应的 siginfo，非 NULL 即"处于 ptrace-stop" |
+| `ptrace` | `include/linux/sched.h` | 位图：`PT_PTRACED`/`PT_SEIZED` + 各事件开关 + `PT_EXITKILL` |
+| `ptraced` | `sched.h` | 链表头：本任务正在跟踪的所有 tracee |
+| `ptrace_entry` | `sched.h` | 本任务挂在 tracer 的 `ptraced` 链表上的节点 |
+| `ptracer_cred` | `sched.h` | attach 瞬间 tracer 的凭证快照，用于后续授权判断 |
+| `ptrace_message` | `sched.h` | `PTRACE_GETEVENTMSG` 读到的事件附加数据 |
+| `last_siginfo` | `sched.h` | 本次 stop 对应的 siginfo，非 NULL 即"处于 ptrace-stop" |
 | `exit_code` | — | wait 侧读到的状态码，`(event << 8) | SIGTRAP` |
 | `jobctl` | — | 停止/陷阱状态位，见下节 |
 

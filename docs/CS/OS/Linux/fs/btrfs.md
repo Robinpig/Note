@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。⚠️ **v7.2.7 的结构定义已大改**：核心结构定义搬到 **uapi 头**（`include/uapi/linux/btrfs_tree.h`，1357 行），`fs/btrfs/` 下的私有头改用**下划线命名**（`block-group.h` / `delayed-ref.h` / `extent-io-tree.h`）。旧的 `btrfs_tree.h` 私有头**已不存在**。
+
 btrfs 是 Linux 上最重要的 CoW（写时复制）文件系统。它不是" ext4 的改进版"，而是围绕**三棵树 + 一套映射**重新设计的：把"哪些逻辑块在用"（extent tree）、"逻辑到物理怎么转"（chunk tree）、"文件树"（fs tree）分开，再用 CoW 保证一致性。
 
 它的三个招牌能力都源于这个设计：
@@ -8,17 +10,15 @@ btrfs 是 Linux 上最重要的 CoW（写时复制）文件系统。它不是" e
 - **多盘聚合（multi-device）** —— 多个设备组成一个文件系统，按 chunk 分配到各设备，支持 RAID。
 - **校验和（checksum）** —— 每个 extent 都有独立校验和，不依赖下层设备是否可靠。
 
-版本基线 **v7.2**。⚠️ **v7.2 的结构定义已大改**：核心结构定义搬到 **uapi 头**（`include/uapi/linux/btrfs_tree.h`，1357 行），`fs/btrfs/` 下的私有头改用**下划线命名**（`block-group.h` / `delayed-ref.h` / `extent-io-tree.h`）。旧的 `btrfs_tree.h` 私有头**已不存在**。
-
 ## Magic Number and Root
 
 ```c
 #define BTRFS_MAGIC 0x4D5F53665248425FULL
 ```
 
-定义在 `include/uapi/linux/btrfs_tree.h:14`。
+定义在 `include/uapi/linux/btrfs_tree.h`。
 
-> ⚠️ **旧资料里的 `BTRFS_SUPER_MAGIC` 及其四个变体（`_METADUP` / `_METADUP_V0` / `_CSUM_TREE`）在 v7.2 全部不存在** —— v7.2 只有单一 `BTRFS_MAGIC`。这些变体是历史遗留，用于识别旧格式磁盘，现在只读旧盘的代码才需要。
+> ⚠️ **旧资料里的 `BTRFS_SUPER_MAGIC` 及其四个变体（`_METADUP` / `_METADUP_V0` / `_CSUM_TREE`）在 v7.2.7 全部不存在** —— v7.2.7 只有单一 `BTRFS_MAGIC`。这些变体是历史遗留，用于识别旧格式磁盘，现在只读旧盘的代码才需要。
 
 ## Five Trees
 
@@ -40,7 +40,7 @@ btrfs 的核心是**所有元数据存在树里**。每棵树是一个 B+ 树，
 | 12 | `BTRFS_RAID_STRIPE_TREE_OBJECTID` | 块组内的 RAID 条带跟踪 |
 | 13 | `BTRFS_REMAP_TREE_OBJECTID` | **relocate 之后的地址重映射** |
 
-> ⚠️ **命名全变了**：旧资料里的 `BTRFS_EXTENT_TREE_KEY` / `BTRFS_CHUNK_TREE_KEY` / `BTRFS_ROOT_TREE_KEY` / `BTRFS_DEV_TREE_KEY` / `BTRFS_UUID_ITEM_KEY` **都不存在**，v7.2 一律是 `*_OBJECTID`。`BTRFS_UUID_ITEM_KEY` 也不存在（对应的是 `BTRFS_UUID_TREE_OBJECTID` 这棵树里的 key 类型）。
+> ⚠️ **命名全变了**：旧资料里的 `BTRFS_EXTENT_TREE_KEY` / `BTRFS_CHUNK_TREE_KEY` / `BTRFS_ROOT_TREE_KEY` / `BTRFS_DEV_TREE_KEY` / `BTRFS_UUID_ITEM_KEY` **都不存在**，v7.2.7 一律是 `*_OBJECTID`。`BTRFS_UUID_ITEM_KEY` 也不存在（对应的是 `BTRFS_UUID_TREE_OBJECTID` 这棵树里的 key 类型）。
 
 负 objectid 用于**内部/元数据用途**：
 
@@ -163,7 +163,7 @@ struct btrfs_timespec {
 } __attribute__ ((__packed__));
 ```
 
-> ⚠️ **旧结构名 `btrfs_timeval` 在 v7.2 不存在**，且字段是 `tv_sec` / `tv_nsec`（不是 `sec` / `nsec`）。
+> ⚠️ **旧结构名 `btrfs_timeval` 在 v7.2.7 不存在**，且字段是 `tv_sec` / `tv_nsec`（不是 `sec` / `nsec`）。
 
 为什么不用内核的 `timespec64`：**纳秒字段是 32 位**（最多约 2.1 秒），秒是 64 位。on-disk 格式省空间，所以定义了自己的类型。四个时间戳（atime/ctime/mtime/otime）都用这个类型。
 
@@ -215,7 +215,7 @@ CoW 的核心规则：**任何要修改的块先复制一份，改动写在新�
 
 ## Transactions
 
-所有修改都在事务里，提交时要么全成功要么全失败。v7.2 的 API：
+所有修改都在事务里，提交时要么全成功要么全失败。v7.2.7 的 API：
 
 ```c
 int btrfs_start_transaction(struct btrfs_fs_info *fs_info);
@@ -223,7 +223,7 @@ int btrfs_commit_transaction(struct btrfs_fs_info *fs_info, struct btrfs_trans_h
 int __btrfs_abort_transaction(struct btrfs_fs_info *fs_info, struct btrfs_trans_handle *trans, bool backup);
 ```
 
-> ⚠️ **v7.2 全改名**：旧的 `btrfs_trans_start()` / `btrfs_trans_commit()` / `btrfs_trans_abort()` **都不存在**。`abort` 有个 `__btrfs_abort_transaction()`（下划线前缀，内部用）与公开包装的区别，额外参数是 `backup`（是否在 abort 时写一份 tree log 用于恢复）。
+> ⚠️ **v7.2.7 全改名**：旧的 `btrfs_trans_start()` / `btrfs_trans_commit()` / `btrfs_trans_abort()` **都不存在**。`abort` 有个 `__btrfs_abort_transaction()`（下划线前缀，内部用）与公开包装的区别，额外参数是 `backup`（是否在 abort 时写一份 tree log 用于恢复）。
 
 **树锁定**（`struct btrfs_tree_lock`）保证并发事务对同一棵树的操作互斥或可并行。`btrfs_start_transaction()` 决定本次事务锁哪些树 —— 读多写少时可以共享锁。
 
@@ -231,13 +231,13 @@ int __btrfs_abort_transaction(struct btrfs_fs_info *fs_info, struct btrfs_trans_
 
 `BTRFS_TREE_LOG_OBJECTID` 是 btrfs 的**写前日志**。它让 `fsync` 一个文件时只提交该文件相关的块，而不用提交整个事务。
 
-> ⚠️ **v7.2 重写**：旧的 `btrfs_log_start_commit()` / `btrfs_log_append()` / `btrfs_log_commit()` / `btrfs_log_written()` **全部不存在**，改为单一的 `btrfs_log_inode()`。相关的还有 `tree-mod-log.h`（tree modification log）与 `orphan.h` —— 孤儿处理与 tree log 拆成了独立模块。
+> ⚠️ **v7.2.7 重写**：旧的 `btrfs_log_start_commit()` / `btrfs_log_append()` / `btrfs_log_commit()` / `btrfs_log_written()` **全部不存在**，改为单一的 `btrfs_log_inode()`。相关的还有 `tree-mod-log.h`（tree modification log）与 `orphan.h` —— 孤儿处理与 tree log 拆成了独立模块。
 
 ## Mount Options
 
-> ⚠️ **v7.2 用标准 `fs_parameter` API**（`fsparam_flag` / `fsparam_u32` / `fsparam_string` / `fsparam_enum`），**旧的 `FUSE_OPT` 式选项表已不存在**。选项枚举 `Opt_*` 仍在 `fs/btrfs/super.c`（约 45 个，含 `Opt_err` 兜底）。
+> ⚠️ **v7.2.7 用标准 `fs_parameter` API**（`fsparam_flag` / `fsparam_u32` / `fsparam_string` / `fsparam_enum`），**旧的 `FUSE_OPT` 式选项表已不存在**。选项枚举 `Opt_*` 仍在 `fs/btrfs/super.c`（约 45 个，含 `Opt_err` 兜底）。
 
-主要选项（`fs/btrfs/super.c:222-246`）：
+主要选项（`fs/btrfs/super.c`）：
 
 | 选项 | 类型 | 说明 |
 | :-- | :-- | :-- |

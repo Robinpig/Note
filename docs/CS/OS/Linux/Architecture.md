@@ -4,6 +4,14 @@
 
 选 Nginx 是因为它是项目里最完整的跨域样本：[proc/README](/docs/CS/OS/Linux/proc/README.md?id=kernel-mechanism-x-nginx) 已建立了内核机制到 Nginx 的对照。需要记住的主线只有一句：**一切始于中断、终于中断；进程是执行者，内存是载体，网络是来源与去处，中断是节拍器**。
 
+<div style="text-align: center;">
+
+![一次 Nginx 请求的时间线](./img/linux-architecture-timeline.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 一次 Nginx 请求的时间线：六个 Stage 横向展开，四条泳道分别看进程、内存、网络与中断；同一时刻只有一条主链在动，其余在等待或被动配合。</p>
+
 ## Stage 0: How the Process Is Positioned
 
 请求到来之前，执行环境要先准备好。Nginx master 读配置、绑端口后 fork 出多个 worker——这里走的是[进程生命周期](/docs/CS/OS/Linux/proc/process.md?id=fork)：`kernel_clone` → `copy_process` 复制 task，靠**写时复制**共享 master 的内存页，子进程各自持有独立的 `task_struct` 但先共享地址空间，直到任一方写页触发[缺页](/docs/CS/OS/Linux/mm/vm.md?id=page-fault)才真正复制。master 与 worker 的运行靠**信号**协调（`SIGHUP` reload、`SIGQUIT` 优雅退出），信号的产生与取用见 [signal](/docs/CS/OS/Linux/proc/signal.md)。

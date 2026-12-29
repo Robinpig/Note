@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="63" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="80" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">归并器：两条路与一次放大</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">能下推就下推，不能下推就限定分片数</text>
+  <rect x="40" y="92" width="900" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">N 个分片各自返回结果流</text>
+  <rect x="60" y="124" width="200" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="160.0" y="161.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">分片 1</text>
+  <text x="160.0" y="178.0" font-size="8" fill="#6C7A88" text-anchor="middle">结果集（已排序或无）</text>
+  <rect x="284" y="124" width="200" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="384.0" y="161.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">分片 2</text>
+  <text x="384.0" y="178.0" font-size="8" fill="#6C7A88" text-anchor="middle">结果集（已排序或无）</text>
+  <rect x="508" y="124" width="200" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="608.0" y="161.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">…</text>
+  <text x="608.0" y="178.0" font-size="8" fill="#6C7A88" text-anchor="middle">命中 N 个分片</text>
+  <rect x="732" y="124" width="188" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="826.0" y="161.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">分片 N</text>
+  <text x="826.0" y="178.0" font-size="8" fill="#6C7A88" text-anchor="middle">结果集（已排序或无）</text>
+  <rect x="60" y="250" width="330" height="96" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="225.0" y="302.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">流式归并</text>
+  <text x="225.0" y="319.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">每分片留一行 + 大小 k 的堆，逐行输出</text>
+  <rect x="60" y="372" width="330" height="96" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="225.0" y="424.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">物化归并</text>
+  <text x="225.0" y="441.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">先攒齐再排序；内存与结果行数同阶</text>
+  <text x="60" y="492" font-size="9.5" fill="#6C7A88">判定：全局有序或全局分页 → 物化；否则流式</text>
+  <path d="M200 192 L200 248" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M300 192 Q300 300 300 370" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="470" y="246" width="470" height="226" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="480" y="261" font-size="10.5" fill="#D9822B" font-weight="700">归并器内部</text>
+  <rect x="488" y="282" width="200" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="588.0" y="298.4" font-size="9.5" fill="#495057" text-anchor="middle">k 路归并（堆取最小队头）</text>
+  <rect x="700" y="282" width="220" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="810.0" y="298.4" font-size="9.5" fill="#495057" text-anchor="middle">二次聚合：avg → sum/count</text>
+  <rect x="488" y="318" width="200" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="588.0" y="334.4" font-size="9.5" fill="#495057" text-anchor="middle">去重集合：distinct / UNION</text>
+  <rect x="700" y="318" width="220" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="810.0" y="334.4" font-size="9.5" fill="#495057" text-anchor="middle">LIMIT 截断（最后一步）</text>
+  <text x="488" y="366" font-size="9.5" fill="#6C7A88">聚合可结合性决定能不能在分片先算；having 只能在这里做</text>
+  <text x="488" y="392" font-size="9.5" fill="#6C7A88">count(distinct) 的内存按基数走，与 ORDER BY 无关</text>
+  <path d="M392 298 L486 296" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M392 420 Q440 400 486 330" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M826 330 L900 400" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="700" y="430" width="240" height="66" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820.0" y="467.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">客户端</text>
+  <text x="820.0" y="484.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">一条有序结果流</text>
+  <rect x="40" y="508" width="900" height="72" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="523" font-size="10.5" fill="#D9822B" font-weight="700">跨库 LIMIT 的 N 倍放大</text>
+  <text x="60" y="542" font-size="10" fill="#B03A2E">每个分片取 offset+limit 行 → 归并 → 截断：LIMIT 1000000,10 打到 8 个分片 = 800 万行搬运</text>
+</svg>

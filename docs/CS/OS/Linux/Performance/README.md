@@ -9,6 +9,8 @@ Linux 性能排查最容易犯的错，不是"不会用工具"，而是**在错�
 3. **区分"系统整体"和"单个进程"**。同一个 load 值，可能来自 100 个进程各忙一点，也可能来自 1 个进程卡死。定位必须能落到进程级。
 4. **每一次调优都要有前后对照**。没有基线的性能改动是在赌。
 
+定位到瓶颈之后怎么改，见专门的 [性能优化](/docs/CS/OS/Linux/Performance/Tuning.md)：五级杠杆、Little/Amdahl 成本模型、7.2.7 容易踩坑的默认值与单变量实验闭环。想先弄明白延迟在内核的哪一步产生，读 [性能原理](/docs/CS/OS/Linux/Performance/Principles.md)；想按完整场景走一遍“症状 → 证据 → 机制 → 修复”，读 [性能案例集](/docs/CS/OS/Linux/Performance/Cases.md)；想按业务形态直接查优化顺序，读 [场景手册 Playbooks](/docs/CS/OS/Linux/Performance/Playbooks.md)。
+
 ## Four Resource Dimensions
 
 四篇分册不是四篇互不相干的工具手册，而是**排查路径上的四个阶段**。典型的一次线上排查会依次经过它们：
@@ -26,27 +28,13 @@ Linux 性能排查最容易犯的错，不是"不会用工具"，而是**在错�
 
 排查不是四维并行铺开，而是有严格的收敛顺序。先看系统层，判断瓶颈维度；再进进程层；最后进内核机制层。
 
-```dot
-digraph performance_diagnostic {
-    rankdir=TB;
-    node [shape=box, style=rounded, fontname="Helvetica", fontsize=11];
-    edge [fontname="Helvetica", fontsize=10];
+<div style="text-align: center;">
 
-    start [label="线上变慢\n先确认是不是性能问题", fillcolor="#e8f0fe", color="#4285f4"];
-    baseline [label="拉基线\n对比历史/正常实例\n没有基线就别优化", fillcolor="#f1f3f4", color="#5f6368"];
-    layer [label="系统层定性\n四维指标全扫一遍", fillcolor="#fef7e0", color="#fbbc04"];
-    dim [label="判定瓶颈维度\nCPU / 内存 / I/O / 网络", fillcolor="#fef7e0", color="#fbbc04"];
+![性能排查的收敛顺序](../img/linux-perf-diagnostic.svg)
 
-    proc [label="进程层定位\ntop / pidstat / iotop\n谁在吃资源", fillcolor="#e6f4ea", color="#34a853"];
-    mech [label="机制层归因\nperf / ftrace / eBPF\n为什么慢", fillcolor="#e6f4ea", color="#34a853"];
-    verify [label="验证与调优\n改一处 → 复测 → 对照", fillcolor="#fce8e6", color="#ea4335"];
-    again [label="未解决 → 换维度重入\n系统层定性", fillcolor="#f1f3f4", color="#5f6368"];
+</div>
 
-    start -> baseline -> layer -> dim -> proc -> mech -> verify;
-    verify -> again [label="无效"];
-    verify -> done [label="有效", shape=oval, fillcolor="#e6f4ea", color="#34a853"];
-}
-```
+<p style="text-align: center;">图 1. 性能排查的收敛顺序：从确认问题、拉基线到系统层四维定性，再进进程层与机制层；验证无效时回到第 2 步换维度，而不是继续在错误方向上深挖。</p>
 
 **第 0 步：先确认这是不是性能问题。** 请求变慢可能是依赖方挂了、DNS 解析失败、证书过期、连接池耗尽。先看一眼 5xx 比例和上游依赖，把非性能问题排除掉再往下走。
 
@@ -59,6 +47,32 @@ digraph performance_diagnostic {
 **第 4 步：机制层归因。** 到这一步才轮到 `perf`/`ftrace`/`eBPF` 这类重量级工具——它们能告诉你"这个进程的时间花在哪个函数上"，但成本高，在没定性之前用就是大海捞针。
 
 **第 5 步：验证与调优。** 一次只改一处，改完复测同样的指标。有条件的话，用 `wrk`/`fio` 之类可控压测工具制造稳定负载再对比。
+
+## From Diagnosis to Optimization
+
+排查到瓶颈维度只完成了一半；真正动手改时，进入 [性能优化](/docs/CS/OS/Linux/Performance/Tuning.md)。它把优化拆成五级杠杆，按“收益从确定到不确定、影响面从小到大”排序：
+
+| 层级 | 做什么 | 典型手段 |
+| --- | --- | --- |
+| L0 去掉工作 | 让工作直接消失 | 降复杂度、合批、去拷贝、连接池、缓存 |
+| L1 重叠等待 | 把等待藏到计算后面 | 异步 `io_uring`、流水线、预取、按 Little 定律配并发 |
+| L2 贴合硬件 | 数据离执行单元更近 | NUMA/绑核、cache line、大页、零拷贝、XDP/kTLS |
+| L3 调内核机制 | 让默认机制适配负载 | cgroup v2 → 进程级 → 全局 sysctl → boot 参数 |
+| L4 加资源 | 真饱和时才扩 | 加 CPU/内存/NVMe/带宽/实例 |
+
+三条纪律：**先写目标与基线；一次只改一个变量；每个改动都能回滚并复测**。Tuning 篇同时列出 7.2.7 值得核实的默认值（EEVDF `base_slice`、RT 带宽、脏页比例、socket 缓冲上限、块队列深度）与成本模型（Little 定律、Amdahl 定律、尾延迟扇出），避免拿旧内核/旧博客的数字直接套。动手前先看其中的 **How to Measure**（开环 vs 闭环、coordinated omission、warmup 与噪声底）与 **cgroup v2 and Container Tuning**（`cpu.max`/`memory.high`/`io.max` 与 K8s requests/limits 映射）；这两节决定“测得对不对”和“在哪个作用域改”。
+
+## From Mechanism to Cases
+
+工具与参数只是表层，真正决定延迟形状的是内核路径上的排队与反压。两篇配套页把这层讲透：
+
+| 页面 | 回答的问题 | 怎么读 |
+| --- | --- | --- |
+| [性能原理](/docs/CS/OS/Linux/Performance/Principles.md) | 延迟在调度、内存、块层、网络、观测探针的哪一步产生？ | 先看图 1 的“延迟账单”，再按五条主线读源码入口与计数器；深挖看 EEVDF（图 2）、分配慢路径（图 3）、跨路径背压（图 4） |
+| [性能案例集](/docs/CS/OS/Linux/Performance/Cases.md) | 同一个症状为什么会指向不同机制？完整排查长什么样？ | 先按图 1 的案例地图找卡，再读 8 个核心 + 11 个进阶案例（共 19 个）；最后按 Cross-Subsystem Case Chains（图 2）与 Case-to-Subsystem Matrix 串到各子系统分册 |
+| [场景手册 Playbooks](/docs/CS/OS/Linux/Performance/Playbooks.md) | 我这类业务先看什么、先改哪一级杠杆？ | 按 API 网关、数据库、缓存、消息队列、批处理、K8s 六类场景读“先看什么 → 按杠杆排序 → 常见误判 → 对应案例” |
+
+Principles 篇把 7.2.7 的关键路径串起来，并给出三篇源码级深挖：EEVDF 的 lag/deadline/vprot 与唤醒选核（`__schedule()` → `pick_eevdf()`）、`__alloc_pages_slowpath()` 的重试/压缩/refault/MGLRU、`blk_mq_submit_bio()` 的 tag 与队列反压、`net_rx_action()` 的 budget/time_limit 与 TCP 接收窗口，以及跨路径的“准入队列 + 额度 + 完成释放”背压模型。Cases 篇再用八个核心案例（CPU quota 节流、D 状态 load、软中断单核、伪共享、脏页回写尖刺、memcg OOM、单流窗口、探针开销）与十一个进阶案例（THP 直接压缩、页缓存 refault、io_uring SQPOLL、NUMA 不均衡、conntrack 表满、TIME_WAIT/端口耗尽、K8s 周期抖动、off-CPU 等待、overlayfs/FUSE/NFS、网卡多队列、zswap/DAMON）把这些机制放回现场；如果已经知道业务形态，用 [Playbooks](/docs/CS/OS/Linux/Performance/Playbooks.md) 按场景串起五级杠杆。
 
 ## Layered Observability: What Each Layer Answers
 
@@ -77,37 +91,13 @@ digraph performance_diagnostic {
 
 工具不是按"强弱"选的，是按"能回答什么问题"选的。
 
-```dot
-digraph tool_selection {
-    rankdir=LR;
-    node [shape=box, style=rounded, fontname="Helvetica", fontsize=11];
-    edge [fontname="Helvetica", fontsize=10];
+<div style="text-align: center;">
 
-    symptom [shape=oval, fillcolor="#e8f0fe", color="#4285f4", label="症状"];
+![按症状选工具](../img/linux-perf-tools.svg)
 
-    c1 [label="CPU 高\n是谁在烧 CPU？\n→ top / pidstat", fillcolor="#fef7e0", color="#fbbc04"];
-    c2 [label="响应慢\n线程卡在哪？\n→ perf / FlameGraph", fillcolor="#fef7e0", color="#fbbc04"];
-    c3 [label="系统调用多\n在调什么？\n→ strace / ltrace", fillcolor="#fef7e0", color="#fbbc04"];
-    c4 [label="调度异常\n上下文切换？\n→ ftrace sched / perf", fillcolor="#fef7e0", color="#fbbc04"];
-    c5 [label="内存涨\n谁在占 RSS？\n→ smaps / pmap", fillcolor="#fef7e0", color="#fbbc04"];
-    c6 [label="分配变慢\n卡在回收？\n→ PSI / vmstat", fillcolor="#fef7e0", color="#fbbc04"];
-    c7 [label="磁盘忙\n谁在读写？\n→ iostat / iotop / pidstat -d", fillcolor="#fef7e0", color="#fbbc04"];
-    c8 [label="延迟抖动\n块设备排队？\n→ iostat -x / blktrace", fillcolor="#fef7e0", color="#fbbc04"];
-    c9 [label="超时/丢包\n链路哪里断？\n→ ss / tcpdump / nstat", fillcolor="#fef7e0", color="#fbbc04"];
-    c10 [label="吞吐不够\n瓶颈在网卡？\n→ ethtool / ip -s link", fillcolor="#fef7e0", color="#fbbc04"];
+</div>
 
-    symptom -> c1;
-    symptom -> c2;
-    symptom -> c3;
-    symptom -> c4;
-    symptom -> c5;
-    symptom -> c6;
-    symptom -> c7;
-    symptom -> c8;
-    symptom -> c9;
-    symptom -> c10;
-}
-```
+<p style="text-align: center;">图 2. 按症状选工具：先明确要回答的问题，再挑能回答它的最低成本工具；不要一上来就上 perf record / bpftrace，把手段当目的。</p>
 
 这些工具的**机制**（怎么实现、探针怎么下、数据怎么读）另有笔记负责，本目录不重复：`perf` 的 `perf_event_open` 与采样模型见 [Perf](/docs/CS/OS/Linux/Tools/Perf.md)，内核追踪见 [ftrace](/docs/CS/OS/Linux/Tools/ftrace.md)，动态插桩见 [eBPF](/docs/CS/OS/Linux/Tools/eBPF.md)，系统调用跟踪见 [strace](/docs/CS/OS/Linux/Tools/strace.md)，命令速查见 [Tools](/docs/CS/OS/Linux/Tools/Tools.md)。
 
@@ -138,16 +128,24 @@ digraph tool_selection {
 - **工具机制** —— [Tools/](/docs/CS/OS/Linux/Tools/README.md)。
 - **容器场景** —— 容器内的性能问题最终都要落到宿主机 cgroup，见 [Docker 性能](/docs/CS/Container/Docker/performance.md) 与 [容器定位](/docs/CS/Container/locate.md)。
 - **压测方法** —— 见 [Stress_testing](/docs/CS/SE/Stress_testing.md) 与 [nginx benchmark](/docs/CS/CN/nginx/benchmark.md)。
+- **跨子系统案例串联** —— [性能案例集](/docs/CS/OS/Linux/Performance/Cases.md) 的 Cross-Subsystem Case Chains 与 Case-to-Subsystem Matrix 把 19 个案例沿文件/块与网络路径，串到调度、内存、文件系统、块层、中断及对应子系统和 Performance 分册。
 
 ## Reading Order
 
 - 第一次做性能排查：按本页的 **Diagnostic Order** 走一遍，四篇分册按需查。
-- 已经定位到某一维度：直接进对应分册。
+- 已经定位到某一维度：直接进对应分册；想理解维度背后的内核延迟来源，读 [性能原理](/docs/CS/OS/Linux/Performance/Principles.md)。
+- 已经定位、准备动手改：读 [性能优化](/docs/CS/OS/Linux/Performance/Tuning.md)，按五级杠杆和调优闭环执行。
+- 想先看完整推演：按 [性能案例集](/docs/CS/OS/Linux/Performance/Cases.md) 的症状地图找相似案例，再回到对应分册。
+- 已经知道业务形态、想按场景直接排顺序：读 [场景手册 Playbooks](/docs/CS/OS/Linux/Performance/Playbooks.md)。
 - 想理解某个指标为什么长这样：去 [performance](/docs/CS/OS/Linux/performance.md) 或对应机制笔记。
 - 想看具体命令怎么用：`Tools/`。
 
 ## Links
 
+- [性能原理：延迟在内核哪一步产生](/docs/CS/OS/Linux/Performance/Principles.md)
+- [性能案例集：八个核心 + 十一个进阶现场](/docs/CS/OS/Linux/Performance/Cases.md)
+- [按业务场景调优的 Playbooks](/docs/CS/OS/Linux/Performance/Playbooks.md)
+- [性能优化：杠杆、默认值与实验闭环](/docs/CS/OS/Linux/Performance/Tuning.md)
 - [performance（load average 源码剖析）](/docs/CS/OS/Linux/performance.md)
 - [Tools（工具笔记导航）](/docs/CS/OS/Linux/Tools/README.md)
 - [PSI（压力失速观测）](/docs/CS/OS/Linux/mm/PSI.md)

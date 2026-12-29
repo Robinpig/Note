@@ -838,20 +838,13 @@ in most cases, the shell then figures out where in the file system the executabl
 calls some variant of exec() to run the command, and then waits for the command to complete by calling wait().
 When the child completes, the shell returns from wait() and prints out a prompt again, ready for your next command.
 
-```dot
-strict digraph {
+<div style="text-align: center;">
 
-fork[label="fork()"];
-vfork[label="vfork()"];
-clone[label="clone()"];
-kernel_clone[label="kernel_clone()"];
+![fork/vfork/clone 汇入 kernel_clone](../img/linux-proc-clone.svg)
 
-fork -> kernel_clone;
-vfork -> kernel_clone;
-clone -> kernel_clone;
+</div>
 
-}
-```
+<p style="text-align: center;">图 1. fork、vfork、clone 与 clone3 的汇流：四个用户入口只在 flags 与传参方式上不同，内核统一组装 kernel_clone_args 后交给 copy_process() 完成复制或共享。</p>
 
 Create a kernel thread.
 

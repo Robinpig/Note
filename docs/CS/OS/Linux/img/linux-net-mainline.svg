@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="309" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="320" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="520" fill="#FCFBF6"/>
+  <rect width="980" height="520" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">网络收发主线：从网卡到 socket，再回到网卡</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">顺着 net/README：收包走 NAPI 批量轮询，发包走 qdisc；一个包在路径上始终是同一个 sk_buff</text>
+  <text x="30" y="88" font-size="10" fill="#3C6E9F" text-anchor="start" font-weight="700">收包 RX：网卡 → socket（左 → 右）</text>
+  <rect x="30" y="96" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="96" width="116" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="40" y="117" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">网卡 DMA</text>
+  <text x="40" y="135" font-size="8.3" fill="#33414F" text-anchor="start">收包环写缓冲</text>
+  <text x="40" y="149" font-size="8.3" fill="#33414F" text-anchor="start">数据先进内核页</text>
+  <path d="M172 137 L183 137" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="186" y="96" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="198" y="96" width="116" height="4" rx="2" fill="#C8553D"/>
+  <text x="196" y="117" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">硬中断</text>
+  <text x="196" y="135" font-size="8.3" fill="#33414F" text-anchor="start">只做最小登记</text>
+  <text x="196" y="149" font-size="8.3" fill="#33414F" text-anchor="start">关本网卡中断</text>
+  <path d="M328 137 L339 137" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="342" y="96" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="354" y="96" width="116" height="4" rx="2" fill="#C08A2E"/>
+  <text x="352" y="117" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">NET_RX 软中断</text>
+  <text x="352" y="135" font-size="8.3" fill="#33414F" text-anchor="start">NAPI poll 批量取</text>
+  <text x="352" y="149" font-size="8.3" fill="#33414F" text-anchor="start">budget 限制单次</text>
+  <path d="M484 137 L495 137" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="498" y="96" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="96" width="116" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="508" y="117" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">IP / 路由</text>
+  <text x="508" y="135" font-size="8.3" fill="#33414F" text-anchor="start">校验、路由决策</text>
+  <text x="508" y="149" font-size="8.3" fill="#33414F" text-anchor="start">netfilter 钩子</text>
+  <path d="M640 137 L651 137" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="654" y="96" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="666" y="96" width="116" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="664" y="117" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">TCP / UDP</text>
+  <text x="664" y="135" font-size="8.3" fill="#33414F" text-anchor="start">排序、ACK、拥塞</text>
+  <text x="664" y="149" font-size="8.3" fill="#33414F" text-anchor="start">TCP 状态机</text>
+  <path d="M796 137 L807 137" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="810" y="96" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="822" y="96" width="116" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="820" y="117" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">socket 队列</text>
+  <text x="820" y="135" font-size="8.3" fill="#33414F" text-anchor="start">sk_buff 挂到队列</text>
+  <text x="820" y="149" font-size="8.3" fill="#33414F" text-anchor="start">唤醒 epoll/读进程</text>
+  <text x="190" y="206" font-size="10" fill="#C8553D" text-anchor="start" font-weight="700">发包 TX：socket → 网卡（右 → 左）</text>
+  <rect x="30" y="214" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="214" width="116" height="4" rx="2" fill="#6C7A88"/>
+  <text x="40" y="235" font-size="9.6" fill="#22303C" text-anchor="start" font-weight="700">发出并回收</text>
+  <text x="40" y="253" font-size="8.3" fill="#33414F" text-anchor="start">DMA 发往网线</text>
+  <text x="40" y="267" font-size="8.3" fill="#33414F" text-anchor="start">TX 完成中断清理</text>
+  <path d="M183 255 L172 255" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="186" y="214" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="198" y="214" width="116" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="196" y="235" font-size="9.6" fill="#22303C" text-anchor="start" font-weight="700">网卡驱动</text>
+  <text x="196" y="253" font-size="8.3" fill="#33414F" text-anchor="start">ndo_start_xmit</text>
+  <text x="196" y="267" font-size="8.3" fill="#33414F" text-anchor="start">描述符挂发送环</text>
+  <path d="M339 255 L328 255" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="342" y="214" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="354" y="214" width="116" height="4" rx="2" fill="#C08A2E"/>
+  <text x="352" y="235" font-size="9.6" fill="#22303C" text-anchor="start" font-weight="700">qdisc 排队</text>
+  <text x="352" y="253" font-size="8.3" fill="#33414F" text-anchor="start">fq_codel / HTB / TBF</text>
+  <text x="352" y="267" font-size="8.3" fill="#33414F" text-anchor="start">流控与整形</text>
+  <path d="M495 255 L484 255" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="498" y="214" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="214" width="116" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="508" y="235" font-size="9.6" fill="#22303C" text-anchor="start" font-weight="700">IP / 路由 / 邻居</text>
+  <text x="508" y="253" font-size="8.3" fill="#33414F" text-anchor="start">查 FIB、ARP/ND</text>
+  <text x="508" y="267" font-size="8.3" fill="#33414F" text-anchor="start">TTL/分片</text>
+  <path d="M651 255 L640 255" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="654" y="214" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="666" y="214" width="116" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="664" y="235" font-size="9.6" fill="#22303C" text-anchor="start" font-weight="700">TCP 分段 / 重传</text>
+  <text x="664" y="253" font-size="8.3" fill="#33414F" text-anchor="start">拥塞窗口、TSO/GSO</text>
+  <text x="664" y="267" font-size="8.3" fill="#33414F" text-anchor="start">等待 ACK</text>
+  <path d="M807 255 L796 255" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="810" y="214" width="140" height="82" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="822" y="214" width="116" height="4" rx="2" fill="#C8553D"/>
+  <text x="820" y="235" font-size="9.6" fill="#22303C" text-anchor="start" font-weight="700">socket 发送队列</text>
+  <text x="820" y="253" font-size="8.3" fill="#33414F" text-anchor="start">write/sendmsg 入队</text>
+  <text x="820" y="267" font-size="8.3" fill="#33414F" text-anchor="start">非阻塞时可能满</text>
+  <path d="M880 180 L880 212" fill="none" stroke="#6C7A88" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#ar)"/>
+  <text x="888" y="202" font-size="8.2" fill="#6C7A88" text-anchor="start">应用发送</text>
+  <path d="M100 212 L100 182" fill="none" stroke="#6C7A88" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#ar)"/>
+  <text x="30" y="322" font-size="10" fill="#8A6A4F" text-anchor="start" font-weight="700">贯穿各层的公共设施</text>
+  <rect x="30" y="332" width="210" height="62" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="332" width="186" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="40" y="352" font-size="9.3" fill="#22303C" text-anchor="start" font-weight="700">sk_buff（SKB）</text>
+  <text x="40" y="368" font-size="8" fill="#33414F" text-anchor="start">一个包从驱动到 socket 的载体</text>
+  <text x="40" y="381.5" font-size="8" fill="#33414F" text-anchor="start">head/data/tail/end 指针</text>
+  <rect x="260" y="332" width="210" height="62" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="272" y="332" width="186" height="4" rx="2" fill="#C8553D"/>
+  <text x="270" y="352" font-size="9.3" fill="#22303C" text-anchor="start" font-weight="700">netfilter / nftables</text>
+  <text x="270" y="368" font-size="8" fill="#33414F" text-anchor="start">在 IP / 本地入口挂的钩子</text>
+  <text x="270" y="381.5" font-size="8" fill="#33414F" text-anchor="start">过滤、NAT、连接跟踪</text>
+  <rect x="490" y="332" width="210" height="62" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="502" y="332" width="186" height="4" rx="2" fill="#C08A2E"/>
+  <text x="500" y="352" font-size="9.3" fill="#22303C" text-anchor="start" font-weight="700">netlink / tc 配置</text>
+  <text x="500" y="368" font-size="8" fill="#33414F" text-anchor="start">路由、邻居、qdisc 的内核总线</text>
+  <text x="500" y="381.5" font-size="8" fill="#33414F" text-anchor="start">ip / ss / tc 背后都靠它</text>
+  <rect x="720" y="332" width="210" height="62" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="732" y="332" width="186" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="730" y="352" font-size="9.3" fill="#22303C" text-anchor="start" font-weight="700">虚拟设备与其他</text>
+  <text x="730" y="368" font-size="8" fill="#33414F" text-anchor="start">bridge / veth / bonding / VXLAN</text>
+  <text x="730" y="381.5" font-size="8" fill="#33414F" text-anchor="start">IPv6 · ICMP · MPTCP 见分册</text>
+  <rect x="30" y="408" width="920" height="96" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="431" font-size="9.1" fill="#33414F" text-anchor="start">收包：硬中断只做登记（记缓冲、关中断、触发 NET_RX）→ NAPI 在软中断里按 budget 批量取包，避免每包一次中断。</text>
+  <text x="46" y="451" font-size="9.1" fill="#33414F" text-anchor="start">每个包一个 sk_buff：沿 IP / TCP 逐层剥头和查表，最后按四元组找到 socket，挂进接收队列并唤醒等待者。</text>
+  <text x="46" y="471" font-size="9.1" fill="#33414F" text-anchor="start">发包：sendmsg 入发送队列 → TCP 分段/拥塞 → IP/路由/邻居 → qdisc 排队 → 驱动 DMA；发送完成中断回收 SKB，数据在 ACK 前不能释放。</text>
+</svg>

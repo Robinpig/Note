@@ -266,6 +266,7 @@ struct ext4_dir_entry_2 {
 - [Minix](/docs/CS/OS/Linux/fs/Minix.md)
 - [IO Stack](/docs/CS/OS/Linux/IO/IO.md)
 - [io_uring](/docs/CS/OS/Linux/IO/io_uring.md)
+- [性能排查：I/O](/docs/CS/OS/Linux/Performance/IO.md) — fsync、回写与文件系统延迟
 
 ## References
 

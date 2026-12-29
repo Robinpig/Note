@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="910" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="921" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="660" fill="#FCFBF6"/>
+  <rect width="1200" height="660" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">conntrack 生命周期：先建临时条目，NAT 定型，最后确认落表</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜首包不在哈希表里公开；NAT 只改写一次 reply tuple；POST_ROUTING / LOCAL_IN 末端才 confirm</text>
+  <rect x="36" y="86" width="350" height="156" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="86" width="334" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="105" font-size="8.6" fill="#22303C" text-anchor="start" font-weight="700">① 首包进来：查表未命中</text>
+  <text x="46" y="121" font-size="7.2" fill="#33414F" text-anchor="start">nf_conntrack_in: 解析四层偏移与协议号</text>
+  <text x="46" y="135" font-size="7.2" fill="#33414F" text-anchor="start">resolve_normal_ct: 取 tuple + zone</text>
+  <text x="46" y="149" font-size="7.2" fill="#33414F" text-anchor="start">original / reply 两个方向各查一次哈希</text>
+  <text x="46" y="163" font-size="7.2" fill="#33414F" text-anchor="start">未命中 -&gt; init_conntrack 分配 nf_conn</text>
+  <text x="46" y="177" font-size="7.2" fill="#33414F" text-anchor="start">生成 reply tuple；未确认条目不发布</text>
+  <text x="46" y="191" font-size="7.2" fill="#33414F" text-anchor="start">SKB-&gt;_nfct 临时持有它（unconfirmed）</text>
+  <rect x="412" y="86" width="350" height="156" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="420" y="86" width="334" height="3" rx="2" fill="#C08A2E"/>
+  <text x="422" y="105" font-size="8.6" fill="#22303C" text-anchor="start" font-weight="700">② NAT：首包定型，后续复用</text>
+  <text x="422" y="121" font-size="7.2" fill="#33414F" text-anchor="start">nf_nat_inet_fn (-100 DNAT / +100 SNAT)</text>
+  <text x="422" y="135" font-size="7.2" fill="#33414F" text-anchor="start">只对 NEW / RELATED 且未初始化方向执行</text>
+  <text x="422" y="149" font-size="7.2" fill="#33414F" text-anchor="start">nf_nat_setup_info: 选唯一新 tuple</text>
+  <text x="422" y="163" font-size="7.2" fill="#33414F" text-anchor="start">alter_reply(): 改写 conntrack 的 reply tuple</text>
+  <text x="422" y="177" font-size="7.2" fill="#33414F" text-anchor="start">置 IPS_SRC/DST_NAT 与 *_DONE</text>
+  <text x="422" y="191" font-size="7.2" fill="#33414F" text-anchor="start">后续包不再匹配规则，nf_nat_packet 套映射</text>
+  <rect x="788" y="86" width="376" height="156" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="796" y="86" width="360" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="798" y="105" font-size="8.6" fill="#22303C" text-anchor="start" font-weight="700">③ Confirm：发布到全局哈希</text>
+  <text x="798" y="121" font-size="7.2" fill="#33414F" text-anchor="start">POST_ROUTING / LOCAL_IN 末端 INT_MAX</text>
+  <text x="798" y="135" font-size="7.2" fill="#33414F" text-anchor="start">__nf_conntrack_confirm(): 只确认原始方向</text>
+  <text x="798" y="149" font-size="7.2" fill="#33414F" text-anchor="start">按序锁 original / reply 两个桶</text>
+  <text x="798" y="163" font-size="7.2" fill="#33414F" text-anchor="start">复检冲突；插入两个哈希节点</text>
+  <text x="798" y="177" font-size="7.2" fill="#33414F" text-anchor="start">先插入、内存屏障、后置 IPS_CONFIRMED</text>
+  <text x="798" y="191" font-size="7.2" fill="#33414F" text-anchor="start">撞流：能 merge 就复用赢家，否则丢包</text>
+  <path d="M386 164 L408 164" fill="none" stroke="#6C7A88" stroke-width="1.8" marker-end="url(#ar)"/>
+  <path d="M762 164 L784 164" fill="none" stroke="#6C7A88" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="397" y="153" font-size="6.8" fill="#6C7A88" text-anchor="middle">改映射</text>
+  <text x="773" y="153" font-size="6.8" fill="#6C7A88" text-anchor="middle">落表</text>
+  <rect x="36" y="270" width="350" height="146" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="270" width="334" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="46" y="289" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">规则看到的 ct state 是派生视图</text>
+  <text x="46" y="305" font-size="7.2" fill="#33414F" text-anchor="start">NEW：命中原始方向，且还没见过回包</text>
+  <text x="46" y="319" font-size="7.2" fill="#33414F" text-anchor="start">ESTABLISHED：见过回包（IPS_SEEN_REPLY）</text>
+  <text x="46" y="333" font-size="7.2" fill="#33414F" text-anchor="start">  或直接命中 reply 方向</text>
+  <text x="46" y="347" font-size="7.2" fill="#33414F" text-anchor="start">RELATED：带 IPS_EXPECTED（helper 预期）</text>
+  <text x="46" y="361" font-size="7.2" fill="#33414F" text-anchor="start">换算依据：tuple 方向 + ct-&gt;status</text>
+  <text x="46" y="375" font-size="7.2" fill="#33414F" text-anchor="start">不是 nf_conn 里另存的状态字符串</text>
+  <rect x="412" y="270" width="350" height="146" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="420" y="270" width="334" height="3" rx="2" fill="#2B7A78"/>
+  <text x="422" y="289" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">已确认后的快路径</text>
+  <text x="422" y="305" font-size="7.2" fill="#33414F" text-anchor="start">后续包：一个 tuple 折半查哈希，命中后复用</text>
+  <text x="422" y="319" font-size="7.2" fill="#33414F" text-anchor="start">NAT 方向：nf_nat_packet 按方向选状态位</text>
+  <text x="422" y="333" font-size="7.2" fill="#33414F" text-anchor="start">  reply 方向把 IPS_SRC/DST_NAT 取反</text>
+  <text x="422" y="347" font-size="7.2" fill="#33414F" text-anchor="start">出接口变化：nf_nat_oif_changed 丢弃并杀条目</text>
+  <text x="422" y="361" font-size="7.2" fill="#33414F" text-anchor="start">flowtable 命中：后续包从 ingress 直接旁路</text>
+  <text x="422" y="375" font-size="7.2" fill="#33414F" text-anchor="start">  不再逐条执行 conntrack / NAT / filter</text>
+  <rect x="788" y="270" width="376" height="146" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="796" y="270" width="360" height="3" rx="2" fill="#B03A2E"/>
+  <text x="798" y="289" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">容量、超时与淘汰</text>
+  <text x="798" y="305" font-size="7.2" fill="#33414F" text-anchor="start">nf_conntrack_max 按 netns 限制条目数</text>
+  <text x="798" y="319" font-size="7.2" fill="#33414F" text-anchor="start">满表：early_drop 先扫邻近桶淘汰可丢条目</text>
+  <text x="798" y="333" font-size="7.2" fill="#33414F" text-anchor="start">仍无空间 -&gt; table full, dropping packet</text>
+  <text x="798" y="347" font-size="7.2" fill="#33414F" text-anchor="start">超时来自协议跟踪器（TCP / UDP / ICMP 各不同）</text>
+  <text x="798" y="361" font-size="7.2" fill="#33414F" text-anchor="start">GC worker 周期清过期、参与 early drop</text>
+  <text x="798" y="375" font-size="7.2" fill="#33414F" text-anchor="start">观测：conntrack -S / -L，nf_conntrack_count</text>
+  <path d="M398 158 L398 240" fill="none" stroke="#C08A2E" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+  <path d="M398 240 L398 256 L211 256 L211 266" fill="none" stroke="#C08A2E" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar5)"/>
+  <rect x="36" y="442" width="1128" height="196" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="468" font-size="9.6" fill="#22303C" text-anchor="start" font-weight="700">把一条流放回时间线：同一挂载点按优先级升序执行，各阶段只做自己的那一步</text>
+  <rect x="52" y="484" width="258" height="82" rx="6" fill="#FFFFFF" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="62" y="504" font-size="8.2" fill="#3C6E9F" text-anchor="start" font-weight="700">PRE_ROUTING</text>
+  <text x="62" y="521" font-size="6.9" fill="#33414F" text-anchor="start">defrag -400</text>
+  <text x="62" y="534.2" font-size="6.9" fill="#33414F" text-anchor="start">raw -300</text>
+  <text x="62" y="547.4" font-size="6.9" fill="#33414F" text-anchor="start">conntrack -200</text>
+  <text x="62" y="560.6" font-size="6.9" fill="#33414F" text-anchor="start">mangle -150</text>
+  <text x="62" y="573.8" font-size="6.9" fill="#33414F" text-anchor="start">DNAT -100</text>
+  <path d="M312 525 L326 525" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="328" y="484" width="258" height="82" rx="6" fill="#FFFFFF" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="338" y="504" font-size="8.2" fill="#3C6E9F" text-anchor="start" font-weight="700">路由判定</text>
+  <text x="338" y="521" font-size="6.9" fill="#33414F" text-anchor="start">本机收 -&gt; LOCAL_IN</text>
+  <text x="338" y="534.2" font-size="6.9" fill="#33414F" text-anchor="start">非本机 -&gt; FORWARD</text>
+  <text x="338" y="547.4" font-size="6.9" fill="#33414F" text-anchor="start">无路/策略 -&gt; drop</text>
+  <path d="M588 525 L602 525" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="604" y="484" width="258" height="82" rx="6" fill="#FFFFFF" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="614" y="504" font-size="8.2" fill="#3C6E9F" text-anchor="start" font-weight="700">FORWARD</text>
+  <text x="614" y="521" font-size="6.9" fill="#33414F" text-anchor="start">filter / nft 链</text>
+  <text x="614" y="534.2" font-size="6.9" fill="#33414F" text-anchor="start">conntrack 状态已可见</text>
+  <text x="614" y="547.4" font-size="6.9" fill="#33414F" text-anchor="start">拒绝/放行都在这里</text>
+  <path d="M864 525 L878 525" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="880" y="484" width="258" height="82" rx="6" fill="#FFFFFF" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="890" y="504" font-size="8.2" fill="#2E7D5B" text-anchor="start" font-weight="700">POST_ROUTING</text>
+  <text x="890" y="521" font-size="6.9" fill="#33414F" text-anchor="start">SNAT +100</text>
+  <text x="890" y="534.2" font-size="6.9" fill="#33414F" text-anchor="start">helper +300</text>
+  <text x="890" y="547.4" font-size="6.9" fill="#33414F" text-anchor="start">confirm INT_MAX</text>
+  <text x="52" y="593" font-size="7.8" fill="#33414F" text-anchor="start" font-weight="700">读法：上排是首包“分配 -&gt; NAT 定型 -&gt; 发布”的三步；中排是发布后规则如何看到状态、快路径如何复用、表满如何淘汰。</text>
+  <text x="52" y="611.5" font-size="7.8" fill="#33414F" text-anchor="start" font-weight="700">最容易误解：NEW 不等于“哈希表里没有”，unconfirmed 才是没落表；ESTABLISHED 也不是单独存出来的，而是由方向和 SEEN_REPLY 位换算。</text>
+  <text x="52" y="630" font-size="7.8" fill="#33414F" text-anchor="start" font-weight="700">排障：表满先看短连接 churn/超时与是否需要跟踪（notrack），不要只加 max；NAT 不通先核对 conntrack -L 的 reply tuple 与出口。</text>
+  <text x="52" y="648.5" font-size="7.8" fill="#33414F" text-anchor="start" font-weight="700">源码：net/netfilter/nf_conntrack_core.c、nf_nat_core.c、nf_nat_proto.c、nf_flow_table_ip.c；include/linux/netfilter.h。</text>
+</svg>

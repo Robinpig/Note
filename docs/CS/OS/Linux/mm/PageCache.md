@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 The *page cache* is the main disk cache used by the Linux kernel. In most cases, the kernel refers to the page cache when reading from or writing to disk. 
 New pages are added to the page cache to satisfy User Mode processes’s read requests. 
 If the page is not already in the cache, a new entry is added to the cache and filled with the data read from the disk. 
@@ -272,7 +274,7 @@ struct address_space {
 } __attribute__((aligned(sizeof(long))));
 ```
 
-radix_tree 时代的关键设计（读老代码仍会遇到；6.x 已演进为 XArray，`radix_tree_lookup` → `xa_load`，但"按 offset 索引 + 标记向上传播"的设计未变）：
+radix_tree 时代的关键设计（读老代码仍会遇到；7.2.7 中已演进为 XArray，`radix_tree_lookup` → `xa_load`，但"按 offset 索引 + 标记向上传播"的设计未变）：
 
 - 节点含 64 个 `slots` 指针与 `offset`/`count`，叶子指向 `struct page`（`page->index` 为文件内页偏移，`page->mapping` 指回 address_space）；
 - 深度决定容量：4K 页 + 64 分支时，深 1 可索引 256K，深 2 16M，深 6 达 64T；
@@ -1410,6 +1412,7 @@ Linux内核主要是通过/proc和/sys把系统信息导出给用户，当你不
 
 - [内存管理知识地图](/docs/CS/OS/Linux/mm/README.md)
 - [Java NIO](/docs/CS/Java/JDK/IO/NIO.md)
+- [性能排查：Memory](/docs/CS/OS/Linux/Performance/Memory.md) · [性能排查：I/O](/docs/CS/OS/Linux/Performance/IO.md) — dirty/refault 与应用侧读排障
 
 
 

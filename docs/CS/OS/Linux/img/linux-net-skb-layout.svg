@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="861" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="872" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#FCFBF6"/>
+  <rect width="1200" height="640" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">sk_buff 的三层内存：元数据、线性头、页片段</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜sk_buff 自己不装数据；head 指向缓冲区，真正的大块载荷挂在 skb_shared_info 的 frags / frag_list 上</text>
+  <rect x="36" y="88" width="302" height="232" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="88" width="286" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="107" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">struct sk_buff：每包一份的元数据</text>
+  <text x="46" y="123" font-size="7.4" fill="#33414F" text-anchor="start">队列：next / prev / list_node</text>
+  <text x="46" y="137" font-size="7.4" fill="#33414F" text-anchor="start">归属：sk、dev、destructor</text>
+  <text x="46" y="151" font-size="7.4" fill="#33414F" text-anchor="start">路由：_skb_refdst、_nfct、mark</text>
+  <text x="46" y="165" font-size="7.4" fill="#33414F" text-anchor="start">长度：len（总长）、data_len（页片段）</text>
+  <text x="46" y="179" font-size="7.4" fill="#33414F" text-anchor="start">指针：head / data / tail / end</text>
+  <text x="46" y="193" font-size="7.4" fill="#33414F" text-anchor="start">记账：truesize、users、alloc_cpu</text>
+  <text x="46" y="207" font-size="7.4" fill="#33414F" text-anchor="start">层头偏移：mac / network / transport</text>
+  <text x="46" y="221" font-size="7.4" fill="#33414F" text-anchor="start">控制块：cb[48]（各层临时私有）</text>
+  <text x="46" y="235" font-size="7.4" fill="#33414F" text-anchor="start">校验/分片：ip_summed、csum、gso_*</text>
+  <text x="360" y="101" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">一个 head 缓冲区（可能来自 kmalloc，也可能来自 page_frag / page_pool）</text>
+  <rect x="360" y="112" width="118" height="96" rx="4" fill="#EEF2F7" stroke="#3C6E9F" stroke-width="1.4" filter="url(#none)"/>
+  <rect x="478" y="112" width="282" height="96" rx="4" fill="#FFF8E8" stroke="#C08A2E" stroke-width="1.4" filter="url(#none)"/>
+  <rect x="760" y="112" width="128" height="96" rx="4" fill="#F2F8F4" stroke="#2E7D5B" stroke-width="1.4" filter="url(#none)"/>
+  <rect x="888" y="112" width="276" height="96" rx="4" fill="#F6EEF8" stroke="#7A5AA6" stroke-width="1.4" filter="url(#none)"/>
+  <text x="419" y="162" font-size="8.8" fill="#3C6E9F" text-anchor="middle" font-weight="700">headroom</text>
+  <text x="619" y="156" font-size="8.8" fill="#8A5A1F" text-anchor="middle" font-weight="700">linear data / headlen</text>
+  <text x="619" y="174" font-size="7.3" fill="#33414F" text-anchor="middle">skb-&gt;data 到 skb_tail_pointer</text>
+  <text x="824" y="162" font-size="8.8" fill="#2E7D5B" text-anchor="middle" font-weight="700">tailroom</text>
+  <text x="1026" y="142" font-size="8.8" fill="#7A5AA6" text-anchor="middle" font-weight="700">skb_shared_info 在 end 处</text>
+  <text x="1026" y="160" font-size="7" fill="#33414F" text-anchor="middle">nr_frags · dataref · gso_* · flags · frag_list</text>
+  <text x="1026" y="178" font-size="7" fill="#33414F" text-anchor="middle">frags[0..MAX_SKB_FRAGS]（page, offset, len）</text>
+  <text x="360" y="228" font-size="7.8" fill="#22303C" text-anchor="start" font-weight="700">head</text>
+  <text x="478" y="228" font-size="7.8" fill="#22303C" text-anchor="start" font-weight="700">data</text>
+  <text x="760" y="228" font-size="7.8" fill="#22303C" text-anchor="start" font-weight="700">tail</text>
+  <text x="888" y="228" font-size="7.8" fill="#22303C" text-anchor="start" font-weight="700">end</text>
+  <line x1="360" y1="212" x2="360" y2="224" stroke="#8A94A0" stroke-width="1.1"/>
+  <line x1="478" y1="212" x2="478" y2="224" stroke="#8A94A0" stroke-width="1.1"/>
+  <line x1="760" y1="212" x2="760" y2="224" stroke="#8A94A0" stroke-width="1.1"/>
+  <line x1="888" y1="212" x2="888" y2="224" stroke="#8A94A0" stroke-width="1.1"/>
+  <text x="360" y="262" font-size="9.2" fill="#7A5AA6" text-anchor="start" font-weight="700">frags[]：真正的载荷可以散在多个页片段里，不要求连续，也不必复制进 head</text>
+  <rect x="360" y="274" width="140" height="48" rx="6" fill="#FBF7FF" stroke="#B9A6CF" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="370" y="293" font-size="8.1" fill="#7A5AA6" text-anchor="start" font-weight="700">frag[0]</text>
+  <text x="370" y="309" font-size="7" fill="#33414F" text-anchor="start">page + offset + len</text>
+  <rect x="514" y="274" width="140" height="48" rx="6" fill="#FBF7FF" stroke="#B9A6CF" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="524" y="293" font-size="8.1" fill="#7A5AA6" text-anchor="start" font-weight="700">frag[1]</text>
+  <text x="524" y="309" font-size="7" fill="#33414F" text-anchor="start">page + offset + len</text>
+  <rect x="668" y="274" width="140" height="48" rx="6" fill="#FBF7FF" stroke="#B9A6CF" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="678" y="293" font-size="8.1" fill="#7A5AA6" text-anchor="start" font-weight="700">frag[2]</text>
+  <text x="678" y="309" font-size="7" fill="#33414F" text-anchor="start">page + offset + len</text>
+  <rect x="822" y="274" width="140" height="48" rx="6" fill="#FBF7FF" stroke="#B9A6CF" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="832" y="293" font-size="8.1" fill="#7A5AA6" text-anchor="start" font-weight="700">frag[3]</text>
+  <text x="832" y="309" font-size="7" fill="#33414F" text-anchor="start">page + offset + len</text>
+  <rect x="974" y="274" width="190" height="48" rx="6" fill="#F4FAF7" stroke="#8AB9A2" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="984" y="293" font-size="8.1" fill="#2E7D5B" text-anchor="start" font-weight="700">frag_list → sk_buff</text>
+  <text x="984" y="309" font-size="7" fill="#33414F" text-anchor="start">链式分片 / GSO / 隧道</text>
+  <rect x="36" y="350" width="558" height="146" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="350" width="542" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="46" y="369" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">clone：复制元数据，不复制数据</text>
+  <text x="46" y="385" font-size="7.3" fill="#33414F" text-anchor="start">skb_clone() 分配第二个 sk_buff 结构</text>
+  <text x="46" y="399" font-size="7.3" fill="#33414F" text-anchor="start">两个 skb 的 head 指针指向同一块缓冲区</text>
+  <text x="46" y="413" font-size="7.3" fill="#33414F" text-anchor="start">skb_shared_info.dataref 加一，frags 页引用共享</text>
+  <text x="46" y="427" font-size="7.3" fill="#33414F" text-anchor="start">改头部前必须先 unclone / pskb_expand_head</text>
+  <text x="46" y="441" font-size="7.3" fill="#33414F" text-anchor="start">TCP 重传队列保留原 skb，发送链路上的是 clone</text>
+  <text x="46" y="455" font-size="7.3" fill="#33414F" text-anchor="start">payload 很长时，clone 的成本只是几十字节元数据</text>
+  <rect x="626" y="350" width="538" height="146" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="634" y="350" width="522" height="3" rx="2" fill="#2B7A78"/>
+  <text x="636" y="369" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">linearize / pull：按需把页数据搬进 head</text>
+  <text x="636" y="385" font-size="7.3" fill="#33414F" text-anchor="start">skb-&gt;len = headlen + data_len</text>
+  <text x="636" y="399" font-size="7.3" fill="#33414F" text-anchor="start">pskb_may_pull(len)：确保前 len 字节可线性访问</text>
+  <text x="636" y="413" font-size="7.3" fill="#33414F" text-anchor="start">若 headlen 不够，__pskb_pull_tail() 把页片段拷进 head</text>
+  <text x="636" y="427" font-size="7.3" fill="#33414F" text-anchor="start">pskb_expand_head()：重分配 head，复制头与 shared_info</text>
+  <text x="636" y="441" font-size="7.3" fill="#33414F" text-anchor="start">skb_copy_bits()：从线性区与 frags 拼接拷贝给上层</text>
+  <text x="636" y="455" font-size="7.3" fill="#33414F" text-anchor="start">代价原则：协议头要碰就拉平；载荷尽量留给接收方</text>
+  <rect x="36" y="516" width="1128" height="98" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="540" font-size="8.3" fill="#33414F" text-anchor="start" font-weight="700">读法：先把左边元数据和右边缓冲区分开看，再把 skb_shared_info 当作“缓冲区尾部的共享账本”。</text>
+  <text x="52" y="559.6" font-size="8.3" fill="#33414F" text-anchor="start" font-weight="700">三个长度别混：len 是整个包；data_len 在页片段 / frag_list 里；headlen = len - data_len 在 head 线性区里。</text>
+  <text x="52" y="579.2" font-size="8.3" fill="#33414F" text-anchor="start" font-weight="700">性能含义：truesize 是 slab / socket 记账用的真实内存；sendfile、MSG_ZEROCOPY、NAPI page_pool 都是让载荷停在页里，只搬运头。</text>
+  <text x="52" y="598.8" font-size="8.3" fill="#33414F" text-anchor="start" font-weight="700">源码：include/linux/skbuff.h 的 sk_buff / skb_shared_info；net/core/skbuff.c 的 __alloc_skb / skb_clone / pskb_expand_head。</text>
+</svg>

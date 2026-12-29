@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="512" viewBox="0 0 980 512" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="312" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="323" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="512" fill="#FCFBF6"/>
+  <rect width="980" height="512" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">设备模型：设备怎么被认出来，请求怎么落到硬件</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">顺着 dev/README：kobject/sysfs 打底 → bus/device/driver 的 match 与 probe → 三类设备接口 → udev 面向用户态</text>
+  <text x="30" y="86" font-size="10" fill="#8A6A4F" text-anchor="start" font-weight="700">用户态看到什么：/sys 看拓扑，udev 管节点，/dev 设备文件</text>
+  <rect x="30" y="96" width="290" height="62" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="96" width="266" height="4" rx="2" fill="#6C7A88"/>
+  <text x="42" y="116" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">sysfs（/sys）</text>
+  <text x="42" y="132" font-size="8.2" fill="#33414F" text-anchor="start">设备拓扑与属性文件</text>
+  <text x="42" y="145.5" font-size="8.2" fill="#33414F" text-anchor="start">目录与符号链接 = 绑定关系</text>
+  <rect x="345" y="96" width="290" height="62" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="357" y="96" width="266" height="4" rx="2" fill="#6C7A88"/>
+  <text x="357" y="116" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">udev（用户态）</text>
+  <text x="357" y="132" font-size="8.2" fill="#33414F" text-anchor="start">监听 uevent，在 devtmpfs 建节点</text>
+  <text x="357" y="145.5" font-size="8.2" fill="#33414F" text-anchor="start">稳定命名、设权限、按 modalias 加载模块</text>
+  <rect x="660" y="96" width="290" height="62" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="672" y="96" width="266" height="4" rx="2" fill="#6C7A88"/>
+  <text x="672" y="116" font-size="9.9" fill="#22303C" text-anchor="start" font-weight="700">设备节点（/dev）</text>
+  <text x="672" y="132" font-size="8.2" fill="#33414F" text-anchor="start">字符设备：cdev / fops</text>
+  <text x="672" y="145.5" font-size="8.2" fill="#33414F" text-anchor="start">块设备：gendisk / blk-mq</text>
+  <text x="30" y="186" font-size="10" fill="#8A6A4F" text-anchor="start" font-weight="700">内核设备模型的三支柱（都内嵌 kobject，自动获得命名/sysfs/电源/热插拔）</text>
+  <rect x="30" y="196" width="290" height="74" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="196" width="266" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="42" y="218" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">struct device</text>
+  <text x="42" y="236" font-size="8.3" fill="#33414F" text-anchor="start">设备实例：挂在哪条 bus、父设备是谁</text>
+  <text x="42" y="250.5" font-size="8.3" fill="#33414F" text-anchor="start">内嵌 kobject，出现在 /sys/devices/...</text>
+  <rect x="345" y="196" width="290" height="74" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="357" y="196" width="266" height="4" rx="2" fill="#C08A2E"/>
+  <text x="357" y="218" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">struct bus_type</text>
+  <text x="357" y="236" font-size="8.3" fill="#33414F" text-anchor="start">总线：pci / usb / i2c / spi / platform</text>
+  <text x="357" y="250.5" font-size="8.3" fill="#33414F" text-anchor="start">match() 拿 id_table 或 DT compatible 比对</text>
+  <rect x="660" y="196" width="290" height="74" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="672" y="196" width="266" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="672" y="218" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">struct device_driver</text>
+  <text x="672" y="236" font-size="8.3" fill="#33414F" text-anchor="start">驱动：probe() 接管硬件并申请资源</text>
+  <text x="672" y="250.5" font-size="8.3" fill="#33414F" text-anchor="start">remove() 解绑释放；失败则 probe 回滚</text>
+  <path d="M322 232 L343 232" fill="none" stroke="#8A94A0" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="332" y="224" font-size="7.6" fill="#6C7A88" text-anchor="middle">注册</text>
+  <path d="M637 232 L658 232" fill="none" stroke="#8A94A0" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="647" y="224" font-size="7.6" fill="#6C7A88" text-anchor="middle">match</text>
+  <path d="M658 248 L637 248" fill="none" stroke="#8A94A0" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="647" y="262" font-size="7.6" fill="#6C7A88" text-anchor="middle">probe</text>
+  <text x="30" y="298" font-size="10" fill="#8A6A4F" text-anchor="start" font-weight="700">绑定之后：probe 成功 → 驱动通过三类接口把能力交出去</text>
+  <rect x="30" y="308" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="308" width="266" height="4" rx="2" fill="#C8553D"/>
+  <text x="42" y="329" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">三类设备接口</text>
+  <text x="42" y="347" font-size="8.2" fill="#33414F" text-anchor="start">字符：cdev + file_operations</text>
+  <text x="42" y="360.5" font-size="8.2" fill="#33414F" text-anchor="start">块：gendisk + request_queue/blk-mq</text>
+  <text x="42" y="374" font-size="8.2" fill="#33414F" text-anchor="start">网络：net_device（无 /dev 节点）</text>
+  <rect x="345" y="308" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="357" y="308" width="266" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="357" y="329" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">硬件信息来源</text>
+  <text x="357" y="347" font-size="8.2" fill="#33414F" text-anchor="start">设备树（ARM/ARM64/RISC-V）</text>
+  <text x="357" y="360.5" font-size="8.2" fill="#33414F" text-anchor="start">ACPI（x86 服务器/PC）</text>
+  <text x="357" y="374" font-size="8.2" fill="#33414F" text-anchor="start">platform_device：虚拟总线上的设备</text>
+  <rect x="660" y="308" width="290" height="84" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="672" y="308" width="266" height="4" rx="2" fill="#C08A2E"/>
+  <text x="672" y="329" font-size="10" fill="#22303C" text-anchor="start" font-weight="700">资源与中断</text>
+  <text x="672" y="347" font-size="8.2" fill="#33414F" text-anchor="start">request_irq / 中断处理</text>
+  <text x="672" y="360.5" font-size="8.2" fill="#33414F" text-anchor="start">DMA / regmap / pinctrl / GPIO / clk</text>
+  <text x="672" y="374" font-size="8.2" fill="#33414F" text-anchor="start">ioremap / pci_iomap 映射寄存器</text>
+  <line x1="175" y1="160" x2="175" y2="194" stroke="#B9C2CC" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <line x1="490" y1="160" x2="490" y2="194" stroke="#B9C2CC" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <line x1="805" y1="160" x2="805" y2="194" stroke="#B9C2CC" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <rect x="30" y="406" width="920" height="90" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="428" font-size="9" fill="#33414F" text-anchor="start">读法：设备从设备树 / ACPI / 总线枚举三种来源出现 → device 挂到 bus → bus.match() 找到 driver → probe() 接管硬件并申请资源 → sysfs 与 uevent 暴露给用户态。</text>
+  <text x="46" y="447" font-size="9" fill="#33414F" text-anchor="start">边界：驱动只碰硬件；字符 / 块 / 网络三类接口把能力交给上层子系统；input 子系统再把事件设备与处理端解耦（dev/input）。</text>
+  <text x="46" y="466" font-size="9" fill="#33414F" text-anchor="start">注意：udev 是用户态策略（命名、权限、加载模块），不是内核的一部分；冷启动经 coldplug 补发 add 事件，与热插拔走同一套规则。</text>
+</svg>

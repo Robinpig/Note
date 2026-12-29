@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="680" viewBox="0 0 1000 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="813" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="824" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="680" fill="#FCFBF6"/>
+  <rect width="1000" height="680" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">发送队列：qdisc 的入队、出队与反压</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7：qdisc 是 txq 上的可插拔调度器；本进程按配额发送，配额用尽或设备忙时交给 NET_TX_SOFTIRQ 续跑</text>
+  <rect x="30" y="82" width="940" height="218" rx="10" fill="#F9FBFD" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="916" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="106" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">发送主路径：从 dev_queue_xmit 到硬件 TX ring</text>
+  <rect x="44" y="130" width="112" height="48" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="52" y="130" width="96" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="55" y="150" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">dev_queue_xmit</text>
+  <rect x="174" y="130" width="130" height="48" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="182" y="130" width="114" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="185" y="150" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">netdev_core_pick_tx</text>
+  <text x="185" y="168" font-size="6.9" fill="#33414F" text-anchor="start">选 txq，取 txq-&gt;qdisc</text>
+  <rect x="322" y="130" width="104" height="48" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="330" y="130" width="88" height="3" rx="2" fill="#C08A2E"/>
+  <text x="333" y="150" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">enqueue</text>
+  <text x="333" y="168" font-size="7.7" fill="#33414F" text-anchor="start">分类 + 入队</text>
+  <rect x="444" y="130" width="108" height="48" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="452" y="130" width="92" height="3" rx="2" fill="#2B7A78"/>
+  <text x="455" y="150" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">__qdisc_run</text>
+  <text x="455" y="168" font-size="7.7" fill="#33414F" text-anchor="start">循环 qdisc_restart</text>
+  <rect x="570" y="130" width="88" height="48" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="578" y="130" width="72" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="581" y="150" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">dequeue</text>
+  <text x="581" y="168" font-size="7.7" fill="#33414F" text-anchor="start">按策略选包</text>
+  <rect x="676" y="130" width="122" height="48" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="684" y="130" width="106" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="687" y="150" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">sch_direct_xmit</text>
+  <text x="687" y="168" font-size="7.7" fill="#33414F" text-anchor="start">dev_hard_start_xmit</text>
+  <rect x="816" y="130" width="132" height="48" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="824" y="130" width="116" height="3" rx="2" fill="#B03A2E"/>
+  <text x="827" y="150" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">ndo_start_xmit</text>
+  <text x="827" y="168" font-size="7.7" fill="#33414F" text-anchor="start">驱动 TX ring / DMA</text>
+  <path d="M156 154 L172 154" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M304 154 L320 154" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M426 154 L442 154" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M552 154 L568 154" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M658 154 L674 154" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M798 154 L814 154" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="46" y="202" font-size="7.5" fill="#6C7A88" text-anchor="start">q-&gt;enqueue == NULL（noqueue 等）：绕过排队，直接 sch_direct_xmit</text>
+  <rect x="444" y="224" width="220" height="46" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="452" y="224" width="204" height="3" rx="2" fill="#C08A2E"/>
+  <text x="455" y="244" font-size="7.9" fill="#22303C" text-anchor="start" font-weight="700">配额用尽 / 设备 busy（requeue）</text>
+  <text x="455" y="262" font-size="6.9" fill="#33414F" text-anchor="start">dev_requeue_skb → next_sched / __netif_schedule</text>
+  <rect x="700" y="224" width="248" height="46" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="708" y="224" width="232" height="3" rx="2" fill="#2B7A78"/>
+  <text x="711" y="244" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">NET_TX_SOFTIRQ → net_tx_action</text>
+  <text x="711" y="262" font-size="7" fill="#33414F" text-anchor="start">继续 __qdisc_run，把剩余包发出</text>
+  <path d="M498 196 L498 222" fill="none" stroke="#C08A2E" stroke-width="1.9" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+  <path d="M664 246 L698 246" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M824 224 L824 204 Q824 196 816 196 L752 196 L752 180" fill="none" stroke="#2E7D5B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar4)"/>
+  <rect x="30" y="318" width="455" height="300" rx="10" fill="#FAFCF9" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="318" width="431" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="46" y="343" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">算法谱系：什么时候用哪类 qdisc</text>
+  <text x="46" y="366" font-size="7.6" fill="#33414F" text-anchor="start">· pfifo_fast：历史默认，三个 band 严格优先；无公平/AQM。</text>
+  <text x="46" y="380.2" font-size="7.6" fill="#33414F" text-anchor="start">· fq_codel：7.2.7 常见默认；1024 flows、10240 包/32MB 上限；</text>
+  <text x="46" y="394.4" font-size="7.6" fill="#33414F" text-anchor="start">  CoDel target=5ms、interval=100ms，按驻留时间丢包/ECN。</text>
+  <text x="46" y="408.6" font-size="7.6" fill="#33414F" text-anchor="start">· fq：按流 pacing / EDT，常作 HTB 叶子或配合 BBR。</text>
+  <text x="46" y="422.8" font-size="7.6" fill="#33414F" text-anchor="start">· tbf：令牌桶整形，长期平均 + 有界突发。</text>
+  <text x="46" y="437" font-size="7.6" fill="#33414F" text-anchor="start">· HTB：rate 保底 + ceil 借带宽；叶子仍应挂 fq_codel/fq。</text>
+  <text x="46" y="451.2" font-size="7.6" fill="#33414F" text-anchor="start">· prio/HFSC：严格优先级 / 带宽+延迟曲线 SLA。</text>
+  <text x="46" y="540" font-size="7.6" fill="#33414F" text-anchor="start" font-weight="700">分类器：u32 / fw(mark) / route / bpf；动作：police、mirred、vlan、nat。</text>
+  <text x="46" y="560" font-size="7.4" fill="#33414F" text-anchor="start">ingress qdisc 不是排队，而是入向裁决钩子（drop/redirect/police）；</text>
+  <text x="46" y="573.8" font-size="7.4" fill="#33414F" text-anchor="start">高性能入向处理更多用 XDP（驱动层，甚至网卡 offload）。</text>
+  <rect x="505" y="318" width="465" height="300" rx="10" fill="#FBF8F1" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="517" y="318" width="441" height="4" rx="2" fill="#C08A2E"/>
+  <text x="521" y="343" font-size="9.8" fill="#22303C" text-anchor="start" font-weight="700">反压与观测：包到底堆在哪一段</text>
+  <text x="521" y="366" font-size="7.5" fill="#33414F" text-anchor="start">· tc -s qdisc show dev eth0：qlen/backlog/drops/requeues、</text>
+  <text x="521" y="380.1" font-size="7.5" fill="#33414F" text-anchor="start">  ecn_mark 与 fq_codel 的 maxpacket；</text>
+  <text x="521" y="394.2" font-size="7.5" fill="#33414F" text-anchor="start">· 驱动 ring 满 → NETDEV_TX_BUSY → requeue，不是立刻丢；</text>
+  <text x="521" y="408.3" font-size="7.5" fill="#33414F" text-anchor="start">  持续 requeue 说明发送侧跟不上，队列会堆在 qdisc；</text>
+  <text x="521" y="422.4" font-size="7.5" fill="#33414F" text-anchor="start">· 队列太长 → bufferbloat；CoDel 盯驻留时间而非队列长度；</text>
+  <text x="521" y="436.5" font-size="7.5" fill="#33414F" text-anchor="start">· softirq 队首包唤醒延迟可伪装成“锁/应用慢”，看 %soft；</text>
+  <text x="521" y="450.6" font-size="7.5" fill="#33414F" text-anchor="start">· 排错顺序：qdisc drops/requeues → ethtool -S TX → 驱动/中断。</text>
+  <rect x="521" y="566" width="158.5" height="16" rx="7" fill="#FFFFFF" stroke="#C08A2E" stroke-width="0.9" filter="url(#soft)"/>
+  <text x="600.25" y="577.3" font-size="7.4" fill="#C08A2E" text-anchor="middle" font-weight="700">观察点：drops / requeues / qlen</text>
+  <rect x="30" y="628" width="940" height="38" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="44" y="652" font-size="8.7" fill="#33414F" text-anchor="start" font-weight="700">一句话：qdisc 决定“先发谁、丢谁、等多久”；enqueue/dequeue 是策略，requeue + NET_TX_SOFTIRQ 是反压。</text>
+</svg>

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="496" viewBox="0 0 980 496" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="304" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="315" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="496" fill="#FCFBF6"/>
+  <rect width="980" height="496" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">TCP 建连的两条系统调用链：服务端 listen/accept 与客户端 connect</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">中间两个队列是内核里三次握手真正经过的地方；accept 返回时连接已经是 ESTABLISHED</text>
+  <text x="30" y="92" font-size="10" fill="#3C6E9F" text-anchor="start" font-weight="700">服务端（Server）</text>
+  <rect x="30" y="100" width="200" height="70" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="100" width="176" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="42" y="122" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">socket()</text>
+  <text x="42" y="140" font-size="8.6" fill="#33414F" text-anchor="start">分配 socket / sock</text>
+  <text x="42" y="154.5" font-size="8.6" fill="#33414F" text-anchor="start">选择 AF_INET + SOCK_STREAM</text>
+  <path d="M232 135 L251 135" fill="none" stroke="#3C6E9F" stroke-width="1.9" marker-end="url(#ar2)"/>
+  <rect x="255" y="100" width="200" height="70" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="267" y="100" width="176" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="267" y="122" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">bind()</text>
+  <text x="267" y="140" font-size="8.6" fill="#33414F" text-anchor="start">绑定本地地址与端口</text>
+  <text x="267" y="154.5" font-size="8.6" fill="#33414F" text-anchor="start">冲突时由内核选端口或失败</text>
+  <path d="M457 135 L476 135" fill="none" stroke="#3C6E9F" stroke-width="1.9" marker-end="url(#ar2)"/>
+  <rect x="480" y="100" width="200" height="70" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="492" y="100" width="176" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="492" y="122" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">listen()</text>
+  <text x="492" y="140" font-size="8.6" fill="#33414F" text-anchor="start">建 SYN 队列 + accept 队列</text>
+  <text x="492" y="154.5" font-size="8.6" fill="#33414F" text-anchor="start">backlog 限制排队上限</text>
+  <path d="M682 135 L701 135" fill="none" stroke="#3C6E9F" stroke-width="1.9" marker-end="url(#ar2)"/>
+  <rect x="705" y="100" width="200" height="70" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="717" y="100" width="176" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="717" y="122" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">accept()</text>
+  <text x="717" y="140" font-size="8.6" fill="#33414F" text-anchor="start">从 accept 队列摘出连接</text>
+  <text x="717" y="154.5" font-size="8.6" fill="#33414F" text-anchor="start">返回新 fd，进入 read/write</text>
+  <rect x="250" y="196" width="330" height="66" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="262" y="196" width="306" height="4" rx="2" fill="#C08A2E"/>
+  <text x="264" y="218" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">SYN 队列（半连接）</text>
+  <text x="264" y="236" font-size="8.6" fill="#33414F" text-anchor="start">收到 SYN 后挂在这里，回 SYN-ACK；</text>
+  <text x="264" y="251" font-size="8.6" fill="#33414F" text-anchor="start">等待客户端 ACK 后才算握手完成</text>
+  <rect x="610" y="196" width="300" height="66" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="622" y="196" width="276" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="624" y="218" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">accept 队列（全连接）</text>
+  <text x="624" y="236" font-size="8.6" fill="#33414F" text-anchor="start">三次握手完成的连接搬到这里；</text>
+  <text x="624" y="251" font-size="8.6" fill="#33414F" text-anchor="start">等待 accept() 取走</text>
+  <path d="M582 229 L608 229" fill="none" stroke="#2E7D5B" stroke-width="1.9" marker-end="url(#ar4)"/>
+  <text x="595" y="219" font-size="8.2" fill="#6C7A88" text-anchor="middle">握手完成</text>
+  <path d="M560 172 L560 194" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="566" y="188" font-size="8.2" fill="#6C7A88" text-anchor="start">listen 建队</text>
+  <path d="M805 194 L805 172" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="812" y="188" font-size="8.2" fill="#6C7A88" text-anchor="start">accept 取走</text>
+  <text x="30" y="296" font-size="10" fill="#C8553D" text-anchor="start" font-weight="700">客户端（Client）</text>
+  <rect x="30" y="304" width="200" height="66" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="304" width="176" height="4" rx="2" fill="#6C7A88"/>
+  <text x="42" y="325" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">socket()</text>
+  <text x="42" y="343" font-size="8.6" fill="#33414F" text-anchor="start">同样先创建 socket</text>
+  <path d="M232 337 L251 337" fill="none" stroke="#8A94A0" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="255" y="304" width="200" height="66" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="267" y="304" width="176" height="4" rx="2" fill="#C8553D"/>
+  <text x="267" y="325" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">connect()</text>
+  <text x="267" y="343" font-size="8.6" fill="#33414F" text-anchor="start">发 SYN，等 SYN-ACK/ACK</text>
+  <text x="267" y="357.5" font-size="8.6" fill="#33414F" text-anchor="start">完成或失败才返回</text>
+  <path d="M457 337 L476 337" fill="none" stroke="#8A94A0" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="480" y="304" width="200" height="66" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="492" y="304" width="176" height="4" rx="2" fill="#6C7A88"/>
+  <text x="492" y="325" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">read / write</text>
+  <text x="492" y="343" font-size="8.6" fill="#33414F" text-anchor="start">收发数据：recv/send 等</text>
+  <text x="492" y="357.5" font-size="8.6" fill="#33414F" text-anchor="start">阻塞或非阻塞由 fd 决定</text>
+  <path d="M682 337 L701 337" fill="none" stroke="#8A94A0" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="705" y="304" width="200" height="66" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="717" y="304" width="176" height="4" rx="2" fill="#6C7A88"/>
+  <text x="717" y="325" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">close()</text>
+  <text x="717" y="343" font-size="8.6" fill="#33414F" text-anchor="start">四次挥手；进入 TIME_WAIT 等</text>
+  <text x="717" y="357.5" font-size="8.6" fill="#33414F" text-anchor="start">具体状态机见 TCP</text>
+  <path d="M355 302 L355 264" fill="none" stroke="#B03A2E" stroke-width="1.9" stroke-dasharray="5 3" marker-end="url(#ar3)"/>
+  <text x="362" y="286" font-size="8.2" fill="#6C7A88" text-anchor="start">SYN 发往服务端</text>
+  <rect x="30" y="388" width="920" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="411" font-size="9.1" fill="#33414F" text-anchor="start">服务端：socket → bind → listen 先备好两个队列；SYN 到达时先进 SYN 队列，握手完成后才移到 accept 队列，accept() 只是取走已就绪项。</text>
+  <text x="46" y="431" font-size="9.1" fill="#33414F" text-anchor="start">客户端：connect() 发出 SYN 后阻塞等待，同时完成三步握手才返回；之后双方都在 read/write 上收发，最后 close() 走四次挥手。</text>
+  <text x="46" y="451" font-size="9.1" fill="#33414F" text-anchor="start">记忆：listen 是“开门排队”，connect 是“敲门等回应”，accept 是“把客人从候客区请进屋里”；排队上限与半连接细节见 Connection_Setup 正文。</text>
+</svg>

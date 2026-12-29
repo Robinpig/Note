@@ -13,7 +13,7 @@ Apache Hive 是构建在 [Hadoop](/docs/CS/Framework/Hadoop/Hadoop.md) 之上的
 
 本页基线 **Hive 4.x**：4.2.1 为最新稳定（2026-08-25 发布，纯安全修复版），4.2.0（2025-11）、4.1.0（2025-07，独立 HMS + JDK 17）、4.0.0（2024-03）是 4.x 主要里程碑。**3.x 线已于 2024-10-08 EOL**（最终 3.1.3），1.x / 2.x 线也已 EOL，生产上应直接上 4.x。
 
-4.x 相对 3.x 的关键断点（升级的主要工作量来源，详见 [Architecture](/docs/CS/DB/Hive/Architecture.md) 与 [Operations](/docs/CS/DB/Hive/Operations.md)）：
+4.x 相对 3.x 的关键断点（升级的主要工作量来源，机制见下文 Architecture and Components，操作见 [Operations](/docs/CS/DB/Hive/Operations.md)）：
 
 - **Hive on Spark 已移除**——`SET hive.execution.engine=spark` 在 4.x 直接不工作。
 - **Hive on MapReduce 已弃用**——还在但不再投入性能，部分新特性只以 query-based compaction 跑。
@@ -25,7 +25,43 @@ Apache Hive 是构建在 [Hadoop](/docs/CS/Framework/Hadoop/Hadoop.md) 之上的
 
 ## Architecture and Components
 
-Hive 的运行时由两半组成：**HiveServer2（HS2）** 负责把 HiveQL 编译、优化、提交到执行引擎；**Hive Metastore（HMS）** 是整个 Hadoop 生态的中央 schema 注册表，被 Hive、Spark、Impala、Trino 等共同消费，是现代湖仓事实上的互操作层。HS2 内部走「Parse → Semantic Analyze → Logical Plan → CBO Optimize → Physical Plan → Tez」的编译管线，执行层叠加 Tez DAG 与 LLAP 常驻缓存，客户端经 Beeline / JDBC 接入，Spark 侧通过 HWC 桥做事务读写。组件拓扑、编译流程、HMS 后端与高可用、4.x 三处移除/弃用的完整展开见 [Architecture](/docs/CS/DB/Hive/Architecture.md)。
+Hive 的运行时由两半组成：**HiveServer2（HS2）** 把 HiveQL 编译、优化、提交到执行引擎；**Hive Metastore（HMS）** 是整个 Hadoop 生态的中央 schema 注册表，被 Hive、Spark、Impala、Trino 共同消费，是现代湖仓事实上的互操作层。两者之间走 Thrift，执行层落在 YARN 之上的 Tez DAG（可叠加 LLAP 常驻缓存）。
+
+![图 1. Hive 的两半与一条编译管线：读法——左侧 HS2 内部是六段编译管线（Parse → 语义分析 → 逻辑计划 → CBO → 物理计划 → 提交 YARN），并发会话与认证在管线之外；右侧上为执行层（Tez DAG 与 LLAP），下为存储与元数据（数据文件落 HDFS/S3，HMS 再落关系库）；橙线表示 HMS 同时被 Spark/Impala/Trino 只读共享；底部是 4.x 的三处断点](./img/hive-architecture.svg)
+
+### Components
+
+- **HiveServer2（HS2）**：接受 HiveQL 的 JDBC / ODBC 服务，多租户、支持并发会话与会话级隔离，是 BI 工具的接入入口。4.0 起支持 SAML 2.0 / JWT 认证、Kerberos 与 LDAP 并行开启、Thrift over HTTP（JWT）与优雅关闭。
+- **Hive Metastore（HMS）**：中央 schema 注册表，存 database / table / partition / column 定义、SerDe 信息、表统计与 Iceberg 属性；暴露 Thrift API，后端落到关系库（MySQL / PostgreSQL / Oracle）。4.1.0 起作为 standalone 组件发布（binary + Docker 镜像），4.0 加了基于 ZooKeeper 的服务发现与 Thrift over HTTP。
+- **Tez**：4.x 唯一受支持的执行引擎（默认），DAG 框架，消除 MapReduce 阶段间写 HDFS 的往返。详见 [Execution Engines](/docs/CS/DB/Hive/Execution_Engines.md)。
+- **LLAP**：常驻守护进程加优化数据缓存，让热数据不必每次冷启动，撑起亚秒级交互查询。
+- **Beeline**：官方 JDBC 客户端，取代旧 `hive` CLI——旧 CLI 在客户端进程里跑编译器，绕过 HS2 的认证授权。
+- **HWC（Hive Warehouse Connector）**：让 Spark 以完整事务语义读写 Hive ACID / Iceberg 表的桥；不走 HWC 时 Spark 走兼容层，会绕过 ACID 语义。
+
+### HS2 Compilation Pipeline
+
+一条 HiveQL 在 HS2 内部走「编译 → 优化 → 执行」六段：
+
+1. **Parse**：词法与语法分析，产出抽象语法树（AST）。
+2. **Semantic Analyze**：绑定元数据（向 HMS 取表/列/分区定义），做类型检查与语义校验，产出查询块（QB）。
+3. **Logical Plan**：把 QB 转成逻辑算子树（TableScan / Filter / Join / GroupBy 等）。
+4. **CBO Optimize**：基于 Apache Calcite 的成本优化——join 重排、列裁剪、谓词下推，把符合条件的查询重写成物化视图；4.0 升 Calcite 1.25、4.1 升 1.33。`ANALYZE TABLE ... COMPUTE STATISTICS` 喂入的统计信息是这一段的命门，缺统计的 CBO 只能瞎猜。
+5. **Physical Plan**：逻辑计划转成 Tez DAG 的物理任务，决定 container、shuffle 与文件格式。
+6. **Execute on Tez**：提交到 YARN，Tez 调度 DAG 读 HDFS/S3 上的数据，结果经 HS2 返回客户端。
+
+### Hive Metastore
+
+HMS 的元数据存在后端关系库里，核心表是 `DBS`（库）、`TBLS`（表）、`PARTITIONS`（分区）、`SDS`（存储描述）、`COLUMNS_V2`（列），ACID 另有 `txns` / `txn_components` / `completed_txn_components` 三张事务表。
+
+高可用是多实例 active/active 共享同一后端库：客户端用 `hive.metastore.uris` 配多个 URI，`hive.metastore.uri.selection`（默认 RANDOM，可选 SEQUENTIAL）决定故障时怎么挑实例。Kerberos 集群要把 delegation token store 设为 `org.apache.hadoop.hive.thrift.DBTokenStore`，否则 token 落在本地文件、实例间不共享。
+
+### 4.x Removals and Deprecations
+
+> [!WARNING]
+> 4.x 的三处移除 / 弃用就是升级的主要工作量：
+> 1. **Hive on Spark 已移除**——`SET hive.execution.engine=spark` 在 4.x 直接不工作，这类作业要么迁 Tez，要么改用 Spark SQL 读同一批 metastore 表。
+> 2. **Hive on MapReduce 已弃用**——代码还在但不再做性能投入，部分新特性（如 rebalance compaction）只以 query-based compaction 跑，应视作迁移目标而不是回退项。
+> 3. **JDK floor 从 8 跳到 21**（3.x → 4.2.x）——为 Java 8 编译的 UDF jar、SerDe、自定义 hook 都要重编重测；想停在 JDK 17 就把上限锁在 4.1 线。
 
 ## Data Model and Storage
 

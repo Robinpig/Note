@@ -1,8 +1,10 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 suspend 是**整机级**的电源管理：把 CPU、内存、设备全部切到低功耗态，等待唤醒事件后恢复。相比 [runtime PM](/docs/CS/OS/Linux/PM/runtimepm.md) 的"按需关单个设备"，suspend 是"整机睡"，恢复后上下文继续。
 
-它的实现是一条**极其严格的顺序链** —— 顺序错了就是 crash 或数据损坏。本文按源码实际调用顺序讲这条链，所有函数名在 **v7.2** 核实。
+它的实现是一条**极其严格的顺序链** —— 顺序错了就是 crash 或数据损坏。本文按源码实际调用顺序讲这条链，所有函数名均按该基线核实。
 
 ## Sleep State
 
@@ -82,7 +84,7 @@ bool pm_suspend_default_s2idle(void)
 
 ## Platform Callbacks: platform_suspend_ops
 
-> ⚠️ **v7.2 的重要变化**：旧资料里的 `struct suspend_ops` **已不存在**，改为 **`struct platform_suspend_ops`**。更关键的是**成员完全不同** —— 不是 `prepare`/`prepare_late`/`enter_noirq` 那套，而是：
+> ⚠️ **v7.2.7 的重要变化**：旧资料里的 `struct suspend_ops` **已不存在**，改为 **`struct platform_suspend_ops`**。更关键的是**成员完全不同** —— 不是 `prepare`/`prepare_late`/`enter_noirq` 那套，而是：
 
 ```c
 struct platform_suspend_ops {
@@ -370,7 +372,7 @@ int freeze_processes(void)
 
 ## Debugging: pm_test
 
-> ⚠️ **v7.2 的变化**：旧的 `pm_debug_mask` / `PM_DEBUG_*` 标志位**已被 `pm_test_level` 取代**。
+> ⚠️ **v7.2.7 的变化**：旧的 `pm_debug_mask` / `PM_DEBUG_*` 标志位**已被 `pm_test_level` 取代**。
 
 ```c
 int pm_test_level = TEST_NONE;

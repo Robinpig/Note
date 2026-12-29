@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 前面几篇讲的都是**系统整体**的内存：`pm.md` 讲物理页怎么组织与分配，`Reclaim.md` 讲空闲页不够时怎么回收，`oom.md` 讲实在回收不出来时杀谁。它们回答的是"这台机器内存怎么管"。
 
 但现代部署里内存不是被单个进程吃光的，而是被**一组进程**吃光的——一个容器、一个 systemd 服务、一次 CI 构建。这时需要的是把内存**按组切开记账、按组设限额、按组回收**。这是 cgroup memory controller（内核里叫 **memcg**）的职责。
@@ -35,7 +37,7 @@ memcg 不是一个漂浮在内存子系统之外的模块，它改写了内存�
 out:
 	if (memcg_kmem_online() && (gfp & __GFP_ACCOUNT) && page &&
 	    unlikely(__memcg_kmem_charge_page(page, gfp, order) != 0)) {
-		__free_pages(page, order);
+		free_frozen_pages(page, order);
 		page = NULL;
 	}
 ```
@@ -44,14 +46,14 @@ out:
 
 ## struct mem_cgroup
 
-memcg 的核心结构（v6.12 `include/linux/memcontrol.h`）。它本身是一个 `cgroup_subsys_state`，挂在 cgroup 层级上，同级的 `cpu` 子系统挂的是 `task_group`（对照见 [cgroup](/docs/CS/OS/Linux/cgroup.md?id=introduction)）：
+memcg 的核心结构（7.2.7 `include/linux/memcontrol.h`）。它本身是一个 `cgroup_subsys_state`，挂在 cgroup 层级上，同级的 `cpu` 子系统挂的是 `task_group`（对照见 [cgroup](/docs/CS/OS/Linux/cgroup.md?id=introduction)）：
 
 ```c
 struct mem_cgroup {
 	struct cgroup_subsys_state css;
 
 	/* Private memcg ID. Used to ID objects that outlive the cgroup */
-	struct mem_cgroup_id id;
+	struct mem_cgroup_private_id id;
 
 	/* Accounted resources */
 	struct page_counter memory;		/* Both v1 & v2 */
@@ -103,34 +105,32 @@ struct mem_cgroup {
 	atomic_long_t		memory_events[MEMCG_NR_MEMORY_EVENTS];
 	atomic_long_t		memory_events_local[MEMCG_NR_MEMORY_EVENTS];
 
+#ifdef CONFIG_MEMCG_NMI_SAFETY_REQUIRES_ATOMIC
+	/* MEMCG_KMEM for nmi context */
+	atomic_t		kmem_stat;
+#endif
 	/*
 	 * Hint of reclaim pressure for socket memroy management. Note
 	 * that this indicator should NOT be used in legacy cgroup mode
 	 * where socket memory is accounted/charged separately.
 	 */
-	unsigned long		socket_pressure;
-
+	u64			socket_pressure;
+#if BITS_PER_LONG < 64
+	seqlock_t		socket_pressure_seqlock;
+#endif
 	int kmemcg_id;
-	/*
-	 * memcg->objcg is wiped out as a part of the objcg repaprenting
-	 * process. memcg->orig_objcg preserves a pointer (and a reference)
-	 * to the original objcg until the end of live of memcg.
-	 */
-	struct obj_cgroup __rcu	*objcg;
-	struct obj_cgroup	*orig_objcg;
-	/* list of inherited objcgs, protected by objcg_lock */
-	struct list_head objcg_list;
-
-	struct memcg_vmstats_percpu __percpu *vmstats_percpu;
 
 #ifdef CONFIG_CGROUP_WRITEBACK
 	struct list_head cgwb_list;
-	struct wb_domain cgwb_domain;
-	struct memcg_cgwb_frn cgwb_frn[MEMCG_CGWB_FRN_CNT];
 #endif
 
-#ifdef CONFIG_TRANSPARENT_HUGEPAGE
-	struct deferred_split deferred_split_queue;
+	/* Keep the hot per-CPU stats pointer away from memory event counters. */
+	struct memcg_vmstats_percpu __percpu *vmstats_percpu
+		____cacheline_aligned_in_smp;
+
+#ifdef CONFIG_CGROUP_WRITEBACK
+	struct wb_domain cgwb_domain;
+	struct memcg_cgwb_frn cgwb_frn[MEMCG_CGWB_FRN_CNT];
 #endif
 
 #ifdef CONFIG_LRU_GEN_WALKS_MMU
@@ -138,11 +138,48 @@ struct mem_cgroup {
 	struct lru_gen_mm_list mm_list;
 #endif
 
+#ifdef CONFIG_MEMCG_V1
+	/* Legacy consumer-oriented counters */
+	struct page_counter kmem;		/* v1 only */
+	struct page_counter tcpmem;		/* v1 only */
+
+	struct memcg1_events_percpu __percpu *events_percpu;
+
+	unsigned long soft_limit;
+
+	/* protected by memcg_oom_lock */
+	bool oom_lock;
+	int under_oom;
+
+	/* OOM-Killer disable */
+	int oom_kill_disable;
+
+	/* protect arrays of thresholds */
+	struct mutex thresholds_lock;
+
+	/* thresholds for memory usage. RCU-protected */
+	struct mem_cgroup_thresholds thresholds;
+
+	/* thresholds for mem+swap usage. RCU-protected */
+	struct mem_cgroup_thresholds memsw_thresholds;
+
+	/* For oom notifier event fd */
+	struct list_head oom_notify;
+
+	/* Legacy tcp memory accounting */
+	bool tcpmem_active;
+	int tcpmem_pressure;
+
+	/* List of events which userspace want to receive */
+	struct list_head event_list;
+	spinlock_t event_list_lock;
+#endif /* CONFIG_MEMCG_V1 */
+
 	struct mem_cgroup_per_node *nodeinfo[];
 };
 ```
 
-（上面刻意略去了被 `#ifdef CONFIG_MEMCG_V1` 包裹的 v1 专属字段——`kmem` / `tcpmem` / `soft_limit` / `oom_lock` / `thresholds` 等约二十个。**v6.12 起这些字段由 CONFIG_MEMCG_V1 决定是否编译**，是 memcg v1 逐步退场的一个信号。）
+（上面刻意略去了被 `#ifdef CONFIG_MEMCG_V1` 包裹的 v1 专属字段——`kmem` / `tcpmem` / `soft_limit` / `oom_lock` / `thresholds` 等约二十个。**7.2.7 中这些字段仍由 CONFIG_MEMCG_V1 决定是否编译**，是 memcg v1 逐步退场的一个信号；同时 `id` 字段已细分出 `struct mem_cgroup_private_id`（带引用计数）来管理私有 ID 的生命周期。）
 
 几个关键字段：
 
@@ -155,7 +192,7 @@ struct mem_cgroup {
 | `high_work` | `memory.high` 超限后的**异步节流**工作项，与 `mem_cgroup_handle_over_high()` 配合 |
 | `oom_group` | 对应 `memory.oom.group`：整个组要么全杀、要么都不杀 |
 | `swappiness` | per-memcg 的回收倾向，覆盖全局 `vm.swappiness` |
-| `objcg` | 内核对象（slab）记账的入口，见下文 |
+| `objcg`（per-node） | 内核对象（slab）记账的入口；7.2.7 中 `objcg` / `orig_objcg` / `objcg_list` 已从 `mem_cgroup` 下移到 `mem_cgroup_per_node` |
 | `cgwb_list` / `cgwb_domain` | 回写限流的 per-memcg 域，页缓存脏页限速要同时看全局与 memcg 两级（见 [PageCache](/docs/CS/OS/Linux/mm/PageCache.md)） |
 | `nodeinfo[]` | 柔性数组，每个 NUMA node 一项 `mem_cgroup_per_node` |
 | `memory_peaks` / `swap_peaks` | 支撑 `memory.peak` / `memory.swap.peak` 的峰值记录 |
@@ -172,13 +209,44 @@ struct mem_cgroup_per_node {
 
 	struct lruvec_stats_percpu __percpu	*lruvec_stats_percpu;
 	struct lruvec_stats			*lruvec_stats;
-	struct shrinker_info __rcu		*shrinker_info;
+	struct shrinker_info __rcu	*shrinker_info;
+
+#ifdef CONFIG_MEMCG_V1
+	/*
+	 * Memcg-v1 only stuff in middle as buffer between read mostly fields
+	 * and update often fields to avoid false sharing. If v1 stuff is
+	 * not present, an explicit padding is needed.
+	 */
+
+	struct rb_node		tree_node;	/* RB tree node */
+	unsigned long		usage_in_excess;/* Set to the value by which */
+						/* the soft limit is exceeded*/
+	bool			on_tree;
+#else
+	CACHELINE_PADDING(_pad1_);
+#endif
 
 	/* Fields which get updated often at the end. */
 	struct lruvec		lruvec;
 	CACHELINE_PADDING(_pad2_);
 	unsigned long		lru_zone_size[MAX_NR_ZONES][NR_LRU_LISTS];
 	struct mem_cgroup_reclaim_iter	iter;
+
+	/*
+	 * objcg is wiped out as a part of the objcg repaprenting process.
+	 * orig_objcg preserves a pointer (and a reference) to the original
+	 * objcg until the end of live of memcg.
+	 */
+	struct obj_cgroup __rcu	*objcg;
+	struct obj_cgroup	*orig_objcg;
+	/* list of inherited objcgs, protected by objcg_lock */
+	struct list_head objcg_list;
+
+#ifdef CONFIG_MEMCG_NMI_SAFETY_REQUIRES_ATOMIC
+	/* slab stats for nmi context */
+	atomic_t		slab_reclaimable;
+	atomic_t		slab_unreclaimable;
+#endif
 };
 ```
 
@@ -405,6 +473,6 @@ memcg 是容器内存隔离的全部内核基础，K8s 层的字段最终都落�
 ## References
 
 1. [Control Group v2 — Memory Controller (kernel.org)](https://docs.kernel.org/admin-guide/cgroup-v2.html)
-2. [mm/memcontrol.c — Linux v6.12 (Bootlin Elixir)](https://elixir.bootlin.com/linux/v6.12/source/mm/memcontrol.c)
-3. [include/linux/memcontrol.h — Linux v6.12 (Bootlin Elixir)](https://elixir.bootlin.com/linux/v6.12/source/include/linux/memcontrol.h)
+2. [mm/memcontrol.c — Linux v7.2.7 (Bootlin Elixir)](https://elixir.bootlin.com/linux/v7.2.7/source/mm/memcontrol.c)
+3. [include/linux/memcontrol.h — Linux v7.2.7 (Bootlin Elixir)](https://elixir.bootlin.com/linux/v7.2.7/source/include/linux/memcontrol.h)
 4. [Pressure Stall Information — kernel.org documentation](https://docs.kernel.org/accounting/psi.html)

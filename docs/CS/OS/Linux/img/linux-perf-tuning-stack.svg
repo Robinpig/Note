@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="501" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="512" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">性能优化的五级杠杆：先做减法，最后调内核</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7：收益自上而下递减，改动风险与影响面自上而下递增</text>
+  <rect x="30" y="86" width="920" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="86" width="896" height="4" rx="2" fill="#C8553D"/>
+  <circle cx="70" cy="124" r="19" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="129" font-size="10.2" fill="#C8553D" text-anchor="middle" font-weight="700">L0</text>
+  <text x="106" y="111" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">L0  DELETE  ·  去掉工作</text>
+  <text x="106" y="133" font-size="8.5" fill="#495057" text-anchor="start">算法与复杂度、重复序列化、多余 syscall/拷贝、锁竞争、重复请求、无效轮询</text>
+  <text x="106" y="147.6" font-size="8.5" fill="#495057" text-anchor="start">先问一句：这一步能不能不做、不能合并、不能少一次？</text>
+  <text x="936" y="111" font-size="8.3" fill="#C8553D" text-anchor="end" font-weight="700">收益最确定 · 风险最低</text>
+  <rect x="30" y="170" width="920" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="170" width="896" height="4" rx="2" fill="#C08A2E"/>
+  <circle cx="70" cy="208" r="19" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="213" font-size="10.2" fill="#C08A2E" text-anchor="middle" font-weight="700">L1</text>
+  <text x="106" y="195" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">L1  OVERLAP  ·  重叠等待</text>
+  <text x="106" y="217" font-size="8.5" fill="#495057" text-anchor="start">批量 / 流水线 / 异步 io_uring、共享连接、预取、按 Little 定律配并发</text>
+  <text x="106" y="231.6" font-size="8.5" fill="#495057" text-anchor="start">不减少单次工作量，但把排队和等待藏起来；警惕把排队推给下游</text>
+  <text x="936" y="195" font-size="8.3" fill="#C08A2E" text-anchor="end" font-weight="700">不动内核 · 主要改代码</text>
+  <rect x="30" y="254" width="920" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="254" width="896" height="4" rx="2" fill="#3C6E9F"/>
+  <circle cx="70" cy="292" r="19" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="297" font-size="10.2" fill="#3C6E9F" text-anchor="middle" font-weight="700">L2</text>
+  <text x="106" y="279" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">L2  MATCH  ·  贴合硬件</text>
+  <text x="106" y="301" font-size="8.5" fill="#495057" text-anchor="start">NUMA 绑核、cache line、大页、零拷贝、O_DIRECT、XDP/AF_XDP、kTLS</text>
+  <text x="106" y="315.6" font-size="8.5" fill="#495057" text-anchor="start">减少远程访存、拷贝与中断；依赖硬件/内核能力，需压测验证</text>
+  <text x="936" y="279" font-size="8.3" fill="#3C6E9F" text-anchor="end" font-weight="700">改架构 · 需要硬件/驱动支持</text>
+  <rect x="30" y="338" width="920" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="338" width="896" height="4" rx="2" fill="#2E7D5B"/>
+  <circle cx="70" cy="376" r="19" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="381" font-size="10.2" fill="#2E7D5B" text-anchor="middle" font-weight="700">L3</text>
+  <text x="106" y="363" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">L3  MECHANISM  ·  调内核机制</text>
+  <text x="106" y="385" font-size="8.5" fill="#495057" text-anchor="start">cgroup v2、EEVDF slice、writeback、TCP 窗口、qdisc、块队列</text>
+  <text x="106" y="399.6" font-size="8.5" fill="#495057" text-anchor="start">影响面大，先 cgroup/进程级，再全局 sysctl；每个默认值都要核实版本</text>
+  <text x="936" y="363" font-size="8.3" fill="#2E7D5B" text-anchor="end" font-weight="700">影响全局 · 需基线与回滚</text>
+  <rect x="30" y="422" width="920" height="76" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="422" width="896" height="4" rx="2" fill="#6C7A88"/>
+  <circle cx="70" cy="460" r="19" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="465" font-size="10.2" fill="#6C7A88" text-anchor="middle" font-weight="700">L4</text>
+  <text x="106" y="447" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">L4  CAPACITY  ·  加资源</text>
+  <text x="106" y="469" font-size="8.5" fill="#495057" text-anchor="start">加 CPU / 内存 / NVMe / 网卡队列 / 横向扩容</text>
+  <text x="106" y="483.6" font-size="8.5" fill="#495057" text-anchor="start">只在证明已经饱和且前面四层都做过之后才加；否则只是掩盖问题</text>
+  <text x="936" y="447" font-size="8.3" fill="#6C7A88" text-anchor="end" font-weight="700">最贵 · 不解决根因</text>
+  <rect x="30" y="512" width="920" height="82" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="536" font-size="9" fill="#495057" text-anchor="start">判断顺序：有没有白做的工作 → 有没有在排队 → 资源是否匹配 → 机制参数是否合理 → 真的不够才加资源。</text>
+  <text x="48" y="554.8" font-size="9" fill="#495057" text-anchor="start">三条底线：先写目标与基线；一次只改一个变量；任何改动都能回滚并在同一负载下复测。</text>
+  <text x="48" y="573.6" font-size="9" fill="#495057" text-anchor="start">读法：从上往下选杠杆。越靠上越像“改问题”，越靠下越像“改环境”；先改问题，再改环境。</text>
+</svg>

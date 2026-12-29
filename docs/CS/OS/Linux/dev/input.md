@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 input 子系统解决一个具体问题：**把"物理设备产生的物理量"抽象成"内核与用户态都能理解的事件"**。硬件千差万别（键盘矩阵、触摸屏、力反馈手柄、加速度计），但对系统而言只该看到"EV_KEY 按下键码 30"、"EV_ABS X 轴移动了 5"这样的统一格式。
 
 这套抽象由两侧组成，恰好对应设备驱动模型的两端：
@@ -11,13 +13,13 @@ input 子系统解决一个具体问题：**把"物理设备产生的物理量"�
 
 > [!NOTE]
 >
-> 本文所有函数名、字段名与文件路径在 **v7.2** 核实。v7.2 的 input 目录做过一轮改名，见文末"v7.2 变化清单"——**照抄旧教程会找不到文件**。
+> 本文所有函数名、字段名与文件路径在 **v7.2.7** 核实。v7.2.7 的 input 目录做过一轮改名，见文末"v7.2.7 变化清单"——**照抄旧教程会找不到文件**。
 
 ## Core Data Structures
 
 ### struct input_dev: The Device Side
 
-`include/linux/input.h:137-212`。按功能分组：
+`include/linux/input.h`。按功能分组：
 
 | 组 | 字段 |
 | :-- | :-- |
@@ -37,11 +39,11 @@ input 子系统解决一个具体问题：**把"物理设备产生的物理量"�
 
 ### struct input_handler: The Handler Side
 
-`include/linux/input.h:315-337`：
+`include/linux/input.h`：
 
 | 字段 | 作用 |
 | :-- | :-- |
-| **`events`** | **批量**事件回调（v7.2 的关键设计） |
+| **`events`** | **批量**事件回调（v7.2.7 的关键设计） |
 | `event` | 单事件回调（老接口，由 `events` 的默认实现转调） |
 | `filter` | 事件过滤器，返回 true 表示拦截 |
 | `match` | 判断本 handler 是否处理该设备 |
@@ -49,7 +51,7 @@ input 子系统解决一个具体问题：**把"物理设备产生的物理量"�
 | `start` | 输入设备开始上报时调用 |
 | `passive_observer` / `legacy_minors` / `minor` / `name` / `id_table` | 匹配与标识 |
 
-> **v7.2 的关键变化是 `events()` 批量回调**。注释明确说同一结构也用于实现 input filter。批量接口的价值：一次鼠标移动会产生多个事件（X 位移、Y 位移、SYN_REPORT），批量传递省掉逐个函数调用的开销。
+> **v7.2.7 的关键变化是 `events()` 批量回调**。注释明确说同一结构也用于实现 input filter。批量接口的价值：一次鼠标移动会产生多个事件（X 位移、Y 位移、SYN_REPORT），批量传递省掉逐个函数调用的开销。
 
 ### struct input_value: Abstraction of a Value
 
@@ -61,7 +63,7 @@ struct input_value {
 };
 ```
 
-只有三个字段 —— **type + code + value 就是事件的全部**。这个极简结构（配合 `dev->vals` 数组）是 v7.2 批量机制的基础。
+只有三个字段 —— **type + code + value 就是事件的全部**。这个极简结构（配合 `dev->vals` 数组）是 v7.2.7 批量机制的基础。
 
 > ⚠️ 旧的 `input_get_value()` 函数**不存在**，值抽象就是 `struct input_value` + `dev->vals` 数组。
 
@@ -78,30 +80,30 @@ enum input_clock_type {
 
 ## Event Dispatch Chain
 
-v7.2 的实际链路（比旧资料的"三段式"多一层批量值处理）：
+v7.2.7 的实际链路（比旧资料的"三段式"多一层批量值处理）：
 
 ```
 驱动 driver
-  └─ input_event(dev, type, code, value)          input.c:391
+  └─ input_event(dev, type, code, value)          input.c
       guard(spinlock_irqsave)(&dev->event_lock)
-      ├─ is_event_supported()                      input.c:65
+      ├─ is_event_supported()                      input.c
       │     test_bit(code, bm) —— 能力位图里没有就直接丢弃
-      └─ input_handle_event()                     input.c:358
+      └─ input_handle_event()                     input.c
           ├─ input_get_disposition()              返回 INPUT_* 位掩码
-          ├─ add_input_randomness()               input.c:368  仅 type != EV_SYN
-          └─ input_event_dispose()                input.c:318
+          ├─ add_input_randomness()               input.c  仅 type != EV_SYN
+          └─ input_event_dispose()                input.c
               ├─ dev->event()                                → INPUT_PASS_TO_DEVICE
               ├─ 填 dev->vals[dev->num_vals++]                攒批
-              └─ INPUT_FLUSH 或批量满 → input_pass_values()  input.c:342/353
+              └─ INPUT_FLUSH 或批量满 → input_pass_values()  input.c/353
 
-input_pass_values()                                input.c:111  （持锁 + 关中断）
-  ├─ dev->grab 存在 → 只给 grab 设备              input.c:120-124
+input_pass_values()                                input.c  （持锁 + 关中断）
+  ├─ dev->grab 存在 → 只给 grab 设备              input.c
   ├─ 遍历 dev->h_list（RCU）且 handle->open
-  │     └─ handle->handle_events(handle, vals, count)      input.c:122/128
+  │     └─ handle->handle_events(handle, vals, count)      input.c/128
   │           ├─ input_handle_events_default()  → handler->event()
   │           ├─ input_handle_events_filter()   → filter() 拦截则终止
   │           └─ handler->events()              → evdev/mousedev 走这条
-  └─ EV_REP 自动重复触发                          input.c:137-146
+  └─ EV_REP 自动重复触发                          input.c
 ```
 
 **"攒批"是这段代码的精髓**：`input_event()` 不断往 `dev->vals[]` 填，达到条件才一次性交给 handler。触发冲刷的条件是：
@@ -111,7 +113,7 @@ input_pass_values()                                input.c:111  （持锁 + 关�
 
 `handle_events` 这个函数指针由 core 在 `input_handle_setup_event_handler()` 里按 handler 的能力装配，注释强调它**在关中断且持 `event_lock` 的上下文执行，不可睡眠**。
 
-反向注入（handler → device）走 `input_inject_event()`（`input.c:412`），在 RCU 下查 `dev->grab`，非 grab 设备收到的事件被丢弃。
+反向注入（handler → device）走 `input_inject_event()`（`input.c`），在 RCU 下查 `dev->grab`，非 grab 设备收到的事件被丢弃。
 
 ### The Three Disposition Constants
 
@@ -128,8 +130,8 @@ input_pass_values()                                input.c:111  （持锁 + 关�
 驱动上报事件时若不显式给时间，内核会补：
 
 ```c
-int input_set_timestamp(struct input_dev *dev, ktime_t timestamp);   /* input.c:2053 */
-ktime_t *input_get_timestamp(struct input_dev *dev);                   /* input.c:2068 */
+int input_set_timestamp(struct input_dev *dev, ktime_t timestamp);   /* input.c */
+ktime_t *input_get_timestamp(struct input_dev *dev);                   /* input.c */
 ```
 
 `input_set_timestamp()` 要求传入 `CLOCK_MONOTONIC`，**一次写入派生三份**：
@@ -142,13 +144,13 @@ ktime_t *input_get_timestamp(struct input_dev *dev);                   /* input.
 
 用户态读事件时选哪个时钟源由 `EVIOCSCLOCKID` 决定（存在 `client->clk_type`）。三种时钟的语义：**MONO 是单调的（适合计时）、REAL 是墙上时钟（适合时间戳）、BOOT 包含挂起时间**。
 
-`input_get_timestamp()` 有个特殊行为：**若 MONO 为 0 则用 `ktime_get()` 合成**。这是"非零即有效"的约定 —— 所以冲刷批量后会重置 MONO 槽位（`input.c:350`），注释说明只重置单体时钟，因为它的存在与否正是"是否需要生成合成时间戳"的判据。
+`input_get_timestamp()` 有个特殊行为：**若 MONO 为 0 则用 `ktime_get()` 合成**。这是"非零即有效"的约定 —— 所以冲刷批量后会重置 MONO 槽位（`input.c`），注释说明只重置单体时钟，因为它的存在与否正是"是否需要生成合成时间戳"的判据。
 
 ## evdev: Delivering Events to User Space
 
 `drivers/input/evdev.c`。用户态通过 `/dev/input/eventN` 读事件，容器是 `struct input_event`（uapi 定义）。
 
-`struct evdev_client`（`evdev.c:41-55`）的关键字段：
+`struct evdev_client`（`evdev.c`）的关键字段：
 
 | 字段 | 作用 |
 | :-- | :-- |
@@ -166,18 +168,18 @@ ktime_t *input_get_timestamp(struct input_dev *dev);                   /* input.
 
 ### Event Filtering
 
-`__evdev_is_filtered()`（`evdev.c:78`）：**`EV_SYN` 与 `type >= EV_CNT` 永不过滤**。所以用户态关掉某类事件不影响 `SYN_REPORT` 的同步语义。
+`__evdev_is_filtered()`（`evdev.c`）：**`EV_SYN` 与 `type >= EV_CNT` 永不过滤**。所以用户态关掉某类事件不影响 `SYN_REPORT` 的同步语义。
 
-`evdev_get_mask_cnt()`（`evdev.c:57`）有个历史坑，注释明确指出：
+`evdev_get_mask_cnt()`（`evdev.c`）有个历史坑，注释明确指出：
 
 ```c
 	/* 陷阱：EV_SYN == 0 对应的长度是 EV_CNT 而不是 SYN_CNT
 	   —— 与 EVIOCGBIT 的历史包袱有关 */
 ```
 
-`__pass_event()` 的同步逻辑：`is_report = (EV_SYN && SYN_REPORT)`；缓冲满时插入 `SYN_DROPPED`（`evdev.c:155, 229`）告诉用户态"有事件丢了"。
+`__pass_event()` 的同步逻辑：`is_report = (EV_SYN && SYN_REPORT)`；缓冲满时插入 `SYN_DROPPED`（`evdev.c, 229`）告诉用户态"有事件丢了"。
 
-`evdev_pass_values()`（`evdev.c:247`）会**丢弃空的 `SYN_REPORT`**（`272-275`）—— 一批事件里若只有同步标记，就不通知用户态（无意义地唤醒它）。只在真有内容时才 `wake_up_interruptible_poll()`。
+`evdev_pass_values()`（`evdev.c`）会**丢弃空的 `SYN_REPORT`**（`272-275`）—— 一批事件里若只有同步标记，就不通知用户态（无意义地唤醒它）。只在真有内容时才 `wake_up_interruptible_poll()`。
 
 ### Common ioctls
 
@@ -195,7 +197,7 @@ ktime_t *input_get_timestamp(struct input_dev *dev);                   /* input.
 	case EV_ABS: bits = dev->absbit; len = ABS_MAX; break;
 ```
 
-> ⚠️ `input_event_from_user()` 声明在 **`drivers/input/input-compat.h:69`**（不再是 `input.h`），配套 `input_event_to_user()`、`input_ff_effect_from_user()`。
+> ⚠️ `input_event_from_user()` 声明在 **`drivers/input/input-compat.h`**（不再是 `input.h`），配套 `input_event_to_user()`、`input_ff_effect_from_user()`。
 
 ## input-poller: Polling-Type Devices
 
@@ -212,9 +214,9 @@ struct input_dev_poller {
 };
 ```
 
-`input_dev_poller_work()` 调完 `poll()` 后**再次排队**（`input.c:44`）—— 自续期循环，直到 `stop()`。
+`input_dev_poller_work()` 调完 `poll()` 后**再次排队**（`input.c`）—— 自续期循环，直到 `stop()`。
 
-`input_dev_poller_finalize()`（`input.c:47`）里的**默认值很实用**：
+`input_dev_poller_finalize()`（`input.c`）里的**默认值很实用**：
 
 ```c
 	if (!pdata->poll_interval)
@@ -223,9 +225,9 @@ struct input_dev_poller {
 		pdata->poll_interval_max = pdata->poll_interval;
 ```
 
-**`poll_interval` 不设就是 500 ms 一次**。工作队列用的是 **`system_freezable_wq`**（`input.c:35`）—— 轮询在系统冻结时自动停下，避免睡眠期间白耗电。
+**`poll_interval` 不设就是 500 ms 一次**。工作队列用的是 **`system_freezable_wq`**（`input.c`）—— 轮询在系统冻结时自动停下，避免睡眠期间白耗电。
 
-`input_start_polling()` 只在 `poll_interval > 0` 时首次同步调 `poll()`（`input.c:58-59`），所以"启用即调一次"。
+`input_start_polling()` 只在 `poll_interval > 0` 时首次同步调 `poll()`（`input.c`），所以"启用即调一次"。
 
 ## Other input Drivers
 
@@ -233,33 +235,33 @@ struct input_dev_poller {
 
 `drivers/input/mousedev.c`（1125 行）把 input 事件**翻译成 PS/2 鼠标协议字节流**，供 X server / gpm 这类老式用户态消费。
 
-混合设备（触摸板 + 物理按键同时存在）由 `mousedev_mix`（`mousedev.c:116`）聚合，`mixdev_*` 一族函数（454/484/935/959）负责把多个物理设备"融"成一个逻辑鼠标。
+混合设备（触摸板 + 物理按键同时存在）由 `mousedev_mix`（`mousedev.c`）聚合，`mixdev_*` 一族函数（454/484/935/959）负责把多个物理设备"融"成一个逻辑鼠标。
 
 事件翻译函数：
 
 ```c
-	mousedev_abs_event()      /* 绝对坐标 → 相对位移 */   mousedev.c:167
-	mousedev_rel_event()      /* 相对位移直接用 */        mousedev.c:204
-	mousedev_key_event()      /* 按键 → 三字节包 */       mousedev.c:222
-	mousedev_touchpad_touch() /* 触摸板起停 */            mousedev.c:319
+	mousedev_abs_event()      /* 绝对坐标 → 相对位移 */   mousedev.c
+	mousedev_rel_event()      /* 相对位移直接用 */        mousedev.c
+	mousedev_key_event()      /* 按键 → 三字节包 */       mousedev.c
+	mousedev_touchpad_touch() /* 触摸板起停 */            mousedev.c
 ```
 
 ### Keyboard
 
-> ⚠️ **v7.2 没有独立的 `kbd-core.c` —— 键盘核心状态机在 `input.c` 内**。`drivers/input/keyboard/` 子目录只放具体控制器驱动（`atkbd.c` / `gpio_keys.c` / `matrix_keypad.c` 等）。
+> ⚠️ **v7.2.7 没有独立的 `kbd-core.c` —— 键盘核心状态机在 `input.c` 内**。`drivers/input/keyboard/` 子目录只放具体控制器驱动（`atkbd.c` / `gpio_keys.c` / `matrix_keypad.c` 等）。
 
 键盘的核心逻辑在 `input.c`：
 
-- `input_start_autorepeat()` / `input_stop_autorepeat()` —— 键长按重复（`EV_REP`），由 `input_pass_values()` 在 `input.c:137-146` 调用；
+- `input_start_autorepeat()` / `input_stop_autorepeat()` —— 键长按重复（`EV_REP`），由 `input_pass_values()` 在 `input.c` 调用；
 - `input_set_keycode()` 体系；
-- `dev->rep[REP_CNT]`（`input.h:174`）存重复速率与延迟；
-- `EV_REP` 周期值在 `input.c:1731-1732` 下发。
+- `dev->rep[REP_CNT]`（`input.h`）存重复速率与延迟；
+- `EV_REP` 周期值在 `input.c` 下发。
 
 ### Touchscreen and Multi-Touch
 
-`drivers/input/touchscreen.c`（208 行）只放**共用的 slot 状态机与 `input_device_enabled()` 判定**（后者被 `input-poller.c:170` 调用），不针对具体硬件。
+`drivers/input/touchscreen.c`（208 行）只放**共用的 slot 状态机与 `input_device_enabled()` 判定**（后者被 `input-poller.c` 调用），不针对具体硬件。
 
-MT 核心在 `drivers/input/input-mt.c`：`input_mt_init_slot()` 系列管理 slot 分配。`ABS_MT_SLOT` 范围 `0 .. num_slots-1`，`TRACKING_ID` 范围 `0 .. TRKID_MAX`（`input-mt.c:59-60`）。
+MT 核心在 `drivers/input/input-mt.c`：`input_mt_init_slot()` 系列管理 slot 分配。`ABS_MT_SLOT` 范围 `0 .. num_slots-1`，`TRACKING_ID` 范围 `0 .. TRKID_MAX`（`input-mt.c`）。
 
 `touch-overlay.c` 提供**触摸框选/放大**这类叠加手势。
 
@@ -292,7 +294,7 @@ MT 核心在 `drivers/input/input-mt.c`：`input_mt_init_slot()` 系列管理 sl
 
 ## Consistency Check of the Capability Bitmap
 
-一个容易忽略但很体现内核风格的做法：`include/linux/input.h:219-262` 用 `#error` 指令**在编译期校验** uapi 侧的枚举与内核侧宏一致：
+一个容易忽略但很体现内核风格的做法：`include/linux/input.h` 用 `#error` 指令**在编译期校验** uapi 侧的枚举与内核侧宏一致：
 
 ```c
 #if EV_MAX != INPUT_DEVICE_ID_EV_MAX
@@ -304,9 +306,9 @@ MT 核心在 `drivers/input/input-mt.c`：`input_mt_init_slot()` 系列管理 sl
 
 事件类型的实际定义位置：`include/uapi/linux/input-event-codes.h`（1016 行），uapi 的 `struct input_event` 在 `include/uapi/linux/input.h`（539 行）。
 
-## v7.2 Change List
+## v7.2.7 Change List
 
-| 旧（不存在） | v7.2 | 说明 |
+| 旧（不存在） | v7.2.7 | 说明 |
 | :-- | :-- | :-- |
 | `drivers/input/core.c` | **`input.c`** | 目标名 `input-core.o`，故实现文件叫 input.c |
 | `drivers/input/ff.c` | **`ff-core.c`** | 另有 `ff-memless.c`（`CONFIG_INPUT_FF_MEMLESS`） |

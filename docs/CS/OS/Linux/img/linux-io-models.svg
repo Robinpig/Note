@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="566" viewBox="0 0 980 566" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="310" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="321" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="566" fill="#FCFBF6"/>
+  <rect width="980" height="566" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">五种 I/O 模型与 epoll：从阻塞读写、就绪通知到异步</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">两阶段（等数据就绪、把数据拷进用户态）怎么等、谁来等，决定了这五种模型；epoll 只解决第一阶段</text>
+  <rect x="30" y="84" width="168" height="164" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="84" width="144" height="4" rx="2" fill="#C8553D"/>
+  <text x="42" y="106" font-size="10.5" fill="#22303C" text-anchor="start" font-weight="700">① 阻塞 I/O</text>
+  <text x="42" y="122" font-size="8.2" fill="#C8553D" text-anchor="start" font-weight="700">blocking</text>
+  <line x1="42" y1="130" x2="186" y2="130" stroke="#E4DDCE" stroke-width="1"/>
+  <text x="42" y="148" font-size="8.6" fill="#33414F" text-anchor="start">read 等数据就绪</text>
+  <text x="42" y="166" font-size="8.6" fill="#33414F" text-anchor="start">再等拷贝完成</text>
+  <text x="42" y="184" font-size="8.6" fill="#33414F" text-anchor="start">两阶段都在原地睡</text>
+  <text x="42" y="202" font-size="8.6" fill="#33414F" text-anchor="start">不占 CPU，最简单</text>
+  <rect x="214" y="84" width="168" height="164" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="226" y="84" width="144" height="4" rx="2" fill="#C08A2E"/>
+  <text x="226" y="106" font-size="10.5" fill="#22303C" text-anchor="start" font-weight="700">② 非阻塞 I/O</text>
+  <text x="226" y="122" font-size="8.2" fill="#C08A2E" text-anchor="start" font-weight="700">non-blocking</text>
+  <line x1="226" y1="130" x2="370" y2="130" stroke="#E4DDCE" stroke-width="1"/>
+  <text x="226" y="148" font-size="8.6" fill="#33414F" text-anchor="start">read 立即返回</text>
+  <text x="226" y="166" font-size="8.6" fill="#33414F" text-anchor="start">没数据就是 EAGAIN</text>
+  <text x="226" y="184" font-size="8.6" fill="#33414F" text-anchor="start">用户态循环重试</text>
+  <text x="226" y="202" font-size="8.6" fill="#33414F" text-anchor="start">要自己写轮询</text>
+  <rect x="398" y="84" width="168" height="164" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="410" y="84" width="144" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="410" y="106" font-size="10.5" fill="#22303C" text-anchor="start" font-weight="700">③ I/O 复用</text>
+  <text x="410" y="122" font-size="8.2" fill="#3C6E9F" text-anchor="start" font-weight="700">select / poll / epoll</text>
+  <line x1="410" y1="130" x2="554" y2="130" stroke="#E4DDCE" stroke-width="1"/>
+  <text x="410" y="148" font-size="8.6" fill="#33414F" text-anchor="start">一个调用等多个 fd</text>
+  <text x="410" y="166" font-size="8.6" fill="#33414F" text-anchor="start">谁就绪了再告诉我们</text>
+  <text x="410" y="184" font-size="8.6" fill="#33414F" text-anchor="start">就绪后 read 仍阻塞</text>
+  <text x="410" y="202" font-size="8.6" fill="#33414F" text-anchor="start">拷贝阶段没省掉</text>
+  <rect x="582" y="84" width="168" height="164" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="594" y="84" width="144" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="594" y="106" font-size="10.5" fill="#22303C" text-anchor="start" font-weight="700">④ 信号驱动</text>
+  <text x="594" y="122" font-size="8.2" fill="#2E7D5B" text-anchor="start" font-weight="700">SIGIO</text>
+  <line x1="594" y1="130" x2="738" y2="130" stroke="#E4DDCE" stroke-width="1"/>
+  <text x="594" y="148" font-size="8.6" fill="#33414F" text-anchor="start">数据就绪 → 发 SIGIO</text>
+  <text x="594" y="166" font-size="8.6" fill="#33414F" text-anchor="start">在信号处理里 read</text>
+  <text x="594" y="184" font-size="8.6" fill="#33414F" text-anchor="start">拷贝阶段仍会阻塞</text>
+  <text x="594" y="202" font-size="8.6" fill="#33414F" text-anchor="start">TCP 少用，UDP 可用</text>
+  <rect x="766" y="84" width="168" height="164" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="778" y="84" width="144" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="778" y="106" font-size="10.5" fill="#22303C" text-anchor="start" font-weight="700">⑤ 异步 I/O</text>
+  <text x="778" y="122" font-size="8.2" fill="#7A5AA6" text-anchor="start" font-weight="700">io_uring / AIO</text>
+  <line x1="778" y1="130" x2="922" y2="130" stroke="#E4DDCE" stroke-width="1"/>
+  <text x="778" y="148" font-size="8.6" fill="#33414F" text-anchor="start">提交请求立即返回</text>
+  <text x="778" y="166" font-size="8.6" fill="#33414F" text-anchor="start">等数据 + 拷贝都归内核</text>
+  <text x="778" y="184" font-size="8.6" fill="#33414F" text-anchor="start">完成后交完成事件</text>
+  <text x="778" y="202" font-size="8.6" fill="#33414F" text-anchor="start">真正两阶段异步</text>
+  <text x="30" y="278" font-size="10.2" fill="#8A6A4F" text-anchor="start" font-weight="700">epoll 与 io_uring：把等待和提交都做成内核里的队列</text>
+  <rect x="30" y="290" width="450" height="160" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="290" width="426" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="313" font-size="10.5" fill="#22303C" text-anchor="start" font-weight="700">epoll：把“等待”寄存到内核</text>
+  <text x="46" y="334" font-size="8.8" fill="#33414F" text-anchor="start">epoll_create 建实例；epoll_ctl(ADD) 注册 fd 与事件</text>
+  <text x="46" y="351" font-size="8.8" fill="#33414F" text-anchor="start">回调挂到 fd 等待队列；就绪时把节点放进 epoll 就绪队列</text>
+  <text x="46" y="368" font-size="8.8" fill="#33414F" text-anchor="start">epoll_wait 只取就绪队列，不需要遍历全部 fd</text>
+  <text x="46" y="385" font-size="8.8" fill="#33414F" text-anchor="start">LT（水平触发）：没读完会再次通知，适合默认用法</text>
+  <text x="46" y="402" font-size="8.8" fill="#33414F" text-anchor="start">ET（边沿触发）：只通知一次，必须循环读到 EAGAIN</text>
+  <text x="46" y="419" font-size="8.8" fill="#33414F" text-anchor="start">EPOLLEXCLUSIVE：多个等待者时只唤醒一个，防惊群</text>
+  <rect x="500" y="290" width="450" height="160" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="512" y="290" width="426" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="516" y="313" font-size="10.5" fill="#22303C" text-anchor="start" font-weight="700">io_uring：共享环形队列</text>
+  <text x="516" y="334" font-size="8.8" fill="#33414F" text-anchor="start">提交队列 SQ + 完成队列 CQ，mmap 共享给用户态</text>
+  <text x="516" y="351" font-size="8.8" fill="#33414F" text-anchor="start">一次系统调用可批量提交多个请求（SQE）</text>
+  <text x="516" y="368" font-size="8.8" fill="#33414F" text-anchor="start">内核侧可异步执行两阶段，完成后写 CQE</text>
+  <text x="516" y="385" font-size="8.8" fill="#33414F" text-anchor="start">传统 AIO 对缓冲 I/O 支持有限，io_uring 走全路径</text>
+  <text x="516" y="402" font-size="8.8" fill="#33414F" text-anchor="start">真正的异步模型：提交后立刻返回，不阻塞拷贝</text>
+  <text x="516" y="419" font-size="8.8" fill="#33414F" text-anchor="start">注意：队列深度、取消、超时由用户态与内核协商</text>
+  <rect x="30" y="468" width="920" height="78" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="46" y="491" font-size="9.1" fill="#33414F" text-anchor="start">读法：前四种模型都只改变第一阶段（等就绪）的等待方式，第二阶段（把数据从内核缓冲搬到用户缓冲）仍由 read 同步完成；只有异步 I/O 两个阶段都交给内核。</text>
+  <text x="46" y="511" font-size="9.1" fill="#33414F" text-anchor="start">演进：read → select/poll/epoll（解决 fd 多）→ io_uring（解决系统调用多与拷贝阻塞）；DPDK 直接绕过内核协议栈，极端性能场景见 IO/DPDK。</text>
+</svg>

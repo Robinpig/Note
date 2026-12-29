@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="610" viewBox="0 0 1160 610" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="823" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="834" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1160" height="610" fill="#FCFBF6"/>
+  <rect width="1160" height="610" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">网卡上线：从内核启动到第一包可收发</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜两条线要分清：协议栈注册（boot 期、全局一次）与驱动上线（设备探测、接口 UP 时）</text>
+  <rect x="40" y="112" width="252" height="152" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="48" y="112" width="236" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="50" y="131" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">① 启动：软中断与协议注册</text>
+  <text x="50" y="147" font-size="7" fill="#33414F" text-anchor="start">每 CPU：ksoftirqd / softnet_data</text>
+  <text x="50" y="160" font-size="7" fill="#33414F" text-anchor="start">net_dev_init -&gt; open_softirq</text>
+  <text x="50" y="173" font-size="7" fill="#33414F" text-anchor="start">NET_RX / NET_TX 两套软中断</text>
+  <text x="50" y="186" font-size="7" fill="#33414F" text-anchor="start">inet_init -&gt; inet_add_protocol</text>
+  <text x="50" y="199" font-size="7" fill="#33414F" text-anchor="start">dev_add_pack(ip_packet_type)</text>
+  <rect x="316" y="112" width="252" height="152" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="324" y="112" width="236" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="326" y="131" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">② 驱动加载：注册 pci_driver</text>
+  <text x="326" y="147" font-size="7" fill="#33414F" text-anchor="start">module_init(igb_init_module)</text>
+  <text x="326" y="160" font-size="7" fill="#33414F" text-anchor="start">pci_register_driver(&amp;igb_driver)</text>
+  <text x="326" y="173" font-size="7" fill="#33414F" text-anchor="start">PCI 匹配后调用 igb_probe()</text>
+  <text x="326" y="186" font-size="7" fill="#33414F" text-anchor="start">注册 net_device_ops / ethtool</text>
+  <text x="326" y="199" font-size="7" fill="#33414F" text-anchor="start">读 MAC、设置 features</text>
+  <rect x="592" y="112" width="252" height="152" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="600" y="112" width="236" height="3" rx="2" fill="#2B7A78"/>
+  <text x="602" y="131" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">③ 注册 net_device</text>
+  <text x="602" y="147" font-size="7" fill="#33414F" text-anchor="start">分配 net_device / priv</text>
+  <text x="602" y="160" font-size="7" fill="#33414F" text-anchor="start">register_netdev()</text>
+  <text x="602" y="173" font-size="7" fill="#33414F" text-anchor="start">接口默认处于 DOWN</text>
+  <text x="602" y="186" font-size="7" fill="#33414F" text-anchor="start">等待用户态 ip link set up</text>
+  <text x="602" y="199" font-size="7" fill="#33414F" text-anchor="start">网卡名字、队列数已可见</text>
+  <rect x="868" y="112" width="252" height="152" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="876" y="112" width="236" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="878" y="131" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">④ 激活：ndo_open</text>
+  <text x="878" y="147" font-size="7" fill="#33414F" text-anchor="start">__igb_open()</text>
+  <text x="878" y="160" font-size="7" fill="#33414F" text-anchor="start">分配 TX / RX 资源</text>
+  <text x="878" y="173" font-size="7" fill="#33414F" text-anchor="start">request_irq / 申请 MSI-X</text>
+  <text x="878" y="186" font-size="7" fill="#33414F" text-anchor="start">netif_napi_add(..., igb_poll)</text>
+  <text x="878" y="199" font-size="7" fill="#33414F" text-anchor="start">napi_enable + igb_irq_enable</text>
+  <path d="M294 188 L312 188" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M570 188 L588 188" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M846 188 L864 188" fill="none" stroke="#6C7A88" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="40" y="300" width="520" height="172" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="48" y="300" width="504" height="3" rx="2" fill="#C08A2E"/>
+  <text x="50" y="319" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">⑤ Ring 与中断：open() 里的三件大事</text>
+  <text x="50" y="335" font-size="7.2" fill="#33414F" text-anchor="start">TX Ring：igb_tx_buffer[] + tx_desc[]</text>
+  <text x="50" y="348" font-size="7.2" fill="#33414F" text-anchor="start">RX Ring：rx_buffer[] + rx_desc[]</text>
+  <text x="50" y="361" font-size="7.2" fill="#33414F" text-anchor="start">dma_alloc_coherent 分配一致性 DMA 内存</text>
+  <text x="50" y="374" font-size="7.2" fill="#33414F" text-anchor="start">MSI-X：每个 q_vector 绑定一条 IRQ</text>
+  <text x="50" y="387" font-size="7.2" fill="#33414F" text-anchor="start">igb_request_msix -&gt; request_irq(igb_msix_ring)</text>
+  <rect x="590" y="300" width="530" height="172" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="598" y="300" width="514" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="600" y="319" font-size="8.5" fill="#22303C" text-anchor="start" font-weight="700">⑥ 接口 UP 之后：第一包怎么进来</text>
+  <text x="600" y="335" font-size="7.2" fill="#33414F" text-anchor="start">netif_tx_start_all_queues：发送队列开门</text>
+  <text x="600" y="348" font-size="7.2" fill="#33414F" text-anchor="start">watchdog 任务检查链路状态</text>
+  <text x="600" y="361" font-size="7.2" fill="#33414F" text-anchor="start">包到网卡：igb_msix_ring -&gt; napi_schedule_irqoff</text>
+  <text x="600" y="374" font-size="7.2" fill="#33414F" text-anchor="start">net_rx_action -&gt; igb_poll -&gt; GRO -&gt; IP</text>
+  <text x="600" y="387" font-size="7.2" fill="#33414F" text-anchor="start">之后沿 network.md 的 Ingress 继续往上走</text>
+  <rect x="40" y="502" width="1100" height="74" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="56" y="528" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">读法：① 是内核启动期的全局准备，②→④ 是驱动和设备从加载到可用的路径，⑤⑥ 是 open() 做的资源和中断准备。</text>
+  <text x="56" y="547" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">常见断点：没有注册协议 -&gt; 包收到却没人处理；没有 request_irq -&gt; 收不到通知；忘记 napi_enable -&gt; NAPI 不被调度；接口没 UP -&gt; ndo_open 根本没执行。</text>
+  <text x="56" y="566" font-size="8.2" fill="#33414F" text-anchor="start" font-weight="700">源码：net/core/dev.c、net/ipv4/af_inet.c、drivers/net/ethernet/intel/igb/igb_main.c；接收主线见 network.md，NAPI 细节见 NAPI。</text>
+</svg>

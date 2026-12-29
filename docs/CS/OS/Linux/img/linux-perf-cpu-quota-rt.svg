@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="603" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="614" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="520" fill="#FCFBF6"/>
+  <rect width="980" height="520" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">两种“CPU 明明有空却跑不动”的时间线</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7：cgroup cpu.max 周期额度 vs RT 带宽默认不节流</text>
+  <rect x="30" y="80" width="920" height="168" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="80" width="896" height="4" rx="2" fill="#C08A2E"/>
+  <text x="46" y="105" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">① cgroup v2 cpu.max = 200000 100000（2 核额度 / 100ms 周期）</text>
+  <text x="46" y="128" font-size="8.2" fill="#6C7A88" text-anchor="start">一个周期内的时间轴（0 → 100ms）</text>
+  <rect x="56" y="140" width="186.96" height="38" rx="6" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="246.96" y="140" width="673.04" height="38" rx="6" fill="#FFF4E2" stroke="#C08A2E" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="151.48" y="164" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">抢跑耗尽 200ms quota（约 20ms）</text>
+  <text x="585.48" y="164" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">throttled：cfs_rq 被移出 runqueue，CPU 看起来空闲（约 80ms）</text>
+  <text x="56" y="204" font-size="8.4" fill="#33414F" text-anchor="start">机制：throttle_cfs_rq() → 下周期 __refill_cfs_bandwidth_runtime() → unthrottle_cfs_rq()</text>
+  <text x="56" y="226" font-size="8.4" fill="#33414F" text-anchor="start">指纹：cpu.stat 的 nr_throttled / throttled_usec 增长；平均利用率低，但跨周期请求多等约 80ms。</text>
+  <rect x="30" y="262" width="920" height="170" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="262" width="896" height="4" rx="2" fill="#C8553D"/>
+  <text x="46" y="287" font-size="10.2" fill="#22303C" text-anchor="start" font-weight="700">② RT 循环任务 vs 默认 sched_rt_runtime_us = sched_rt_period_us = 1000000（1s）</text>
+  <text x="46" y="310" font-size="8.2" fill="#6C7A88" text-anchor="start">一个 period 内的时间轴（0 → 1000ms）</text>
+  <rect x="56" y="322" width="864" height="38" rx="6" fill="#FBE9E4" stroke="#C8553D" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="490" y="346" font-size="8.8" fill="#22303C" text-anchor="middle" font-weight="700">RT 任务始终可运行 → 同核 CFS 任务、ksoftirqd、RCU 回调都得不到 CPU</text>
+  <text x="56" y="386" font-size="8.4" fill="#33414F" text-anchor="start">机制：sched_rt_runtime_exceeded() 看到 runtime &gt;= period 直接返回 0，默认不做 RT 节流。</text>
+  <text x="56" y="408" font-size="8.4" fill="#33414F" text-anchor="start">只有显式把 runtime 设小于 period（如 950000 / 1000000），才会为普通任务留出带宽。</text>
+  <rect x="30" y="448" width="920" height="48" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="468" font-size="8.7" fill="#33414F" text-anchor="start">判断口令：CPU 指标低但任务不动 → 先看 cpu.stat 是否 throttled → 再看 RT 任务 → 最后才怀疑核数。</text>
+  <text x="48" y="486" font-size="8.7" fill="#33414F" text-anchor="start">不要用“CPU 没满”证明 CPU 没问题；也不要用“默认有 RT 节流”证明 RT 任务不会饿死系统。</text>
+</svg>

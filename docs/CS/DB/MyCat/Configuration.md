@@ -128,7 +128,7 @@ MyCAT2 把配置拆成一组 JSON 文件，分布在 `conf/` 下，启动脚本 
 ## Links
 
 - [MyCat](/docs/CS/DB/MyCat/MyCat.md)
-- [Architecture](/docs/CS/DB/MyCat/Architecture.md)
+- [MyCat](/docs/CS/DB/MyCat/MyCat.md)
 - [Sharding_Rules](/docs/CS/DB/MyCat/Sharding_Rules.md)
 - [Read_Write_Split](/docs/CS/DB/MyCat/Read_Write_Split.md)
 - [Transactions](/docs/CS/DB/MyCat/Transactions.md)

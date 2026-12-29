@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 Linux 的电源管理是一个**倒金字塔**：越往底层，节能越彻底，但对系统行为的要求越苛刻。本目录按"能省多少"从低到高组织：
 
 | 层次 | 手段 | 省电程度 | 副作用 |
@@ -19,6 +21,14 @@ Linux 的电源管理是一个**倒金字塔**：越往底层，节能越彻底�
 
 cpuidle 选 C-state 时会参考下一个定时器到期时间，cpufreq 选 P-state 时会参考当前 util —— 两者共享"预测还有多久空闲"这个信息，但决策目标相反。
 
+<div style="text-align: center;">
+
+![电源管理分层](../img/linux-pm-pyramid.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 电源管理分层：从上到下省电程度递增、恢复代价也递增；PM QoS 贯穿每一层，把延迟或吞吐约束翻译成 cpuidle/cpufreq 的取舍。</p>
+
 ## A Mechanism Spanning the Whole Stack: PM QoS
 
 PM 性能服务质量（PM QoS）是内核里唯一一处"由用户态声明需求、影响内核决策"的机制。它的作用是给电源管理各层提供一个**统一的延迟/频率约束出口**：
@@ -35,7 +45,7 @@ PM QoS: 全局 cpu_latency_qos / 各设备 latency QoS
 
 最典型的效果是：**实时任务存在时，cpuidle 只能进浅 C-state**（否则唤醒延迟不可接受），功耗上升但响应性有保证。这是"跑实时任务为什么更费电"的技术原因。
 
-> ⚠️ **v7.2 的一个重要变化**：旧资料里控制 cpuidle 选深度的 `cpuidle_latency_limit` / `cpuidle_latency_requirement` 两个 sysfs 节点**已不存在**。同样的语义改由 PM QoS 提供。
+> ⚠️ **v7.2.7 的一个重要变化**：旧资料里控制 cpuidle 选深度的 `cpuidle_latency_limit` / `cpuidle_latency_requirement` 两个 sysfs 节点**已不存在**。同样的语义改由 PM QoS 提供。
 
 ## Cross-layer Seam
 

@@ -528,6 +528,7 @@ cgroup v2 的 `memory.max` 超限时走的是**局部回收**：`scan_control` �
 - [物理内存地图（mm 枢纽）](/docs/CS/OS/Linux/mm/README.md)
 - [PSI 压力失速](/docs/CS/OS/Linux/mm/PSI.md)
 - [DAMON 访问监控](/docs/CS/OS/Linux/mm/DAMON.md)
+- [性能排查：Memory](/docs/CS/OS/Linux/Performance/Memory.md) — direct reclaim、PSI 与回收调优边界
 
 ## References
 

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="610" viewBox="0 0 980 610" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="611" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="622" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="610" fill="#FCFBF6"/>
+  <rect width="980" height="610" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">EEVDF 怎么选下一个任务：Eligible、虚拟截止期与片长保护</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7：lag &gt;= 0 才有资格；eligible 集合里选虚拟截止期最早者，当前任务在片内受 vprot 保护</text>
+  <rect x="30" y="82" width="600" height="372" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="576" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="108" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">① Eligible 筛选 + ② 最早虚拟截止期</text>
+  <text x="46" y="130" font-size="8.4" fill="#6C7A88" text-anchor="start">横轴 = vruntime；虚线 = V（avg_vruntime）；条的长短 = 到虚拟截止期的距离</text>
+  <line x1="90" y1="350" x2="590" y2="350" stroke="#6C7A88" stroke-width="1.4"/>
+  <line x1="90" y1="345" x2="90" y2="355" stroke="#6C7A88" stroke-width="1.2"/>
+  <text x="90" y="370" font-size="8" fill="#6C7A88" text-anchor="middle">0</text>
+  <line x1="256.667" y1="345" x2="256.667" y2="355" stroke="#6C7A88" stroke-width="1.2"/>
+  <text x="256.667" y="370" font-size="8" fill="#6C7A88" text-anchor="middle">200</text>
+  <line x1="423.333" y1="345" x2="423.333" y2="355" stroke="#6C7A88" stroke-width="1.2"/>
+  <text x="423.333" y="370" font-size="8" fill="#6C7A88" text-anchor="middle">400</text>
+  <line x1="590" y1="345" x2="590" y2="355" stroke="#6C7A88" stroke-width="1.2"/>
+  <text x="590" y="370" font-size="8" fill="#6C7A88" text-anchor="middle">600</text>
+  <line x1="381.667" y1="146" x2="381.667" y2="356" stroke="#7A5AA6" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="387.667" y="142" font-size="8.8" fill="#7A5AA6" text-anchor="start" font-weight="700">V = avg_vruntime</text>
+  <text x="48" y="194" font-size="10.2" fill="#2E7D5B" text-anchor="start" font-weight="700">A</text>
+  <line x1="181.667" y1="190" x2="298.333" y2="190" stroke="#2E7D5B" stroke-width="5.2"/>
+  <circle cx="181.667" cy="190" r="4.2" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.5" filter="url(#soft)"/>
+  <line x1="298.333" y1="184" x2="298.333" y2="196" stroke="#2E7D5B" stroke-width="1.8"/>
+  <text x="189.667" y="180" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">vruntime 110 / deadline 250</text>
+  <text x="189.667" y="208" font-size="8" fill="#33414F" text-anchor="start">eligible：截止期最早 → 选中</text>
+  <text x="48" y="236" font-size="10.2" fill="#3C6E9F" text-anchor="start" font-weight="700">B</text>
+  <line x1="256.667" y1="232" x2="365" y2="232" stroke="#3C6E9F" stroke-width="5.2"/>
+  <circle cx="256.667" cy="232" r="4.2" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.5" filter="url(#soft)"/>
+  <line x1="365" y1="226" x2="365" y2="238" stroke="#3C6E9F" stroke-width="1.8"/>
+  <text x="264.667" y="222" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">vruntime 200 / deadline 330</text>
+  <text x="264.667" y="250" font-size="8" fill="#33414F" text-anchor="start">eligible：截止期晚于 A → 候选</text>
+  <text x="48" y="278" font-size="10.2" fill="#6C7A88" text-anchor="start" font-weight="700">C</text>
+  <line x1="448.333" y1="274" x2="523.333" y2="274" stroke="#6C7A88" stroke-width="5.2"/>
+  <circle cx="448.333" cy="274" r="4.2" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.5" filter="url(#soft)"/>
+  <line x1="523.333" y1="268" x2="523.333" y2="280" stroke="#6C7A88" stroke-width="1.8"/>
+  <text x="456.333" y="264" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">vruntime 430 / deadline 520</text>
+  <text x="456.333" y="292" font-size="8" fill="#33414F" text-anchor="start">vruntime &gt; V，不 eligible → 暂不参选</text>
+  <text x="48" y="320" font-size="10.2" fill="#C08A2E" text-anchor="start" font-weight="700">D</text>
+  <line x1="356.667" y1="316" x2="431.667" y2="316" stroke="#C08A2E" stroke-width="5.2"/>
+  <circle cx="356.667" cy="316" r="4.2" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.5" filter="url(#soft)"/>
+  <line x1="431.667" y1="310" x2="431.667" y2="322" stroke="#C08A2E" stroke-width="1.8"/>
+  <text x="364.667" y="306" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">当前任务：vruntime 320 / vprot 410</text>
+  <text x="364.667" y="334" font-size="8" fill="#33414F" text-anchor="start">片保护中：vruntime &lt; vprot → 继续跑</text>
+  <text x="90" y="392" font-size="8.4" fill="#33414F" text-anchor="start">读法：D 是当前任务；虽然 A 的截止期最早，D 仍在 vprot 保护的片段内，所以若 protect 为真可直接继续。</text>
+  <text x="90" y="414" font-size="8.4" fill="#33414F" text-anchor="start">没有保护时，pick_eevdf() 在红黑树中按 min_vruntime 剪枝，找 eligible 且 deadline 最早的实体。</text>
+  <rect x="648" y="82" width="302" height="372" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="660" y="82" width="278" height="4" rx="2" fill="#C08A2E"/>
+  <text x="664" y="108" font-size="10.6" fill="#22303C" text-anchor="start" font-weight="700">三个公式</text>
+  <text x="664" y="140" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">lag_i = w_i × (V - v_i)</text>
+  <text x="664" y="158" font-size="8.2" fill="#33414F" text-anchor="start">lag &gt;= 0 → eligible；V 是加权平均 vruntime</text>
+  <text x="664" y="202" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">vd_i = ve_i + r_i / w_i</text>
+  <text x="664" y="220" font-size="8.2" fill="#33414F" text-anchor="start">虚拟截止期 = vruntime + 片长按权重缩放</text>
+  <text x="664" y="264" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">vprot = min(vd_i, ve_i + Δ(min_slice))</text>
+  <text x="664" y="282" font-size="8.2" fill="#33414F" text-anchor="start">RUN_TO_PARITY 用最短片长设保护边界</text>
+  <text x="664" y="326" font-size="8.8" fill="#22303C" text-anchor="start" font-weight="700">protect_slice(): vruntime &lt; vprot</text>
+  <text x="664" y="344" font-size="8.2" fill="#33414F" text-anchor="start">片保护：边界内当前任务优先继续</text>
+  <text x="664" y="392" font-size="8.4" fill="#33414F" text-anchor="start">PELT 用 32ms 周期参数做指数衰减，</text>
+  <text x="664" y="410" font-size="8.4" fill="#33414F" text-anchor="start">所以负载和利用率都是平滑值，不是瞬时值。</text>
+  <rect x="30" y="470" width="920" height="56" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="492" font-size="8.6" fill="#33414F" text-anchor="start">观察入口：/proc/&lt;pid&gt;/schedstat 的 run delay、/sys/kernel/debug/sched/debug（需 CONFIG_SCHED_DEBUG）、perf sched。</text>
+  <text x="48" y="512" font-size="8.6" fill="#33414F" text-anchor="start">调 sched_base_slice 会同时改变片长与保护边界：更小→唤醒响应更快但切换多；更大→吞吐稳但短任务等更久。</text>
+  <rect x="30" y="536" width="920" height="56" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="558" font-size="8.6" fill="#33414F" text-anchor="start">唤醒链：try_to_wake_up() → select_task_rq_fair()（wake_affine / select_idle_sibling）→ ttwu_queue()</text>
+  <text x="48" y="578" font-size="8.6" fill="#33414F" text-anchor="start">→ 忙目标走 wake_q + IPI → ttwu_do_activate() → enqueue → wakeup_preempt_fair() → pick_next_entity()。</text>
+</svg>

@@ -1,122 +1,86 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="326" viewBox="0 0 680 326" font-family="Microsoft YaHei, PingFang SC, sans-serif">
-  <title>三种内核结构：边界划在哪里</title>
-  <rect x="0" y="0" width="680" height="326" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="326" fill="url(#dots)"/>
-  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">三种内核结构：边界划在哪里</text>
-  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">虚线是用户态 / 内核态分界——差别在于虚线上方压了多少东西</text>
-  <text x="40" y="70" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">宏内核 · Linux / NT</text>
-  <text x="245" y="70" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">微内核 · seL4 / QNX</text>
-  <text x="450" y="70" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">外核 · Exokernel</text>
-  <rect x="40" y="78" width="190" height="34" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="48" y="78" width="174" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
-  <text x="135" y="95" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">进程 A / B</text>
-  <rect x="245" y="78" width="190" height="34" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="253" y="78" width="174" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
-  <text x="340" y="95" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">进程 A / B</text>
-  <rect x="245" y="122" width="190" height="34" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="253" y="122" width="174" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
-  <text x="340" y="139" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">文件系统 / 驱动服务</text>
-  <rect x="450" y="78" width="190" height="34" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="458" y="78" width="174" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
-  <text x="545" y="95" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">应用 + 库 OS</text>
-  <rect x="450" y="122" width="190" height="34" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="458" y="122" width="174" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
-  <text x="545" y="139" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">页表 / 磁盘策略自带</text>
-  <rect x="40" y="176" width="600" height="0.8" rx="0" fill="none" stroke-width="0.5" stroke="#B9B7AC" stroke-dasharray="4 3"/>
-  <text x="240" y="170" font-size="10.5" fill="#8C97A6" text-anchor="middle">用户态 / 内核态 分界</text>
-  <rect x="40" y="188" width="190" height="64" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
-  <rect x="48" y="188" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="210" y="194" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(212.3,196.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M3.2 6.5h5.6l2 2.2h10V18H3.2z"/></g>
-  <text x="135" y="210" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">内核</text>
-  <text x="135" y="224" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">调度 + 内存 + 文件 + 驱动</text>
-  <text x="135" y="236" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">同一地址空间，函数调用直达</text>
-  <rect x="245" y="188" width="190" height="64" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
-  <rect x="253" y="188" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="415" y="194" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(417.3,196.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.6 20c1.3-3.7 4-5.6 7.4-5.6s6.1 1.9 7.4 5.6"/></g>
-  <text x="340" y="210" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">微内核</text>
-  <text x="340" y="224" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">调度 + IPC + 地址空间</text>
-  <text x="340" y="236" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">其余全是用户态服务</text>
-  <rect x="450" y="188" width="190" height="64" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
-  <rect x="458" y="188" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="620" y="194" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,196.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
-  <text x="545" y="210" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">外核</text>
-  <text x="545" y="224" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">只管资源归属与保护</text>
-  <text x="545" y="236" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">怎么用归应用自己定</text>
-  <rect x="40" y="266" width="190" height="34" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <rect x="48" y="266" width="174" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
-  <text x="135" y="283" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">硬件</text>
-  <path d="M135 112 L135 188" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M135 252 L135 266" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="245" y="266" width="190" height="34" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <rect x="253" y="266" width="174" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
-  <text x="340" y="283" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">硬件</text>
-  <path d="M340 156 L340 188" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M340 252 L340 266" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="450" y="266" width="190" height="34" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <rect x="458" y="266" width="174" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
-  <text x="545" y="283" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">硬件</text>
-  <path d="M545 156 L545 188" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M545 252 L545 266" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
   <defs>
-    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FDFEFF"/>
-      <stop offset="0.55" stop-color="#F4F8FE"/>
-      <stop offset="1" stop-color="#EAF1FA"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
-      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="701" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="712" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
     </pattern>
-    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#FAFCFF"/>
-    </linearGradient>
-    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#F7FAFE"/>
-      <stop offset="1" stop-color="#EDF2FA"/>
-    </linearGradient>
-    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#7FB1FA"/>
-    </linearGradient>
-    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
-    </filter>
-    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
-    </filter>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
     </marker>
-    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
     </marker>
   </defs>
+  <rect width="980" height="560" fill="#FCFBF6"/>
+  <rect width="980" height="560" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">三种内核结构：边界划在哪里</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">三列共用同一条虚线（用户态 / 内核态）；从左到右，被搬进用户态的东西越来越多</text>
+  <line x1="30" y1="200" x2="950" y2="200" stroke="#8A94A0" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <text x="32" y="195" font-size="10.2" fill="#6C7A88" text-anchor="start">用户态 / 内核态分界</text>
+  <text x="178" y="88" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">宏内核 · Linux / Windows NT</text>
+  <text x="178" y="108" font-size="10.3" fill="#6C7A88" text-anchor="middle">一套通用抽象覆盖所有人</text>
+  <text x="490" y="88" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">微内核 · seL4 / QNX</text>
+  <text x="490" y="108" font-size="10.3" fill="#6C7A88" text-anchor="middle">内核只剩三样机制</text>
+  <text x="802" y="88" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">外核 · Exokernel</text>
+  <text x="802" y="108" font-size="10.3" fill="#6C7A88" text-anchor="middle">只回答资源归谁，不管怎么用</text>
+  <rect x="46" y="118" width="264" height="66" rx="10" fill="#EEF4FB" stroke="#7A9CC0" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="178" y="146" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">进程 A / 进程 B</text>
+  <text x="178" y="168" font-size="10" fill="#6C7A88" text-anchor="middle">只通过系统调用找内核</text>
+  <rect x="46" y="212" width="264" height="186" rx="10" fill="#F3F7FB" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="178" y="240" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">内核（一个地址空间）</text>
+  <text x="62" y="266" font-size="10.6" fill="#33414F" text-anchor="start">· 调度 · 虚拟内存 · 文件系统</text>
+  <text x="62" y="288" font-size="10.6" fill="#33414F" text-anchor="start">· 网络协议栈 · 设备驱动</text>
+  <text x="62" y="318" font-size="10.3" fill="#495057" text-anchor="start">组件之间是函数调用：快；</text>
+  <text x="62" y="338" font-size="10.3" fill="#495057" text-anchor="start">但任一处出错可能整机 panic</text>
+  <text x="62" y="372" font-size="10" fill="#8A6A4F" text-anchor="start">补丁：可加载模块、eBPF、cgroup</text>
+  <rect x="46" y="416" width="264" height="44" rx="10" fill="#F6F1E7" stroke="#A89B84" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="178" y="444" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">硬件</text>
+  <rect x="358" y="118" width="264" height="66" rx="10" fill="#EEF4FB" stroke="#7A9CC0" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="490" y="142" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">进程 A / 进程 B</text>
+  <text x="490" y="161" font-size="10" fill="#6C7A88" text-anchor="middle">文件系统、驱动、网络都是</text>
+  <text x="490" y="176" font-size="10" fill="#6C7A88" text-anchor="middle">彼此独立的服务进程</text>
+  <rect x="358" y="212" width="264" height="86" rx="10" fill="#F3F7FB" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="490" y="238" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">微内核</text>
+  <text x="490" y="262" font-size="10.6" fill="#33414F" text-anchor="middle">地址空间 + 线程调度 + IPC</text>
+  <text x="490" y="282" font-size="10" fill="#6C7A88" text-anchor="middle">其余一切都搬去了用户态</text>
+  <rect x="358" y="314" width="264" height="76" rx="10" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.3" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="372" y="338" font-size="10.2" fill="#495057" text-anchor="start">隔离更细：一个服务崩了，内核</text>
+  <text x="372" y="356" font-size="10.2" fill="#495057" text-anchor="start">和别的服务还活着。代价：每件</text>
+  <text x="372" y="374" font-size="10.2" fill="#495057" text-anchor="start">事都要跨边界发消息，更慢。</text>
+  <rect x="358" y="416" width="264" height="44" rx="10" fill="#F6F1E7" stroke="#A89B84" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="490" y="444" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">硬件</text>
+  <rect x="670" y="118" width="264" height="66" rx="10" fill="#EEF4FB" stroke="#7A9CC0" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="802" y="142" font-size="12.2" fill="#22303C" text-anchor="middle" font-weight="700">应用 + 库操作系统（LibOS）</text>
+  <text x="802" y="162" font-size="10" fill="#6C7A88" text-anchor="middle">自己决定页表怎么排、</text>
+  <text x="802" y="176" font-size="10" fill="#6C7A88" text-anchor="middle">磁盘块怎么分</text>
+  <rect x="670" y="212" width="264" height="86" rx="10" fill="#F3F7FB" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="802" y="238" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">外核</text>
+  <text x="802" y="262" font-size="10.6" fill="#33414F" text-anchor="middle">只管两件事：资源归谁 + 保护</text>
+  <text x="802" y="282" font-size="10" fill="#6C7A88" text-anchor="middle">怎么用，由应用的库自己定</text>
+  <rect x="670" y="314" width="264" height="76" rx="10" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.3" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="684" y="338" font-size="10.2" fill="#495057" text-anchor="start">最极端：只留机制、不设策略。</text>
+  <text x="684" y="356" font-size="10.2" fill="#495057" text-anchor="start">省掉通用抽象的开销，也把复</text>
+  <text x="684" y="374" font-size="10.2" fill="#495057" text-anchor="start">杂度全交回给应用。</text>
+  <rect x="670" y="416" width="264" height="44" rx="10" fill="#F6F1E7" stroke="#A89B84" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="802" y="444" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">硬件</text>
+  <rect x="30" y="478" width="920" height="66" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="502" font-size="10.5" fill="#495057" text-anchor="start">读法：从左到右，虚线上方（用户态）的东西越来越多——隔离越细、单点故障越小，但跨边界的次数越多、越慢。这就是「隔离 ↔ 成本」。</text>
+  <text x="48" y="526" font-size="10.5" fill="#8A6A4F" text-anchor="start">别混淆：分层系统（THE，1968）回答的是「组件之间怎么依赖」，与「隔不隔离」正交，是另一个维度的问题。</text>
 </svg>

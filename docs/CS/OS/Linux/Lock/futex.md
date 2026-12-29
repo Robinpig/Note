@@ -74,3 +74,4 @@ futex_wake(uaddr, nr);       /* 唤醒最多 nr 个等待者 */
 - [pthread](/docs/CS/OS/Linux/proc/pthread.md)
 - [跨进程同步](/docs/CS/OS/Linux/Lock/ipc-sync.md) — 跨进程 futex / robust mutex / PI 的应用场景
 - [Futexs（理论）](/docs/CS/OS/process.md?id=futexs)
+- [性能排查：CPU](/docs/CS/OS/Linux/Performance/CPU.md) — 锁争用与 off-CPU 等待

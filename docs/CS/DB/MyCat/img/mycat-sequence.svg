@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="66" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="83" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">五种全局序列：状态在哪里、代价是什么</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">取号要不要出网络，决定它能不能压在写路径上</text>
+  <rect x="40" y="92" width="440" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">要出网络 / 要读写外部状态</text>
+  <rect x="56" y="128" width="408" height="62" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="260.0" y="163.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">数据库方式</text>
+  <text x="260.0" y="180.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">MYCAT_SEQUENCE 表 + 段（increment）</text>
+  <rect x="56" y="204" width="408" height="62" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="260.0" y="239.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">ZooKeeper 方式</text>
+  <text x="260.0" y="256.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">znode 持有号段，ZK 抖动 = 写失败</text>
+  <rect x="56" y="280" width="408" height="62" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="260.0" y="315.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">本地文件方式</text>
+  <text x="260.0" y="332.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">sequence_conf.properties，分段回写</text>
+  <text x="56" y="366" font-size="9.5" fill="#6C7A88">前两条多实例可协调；本地文件只适合单实例，多实例必撞号</text>
+  <rect x="516" y="92" width="424" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="526" y="107" font-size="10.5" fill="#D9822B" font-weight="700">本地算，不出网络</text>
+  <rect x="532" y="128" width="392" height="62" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="728.0" y="163.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">时间戳方式</text>
+  <text x="728.0" y="180.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">64 位：时间 + 实例位 + 自增</text>
+  <rect x="532" y="204" width="392" height="62" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="728.0" y="239.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">雪花方式</text>
+  <text x="728.0" y="256.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">时间 + 机器号 + 毫秒内序列</text>
+  <rect x="532" y="280" width="392" height="62" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="728.0" y="315.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">共同病变</text>
+  <text x="728.0" y="332.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">时钟回拨 + 机器号重复 → 撞号</text>
+  <text x="532" y="366" font-size="9.5" fill="#B03A2E">容器化按 IP 推导机器号，是最常见的撞号来源</text>
+  <rect x="40" y="408" width="900" height="86" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="423" font-size="10.5" fill="#D9822B" font-weight="700">第一个判断：序列要不要压在写路径上</text>
+  <text x="60" y="442" font-size="10" fill="#D9822B">分片键 = 全局序列 → 每条 insert 先取号，取号 QPS 就是集群写上限</text>
+  <text x="60" y="470" font-size="10" fill="#6C7A88">分片键 = 业务键 → 序列只管家主键唯一性，压力小一个量级；这才是首选</text>
+  <rect x="40" y="508" width="900" height="72" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="523" font-size="10.5" fill="#D9822B" font-weight="700">选型一句话</text>
+  <text x="60" y="542" font-size="9.5" fill="#495057">单实例用文件；多实例用数据库（段 500~1000）；写入极高且能盯住时钟用雪花；序列不要当分片键</text>
+</svg>

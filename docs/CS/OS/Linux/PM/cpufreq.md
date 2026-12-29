@@ -1,10 +1,10 @@
 ## Introduction
 
+版本基线 **v7.2.7**。⚠️ **本篇开头就有一处重要重构**：v7.2.7 的 `struct cpufreq_driver` 与旧资料差异很大，`set_freq` / `correct_target` 已消失，取而代之的是 `setpolicy` / `fast_switch` / `adjust_perf`。
+
 cpufreq 管的是**"CPU 有活干时跑多快"**。与 [cpuidle](/docs/CS/OS/Linux/PM/cpuidle.md) 相反 —— cpuidle 在没事做时省电，cpufreq 在有事做时省电，而后者是**系统功耗的大头**（动态功耗 $\propto C V^2 f$）。
 
 它的核心命题是一个权衡：**性能与功耗不是线性关系**。降频省电但降性能，且降得越多每单位性能省得越少（$V^2$ 关系）—— 所以最优频率既不是最高也不是最低，而是一个由工作负载决定的点。governor 的职责就是估算这个点。
-
-版本基线 **v7.2**。⚠️ **本篇开头就有一处重要重构**：v7.2 的 `struct cpufreq_driver` 与旧资料差异很大，`set_freq` / `correct_target` 已消失，取而代之的是 `setpolicy` / `fast_switch` / `adjust_perf`。
 
 ## Structure: policy Is the Protagonist
 
@@ -48,7 +48,7 @@ struct cpufreq_policy {
 | `related_cpus` | 在线 + 离线 | 拓扑相关（含 SMT 兄弟、共享时钟域） |
 | `real_cpus` | 相关且实际存在 | 热插拔时区分"拔掉了"与"不存在" |
 
-> ⚠️ **v7.2 的变化**：`struct cpufreq_policy` **没有** `jiffies` / `policy_cpu` / `rcu` / `arch_hook` / `target_freq` 字段。`cpu` 字段的注释说明它现在专指"管理该 policy 的那个 CPU，必须在线"。
+> ⚠️ **v7.2.7 的变化**：`struct cpufreq_policy` **没有** `jiffies` / `policy_cpu` / `rcu` / `arch_hook` / `target_freq` 字段。`cpu` 字段的注释说明它现在专指"管理该 policy 的那个 CPU，必须在线"。
 
 ### Meaning of the Three Flag Bits
 
@@ -81,7 +81,7 @@ struct cpufreq_policy {
 
 `min` / `max` 由 PM QoS 的频率约束部分维护 —— **用户态写 `scaling_min_freq` 走的就是这条路**。`boost_freq_req` 是 boost 的独立通道。
 
-## Driver Interface: The v7.2 Refactoring
+## Driver Interface: The v7.2.7 Refactoring
 
 ```c
 struct cpufreq_driver {
@@ -156,7 +156,7 @@ struct cpufreq_driver {
 	char		name[CPUFREQ_NAME_LEN];
 ```
 
-旧资料里 `name` 是 `unsigned int (*name)(void)`（返回策略名）。**v7.2 改成了字符串**。这个变化波及所有读 policy 名的代码。
+旧资料里 `name` 是 `unsigned int (*name)(void)`（返回策略名）。**v7.2.7 改成了字符串**。这个变化波及所有读 policy 名的代码。
 
 **② `setpolicy` 与 `target` 是二选一**
 
@@ -188,7 +188,7 @@ struct cpufreq_driver {
 
 新式驱动用**性能等级（perf level）**而不是频率作内部表示，可以把 min / target / **capacity** 三个提示一起传给硬件 —— 硬件据此自行选档。这是"scale invariance"（比例不变性）机制：同一 util 在不同频率下应得到相同性能。
 
-> **没有 `correct_target`**：旧驱动用 `correct_target()` 修正内核算出的目标频率，v7.2 里该回调已删除。
+> **没有 `correct_target`**：旧驱动用 `correct_target()` 修正内核算出的目标频率，v7.2.7 里该回调已删除。
 
 **④ `register_em`：接入 energy model 的时机**
 
@@ -235,7 +235,7 @@ struct cpufreq_frequency_table {
 
 ## Governor List
 
-`drivers/cpufreq/Makefile` 里的完整列表（v7.2 governor 全部平铺在该目录，**没有 `governors/` 子目录**）：
+`drivers/cpufreq/Makefile` 里的完整列表（v7.2.7 governor 全部平铺在该目录，**没有 `governors/` 子目录**）：
 
 | 文件 | governor | 类型 |
 | :-- | :-- | :-- |
@@ -375,7 +375,7 @@ policy 里有专门的 suspend 频率：
     └── total_trans
 ```
 
-> ⚠️ **v7.2 的变化**：旧的 `cpuinfo_*` 与 `scaling_*` 分离已经不存在，`cpuinfo_transition_latency` 也没有。`trans_stat` 文件被 **`time_in_state` + `trans_table`** 取代。
+> ⚠️ **v7.2.7 的变化**：旧的 `cpuinfo_*` 与 `scaling_*` 分离已经不存在，`cpuinfo_transition_latency` 也没有。`trans_stat` 文件被 **`time_in_state` + `trans_table`** 取代。
 
 读频率的两个接口有区别：`scaling_cur_freq` 是快路径（可能滞后），需要准确值时读 `cpuinfo_cur_freq`。
 
@@ -427,6 +427,7 @@ cat /sys/devices/system/cpu/cpufreq/policy*/scaling_governor | grep -i schedutil
 - [sched_ext](/docs/CS/OS/Linux/proc/sched_ext.md)
 - [cgroup 控制器接口](/docs/CS/OS/Linux/cgroup/controllers.md)
 - [dev 总线族（clk）](/docs/CS/OS/Linux/dev/bus.md)
+- [性能排查：CPU](/docs/CS/OS/Linux/Performance/CPU.md) — 调频、热降频与 steal time 案例
 
 ## References
 

@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 拥塞控制回答"能发多少"，缓冲管理回答"发给谁之前放在哪、放多少"。后者在内核里是一套**独立的核算体系**，而且比前者更容易被误解——因为 TCP 里"字节数"和"内存量"从来不是一回事：一个 64KB 的 GSO 大包可能只占几 KB 内存，而一个 1 字节的小包要占掉一整个 skb 结构加上按 2 的幂取整的 head 缓冲区。
 
 本篇讲三件事：
@@ -14,7 +16,7 @@
 
 ## Three Gates: From 'Want to Send a Packet' to 'Actually Can Send'
 
-发送一个 skb 之前，内存要走三次判断。入口是 `tcp_stream_alloc_skb()`（`net/ipv4/tcp.c:926`）：
+发送一个 skb 之前，内存要走三次判断。入口是 `tcp_stream_alloc_skb()`（`net/ipv4/tcp.c`）：
 
 ```c
 struct sk_buff *tcp_stream_alloc_skb(struct sock *sk, gfp_t gfp,
@@ -65,7 +67,7 @@ static inline bool sk_wmem_schedule(struct sock *sk, int size)
 }
 ```
 
-（`include/net/sock.h:1577`）
+（`include/net/sock.h`）
 
 `sk_forward_alloc` 是**已获批但尚未用掉的额度**。只有当申请量超过余额时才真正去全局账上取。取的时候是按页批量的：
 
@@ -82,13 +84,13 @@ int __sk_mem_schedule(struct sock *sk, int size, int kind)
 }
 ```
 
-（`net/core/sock.c:3451`）
+（`net/core/sock.c`）
 
 为什么要批量？因为**全局计数器是原子变量，高频连接上每次分配都去加减它会成为热点**。批量预取把"每 skb 一次原子操作"降为"每 4KB 一次"。代价是 socket 会短暂地"占着不用"，这也是为什么内存压力判断里要把 `sk_forward_alloc` 算进 socket 的占用量。
 
 ### Gate 2: The Four Criteria of __sk_mem_raise_allocated
 
-这是全局内存控制的核心（`net/core/sock.c:3338` 起）：
+这是全局内存控制的核心（`net/core/sock.c` 起）：
 
 ```c
 	/* Under limit. */
@@ -116,7 +118,7 @@ int __sk_mem_schedule(struct sock *sk, int size, int kind)
 
 三档之间不是"越线就拒"，而是渐进的。越线之后还有两层豁免：
 
-**豁免一：最小缓冲保证**（`sock.c:3368`）
+**豁免一：最小缓冲保证**（`sock.c`）
 
 ```c
 	/* Guarantee minimum buffer size under pressure (either global
@@ -143,7 +145,7 @@ int __sk_mem_schedule(struct sock *sk, int size, int kind)
 
 即：**只要这条连接的用量还没到 `tcp_wmem[0]` / `tcp_rmem[0]`（最小值），即使全局处于压力也放行**。理由是保证高性能扩展（RFC 7323，窗口缩放等）还能工作。注释特意说明这条豁免**在超过硬上限时不生效**——否则开一堆不到最小值的 socket 就能把系统内存吃干。
 
-**豁免二：低于平均值的 socket 优先**（`sock.c:3391`）
+**豁免二：低于平均值的 socket 优先**（`sock.c`）
 
 ```c
 	if (sk_has_memory_pressure(sk)) {
@@ -212,7 +214,7 @@ cat /proc/sys/net/ipv4/tcp_mem        # 单位：页
 # 典型输出（机器相关）：187107 249478 374214
 ```
 
-压力状态的进入与退出（`net/ipv4/tcp.c:325`）：
+压力状态的进入与退出（`net/ipv4/tcp.c`）：
 
 ```c
 void tcp_enter_memory_pressure(struct sock *sk)
@@ -251,7 +253,7 @@ void tcp_enter_memory_pressure(struct sock *sk)
 	init_net.ipv4.sysctl_tcp_rmem[2] = max(131072, max_rshare);
 ```
 
-（`net/ipv4/tcp.c:5358`）
+（`net/ipv4/tcp.c`）
 
 三元组语义是 **[最小值, 默认值, 最大值]**。注意接收侧默认值（128KB）远大于发送侧（16KB）——发送缓冲要装的是"已经发出去但还没被确认的数据"，量级由 cwnd 决定；接收缓冲要装的是"到达但应用还没读走的数据"，受应用调度延迟影响更大，所以给得宽。
 
@@ -259,7 +261,7 @@ void tcp_enter_memory_pressure(struct sock *sk)
 
 ### Send Buffer Expansion: tcp_sndbuf_expand
 
-连接进入 ESTABLISHED 时，`tcp_init_buffer_space()` 会调 `tcp_sndbuf_expand()`（`net/ipv4/tcp_input.c:605`）：
+连接进入 ESTABLISHED 时，`tcp_init_buffer_space()` 会调 `tcp_sndbuf_expand()`（`net/ipv4/tcp_input.c`）：
 
 ```c
 	/* Worst case is non GSO/TSO : each frame consumes one skb
@@ -291,7 +293,7 @@ void tcp_enter_memory_pressure(struct sock *sk)
 
 1. **按"最坏情况"估算**：注释说明假设不做 GSO/TSO，每个帧一个 skb，且 `skb->head` 按 2 的幂取整分配——所以 `roundup_pow_of_two()`。这个估算是保守的，实际有 GSO 时用不了这么多。
 2. **默认 2 倍余量来自"快速恢复需要"**：注释点名 CUBIC 需要 1.7 倍，向上取整到 2 还额外留了"应用对 EPOLLOUT 反应慢"的缓冲。
-3. **拥塞算法可以覆盖这个倍数**——`ca_ops->sndbuf_expand`。BBR 返回 **3**（`tcp_bbr.c:1082`），理由是"BBR 即使在恢复期也可能慢启动"。这是拥塞算法影响内存占用的一个直接接口。
+3. **拥塞算法可以覆盖这个倍数**——`ca_ops->sndbuf_expand`。BBR 返回 **3**（`tcp_bbr.c`），理由是"BBR 即使在恢复期也可能慢启动"。这是拥塞算法影响内存占用的一个直接接口。
 
 ### Shrink Under Memory Pressure: sk_stream_moderate_sndbuf
 
@@ -310,7 +312,7 @@ static inline void sk_stream_moderate_sndbuf(struct sock *sk)
 }
 ```
 
-（`include/net/sock.h:2630`）
+（`include/net/sock.h`）
 
 逻辑是"**把 sndbuf 压到当前已排队量的一半**"，但不低于 `SOCK_MIN_SNDBUF`。开头那个 `SOCK_SNDBUF_LOCK` 检查就是前面说的：**用户显式设过 `SO_SNDBUF` 的连接不参与收缩**。
 
@@ -326,7 +328,7 @@ static inline void sk_stream_moderate_sndbuf(struct sock *sk)
 
 ### Two-segment Buffer Model
 
-`tcp_input.c:637` 的注释讲得很清楚：
+`tcp_input.c` 的注释讲得很清楚：
 
 > All `tcp_full_space()` is split to two parts: "network" buffer, allocated forward and advertised in receiver window (`tp->rcv_wnd`) and "application buffer", required to isolate scheduling/application latencies from network.
 
@@ -341,7 +343,7 @@ static inline void sk_stream_moderate_sndbuf(struct sock *sk)
 
 ### Measurement: tcp_rcv_space_adjust
 
-每次数据被复制到用户空间后调用（`tcp_input.c:960`）：
+每次数据被复制到用户空间后调用（`tcp_input.c`）：
 
 ```c
 	time = tcp_stamp_us_delta(tp->tcp_mstamp, tp->rcvq_space.time);
@@ -397,7 +399,7 @@ static inline void sk_stream_moderate_sndbuf(struct sock *sk)
 	}
 ```
 
-（`tcp_input.c:911`）
+（`tcp_input.c`）
 
 基础量是 `newval << 1`（**DRS 永远晚一个 RTT**，所以要按两倍预取）。附加的 `grow` 分两种情况：
 
@@ -433,7 +435,7 @@ static inline int tcp_win_from_space(const struct sock *sk, int space)
 }
 ```
 
-测量点在 `tcp_measure_rcv_mss()`（`tcp_input.c:227`）：
+测量点在 `tcp_measure_rcv_mss()`（`tcp_input.c`）：
 
 ```c
 		if (unlikely(len != icsk->icsk_ack.rcv_mss)) {
@@ -475,13 +477,13 @@ static inline int tcp_full_space(const struct sock *sk)
 }
 ```
 
-（`include/net/tcp.h:1772`）
+（`include/net/tcp.h`）
 
 `tcp_space()` 是当前可通告的窗口（扣掉 backlog 和已用），`tcp_full_space()` 是缓冲全空时的理论上限。反向换算 `tcp_space_from_win()` 用于从"想要的窗口"反推"需要多大的 rcvbuf"（DRS 里就用它）。
 
 ## Impact of TSO / GSO on Buffering
 
-发送侧一次能聚合多少，由 `tcp_xmit_size_goal()` 决定（`net/ipv4/tcp.c:957`）：
+发送侧一次能聚合多少，由 `tcp_xmit_size_goal()` 决定（`net/ipv4/tcp.c`）：
 
 ```c
 	/* Note : tcp_tso_autosize() will eventually split this later */
@@ -503,7 +505,7 @@ static inline int tcp_full_space(const struct sock *sk)
 
 **为什么 TSO 会让缓冲需求变小**：聚合后一个 skb 承载多个段，skb 结构与 head 的开销被摊薄，同样的字节数占用更少的 truesize。这正是 `scaling_ratio` 必须动态测量的原因——GRO 开启的接收侧比值会明显更高。
 
-拥塞算法也能干预这个：`tcp_congestion_ops.min_tso_segs` 回调可以覆盖 `sysctl_tcp_min_tso_segs`。BBR 的实现是低速时强制段数为 1（`tcp_bbr.c:300`），避免低带宽下攒大包造成突发。
+拥塞算法也能干预这个：`tcp_congestion_ops.min_tso_segs` 回调可以覆盖 `sysctl_tcp_min_tso_segs`。BBR 的实现是低速时强制段数为 1（`tcp_bbr.c`），避免低带宽下攒大包造成突发。
 
 ## TCP Option Space Cost
 
@@ -515,7 +517,7 @@ static inline int tcp_full_space(const struct sock *sk)
 #define TCP_MIN_GSO_SIZE	(TCP_MIN_SND_MSS - MAX_TCP_OPTION_SPACE)
 ```
 
-（`include/net/tcp.h:70`）
+（`include/net/tcp.h`）
 
 `MAX_TCP_OPTION_SPACE = 40` 是 TCP 首部选项区的总上限（首部最长 60 字节，固定部分 20 字节）。内核给 skb 预留 `MAX_TCP_HEADER`（按 L1 缓存行对齐）就是为了容纳最坏情况下的首部。
 

@@ -2,6 +2,8 @@
 
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 NUMA 把内存切成 node，是因为跨 socket 的远端访问比本地慢；而 PMem、CXL.mem 这类介质的出现，让"机器上同时存在快但贵、慢但便宜"的内存成了常态。于是内核不再把各 node 当成同速的平面，而是按**速度**把它们排成若干 **tier（层）**：最快的 DRAM 在顶层，慢速的大容量介质在底层。
 
 分层内存解决的，是"回收但不丢数据"的更轻路径——冷匿名页不必立刻换出到磁盘，可以先 **demote（降级）** 到下层 node 保留；再次变热时再 **promote（提升）** 回上层。它一头接在 [Reclaim](/docs/CS/OS/Linux/mm/Reclaim.md) 的回收决策之后，一头接在 [Numa](/docs/CS/OS/Linux/mm/Numa.md) 的 AutoNUMA 平衡之上，是冷热分层在 NUMA 维度的完整展开。
@@ -22,13 +24,13 @@ NUMA 把内存切成 node，是因为跨 socket 的远端访问比本地慢；�
 
 语义很直接：**adistance 越小越快，tier 数字越小越靠上**。`MEMTIER_ADISTANCE_DRAM=576` 经过 `adistance >> 7` 落进 **tier 4**，这是 DRAM 的默认归宿。DAX/kmem 无 HMAT/CDAT 覆盖时默认 `MEMTIER_DEFAULT_DAX_ADISTANCE = 576 * 5 = 2880` → **tier 22**，是比 DRAM 慢得多的底层。CXL.mem 不被写死，按 CDAT 实测性能落在 4 与 22 之间。
 
-> v7.2 里**已没有 `MEMORY_TIER_*` 枚举宏**，tier 完全由 adistance 推导（`new_memtier->dev.id = adistance >> MEMTIER_CHUNK_BITS`），也没有独立的 `rank` 接口——tier 命名全靠 adistance。
+> v7.2.7 里**已没有 `MEMORY_TIER_*` 枚举宏**，tier 完全由 adistance 推导（`new_memtier->dev.id = adistance >> MEMTIER_CHUNK_BITS`），也没有独立的 `rank` 接口——tier 命名全靠 adistance。
 
 `mm/memory-tiers.c` 维护这套结构：`set_node_memory_tier()` 给 node 算 tier、`establish_demotion_targets()` 构建 `lower_tier_mask`。只有 **toptier**（adistance ≤ `top_tier_adistance`，即 DRAM 所在层）节点会**发起** demote，目标指向更低 tier。
 
 **用户侧**：`/sys/devices/virtual/memory_tiering/memory_tierN/nodelist` 列出每层包含哪些 node（注意路径是 `virtual/memory_tiering`，且只有 `nodelist`，**没有** `max_tier`/`rank`）。node 自己目录下只有 `access0`/`access1`，没有 `tier` 文件。
 
-**使能开关**：由 `CONFIG_NUMA` + `CONFIG_NUMA_MIGRATION` 决定（**没有** `CONFIG_MEMORY_TIERING` 这个 Kconfig）。demote 全局开关 `numa_demotion_enabled` 默认 **false**，需 `echo 1 > /sys/kernel/mm/numa/demotion_enabled` 才生效（`memory-tiers.c:939`）。
+**使能开关**：由 `CONFIG_NUMA` + `CONFIG_NUMA_MIGRATION` 决定（**没有** `CONFIG_MEMORY_TIERING` 这个 Kconfig）。demote 全局开关 `numa_demotion_enabled` 默认 **false**，需 `echo 1 > /sys/kernel/mm/numa/demotion_enabled` 才生效（`memory-tiers.c`）。
 
 ## demote: Cold Pages Flow Down
 
@@ -38,7 +40,7 @@ demote 的入口在回收侧。`shrink_folio_list()` 走完主循环、处理完
 // mm/vmscan.c  shrink_folio_list()
 /* 'folio_list' is always empty here */
 /* Migrate folios selected for demotion */
-nr_demoted = demote_folio_list(&demote_folios, pgdat, memcg);   // vmscan.c:1543
+nr_demoted = demote_folio_list(&demote_folios, pgdat, memcg);   // vmscan.c
 nr_reclaimed += nr_demoted;
 /* Folios that could not be demoted are still in @demote_folios */
 if (!list_empty(&demote_folios)) {
@@ -47,9 +49,9 @@ if (!list_empty(&demote_folios)) {
 }
 ```
 
-候选来自主循环里被选中的冷匿名页；`struct scan_control` 上的 `no_demotion` 标志决定"直接丢弃还是尝试降级"（[Reclaim](/docs/CS/OS/Linux/mm/Reclaim.md) 里 `/* Always discard instead of demoting to lower tier memory */`，`Reclaim.md:188`）。降级本身由 `alloc_demote_folio()` 选目标 node（`next_demotion_node()`，`vmscan.c:957/1016`），底层走 `migrate_pages()`。
+候选来自主循环里被选中的冷匿名页；`struct scan_control` 上的 `no_demotion` 标志决定"直接丢弃还是尝试降级"（[Reclaim](/docs/CS/OS/Linux/mm/Reclaim.md) 里 `/* Always discard instead of demoting to lower tier memory */`，`Reclaim.md:188`）。降级本身由 `alloc_demote_folio()` 选目标 node（`next_demotion_node()`，`vmscan.c/1016`），底层走 `migrate_pages()`。
 
-demote 比换出便宜：页只是**迁移**到同机另一块慢内存，数据不丢、无磁盘 IO；源码注释明确点出偏好——"Reclaiming directly from top tier nodes is not often desired … memory should be reclaimed from lower tier nodes and demoted from top tier nodes"。但前提是 `numa_demotion_enabled` 为真，否则 `next_demotion_node` 一类前置检查直接返回（vmscan.c:323 `if (!pgdat || !numa_demotion_enabled)`），冷页就老老实实走 swap。
+demote 比换出便宜：页只是**迁移**到同机另一块慢内存，数据不丢、无磁盘 IO；源码注释明确点出偏好——"Reclaiming directly from top tier nodes is not often desired … memory should be reclaimed from lower tier nodes and demoted from top tier nodes"。但前提是 `numa_demotion_enabled` 为真，否则 `next_demotion_node` 一类前置检查直接返回（vmscan.c `if (!pgdat || !numa_demotion_enabled)`），冷页就老老实实走 swap。
 
 可见性：`/proc/vmstat` 的 `pgdemote_kswapd` / `pgdemote_direct` 统计降级页数。
 
@@ -57,15 +59,15 @@ demote 比换出便宜：页只是**迁移**到同机另一块慢内存，数据
 
 promote 是 demote 的反向，落点和 [Numa](/docs/CS/OS/Linux/mm/Numa.md) 的 AutoNUMA 是同一处：hinting fault 触发 `migrate_misplaced_folio()` 把热页搬到当前 CPU 所在（更快）node。
 
-但**分层 promote 默认是关的**。AutoNUMA 的总开关 `numa_balancing` 默认 1，可它只是基础平衡；是否做"跨 tier 的提升"还要看 `sysctl_numa_balancing_mode` 里的 `NUMA_BALANCING_MEMORY_TIERING` 位（`0x2`，`include/linux/sched/sysctl.h:24`）——该位**默认未置**，所以默认不会把页从慢 tier 主动提升回 DRAM。开启方式：`echo 2 > /proc/sys/kernel/numa_balancing`（在基础模式上加 tiering 位）。
+但**分层 promote 默认是关的**。AutoNUMA 的总开关 `numa_balancing` 默认 1，可它只是基础平衡；是否做"跨 tier 的提升"还要看 `sysctl_numa_balancing_mode` 里的 `NUMA_BALANCING_MEMORY_TIERING` 位（`0x2`，`include/linux/sched/sysctl.h`）——该位**默认未置**，所以默认不会把页从慢 tier 主动提升回 DRAM。开启方式：`echo 2 > /proc/sys/kernel/numa_balancing`（在基础模式上加 tiering 位）。
 
 promote 有速率上限，避免瞬间把大量页搬回快 node 抖动：
 
 ```c
 // kernel/sched/fair.c
-static unsigned int sysctl_numa_balancing_promote_rate_limit = 65536;   // fair.c:130
-// /proc/sys/kernel/numa_balancing_promote_rate_limit_MBps  (fair.c:147)
-rate_limit = MB_TO_PAGES(sysctl_numa_balancing_promote_rate_limit);     // fair.c:2716
+static unsigned int sysctl_numa_balancing_promote_rate_limit = 65536;   // fair.c
+// /proc/sys/kernel/numa_balancing_promote_rate_limit_MBps  (fair.c)
+rate_limit = MB_TO_PAGES(sysctl_numa_balancing_promote_rate_limit);     // fair.c
 ```
 
 demote 与 promote 共用 `migrate_pages()` / `migrate_folio()` 这套迁移基础设施，区别只在触发源（回收侧 vs 平衡侧）与目标方向（下层 vs 上层）。
@@ -76,7 +78,7 @@ demote 能否发生、目标落在哪层，取决于硬件喂给内核的"速度
 
 ### HMAT (ACPI Heterogeneous Memory Attribute Table)
 
-`drivers/acpi/numa/hmat.c` 的 `hmat_init()` 以 `subsys_initcall` 注册（hmat.c:1040），先解析 SRAT 的 Memory Affinity 与 **Generic Port Affinity**（hmat.c:1053/1059），再逐 subtable 解析 HMAT，给出 **initiator（CPU/GPU）→ target（内存 node）的延迟与带宽坐标**，以及 memory side cache 信息。它把这些信息沉淀进 node 的 access 属性，并在 `hmat_calculate_adistance()`（hmat.c:972）里注册为 adistance 计算回调（`register_mt_adistance_algorithm`，hmat.c:1096，priority 100）。
+`drivers/acpi/numa/hmat.c` 的 `hmat_init()` 以 `subsys_initcall` 注册（hmat.c），先解析 SRAT 的 Memory Affinity 与 **Generic Port Affinity**（hmat.c/1059），再逐 subtable 解析 HMAT，给出 **initiator（CPU/GPU）→ target（内存 node）的延迟与带宽坐标**，以及 memory side cache 信息。它把这些信息沉淀进 node 的 access 属性，并在 `hmat_calculate_adistance()`（hmat.c）里注册为 adistance 计算回调（`register_mt_adistance_algorithm`，hmat.c，priority 100）。
 
 用户可见形态是 `/sys/devices/system/node/nodeN/access0/`（本地 initiator 访问类 `ACCESS_COORDINATE_LOCAL`）与 `access1/`（CPU 访问类 `ACCESS_COORDINATE_CPU`），其下 `initiators/`、`read_latency`、`read_bandwidth` 等由 HMAT 写入。
 
@@ -86,7 +88,7 @@ adistance 不是 HMAT 私有的——它是一个**可插拔的通知链**框架
 
 ```c
 // mm/memory-tiers.c
-BLOCKING_NOTIFIER_HEAD(mt_adistance_algorithms);                  // memory-tiers.c:134
+BLOCKING_NOTIFIER_HEAD(mt_adistance_algorithms);                  // memory-tiers.c
 int mt_calc_adistance(int node, int *adist) {                    // :875
     return blocking_notifier_call_chain(&mt_adistance_algorithms, node, adist);
 }
@@ -97,9 +99,9 @@ HMAT（`hmat_calculate_adistance`）与 CXL（`cxl_region_calculate_adistance`�
 
 ### CXL.mem
 
-CXL 设备经 **CDAT（CXL Device Attribute Table）** 通过 DOE 读取延迟/带宽（解析在 `drivers/cxl/core/cdat.c`），由 `cxl_region_calculate_adistance()`（`drivers/cxl/core/region.c:4186`）注册到 adistance 链（priority 100），性能坐标来自 `cxlr->coord[ACCESS_COORDINATE_CPU]`。节点本身由 ACPI SRAT Generic Port 建立，CXL 驱动（`drivers/cxl/acpi.c`、`drivers/cxl/mem.c`）把它枚举为 CXL port/endpoint。
+CXL 设备经 **CDAT（CXL Device Attribute Table）** 通过 DOE 读取延迟/带宽（解析在 `drivers/cxl/core/cdat.c`），由 `cxl_region_calculate_adistance()`（`drivers/cxl/core/region.c`）注册到 adistance 链（priority 100），性能坐标来自 `cxlr->coord[ACCESS_COORDINATE_CPU]`。节点本身由 ACPI SRAT Generic Port 建立，CXL 驱动（`drivers/cxl/acpi.c`、`drivers/cxl/mem.c`）把它枚举为 CXL port/endpoint。
 
-关键一步是把这块硬件**变成可用 RAM**：`drivers/dax/kmem.c` 的 `dev_dax_kmem_probe()` 调 `add_memory_driver_managed()`（kmem.c:177）把 device-DAX 区域注册为 "System RAM (kmem)"，成为普通 NUMA node；再经 `mt_calc_adistance()` + `init_node_memory_type()` 归入对应 tier。`drivers/dax/hmem/hmem.c`（`DEV_DAX_HMEM`）则负责把平台/ACPI 描述的 "specific purpose" 内存（EFI_MEMORY_SP）暴露为 platform device，再交给 kmem 真正 online——hmem 暴露资源、kmem 真正接管。
+关键一步是把这块硬件**变成可用 RAM**：`drivers/dax/kmem.c` 的 `dev_dax_kmem_probe()` 调 `add_memory_driver_managed()`（kmem.c）把 device-DAX 区域注册为 "System RAM (kmem)"，成为普通 NUMA node；再经 `mt_calc_adistance()` + `init_node_memory_type()` 归入对应 tier。`drivers/dax/hmem/hmem.c`（`DEV_DAX_HMEM`）则负责把平台/ACPI 描述的 "specific purpose" 内存（EFI_MEMORY_SP）暴露为 platform device，再交给 kmem 真正 online——hmem 暴露资源、kmem 真正接管。
 
 ### From Hardware to Tier: the Causal Chain
 

@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="942" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="953" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="820" fill="#FCFBF6"/>
+  <rect width="1200" height="820" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">qdisc 内部：锁与批次、出队策略、整形账本，以及驱动和 BQL 的反压</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜qdisc 不只“排队”：它决定谁先出队、谁被丢、谁要等到令牌或时间戳；发送能力由驱动和 BQL 兜底</text>
+  <rect x="36" y="84" width="268" height="112" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="84" width="252" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="104" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">入队：__dev_xmit_skb</text>
+  <text x="46" y="121" font-size="6.9" fill="#33414F" text-anchor="start">qdisc_calculate_pkt_len()</text>
+  <text x="46" y="134.2" font-size="6.9" fill="#33414F" text-anchor="start">dev_qdisc_enqueue() 调 q-&gt;enqueue</text>
+  <text x="46" y="147.4" font-size="6.9" fill="#33414F" text-anchor="start">locked qdisc 先挂 q-&gt;defer_list</text>
+  <text x="46" y="160.6" font-size="6.9" fill="#33414F" text-anchor="start">最后由持 root_lock 者批量排空</text>
+  <path d="M304 140 L316 140" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="316" y="84" width="268" height="112" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="324" y="84" width="252" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="326" y="104" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">抢运行权：只让一个 CPU 跑</text>
+  <text x="326" y="121" font-size="6.9" fill="#33414F" text-anchor="start">locked: 置 q-&gt;running 位</text>
+  <text x="326" y="134.2" font-size="6.9" fill="#33414F" text-anchor="start">NOLOCK: spin_trylock(seqlock)</text>
+  <text x="326" y="147.4" font-size="6.9" fill="#33414F" text-anchor="start">抢不到置 __QDISC_STATE_MISSED</text>
+  <text x="326" y="160.6" font-size="6.9" fill="#33414F" text-anchor="start">持锁者结束前看到 MISSED 再跑</text>
+  <path d="M584 140 L596 140" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="596" y="84" width="268" height="112" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="604" y="84" width="252" height="3" rx="2" fill="#2B7A78"/>
+  <text x="606" y="104" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">配额出队：__qdisc_run</text>
+  <text x="606" y="121" font-size="6.9" fill="#33414F" text-anchor="start">quota = dev_tx_weight（默认 64）</text>
+  <text x="606" y="134.2" font-size="6.9" fill="#33414F" text-anchor="start">循环 qdisc_restart -&gt; q-&gt;dequeue</text>
+  <text x="606" y="147.4" font-size="6.9" fill="#33414F" text-anchor="start">sch_direct_xmit -&gt; dev_hard_start_xmit</text>
+  <text x="606" y="160.6" font-size="6.9" fill="#33414F" text-anchor="start">quota 用完重新挂起调度</text>
+  <path d="M864 140 L876 140" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="876" y="84" width="268" height="112" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="884" y="84" width="252" height="3" rx="2" fill="#C08A2E"/>
+  <text x="886" y="104" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">驱动反压：ring 与 BQL</text>
+  <text x="886" y="121" font-size="6.9" fill="#33414F" text-anchor="start">ndo_start_xmit 把描述符挂 TX ring</text>
+  <text x="886" y="134.2" font-size="6.9" fill="#33414F" text-anchor="start">驱动返回 NETDEV_TX_BUSY 就 requeue</text>
+  <text x="886" y="147.4" font-size="6.9" fill="#33414F" text-anchor="start">BQL: dql_avail &lt; 0 置 STACK_XOFF</text>
+  <text x="886" y="160.6" font-size="6.9" fill="#33414F" text-anchor="start">TX 完成回收描述符后再唤醒队列</text>
+  <rect x="36" y="214" width="552" height="222" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="214" width="536" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="234" font-size="8.7" fill="#22303C" text-anchor="start" font-weight="700">fq_codel：1024 个流槽 + 每个流的 CoDel 时钟</text>
+  <text x="46" y="251" font-size="7.1" fill="#33414F" text-anchor="start">流动槽: skb_get_hash() 算流，也可 filter 指定 classid</text>
+  <text x="46" y="264.5" font-size="7.1" fill="#33414F" text-anchor="start">flows_cnt=1024，limit=10240 包，memory_limit=32MiB</text>
+  <text x="46" y="278" font-size="7.1" fill="#33414F" text-anchor="start">入队记录 codel_set_enqueue_time(skb)；总量超限时扫最胖流</text>
+  <text x="46" y="291.5" font-size="7.1" fill="#33414F" text-anchor="start">drop_batch_size=64：一次丢该流 backlog 的一半，摊薄 O(1024) 扫描</text>
+  <text x="46" y="305" font-size="7.1" fill="#33414F" text-anchor="start">出队先 new_flows 再 old_flows；deficit&lt;=0 时加 quantum 并移入 old</text>
+  <text x="46" y="318.5" font-size="7.1" fill="#33414F" text-anchor="start">CoDel: sojourn &gt;= target(5ms) 且持续 interval(100ms) 才动作</text>
+  <text x="46" y="332" font-size="7.1" fill="#33414F" text-anchor="start">  ECN 开启时优先 INET_ECN_set_ce，否则丢包；队列恢复即退出 dropping</text>
+  <text x="46" y="345.5" font-size="7.1" fill="#33414F" text-anchor="start">统计: maxpacket / drop_overlimit / ecn_mark / memory_usage / new_flow_count</text>
+  <rect x="612" y="214" width="552" height="222" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="620" y="214" width="536" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="622" y="234" font-size="8.7" fill="#22303C" text-anchor="start" font-weight="700">fq：按流 pacing，给每个包一个最早发送时刻</text>
+  <text x="622" y="251" font-size="7.1" fill="#33414F" text-anchor="start">每流 fq_flow 存 time_to_send；来自 skb-&gt;tstamp 或 ktime_get_ns()</text>
+  <text x="622" y="264.5" font-size="7.1" fill="#33414F" text-anchor="start">时间单调时 O(1) 追加链表；乱序/未来时间插 t_root 红黑树</text>
+  <text x="622" y="278" font-size="7.1" fill="#33414F" text-anchor="start">3 个 band 权重 9:3:1；prio2band 由 skb-&gt;priority 决定</text>
+  <text x="622" y="291.5" font-size="7.1" fill="#33414F" text-anchor="start">快路径 internal：无待发 flow、快路径 &lt;8 包、无 pacing/rate 限制</text>
+  <text x="622" y="305" font-size="7.1" fill="#33414F" text-anchor="start">pacing 流放 delayed 红黑树，按 time_next_packet 排序</text>
+  <text x="622" y="318.5" font-size="7.1" fill="#33414F" text-anchor="start">watchdog 在最近时间点唤醒；timer_slack 默认 10us</text>
+  <text x="622" y="332" font-size="7.1" fill="#33414F" text-anchor="start">horizon=10s：超过 horizon 的 tstamp 默认丢弃（horizon_drop=1）</text>
+  <text x="622" y="345.5" font-size="7.1" fill="#33414F" text-anchor="start">统计: throttled / fastpath_packets / flows_plimit / time_next_delayed_flow</text>
+  <rect x="36" y="462" width="552" height="214" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="462" width="536" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="46" y="482" font-size="8.7" fill="#22303C" text-anchor="start" font-weight="700">HTB：层级令牌桶，先借得到，再谈优先级</text>
+  <text x="46" y="499" font-size="7.1" fill="#33414F" text-anchor="start">class 树: rate 保证下限、ceil 上限；父类空闲额度可借给子类</text>
+  <text x="46" y="512.5" font-size="7.1" fill="#33414F" text-anchor="start">tokens/ctokens 随时间按 t_c 补充；每包账本扣 tokens</text>
+  <text x="46" y="526" font-size="7.1" fill="#33414F" text-anchor="start">htb_activate_prios(): 叶 class 的 prio 沿父类 feed 链上挂</text>
+  <text x="46" y="539.5" font-size="7.1" fill="#33414F" text-anchor="start">cmode: HTB_CAN_SEND 进 root 调度行；HTB_MAY_BORROW 挂父 feed</text>
+  <text x="46" y="553" font-size="7.1" fill="#33414F" text-anchor="start">出队按优先级树选 active class；令牌不足就等待或受 ceil 限制</text>
+  <text x="46" y="566.5" font-size="7.1" fill="#33414F" text-anchor="start">子类可再挂 fq_codel/fq，否则类内 FIFO 仍会 bufferbloat</text>
+  <text x="46" y="580" font-size="7.1" fill="#33414F" text-anchor="start">统计: overlimits 增长看 ceil/借不到；drops 看子 qdisc 或队列上限</text>
+  <text x="46" y="593.5" font-size="7.1" fill="#33414F" text-anchor="start">注意: HTB 只管字节配额，不负责同一类内多流公平</text>
+  <rect x="612" y="462" width="552" height="214" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="620" y="462" width="536" height="3" rx="2" fill="#C08A2E"/>
+  <text x="622" y="482" font-size="8.7" fill="#22303C" text-anchor="start" font-weight="700">TBF：单桶整形，只盯队首包保序</text>
+  <text x="622" y="499" font-size="7.1" fill="#33414F" text-anchor="start">每包消耗 psched_l2t_ns(rate, len) 对应的令牌</text>
+  <text x="622" y="512.5" font-size="7.1" fill="#33414F" text-anchor="start">tokens 按 now - t_c 补充，封顶 buffer；可选 peak 双桶</text>
+  <text x="622" y="526" font-size="7.1" fill="#33414F" text-anchor="start">令牌不足：qdisc_watchdog_schedule_ns(now + 等待时间)</text>
+  <text x="622" y="539.5" font-size="7.1" fill="#33414F" text-anchor="start">只 peek 队首；不能跳过大包先去发小包（保序）</text>
+  <text x="622" y="553" font-size="7.1" fill="#33414F" text-anchor="start">GSO 包大于 max_size 且能切段时先 tbf_segment()</text>
+  <text x="622" y="566.5" font-size="7.1" fill="#33414F" text-anchor="start">队列内层挂一个 qdisc；TBF 自己不做公平/分类</text>
+  <text x="622" y="580" font-size="7.1" fill="#33414F" text-anchor="start">与 HTB: TBF 单管道硬上限，HTB 是类树 + 借用 + 上限</text>
+  <text x="622" y="593.5" font-size="7.1" fill="#33414F" text-anchor="start">排障: tc -s qdisc 看 overlimits 与 drops，别只看带宽数字</text>
+  <rect x="36" y="698" width="1128" height="104" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="722" font-size="9.4" fill="#22303C" text-anchor="start" font-weight="700">把发送路径连起来：软件策略、硬件反压、统计口径</text>
+  <text x="52" y="742" font-size="7.2" fill="#33414F" text-anchor="start">配额：__qdisc_run 每轮 quota 来自 dev_tx_weight（默认 64，net.core.dev_weight * dev_weight_tx_bias）；用尽后挂 NET_TX_SOFTIRQ 续跑。</text>
+  <text x="52" y="755.5" font-size="7.2" fill="#33414F" text-anchor="start">锁：locked qdisc 用 q-&gt;defer_list 把多个 CPU 的入队合成一批；NOLOCK qdisc 用 seqlock，抢不到置 MISSED 让持锁者重跑。</text>
+  <text x="52" y="769" font-size="7.2" fill="#33414F" text-anchor="start">反压：NETDEV_TX_BUSY → dev_requeue_skb 回队首；BQL 的 dql_avail&lt;0 会置 STACK_XOFF，阻止 qdisc 继续向 ring 塞包。</text>
+  <text x="52" y="782.5" font-size="7.2" fill="#33414F" text-anchor="start">口径：drops/overlimits 是 qdisc 策略丢的；requeues 是驱动暂时发不出去退回的。tc -s qdisc、ip -s link、ethtool -S 对齐看。</text>
+</svg>

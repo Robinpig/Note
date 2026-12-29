@@ -1,5 +1,7 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 I/O 排查的第一课是**别只看 `%util`**。
 
 `iostat` 的 `%util` 列是"设备至少有一个请求在处理的时间占比"。这个定义在机械硬盘时代还凑合，但对 NVMe **严重失真**：NVMe 内部有硬件队列，能并行处理成百上千个请求，所以 `%util` 常年 100% 却可能只跑在额定吞吐的 5% 上。判断 NVMe 是否饱和，要看 `await` 和 `aqu-sz`。
@@ -12,9 +14,17 @@ I/O 排查的第一课是**别只看 `%util`**。
 
 第三课是**确认 I/O 到底是谁发起的**。系统层面的 I/O 有时候根本不是应用的：swap 换入、脏页回写、日志落盘、备份任务，都能让磁盘看起来很忙。
 
+<div style="text-align: center;">
+
+![一次 I/O 的延迟分解](../img/linux-perf-io-latency.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 一次 I/O 的延迟花在哪里：从系统调用到设备完成：上半部分是 buffered/fsync 的五站路径，下半部分给出 await/aqu-sz/%util 的判读口诀与写路径常见假象。</p>
+
 ## Where the Numbers Come From
 
-`iostat` 的每个数字都来自 `/proc/diskstats`（等价于 `/sys/block/<dev>/stat`），而它由内核的 `part_stat_show()` 生成。v7.2 的实现：
+`iostat` 的每个数字都来自 `/proc/diskstats`（等价于 `/sys/block/<dev>/stat`），而它由内核的 `part_stat_show()` 生成。v7.2.7 的实现：
 
 ```c
 ssize_t part_stat_show(struct device *dev,
@@ -308,6 +318,47 @@ fio --name=fsync-test --filename=/mnt/data/testfile \
 
 **`fdatasync` 那组测试尤其重要**——很多系统的顺序吞吐很好，但 4K 随机写 + fsync 的延迟极差（消费级 SSD vs 企业级 SSD 的差距主要在这里）。数据库的真实瓶颈几乎总是这个，而不是带宽。
 
+## Modern I/O Optimization: Queue, io_uring and Filesystem
+
+前面的 `Block Layer Tuning` 给的是最小必要检查；真正要动 I/O 性能时，按“队列 → 接口 → 文件系统”的顺序做，且每一层都要有基线。
+
+### Queue and Scheduler in 7.2.7
+
+- 通用块层默认队列深度是 `BLKDEV_DEFAULT_RQ = 128`；驱动可以通过 `set->queue_depth` 覆盖。例如 NVMe 用 `min(ctrl->sqsize, BLK_MQ_MAX_DEPTH - 1)`，所以不同设备读到的 `nr_requests` 可能不是 128。以 `/sys/block/<dev>/queue/nr_requests` 为准，不要盲调。
+- 7.2.7 的默认调度器：单队列设备优先 `mq-deadline`，多队列设备默认 `none`；`bfq` 才支持按权重/`ionice` 做公平。`elevator=` 启动参数已废弃并会打印警告，改用 `/sys/block/<dev>/queue/scheduler`。
+- `read_ahead_kb` 初始为 128 KiB（`VM_READAHEAD_PAGES`）。顺序读、大文件扫描可以评估调大；随机读、数据库小 I/O 应保持小值，避免预读浪费带宽与 cache。
+- 多租户隔离优先用 cgroup v2：`io.max` 设字节/IOPS 上限，`io.weight` 设相对权重；比 `ionice` 作用范围更清晰，也比直接切全局调度器可回滚。
+
+### Buffered vs Direct vs io_uring
+
+三种路径不是“新一定胜旧”，而是适配不同负载：
+
+| 路径 | 适合 | 代价 / 注意 |
+| --- | --- | --- |
+| buffered + `fdatasync` | 普通文件、能利用页缓存复用的读多写少 | 写延迟受脏页回写与 `fsync` 影响；`fsync` 频率决定持久化成本 |
+| `O_DIRECT` | 数据库、自管理 cache、大块顺序 I/O | 缓冲区/偏移/长度需按逻辑块对齐；绕过 page cache，不会自动利用缓存 |
+| `io_uring` | 高 IOPS、需要批量提交/完成、低 syscall 开销 | 编程模型更复杂；要理解 SQ/CQ、注册文件/缓冲、`IORING_SETUP_SQPOLL` 的内核线程与空闲退出行为 |
+
+`io_uring` 的收益主要来自**摊销系统调用与提交/完成路径**，不是“绕过内核”：
+
+- 批量提交多个读写、注册文件表与缓冲池，减少每次重查与拷贝；
+- `IORING_SETUP_SQPOLL` 让内核线程轮询 SQ，适合低延迟高负载，但会占 CPU，空闲时按 `sq_thread_idle` 退出；
+- `IORING_SETUP_DEFER_TASKRUN`（配合 `SINGLE_ISSUER`）把完成处理延后到任务自己进入内核时，减少 IPI/任务通知开销；
+- 对少量同步读写，传统 `pread`/`pwrite` 往往更简单且差距很小——先有基线再上 io_uring。
+
+`RWF_NOWAIT` 可探测页缓存是否命中（不等待回写），`RWF_HIPRI` 走 polled I/O（需设备支持）；它们适合自建存储引擎，不是通用开关。
+
+### Filesystem and Durability Trade-offs
+
+- **`noatime` / `relatime`**：读多写少的服务开启 `noatime` 可减少元数据写；`relatime` 是多数发行版默认，已能避免大部分 atime 更新。
+- **ext4 的 `data=`**：默认 `data=ordered`（数据先于元数据提交，延迟较稳）；`data=journal` 把数据和元数据都写日志，写延迟明显上升；`data=writeback` 写性能最好但崩溃一致性更弱。生产环境不要为了一点写吞吐轻率改 `data=writeback`。
+- **XFS**：分配组并行、延迟日志；大文件/高并发元数据是其强项。`nobarrier` 已由设备 flush 语义接管，不要照旧笔记设置。
+- **预分配与碎片**：`fallocate()` 提前占块可减少写入时的分配延迟与碎片；数据库/日志文件建议按生命周期规划，不要依赖不断 append 让文件系统临时找块。
+- **`fsync` 的真相**：应用级持久化通常需要 `write` → `fsync` → 原子 `rename` → `fsync(dir)`。要降低 `fsync` 成本，优先做**组提交**（多个事务合并成一次 `fsync`）或把多个小文件合并，而不是直接删掉 `fsync` 换“假快”。
+- **页缓存提示**：大文件顺序扫描用 `posix_fadvise(POSIX_FADV_SEQUENTIAL)` 或 `DONTNEED` 读后释放；随机访问用 `POSIX_FADV_RANDOM` 关闭预读。应用的访问模式提示往往比调内核预读更精准。
+
+通用杠杆顺序与实验方法（一次只改一个变量、同负载复测）见 [性能优化](/docs/CS/OS/Linux/Performance/Tuning.md)。
+
 ## Common Misjudgments
 
 | 错误结论 | 实际情况 | 怎么区分 |
@@ -458,6 +509,7 @@ mount | grep ' / '
 ## Links
 
 - [性能排查总纲](/docs/CS/OS/Linux/Performance/README.md)
+- [性能优化：杠杆、默认值与实验闭环](/docs/CS/OS/Linux/Performance/Tuning.md)
 - [块设备驱动 block](/docs/CS/OS/Linux/dev/block.md)
 - [I/O 与多路复用](/docs/CS/OS/Linux/IO/README.md)
 - [PageCache 页缓存](/docs/CS/OS/Linux/mm/PageCache.md)

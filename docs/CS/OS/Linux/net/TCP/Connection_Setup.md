@@ -26,26 +26,13 @@ Similarly, we will see how the client generates a connection request to the serv
 
 We will not cover the IP and link layer details but will surely cover everything that is associated with the client – server connection setup in the kernel.
 
-```dot
-digraph {
-   
-   socket -> bind;
-   socket -> connect;
-   bind -> listen;
-   listen -> accept;
-   read[shape=record, label="read/write"];
-   read2[shape=record, label="read/write"];
-    {rank="same"; read;read2;}
-  
-   connect -> read;
-   accept -> read2;
-   close;
-   read -> close;
-   read2 -> close;
-   
+<div style="text-align: center;">
 
-}
-```
+![TCP 建连的两条调用链](../img/linux-tcp-socket-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. TCP 建连的两条调用链：服务端 socket→bind→listen 备好 SYN 队列与 accept 队列，accept() 取走已完成连接；客户端 connect() 发 SYN 并等握手完成才返回。</p>
 
 see system calls:
 

@@ -1,12 +1,14 @@
 ## Introduction
 
+版本基线 **v7.2.7**。
+
 > See [TCP](/docs/CS/CN/TCP/TCP.md)
 
 TCP sockets are an example of *stream sockets*.
 
 ## tcp_init
 
-call tcp_init by [inet_init](/docs/CS/OS/Linux/net/network.md?id=init)
+call tcp_init by [inet_init](/docs/CS/OS/Linux/net/BringUp.md?id=init)
 
 Size and allocate the main established and bind bucket hash tables.
 
@@ -68,7 +70,6 @@ void __init tcp_init(void)
 		spin_lock_init(&tcp_hashinfo.bhash[i].lock);
 		INIT_HLIST_HEAD(&tcp_hashinfo.bhash[i].chain);
 	}
-
 
 	cnt = tcp_hashinfo.ehash_mask + 1;
 	sysctl_tcp_max_orphans = cnt / 2;
@@ -888,7 +889,6 @@ static bool retransmits_timed_out(struct sock *sk,
 	return (s32)(tcp_time_stamp(tcp_sk(sk)) - start_ts - timeout) >= 0;
 }
 
-
 static unsigned int tcp_model_timeout(struct sock *sk,
 				      unsigned int boundary,
 				      unsigned int rto_base)
@@ -913,8 +913,8 @@ static unsigned int tcp_model_timeout(struct sock *sk,
 
 上面两段摘录来自旧版本，函数结构一致但有三处变化：
 
-1. **RTO 上界不再是全局常量**。`tcp_model_timeout()` 里的 `ilog2(TCP_RTO_MAX / rto_base)` 改成了 `ilog2(tcp_rto_max(sk) / rto_base)`（`net/ipv4/tcp_timer.c:194`），RTO 上界已可逐 socket 配置（`icsk_rto_max`）。
-2. **SYN 重传新增线性退避**。`tcp_write_timeout()` 的 SYN 分支引入了 `sysctl_tcp_syn_linear_timeouts`：SYN_SENT 状态下前半段超时走**线性**退避而非指数退避（`net/ipv4/tcp_timer.c:677-685`），同时把这个值加到放弃阈值上。上面摘录里那句 `expired = icsk->icsk_retransmits >= retry_until` 现在比较的是 `max_retransmits`（含线性部分）。
+1. **RTO 上界不再是全局常量**。`tcp_model_timeout()` 里的 `ilog2(TCP_RTO_MAX / rto_base)` 改成了 `ilog2(tcp_rto_max(sk) / rto_base)`（`net/ipv4/tcp_timer.c`），RTO 上界已可逐 socket 配置（`icsk_rto_max`）。
+2. **SYN 重传新增线性退避**。`tcp_write_timeout()` 的 SYN 分支引入了 `sysctl_tcp_syn_linear_timeouts`：SYN_SENT 状态下前半段超时走**线性**退避而非指数退避（`net/ipv4/tcp_timer.c`），同时把这个值加到放弃阈值上。上面摘录里那句 `expired = icsk->icsk_retransmits >= retry_until` 现在比较的是 `max_retransmits`（含线性部分）。
 3. **新增两个钩子**：字段访问统一加了 `READ_ONCE()`（并发注解）；函数末尾新增 BPF 的 `BPF_SOCK_OPS_RTO_CB` 回调，以及 `timeout_rehash` 计数——RTO 会触发重选发送哈希（`__sk_rethink_txhash_reset_dst()`），试图绕过 ECMP 上的故障路径。
 
 ### The Other Half of Retransmission Timing
@@ -1265,7 +1265,6 @@ struct tcp_congestion_ops {
 	 * after all the ca_state processing. (optional)
 	 */
 	void (*cong_control)(struct sock *sk, const struct rate_sample *rs);
-
 
 	/* new value of cwnd after loss (required) */
 	u32  (*undo_cwnd)(struct sock *sk);
@@ -1621,7 +1620,6 @@ void tcp_close(struct sock *sk, long timeout)
 	release_sock(sk);
 	sock_put(sk);
 }
-
 
 void __tcp_close(struct sock *sk, long timeout)
 {
@@ -2399,16 +2397,11 @@ writev reduce send frequency
 
 SO_REUSEADDR vs. tw_reuse
 
-
 ### TCP Reset
-
-
 
 Linux 中用于 RST 报文的发送函数由两个
 - tcp_v4_send_reset TCP状态机给出 RST 响应
 - tcp_send_active_reset 用户态主动调用 close 发送
-
-
 
 tcp_v4_rcv 网络层报文 对于合法并且处于不在挥手状态的数据包 调用 tcp_v4_do_rcv 处理
 - bad_packet 
@@ -2416,11 +2409,9 @@ tcp_v4_rcv 网络层报文 对于合法并且处于不在挥手状态的数据�
 - 收到第一个 SYN 后 出现 tcp_child_process 状态转换失败
 - 挥手阶段 tcp_timewait_state_process 判断需要进行 RST
 
-
 主动 close 时
 - 如果有未发送完成的数据
 - linger2 设置小于0
-
 
 ## Links
 

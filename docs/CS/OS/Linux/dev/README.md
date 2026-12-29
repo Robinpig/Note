@@ -4,6 +4,14 @@
 
 本页是 `dev/` 目录的链路总图，沿一条因果主线展开：内核先拿到**硬件信息**，据此抽象出 `device`；驱动以 `device_driver` 形式注册，二者在 **bus（总线）** 上按 match 规则相遇、经 **probe 绑定**；绑定后驱动通过**字符 / 块 / 网络三类接口**把能力暴露给用户态，而 **sysfs + udev** 在用户侧呈现和管理这些设备。记住一句：**设备模型是骨架，bus 上的 match/probe 是心脏，三类设备接口是对外窗口**。
 
+<div style="text-align: center;">
+
+![设备模型](../img/linux-device-model.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 设备模型：device 挂到 bus，bus.match() 找到 driver 后 probe() 接管硬件并申请资源，再由字符/块/网络三类接口暴露给用户态，sysfs 与 uevent 负责呈现。</p>
+
 ## Foundation: kobject and the Device Model
 
 设备模型最底层是统一的引用计数与层次构件，这部分见 [device](/docs/CS/OS/Linux/dev/device.md)：
@@ -18,7 +26,7 @@
 
 设备模型的核心是三个结构的关系。
 
-**device（设备）** 描述"有这么一个硬件"。内核里是 `struct device`（6.12 `include/linux/device.h`），关键字段：
+**device（设备）** 描述"有这么一个硬件"。内核里是 `struct device`（7.2.7 `include/linux/device.h`），关键字段：
 
 - `parent`：父设备，构成拓扑层级（控制器 → 挂在其上的设备）；
 - `bus`：设备挂在哪条总线上；`driver`：当前由哪个驱动接管（未绑定时为空）；
@@ -109,6 +117,7 @@ struct of_device_id {
 - [设备模型 device](/docs/CS/OS/Linux/dev/device.md)
 - [udev](/docs/CS/OS/Linux/dev/udev.md)
 - [input](/docs/CS/OS/Linux/dev/input.md)
+- [存储与块层](/docs/CS/OS/Linux/dev/storage.md)
 
 ## References
 

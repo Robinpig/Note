@@ -47,7 +47,7 @@ https://blogs.oracle.com/linux/category/lnx-linux-kernel-development
 
 https://www.bookstack.cn/read/linux-insides-zh/README.md
 https://lyq.blogd.club/2022/08/03/LKD-conclusion-1/
-https://elixir.bootlin.com/linux/v6.10.10/source/fs/select.c
+https://elixir.bootlin.com/linux/v7.2.7/source/fs/select.c
 
 https://xie.infoq.cn/article/b063087bd7d6b157613986e71
 https://abcdxyzk.github.io/blog/cats/kernel/

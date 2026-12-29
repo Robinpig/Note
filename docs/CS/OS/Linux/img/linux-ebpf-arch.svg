@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="628" viewBox="0 0 980 628" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="401" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="412" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="980" height="628" fill="#FCFBF6"/>
+  <rect width="980" height="628" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">eBPF 内核实现：从字节码到 JIT，再到挂接点</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux 7.2.7：用户态 bpf() → verifier 状态机 → BTF/maps → JIT/解释器 → attach 到内核钩子</text>
+  <rect x="30" y="82" width="168" height="122" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="82" width="144" height="4" rx="2" fill="#C8553D"/>
+  <circle cx="50" cy="104" r="9" fill="#C8553D" stroke="#C8553D" stroke-width="1" filter="url(#None)"/>
+  <text x="50" y="107.2" font-size="9.4" fill="#FFFFFF" text-anchor="middle" font-weight="700">1</text>
+  <text x="66" y="108" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">① 加载</text>
+  <text x="41" y="132" font-size="8" fill="#33414F" text-anchor="start">bpf() 的 BPF_PROG_LOAD</text>
+  <text x="41" y="146.6" font-size="8" fill="#33414F" text-anchor="start">校验 prog_type / license</text>
+  <text x="41" y="161.2" font-size="8" fill="#33414F" text-anchor="start">token 与 CAP_BPF 定边界</text>
+  <text x="41" y="175.8" font-size="8" fill="#33414F" text-anchor="start">成功返回 prog fd</text>
+  <path d="M200 143 L213 143" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="218" y="82" width="168" height="122" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="230" y="82" width="144" height="4" rx="2" fill="#C08A2E"/>
+  <circle cx="238" cy="104" r="9" fill="#C08A2E" stroke="#C08A2E" stroke-width="1" filter="url(#None)"/>
+  <text x="238" y="107.2" font-size="9.4" fill="#FFFFFF" text-anchor="middle" font-weight="700">2</text>
+  <text x="254" y="108" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">② verifier</text>
+  <text x="229" y="132" font-size="8" fill="#33414F" text-anchor="start">cfg.c 查控制流与 SCC</text>
+  <text x="229" y="146.6" font-size="8" fill="#33414F" text-anchor="start">states.c 模拟寄存器/栈</text>
+  <text x="229" y="161.2" font-size="8" fill="#33414F" text-anchor="start">bpf_is_state_visited 剪枝</text>
+  <text x="229" y="175.8" font-size="8" fill="#33414F" text-anchor="start">backtrack.c 精确回溯</text>
+  <path d="M388 143 L401 143" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="406" y="82" width="168" height="122" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="418" y="82" width="144" height="4" rx="2" fill="#3C6E9F"/>
+  <circle cx="426" cy="104" r="9" fill="#3C6E9F" stroke="#3C6E9F" stroke-width="1" filter="url(#None)"/>
+  <text x="426" y="107.2" font-size="9.4" fill="#FFFFFF" text-anchor="middle" font-weight="700">3</text>
+  <text x="442" y="108" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">③ 转换</text>
+  <text x="417" y="132" font-size="8" fill="#33414F" text-anchor="start">convert_ctx_accesses</text>
+  <text x="417" y="146.6" font-size="8" fill="#33414F" text-anchor="start">修正 kfunc / subprog</text>
+  <text x="417" y="161.2" font-size="8" fill="#33414F" text-anchor="start">删死代码与无用 spill</text>
+  <text x="417" y="175.8" font-size="8" fill="#33414F" text-anchor="start">保留原指令供日志</text>
+  <path d="M576 143 L589 143" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="594" y="82" width="168" height="122" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="606" y="82" width="144" height="4" rx="2" fill="#2E7D5B"/>
+  <circle cx="614" cy="104" r="9" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="1" filter="url(#None)"/>
+  <text x="614" y="107.2" font-size="9.4" fill="#FFFFFF" text-anchor="middle" font-weight="700">4</text>
+  <text x="630" y="108" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">④ 运行时</text>
+  <text x="605" y="132" font-size="8" fill="#33414F" text-anchor="start">bpf_prog_select_runtime</text>
+  <text x="605" y="146.6" font-size="8" fill="#33414F" text-anchor="start">x86 JIT 多趟生成机器码</text>
+  <text x="605" y="161.2" font-size="8" fill="#33414F" text-anchor="start">失败则回落解释器</text>
+  <text x="605" y="175.8" font-size="8" fill="#33414F" text-anchor="start">RO 镜像 + RW 头打包</text>
+  <path d="M764 143 L777 143" fill="none" stroke="#8A94A0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="782" y="82" width="168" height="122" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="794" y="82" width="144" height="4" rx="2" fill="#7A5AA6"/>
+  <circle cx="802" cy="104" r="9" fill="#7A5AA6" stroke="#7A5AA6" stroke-width="1" filter="url(#None)"/>
+  <text x="802" y="107.2" font-size="9.4" fill="#FFFFFF" text-anchor="middle" font-weight="700">5</text>
+  <text x="818" y="108" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">⑤ 挂接</text>
+  <text x="793" y="132" font-size="8" fill="#33414F" text-anchor="start">trampoline / dispatcher</text>
+  <text x="793" y="146.6" font-size="8" fill="#33414F" text-anchor="start">XDP / cgroup / kprobe</text>
+  <text x="793" y="161.2" font-size="8" fill="#33414F" text-anchor="start">BPF LSM：bpf_lsm_* 弱桩</text>
+  <text x="793" y="175.8" font-size="8" fill="#33414F" text-anchor="start">sched_ext：struct_ops</text>
+  <rect x="30" y="224" width="448" height="146" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="224" width="424" height="4" rx="2" fill="#C08A2E"/>
+  <text x="44" y="246" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">Verifier 状态机：状态怎么模拟、什么时候能剪枝</text>
+  <text x="44" y="268" font-size="8.9" fill="#33414F" text-anchor="start">bpf_verifier_state：每层栈帧持有 regs[]（scalar/ptr 范围）与 stack[]，</text>
+  <text x="44" y="284.2" font-size="8.9" fill="#33414F" text-anchor="start">cur_state 沿指令走，遇到分支就分裂；explored_states 按 insn_idx 哈希。</text>
+  <text x="44" y="300.4" font-size="8.9" fill="#33414F" text-anchor="start">bpf_is_state_visited：同址状态若已等价（RANGE_WITHIN/EXACT）就剪掉，</text>
+  <text x="44" y="316.6" font-size="8.9" fill="#33414F" text-anchor="start">states_equal 比较寄存器类型、范围与活跃位；不精确的 scalar 用</text>
+  <text x="44" y="332.8" font-size="8.9" fill="#33414F" text-anchor="start">bpf_mark_chain_precision 回溯标记，只有被读取的位才要求精确。</text>
+  <text x="44" y="349" font-size="8.9" fill="#33414F" text-anchor="start">7.2.7 把 CFG/SCC、状态遍历、回溯拆到 cfg.c / states.c / backtrack.c。</text>
+  <rect x="502" y="224" width="448" height="146" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="514" y="224" width="424" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="516" y="246" font-size="10.4" fill="#22303C" text-anchor="start" font-weight="700">Maps 与 ringbuf：内核与用户态共享数据的两条路</text>
+  <text x="516" y="268" font-size="8.9" fill="#33414F" text-anchor="start">struct bpf_map 是通用头：ops 表 + key/value 大小 + BTF 类型 + refcnt；</text>
+  <text x="516" y="284.2" font-size="8.9" fill="#33414F" text-anchor="start">array / hash / per-cpu / local storage 各自实现 map_ops 的读写与分配。</text>
+  <text x="516" y="300.4" font-size="8.9" fill="#33414F" text-anchor="start">用户态走 BPF_MAP_LOOKUP/UPDATE_ELEM，BPF 程序走 helper 调用。</text>
+  <text x="516" y="316.6" font-size="8.9" fill="#33414F" text-anchor="start">ringbuf：consumer_pos / producer_pos 分页映射，写者先 reserve 拿记录</text>
+  <text x="516" y="332.8" font-size="8.9" fill="#33414F" text-anchor="start">并置 BUSY，写完 submit 清 BUSY；消费者追上时用 irq_work 唤醒。</text>
+  <text x="516" y="349" font-size="8.9" fill="#33414F" text-anchor="start">overwrite 模式按记录边界推进覆盖位，适合只关心最新值的场景。</text>
+  <rect x="30" y="384" width="292" height="138" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="42" y="384" width="268" height="4" rx="2" fill="#C8553D"/>
+  <text x="44" y="406" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">BTF 与 CO-RE</text>
+  <text x="44" y="428" font-size="8.6" fill="#33414F" text-anchor="start">BTF 把类型/函数/枚举编成 .BTF 段；</text>
+  <text x="44" y="442.8" font-size="8.6" fill="#33414F" text-anchor="start">内核 /sys/kernel/btf/vmlinux 暴露 vmlinux BTF，</text>
+  <text x="44" y="457.6" font-size="8.6" fill="#33414F" text-anchor="start">模块用 split BTF（base_btf + start_id）。</text>
+  <text x="44" y="472.4" font-size="8.6" fill="#33414F" text-anchor="start">btf_parse_vmlinux 解析并校验所有类型；</text>
+  <text x="44" y="487.2" font-size="8.6" fill="#33414F" text-anchor="start">libbpf 在加载前按目标 BTF 重定位字段偏移，</text>
+  <text x="44" y="502" font-size="8.6" fill="#33414F" text-anchor="start">内核侧用 BTF ID 校验 kfunc / struct_ops。</text>
+  <rect x="344" y="384" width="292" height="138" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="356" y="384" width="268" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="358" y="406" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">Attach 与 trampoline</text>
+  <text x="358" y="428" font-size="8.6" fill="#33414F" text-anchor="start">struct bpf_trampoline 按目标 IP/key 共享；</text>
+  <text x="358" y="442.8" font-size="8.6" fill="#33414F" text-anchor="start">fentry/fexit/fmod_ret/LSM 都可挂到 trampoline，</text>
+  <text x="358" y="457.6" font-size="8.6" fill="#33414F" text-anchor="start">多程序串在同一个 trampoline image 里执行。</text>
+  <text x="358" y="472.4" font-size="8.6" fill="#33414F" text-anchor="start">BPF_PROG_TYPE_LSM 挂 bpf_lsm_* 弱桩，</text>
+  <text x="358" y="487.2" font-size="8.6" fill="#33414F" text-anchor="start">sched_ext 走 struct_ops：select_cpu / enqueue /</text>
+  <text x="358" y="502" font-size="8.6" fill="#33414F" text-anchor="start">dequeue / dispatch 四个核心回调驱动 DSQ。</text>
+  <rect x="658" y="384" width="292" height="138" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="670" y="384" width="268" height="4" rx="2" fill="#7A5AA6"/>
+  <text x="672" y="406" font-size="10.3" fill="#22303C" text-anchor="start" font-weight="700">JIT 与安全边界</text>
+  <text x="672" y="428" font-size="8.6" fill="#33414F" text-anchor="start">x86 bpf_int_jit_compile：最多 20 趟，先估长度</text>
+  <text x="672" y="442.8" font-size="8.6" fill="#33414F" text-anchor="start">再收敛跳转偏移，最后几趟填充稳定布局。</text>
+  <text x="672" y="457.6" font-size="8.6" fill="#33414F" text-anchor="start">bpf_jit_binary_pack_alloc 分配 RW 头 + RO 镜像，</text>
+  <text x="672" y="472.4" font-size="8.6" fill="#33414F" text-anchor="start">finalize 时把 RW 缓冲复制到 RO 镜像。</text>
+  <text x="672" y="487.2" font-size="8.6" fill="#33414F" text-anchor="start">JIT 失败可回落解释器；某些 prog_type 强制 JIT。</text>
+  <text x="672" y="502" font-size="8.6" fill="#33414F" text-anchor="start">verifier + 常量盲化 + CAP_BPF / bpf_token 共同守边界。</text>
+  <rect x="30" y="538" width="920" height="72" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="48" y="561" font-size="9" fill="#33414F" text-anchor="start">读法：上半行是加载主链，箭头从左到右；中段把最关键的 verifier 与数据通道拆开看；下段是三块周边机制。</text>
+  <text x="48" y="579.4" font-size="9" fill="#33414F" text-anchor="start">一句话：eBPF 能安全跑在内核里，靠的是“先证明再执行”——verifier 证明内存与类型安全，JIT 只是把它变成机器码。</text>
+  <text x="48" y="597.8" font-size="9" fill="#33414F" text-anchor="start">对照：工具视角看 Tools/eBPF.md；调度器示例看 proc/sched_ext.md；LSM 挂点看 Security/LSM.md。</text>
+</svg>

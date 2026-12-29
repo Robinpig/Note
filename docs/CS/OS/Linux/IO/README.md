@@ -9,6 +9,14 @@ I/O（输入输出）是进程与外界交换数据的机制：读磁盘、读�
 
 真正的工程难题是 **C10K**：一台服务器同时维持上万连接，若一连接一个线程去阻塞等待，线程的内存与调度开销会压垮系统；若让少量线程不停轮询所有连接，轮询本身又是密集的系统调用。Linux 的解法沿一条清晰的演进路线展开：先把"等待多个 fd"**批量化**（select → poll → epoll，即 I/O 多路复用），再把整个 I/O 变成内核侧的**真异步**（io_uring），极端高性能场景则干脆**绕过内核**（DPDK）。本页是 `IO/` 目录的链路总图，按这条因果线串联各篇笔记。
 
+<div style="text-align: center;">
+
+![五种 I/O 模型与 epoll](../img/linux-io-models.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 五种 I/O 模型与 epoll：前四种只改变第一阶段等就绪的方式，第二阶段拷贝仍是同步；epoll 把等待寄存到内核，io_uring 才把两个阶段都异步化。</p>
+
 ## Five I/O Models
 
 | 模型 | 阶段① 数据准备 | 阶段② 数据拷贝 | 典型实现 |
@@ -111,6 +119,7 @@ DPDK 与内核栈是两条取向相反的路：内核栈胜在通用、完整、
 - [DPDK](/docs/CS/OS/Linux/IO/DPDK.md)
 - [AsynchronousFileChannel：JDK 线程池模拟（对照）](/docs/CS/Java/JDK/IO/AsyncFileChannel.md)
 - [JDK NIO.2 File System（对照）](/docs/CS/Java/JDK/IO/NIO2.md)
+- [性能排查：I/O](/docs/CS/OS/Linux/Performance/IO.md) — io_uring、排队与 I/O 延迟分解
 
 ## References
 

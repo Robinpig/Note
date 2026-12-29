@@ -1,538 +1,89 @@
 ## Introduction
 
-在 TCP/IP ⽹络分层模型⾥，整个协议栈被分成了物理层、链路层、⽹络层，传输层和应⽤层。
-物理层对应的是⽹卡和⽹线，应⽤层对应的是我们常⻅的 Nginx，FTP 等等各种应⽤。
-Linux 实现的是链路层、⽹络层和传输层这三层。
-在 Linux 内核实现中，链路层协议靠⽹卡驱动来实现，内核协议栈来实现⽹络层和传输层。内核对更上层的应⽤层提供 socket 接⼝来供⽤户进程访问
-
-在 Linux 的源代码中，⽹络设备驱动对应的逻辑位于 `driver/net/ethernet` , 其中 intel 系列⽹卡的
-⽬录 `driver/net/ethernet/intel` ⽬录下。
-协议栈模块代码位于 kernel 和 net 目录
-
-内核和⽹络设备驱动是通过中断的⽅式来处理的。
-当设备上有数据到达的时候，会给 CPU 的相关引脚上触发⼀个电压变化，以通知 CPU 来处理数据。
-对于⽹络模块来说，由于处理过程⽐较复杂和耗时，如果在中断函数中完成所有的处理，将会导致中断处理函数（优先级过⾼）将过度占据 CPU ，将导致 CPU ⽆法响应其它设备，例如⿏标和键盘的消息。
-因此Linux中断处理函数是分上半部和下半部的。
-上半部是只进⾏最简单的⼯作，快速处理然后释放 CPU ，接着 CPU 就可以允许其它中断进来。
-剩下将绝⼤部分的⼯作都放到下半部中，可以慢慢从容处理。
-2.4 以后的内核版本采⽤的下半部实现⽅式是软中断，由 [ksoftirqd](/docs/CS/OS/Linux/Interrupt.md?id=softirq) 内核线程全权处理。
-和硬中断不同的是，硬中断是通过给 CPU 物理引脚施加电压变化，⽽软中断是通过给内存中的⼀个变量的⼆进制值以通知软中断处理程序
-
-
-
-
-
-Linux 网络子系统使用哈希表管理所有的TCP连接
-struct inet_hashinfo
-ehash 已经建立连接hash表
-bhash bind状态哈希表
-lhash2 和 listening_hash 代表listen状态哈希表
-
-
-
-
-## init
-
-网络子系统的初始化流程
-
-Linux 驱动，内核协议栈等等模块在具备接收⽹卡数据包之前，要做很多的准备⼯作才⾏。
-⽐如要提前创建好ksoftirqd内核线程，要注册好各个协议对应的处理函数，⽹卡设备⼦系统要提前初始化好，⽹卡要启动好。
-只有这些都Ready之后，我们才能真正开始接收数据包。
-
-
-### Softirq Kernel Thread Creation
-
-Linux 的软中断都是在专⻔的内核线程 [ksoftirqd](/docs/CS/OS/Linux/Interrupt.md?id=init_softirq) 进行
-系统初始化时为每个CPU创建独立的 ksoftirqd
-
-### Network Subsystem Initialization
-
-linux 内核通过调⽤ subsys_initcall 来初始化各个⼦系统，在源代码⽬录⾥你可以 grep 出许多对这个函数的调⽤。这⾥我们要说的是⽹络⼦系统的初始化，会执⾏到 net_dev_init 函数
-
-> initcall see [kernel_init](/docs/CS/OS/Linux/boot/init.md?id=kernel_init)
-
-初始化 DEV 模块。
-<br/>
-引导时遍历设备列表，把初始化失败（通常是硬件不存在）的设备摘除，最终得到一份存在且可用的设备清单。
-<br/>
-这一步在引导期单线程执行，因此不需要持有 rtnl 信号量。
-
-1. 在这个函数⾥，会为每个 CPU 都申请⼀个 softnet_data 数据结构，在这个数据结构⾥的
-poll_list 是等待驱动程序将其 poll 函数注册进来
-2.  open_softirq 注册了每⼀种软中断都注册⼀个处理函数。 `NET_TX_SOFTIRQ` 的处理函数为 `net_tx_action`，`NET_RX_SOFTIRQ` 的为 `net_rx_action`。这个注册的⽅式是记录在 softirq_vec 变量⾥的。ksoftirqd 线程收到软中断的时候，也会使⽤这个变量
-来找到每⼀种软中断对应的处理函数 注册处理函数见 [softirq](/docs/CS/OS/Linux/Interrupt.md?id=open_softirq)
-- [net_rx_action](/docs/CS/OS/Linux/net/network.md?id=net_rx_action) 接收处理函数
-- [net_tx_action](/docs/CS/OS/Linux/net/network.md?id=net_tx_action) 发送处理函数
-
-
-```c
-// net/core/dev.c
-subsys_initcall(net_dev_init);
-
-static int __init net_dev_init(void)
-{
-	for_each_possible_cpu(i) {
-		struct softnet_data *sd = &per_cpu(softnet_data, i);
-
-		skb_queue_head_init(&sd->input_pkt_queue);
-		skb_queue_head_init(&sd->process_queue);
-		INIT_LIST_HEAD(&sd->poll_list);
-		sd->output_queue_tailp = &sd->output_queue;
-
-		init_gro_hash(&sd->backlog);
-		sd->backlog.poll = process_backlog;
-		sd->backlog.weight = weight_p;
-	}
-
-	open_softirq(NET_TX_SOFTIRQ, net_tx_action);
-	open_softirq(NET_RX_SOFTIRQ, net_rx_action);
-}
-```
-
-### Protocol Stack Registration
-
-内核实现了⽹络层的IP协议，也实现了传输层的TCP协议和UDP协议。这些协议对应的实现函数分别是 `ip_rcv()`、`tcp_v4_rcv()` 和 `udp_rcv() `
-fs_initcall 调⽤ inet init 后开始⽹络协议栈注册，通过inet init， 将这些函数注册到 `inet_protos` 和 `ptype_base` 数据结构中
-
-1. IP
-2. [UDP](/docs/CS/OS/Linux/net/UDP.md)
-3. [TCP](/docs/CS/OS/Linux/net/TCP/TCP.md?id=tcp_init)
-4. ...
-
-```c
-fs_initcall(inet_init);
-static int __init inet_init(void)
-{
-    ......
-	/* Add all the base protocols. 	*/
-	if (inet_add_protocol(&icmp_protocol, IPPROTO_ICMP) < 0)
-		pr_crit("%s: Cannot add ICMP protocol\n", __func__);
-	if (inet_add_protocol(&udp_protocol, IPPROTO_UDP) < 0)
-		pr_crit("%s: Cannot add UDP protocol\n", __func__);
-	if (inet_add_protocol(&tcp_protocol, IPPROTO_TCP) < 0)
-		pr_crit("%s: Cannot add TCP protocol\n", __func__);
-    ......
-
-	arp_init();
-	ip_init();
-	tcp_init();
-	udp_init();
-    ...
-    dev_add_pack(&ip_packet_type);
-}
-```
-
-#### inet_add_protocol
-
-向网络栈添加一个协议处理函数。
-传入的处理对象会被链接进内核链表，在从链表移除之前不可释放。
-
-```c
-// net/ipv4/protocol.c
-int inet_add_protocol(const struct net_protocol *prot, unsigned char protocol)
-{
-	return !cmpxchg((const struct net_protocol **)&inet_protos[protocol],
-			NULL, prot) ? 0 : -1;
-}
-```
-
-#### dev_add_pack
-
-ip_packet_type
-
-
-```c
-// net/ipv4/af_inet.c
-static struct packet_type ip_packet_type __read_mostly = {
-	.func = ip_rcv,
-};
-
-static struct net_protocol tcp_protocol = {
-	.handler	=	tcp_v4_rcv,
-};
-
-static struct net_protocol udp_protocol = {
-	.handler =	udp_rcv,
-};
-
-```
-
-dev_add_pack
-
-```c
-// net/core/dev.c
-void dev_add_pack(struct packet_type *pt)
-{
-	struct list_head *head = ptype_head(pt);
-}
-
-static inline struct list_head *ptype_head(const struct packet_type *pt)
-{
-	if (pt->type == htons(ETH_P_ALL))
-		return pt->dev ? &pt->dev->ptype_all : &ptype_all;
-	else
-		return pt->dev ? &pt->dev->ptype_specific :
-				 &ptype_base[ntohs(pt->type) & PTYPE_HASH_MASK];
-}
-```
-
-### NIC Driver Initialization
-
-每⼀个驱动程序（不仅仅包括⽹卡驱动程序）会使⽤ `module_init` 向内核注册⼀个初始化函数，当驱动程序被加载时，内核会调⽤这个函数
-igb 的初始化函数（igb_init_module）以及它通过 module_init 完成的注册，位于 `drivers/net/ethernet/intel/igb/igb_main.c`。
-
-设备初始化的大部分工作发生在调用 `pci_register_driver` 时。
-
-```c
-//  igb_main.c
-static struct pci_driver igb_driver = {
-	.probe    = igb_probe,
-};
-
-static int __init igb_init_module(void)
-{
-    pci_register_driver(&igb_driver);
-}
-module_init(igb_init_module);
-```
-
-注册一个新的 PCI 驱动
-
-```c
-#define pci_register_driver(driver)		\
-	__pci_register_driver(driver, THIS_MODULE, KBUILD_MODNAME)
-
-int __pci_register_driver(struct pci_driver *drv, struct module *owner, const char *mod_name)
-{
-	/* initialize common driver fields */
-
-	/* register with core */
-	return driver_register(&drv->driver);
-}
-EXPORT_SYMBOL(__pci_register_driver);
-
-int driver_register(struct device_driver *drv)
-{
-	if ((drv->bus->probe && drv->probe) ||
-	    (drv->bus->remove && drv->remove) ||
-	    (drv->bus->shutdown && drv->shutdown))
-		pr_warn("Driver '%s' needs updating - please use "
-			"bus_type methods\n", drv->name);
-
-	deferred_probe_extend_timeout();
-}
-```
-
-#### probe
-
-probe 函数相当基础，只需完成设备的早期初始化，然后向内核注册网络设备。
-
-`igb_probe` 会做一些重要的网络设备初始化。
-除了 PCI 相关工作，它还会完成更通用的网络与网络设备工作：
-
-1. 注册 `struct net_device_ops`；
-2. 注册 `ethtool` 操作；
-3. 从网卡读取默认 MAC 地址；
-4. 设置 `net_device` 的特性标志；
-5. 以及其它许多工作。
-
-ndo_open 函数。
-
-```c
-static const struct net_device_ops igb_netdev_ops = {
-	.ndo_open		= igb_open,
-	...
-};
-```
-
-### Bring Up the Network Card
-
-调用 open 函数 -> 分配收发（RX/TX）内存
-
-__igb_open —— 当网络接口被激活时调用
-
-当系统激活网络接口（IFF_UP）时调用 open 入口。
-此时会分配收发所需的全部资源、向系统注册中断处理函数、启动看门狗定时器，并通知协议栈接口已就绪。
-
-```c
-static int __igb_open(struct net_device *netdev, bool resuming)
-{
-
-	/* allocate transmit descriptors */
-	igb_setup_all_tx_resources(adapter);
-	/* allocate receive descriptors */
-	igb_setup_all_rx_resources(adapter);
-
-	igb_power_up_link(adapter);
-
-	igb_request_irq(adapter);
-
-	/* Notify the stack of the actual queue counts. */
-	netif_set_real_num_tx_queues(adapter->netdev,
-					   adapter->num_tx_queues);
-
-	netif_set_real_num_rx_queues(adapter->netdev,
-					   adapter->num_rx_queues);
-
-	for (i = 0; i < adapter->num_q_vectors; i++)
-		napi_enable(&(adapter->q_vector[i]->napi));
-
-	igb_irq_enable(adapter);
-	}
-
-	netif_tx_start_all_queues(netdev);
-
-	/* start the watchdog. */
-	hw->mac.get_link_status = 1;
-	schedule_work(&adapter->watchdog_task);
-}
-```
-
-#### setup descriptors
-
-- igb_tx_buffer 数组
-- e1000_adv_tx_desc 的 DMA 数组
-
-检查 RX/TX overruns：
-
-```shell
-ifconfig | grep overruns
-```
-
-分配了
-
-
-```c
-static int igb_setup_all_tx_resources(struct igb_adapter *adapter)
-{
-	struct pci_dev *pdev = adapter->pdev;
-	int i, err = 0;
-
-	for (i = 0; i < adapter->num_tx_queues; i++) {
-		err = igb_setup_tx_resources(adapter->tx_ring[i]);
-		......
-	}
-	return err;
-}
-
-int igb_setup_tx_resources(struct igb_ring *tx_ring)
-{
-	struct device *dev = tx_ring->dev;
-	int size;
-
-	size = sizeof(struct igb_tx_buffer) * tx_ring->count;
-
-	tx_ring->tx_buffer_info = vmalloc(size);
-
-	/* round up to nearest 4K */
-	tx_ring->size = tx_ring->count * sizeof(union e1000_adv_tx_desc);
-	tx_ring->size = ALIGN(tx_ring->size, 4096);
-
-	tx_ring->desc = dma_alloc_coherent(dev, tx_ring->size,
-					   &tx_ring->dma, GFP_KERNEL);
-
-	tx_ring->next_to_use = 0;
-	tx_ring->next_to_clean = 0;
-
-	return 0;
-}
-```
-
-#### register_irq
-
-
-```c
-static int igb_request_irq(struct igb_adapter *adapter)
-{
-	if (adapter->flags & IGB_FLAG_HAS_MSIX) {
-		err = igb_request_msix(adapter);
-		/* fall back to MSI */
-		igb_free_all_tx_resources(adapter);
-		igb_free_all_rx_resources(adapter);
-
-		igb_clear_interrupt_scheme(adapter);
-		err = igb_init_interrupt_scheme(adapter, false);
-
-		igb_setup_all_tx_resources(adapter);
-		igb_setup_all_rx_resources(adapter);
-		igb_configure(adapter);
-	}
-
-	igb_assign_vector(adapter->q_vector[0], 0);
-
-	request_irq(pdev->irq, igb_intr, IRQF_SHARED,
-			  netdev->name, adapter);
-
-}
-
-```
-
-igb_init_interrupt_scheme -> igb_alloc_q_vector
-
-用 `igb_poll` 初始化 NAPI
-
-
-```c
-static int igb_alloc_q_vector(struct igb_adapter *adapter,
-			      int v_count, int v_idx,
-			      int txr_count, int txr_idx,
-			      int rxr_count, int rxr_idx)
-{
-    ...
-	/* initialize NAPI */
-	netif_napi_add(adapter->netdev, &q_vector->napi, igb_poll);
-}
-```
-
-#### igb_request_msix
-
-注册 [igb_msix_ring](/docs/CS/OS/Linux/net/network.md?id=igb_msix_ring)
-
-
-```c
-static int igb_request_msix(struct igb_adapter *adapter)
-{
-	unsigned int num_q_vectors = adapter->num_q_vectors;
-	struct net_device *netdev = adapter->netdev;
-	int i, err = 0, vector = 0, free_vector = 0;
-
-	err = request_irq(adapter->msix_entries[vector].vector,
-			  igb_msix_other, 0, netdev->name, adapter);
-	if (err)
-		goto err_out;
-
-	if (num_q_vectors > MAX_Q_VECTORS) {
-		num_q_vectors = MAX_Q_VECTORS;
-		dev_warn(&adapter->pdev->dev,
-			 "The number of queue vectors (%d) is higher than max allowed (%d)\n",
-			 adapter->num_q_vectors, MAX_Q_VECTORS);
-	}
-	for (i = 0; i < num_q_vectors; i++) {
-		struct igb_q_vector *q_vector = adapter->q_vector[i];
-
-		vector++;
-
-		q_vector->itr_register = adapter->io_addr + E1000_EITR(vector);
-
-		if (q_vector->rx.ring && q_vector->tx.ring)
-			sprintf(q_vector->name, "%s-TxRx-%u", netdev->name,
-				q_vector->rx.ring->queue_index);
-		else if (q_vector->tx.ring)
-			sprintf(q_vector->name, "%s-tx-%u", netdev->name,
-				q_vector->tx.ring->queue_index);
-		else if (q_vector->rx.ring)
-			sprintf(q_vector->name, "%s-rx-%u", netdev->name,
-				q_vector->rx.ring->queue_index);
-		else
-			sprintf(q_vector->name, "%s-unused", netdev->name);
-
-		err = request_irq(adapter->msix_entries[vector].vector,
-				  igb_msix_ring, 0, q_vector->name,
-				  q_vector);
-		if (err)
-			goto err_free;
-	}
-
-	igb_configure_msix(adapter);
-	return 0;
-}
-```
+**本页是 Linux 网络子树的“主线总览页”**：跟踪一个报文从用户态 `send()` 出发，穿过 socket、IP、路由、邻居、qdisc、驱动与网卡，再从网线回到另一端的 socket。它回答的是**“谁把包交给谁、在哪个点做决定、失败时包去了哪里”**，而不是把每个子系统的内部算法展开一遍。
+
+版本基线：**Linux v7.2.7**。本页代码均为对应源文件的节选，省略了错误处理、统计与与主线无关的字段。
+
+| 你关心的问题 | 先看本页 | 需要机制细节时去 |
+| --- | --- | --- |
+| 一个包完整的发送 / 接收顺序 | Egress、Ingress 两章 | 各专题页的 Position / 路径小节 |
+| 路由怎么选表、最长前缀匹配、策略路由 | Egress 的路由交接 | [Route](/docs/CS/OS/Linux/net/Route.md) |
+| 下一跳 MAC 怎么来、ARP 未解析怎么办 | Egress 的邻居交接 | [Neighbor](/docs/CS/OS/Linux/net/Neighbor.md) |
+| qdisc 怎么调度、反压与 bufferbloat | Egress 的 qdisc 交接 | [Qdisc](/docs/CS/OS/Linux/net/Qdisc.md) |
+| NAPI 状态机、budget、GRO、RPS | Ingress 的交接点 | [NAPI](/docs/CS/OS/Linux/net/NAPI.md) |
+| 防火墙、NAT、conntrack 在哪个 hook | 只标位置 | [netfilter](/docs/CS/OS/Linux/net/netfilter.md) |
+| 协议头、TCP 状态机、拥塞与重传 | 只给入口 | [IP](/docs/CS/OS/Linux/net/IP.md)、[UDP](/docs/CS/OS/Linux/net/UDP.md)、[TCP](/docs/CS/OS/Linux/net/TCP/TCP.md) |
+| 网卡初始化、Ring、MSI-X、`ndo_open` | 只给入口 | [BringUp](/docs/CS/OS/Linux/net/BringUp.md) |
+| 本机回环为什么也走一遍协议栈 | Local Network IO | [socket](/docs/CS/OS/Linux/net/socket.md)、[NAPI](/docs/CS/OS/Linux/net/NAPI.md) |
+| 线上慢、丢包、重传、单核软中断 | Optimization Entry Points | [Performance/Network](/docs/CS/OS/Linux/Performance/Network.md) |
+
+读法建议：第一次读只追 **“函数交接”**，遇到子树细节直接跳走；第二次读再在 `dev_queue_xmit`、`net_rx_action`、`ip_local_deliver` 三个分叉口停下来，问“包为什么走这一条而不是另一条”。
+
+### Core Objects
+
+主线里反复出现的四个对象，先记住角色即可：
+
+| 对象 | 一句话定位 | 生命周期中的位置 |
+| --- | --- | --- |
+| `socket` / `sock` | 用户进程与协议栈之间的端点，保存协议回调、发送/接收队列与等待队列 | 从 `send()` 到 `sk_data_ready()` 都围绕它 |
+| `sk_buff`（SKB） | 一个报文在内核里的“移动容器”，头部指针随层推进，负载通常只引用不拷贝 | 从传输层一直传到驱动 Ring，再被回收；内存布局与 clone 见 [SKB](/docs/CS/OS/Linux/net/SKB.md) |
+| `net_device` / `netdev_queue` | 网卡或虚拟设备的抽象，发送队列上挂 qdisc | 路由查表得到出口设备，`dev_queue_xmit` 之后才真正出现 |
+| `softnet_data` / `napi_struct` | 每 CPU 的收包上下文与可调度的轮询实例 | 硬中断登记 NAPI，软中断里执行 `poll()` |
 
 ## Egress
 
-网络包发送流程
+发送路径的目标是：**把用户数据变成一个带二层帧头的 SKB，交给某个发送队列，最终由网卡 DMA 发走**。中途每一个“跳过”的分支都是性能优化，每一个“失败”的分支都对应一种丢弃或反压。
 
-### send
+![发送主线：从 send() 到网线](../img/linux-net-egress-mainline.svg)
 
-沿 socket 向下发送一个数据报。
+图 1. 发送主线：从 `send()` 到网线再到完成回收。读图时先走上方 ①→⑥ 的协议栈主干，再看下方 ⑦⑧ 的驱动与 TX 完成；红框标出三种容易混淆的失败点。
 
-```c
-// net/socket.c
-SYSCALL_DEFINE6(sendto, int, fd, void __user *, buff, size_t, len, ...)
-{
-	return __sys_sendto(fd, buff, len, flags, addr, addr_len);
-}
+### Step 1: sendto and inet_sendmsg
 
-SYSCALL_DEFINE4(send, int, fd, void __user *, buff, size_t, len, ...)
-{
-	return __sys_sendto(fd, buff, len, flags, NULL, 0);
-}
-
-int __sys_sendto(int fd, void __user *buff, size_t len, unsigned int flags, ...)
-{
-	err = sock_sendmsg(sock, &msg);
-}
-```
-
-
-根据fd将真正的Socket找出，这个Socket对象中记录着各种协议栈的函数地址，然后构造struct msghdr对象，将用户需要发送的数据全部封装在这个struct msghdr结构体中
-
-
-
-
-### inet_sendmsg
-
-sock_sendmsg -> sock_sendmsg_nosec -> inet_sendmsg ->
-
-- [udp_sendmsg](/docs/CS/OS/Linux/net/UDP.md?id=udp_sendmsg)
-- 或 [tcp_sendmsg](/docs/CS/OS/Linux/net/TCP/TCP.md?id=send)
+用户态调用 `send()` / `sendto()`，系统调用层按 fd 找到 `struct socket` 与 `struct sock`，把用户缓冲区封装成 `msghdr`，再交给具体协议的 `sendmsg`：
 
 ```c
+// net/ipv4/af_inet.c（Linux v7.2.7，节选）
 int inet_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
 {
 	struct sock *sk = sock->sk;
-	return INDIRECT_CALL_2(sk->sk_prot->sendmsg, tcp_sendmsg, udp_sendmsg,
+	const struct proto *prot;
+
+	if (unlikely(inet_send_prepare(sk)))
+		return -EAGAIN;
+
+	prot = READ_ONCE(sk->sk_prot);
+	return INDIRECT_CALL_2(prot->sendmsg, tcp_sendmsg, udp_sendmsg,
 			       sk, msg, size);
 }
 ```
 
-### ip_queue_xmit
+`INDIRECT_CALL_2` 是一次分支预测友好的间接调用：TCP 走 `tcp_sendmsg`，UDP 走 `udp_sendmsg`。从这里开始，两条协议的差异交给各自专题页：
 
-`ip_queue_xmit` 与 `ip_send_skb` 都会调用 [ip_local_out](/docs/CS/OS/Linux/net/IP.md)
+- TCP 把数据切成段、按窗口与拥塞控制发送，重传与状态机见 [TCP](/docs/CS/OS/Linux/net/TCP/TCP.md)；
+- UDP 构造一个 SKB 直接下发，路径与可能的丢弃见 [UDP](/docs/CS/OS/Linux/net/UDP.md)；
+- socket 的队列、内存记账与阻塞唤醒见 [socket](/docs/CS/OS/Linux/net/socket.md)。
 
-<!-- tabs:start -->
+### ip_local_out
 
-##### **ip_queue_xmit**
+传输层把 TCP 段或 UDP 数据报交给 IP 层时，两个入口最终都汇聚到 `ip_local_out`：
 
-由 [tcp_transmit_skb](/docs/CS/OS/Linux/net/TCP/TCP.md?id=tcp_transmit_skb) 调用
-
-注意：隧道场景下 skb->sk 可能与 sk 不同
-
-```c
-int __ip_queue_xmit(struct sock *sk, struct sk_buff *skb, struct flowi *fl,
-		    __u8 tos)
-{
-    ...
-	res = ip_local_out(net, sk, skb);
-}
-```
-
-##### **ip_send_skb**
-
-由 [UDP](/docs/CS/OS/Linux/net/UDP.md?id=transmit) 调用
+- TCP 通过 `ip_queue_xmit()` 进入（隧道场景下 `skb->sk` 可能与传入的 `sk` 不同）；
+- UDP 通过 `ip_send_skb()` 进入。
 
 ```c
-
-int ip_send_skb(struct net *net, struct sk_buff *skb)
-{
-	ip_local_out(net, skb->sk, skb);
-}
-```
-
-<!-- tabs:end -->
-
-#### ip_local_out
-
-ip_local_out -> dst_output -> ip_output -> ip_finish_output2 -> neigh_hh_output -> dev_queue_xmit
-
-```c
-// net/ipv4/ip_output.c
+// net/ipv4/ip_output.c（Linux v7.2.7，节选）
 int __ip_local_out(struct net *net, struct sock *sk, struct sk_buff *skb)
 {
 	struct iphdr *iph = ip_hdr(skb);
 
-	iph->tot_len = htons(skb->len);
+	IP_INC_STATS(net, IPSTATS_MIB_OUTREQUESTS);
+	iph_set_totlen(iph, skb->len);
 	ip_send_check(iph);
+
+	skb = l3mdev_ip_out(sk, skb);
+	if (unlikely(!skb))
+		return 0;
 
 	skb->protocol = htons(ETH_P_IP);
 	return nf_hook(NFPROTO_IPV4, NF_INET_LOCAL_OUT,
@@ -540,386 +91,169 @@ int __ip_local_out(struct net *net, struct sock *sk, struct sk_buff *skb)
 		       dst_output);
 }
 
-// include/net/dst.h
-static inline int dst_output(struct net *net, struct sock *sk, struct sk_buff *skb)
+int ip_local_out(struct net *net, struct sock *sk, struct sk_buff *skb)
 {
-	return INDIRECT_CALL_INET(skb_dst(skb)->output,
-				  ip6_output, ip_output,
-				  net, sk, skb);
-}
+	int err;
 
-int ip_output(struct net *net, struct sock *sk, struct sk_buff *skb)
-{
-	return NF_HOOK_COND(NFPROTO_IPV4, NF_INET_POST_ROUTING,
-			    net, sk, skb, indev, dev,
-			    ip_finish_output,
-			    !(IPCB(skb)->flags & IPSKB_REROUTED));
-}
+	err = __ip_local_out(net, sk, skb);
+	if (likely(err == 1))
+		err = dst_output(net, sk, skb);
 
-static int __ip_finish_output(struct net *net, struct sock *sk, struct sk_buff *skb)
-{
-	unsigned int mtu;
-	mtu = ip_skb_dst_mtu(sk, skb);
-
-	if (skb->len > mtu || IPCB(skb)->frag_max_size)
-		return ip_fragment(net, sk, skb, mtu, ip_finish_output2);
-
-	return ip_finish_output2(net, sk, skb);
+	return err;
 }
 ```
 
-#### neigh_hh_output
+这里有两个值得记住的点：
 
-ip_finish_output2 -> neigh_output -> neigh_hh_output
+1. **`ip_local_out` 先过 `NF_INET_LOCAL_OUT`，再走 `dst_output`**。所以本机发出的包在真正输出前，已经被 netfilter 的 `OUTPUT` 链看到；NAT 的 dst 改写也发生在 `LOCAL_OUT`，并可能触发重新路由；
+2. `dst_output` 不是直接发网卡，而是调用 `skb_dst(skb)->output`——对普通 IPv4 单播它是 `ip_output`，对 IPv6 是 `ip6_output`，对组播/特殊路由可能是别的输出函数。**“路由结果”决定了这一步调用谁**，查表细节见 [Route](/docs/CS/OS/Linux/net/Route.md)。
 
-调用 dev_queue_xmit
+### Output Routing, Neighbor, and dev_queue_xmit
 
-```c
-// include/net/neighbour.h
-static inline int neigh_hh_output(const struct hh_cache *hh, struct sk_buff *skb)
-{
-    ...
-	__skb_push(skb, hh_len);
-	return dev_queue_xmit(skb);
-}
-```
+`ip_output` 在 `NF_INET_POST_ROUTING` 之后进入 `ip_finish_output`：先看 SKB 是否超过路径 MTU，超了就分片（DF 置位则按 PMTU 失败回 ICMP，见 [ICMP](/docs/CS/OS/Linux/net/ICMP.md)），否则走 `ip_finish_output2`。后者通过路由项找到下一跳邻居，再进入 `neigh_output`：
 
-### dev_queue_xmit
+- 邻居已解析且 `hh_cache` 有完整二层头时，`neigh_hh_output` 直接把帧头拷进 SKB 的 headroom，然后调用 `dev_queue_xmit`；
+- 邻居处于 `INCOMPLETE` 时，SKB 先在邻居的队列里等待 ARP/NDP 完成，解析失败则超时丢弃；状态机与队列上限见 [Neighbor](/docs/CS/OS/Linux/net/Neighbor.md)；
+- 路由缓存中保存的是 `sk_dst_cache`，下一跳与二层头来自 dst / neighbour / `hh_cache`，不再维护独立的全局 per-flow 路由缓存。
 
-发送一个缓冲区
-
-把缓冲区排队、准备发送给网络设备。
-调用者在调用本函数前必须已设置好设备与优先级，并构造好缓冲区。
-本函数可在中断中调用。
-
-失败时返回负的 errno；成功也不保证帧一定被发出——它可能因拥塞或流量整形被丢弃。
-
-要注意本方法也可能返回来自排队规则（qdisc）的错误值，包括正值的 NET_XMIT_DROP，因此错误也可能是正值。
-
-无论返回什么，skb 都会被消耗，所以目前很难对本方法做发送重试。
-（若足够小心，可在发送前增加引用计数、保留引用以便重试。）
-
-调用本方法时必须开启中断，因为下半部（BH）的使能代码要求 IRQ 已开启，否则会死锁。
+`dev_queue_xmit` 是“协议栈”和“设备发送队列”之间的闸门：
 
 ```c
-// net/core/dev.c
-static int __dev_queue_xmit(struct sk_buff *skb, struct net_device *sb_dev)
+// net/core/dev.c（Linux v7.2.7，节选）
+int __dev_queue_xmit(struct sk_buff *skb, struct net_device *sb_dev)
 {
-	txq = netdev_core_pick_tx(dev, skb, sb_dev);
+	struct net_device *dev = skb->dev;
+	struct netdev_queue *txq = NULL;
+	int cpu, rc = -ENOMEM;
+	bool again = false;
+	struct Qdisc *q;
+
+	rcu_read_lock_bh();
+	skb_update_prio(skb);
+	/* 省略 tc egress / XDP 等可选处理 */
+
+	if (!txq)
+		txq = netdev_core_pick_tx(dev, skb, sb_dev);
+
 	q = rcu_dereference_bh(txq->qdisc);
-
-	trace_net_dev_queue(skb);
 	if (q->enqueue) {
 		rc = __dev_xmit_skb(skb, q, dev, txq);
 		goto out;
 	}
-	...
-}
-
-
-
-static inline int __dev_xmit_skb(struct sk_buff *skb, struct Qdisc *q,
-				 struct net_device *dev,
-				 struct netdev_queue *txq)
-{
-	if (q->flags & TCQ_F_NOLOCK) {
-		if (q->flags & TCQ_F_CAN_BYPASS && nolock_qdisc_is_empty(q) &&
-		    qdisc_run_begin(q)) {
-
-			if (sch_direct_xmit(skb, q, dev, txq, NULL, true) &&
-			    !nolock_qdisc_is_empty(q))
-				__qdisc_run(q);
-
-			qdisc_run_end(q);
-			return NET_XMIT_SUCCESS;
-		}
-
-		rc = dev_qdisc_enqueue(skb, q, &to_free, txq);
-		qdisc_run(q);
-  
-        ...
+	/* 没有 enqueue 的 noqueue 设备：校验后直接走驱动 */
+	/* 省略 noqueue 分支 */
+out:
+	rcu_read_unlock_bh();
+	return rc;
 }
 ```
 
-#### qdisc_run
+> [!NOTE]
+>
+> `dev_queue_xmit` 的返回值有两套语义：负数 `errno` 表示失败，**正值 `NET_XMIT_DROP` 也是丢弃**；成功也不代表帧已经发出，可能只是进了 qdisc。无论返回什么，SKB 都已经被消费，调用者不能直接重试同一个 SKB。
 
-qdisc 能直接发送就直接发送，否则把数据排队、留待 NET_TX 软中断发送。
+`__dev_xmit_skb` 里有两条重要路径：
 
-qdisc 内部的入队分类、调度与整形算法（pfifo_fast / fq_codel / HTB / TBF 等）见 [Qdisc](/docs/CS/OS/Linux/net/Qdisc.md)，这里只看驱动出队发送的过程。
+- **bypass**：qdisc 无锁、`TCQ_F_CAN_BYPASS` 且队列为空时，直接 `sch_direct_xmit` 跳过入队；
+- **enqueue**：需要排队或整形时，`dev_qdisc_enqueue` 入队并尝试 `qdisc_run`；如果 `qdisc_run` 的 quota 用尽，会通过 `__netif_schedule` 把 qdisc 挂到 `output_queue` 并触发 `NET_TX_SOFTIRQ`。
 
-当 quota <= 0 时触发 NET_TX_SOFTIRQ，以便执行 net_tx_action 并再次调用 `qdisc_run`
+调度算法本身（fq_codel / HTB / TBF 等）、反压与 bufferbloat 见 [Qdisc](/docs/CS/OS/Linux/net/Qdisc.md)；这里只记住：**发送路径在 qdisc 之前是“尽力直接发”，进入 qdisc 之后就可能被排队、整形或丢弃**。
 
-> NET_TX_SOFTIRQ类型的软中断只会在发送网络包时并且当用户线程的CPU quota用尽时，才会触发。剩下的接受过程中触发的软中断类型以及发送完数据触发的软中断类型均为 NET_RX_SOFTIRQ
-> 所以这就是你在服务器上查看 /proc/softirqs，一般 NET_RX都要比 NET_TX大很多的的原因
-```c
-void __qdisc_run(struct Qdisc *q)
-{
-	int quota = READ_ONCE(dev_tx_weight);
-	int packets;
+### net_tx_action
 
-	while (qdisc_restart(q, &packets)) {
-		quota -= packets;
-		if (quota <= 0) {
-			if (q->flags & TCQ_F_NOLOCK)
-				set_bit(__QDISC_STATE_MISSED, &q->state);
-			else
-				__netif_schedule(q);
-
-			break;
-		}
-	}
-}
-```
-
-#### net_tx_action
+`NET_TX_SOFTIRQ` 的处理函数是 `net_tx_action`。它不只是“quota 用完后的第二次出队”，还要处理 **`completion_queue` 上的延迟释放**（驱动在中断上下文里用 `dev_kfree_skb_irq` 推迟释放时会把 SKB 挂到这里）：
 
 ```c
-
-static void __netif_reschedule(struct Qdisc *q)
-{
-	raise_softirq_irqoff(NET_TX_SOFTIRQ);
-}
-```
-
-```c
-static __latent_entropy void net_tx_action(struct softirq_action *h)
+// net/core/dev.c（Linux v7.2.7，节选）
+static __latent_entropy void net_tx_action(void)
 {
 	struct softnet_data *sd = this_cpu_ptr(&softnet_data);
 
-	...
+	if (sd->completion_queue) {
+		struct sk_buff *clist;
+
+		local_irq_disable();
+		clist = sd->completion_queue;
+		sd->completion_queue = NULL;
+		local_irq_enable();
+
+		while (clist) {
+			struct sk_buff *skb = clist;
+			clist = clist->next;
+			/* consume / free skb */
+		}
+	}
 
 	if (sd->output_queue) {
 		struct Qdisc *head;
 
+		local_irq_disable();
 		head = sd->output_queue;
 		sd->output_queue = NULL;
 		sd->output_queue_tailp = &sd->output_queue;
+		local_irq_enable();
 
-
+		rcu_read_lock();
 		while (head) {
 			struct Qdisc *q = head;
 			spinlock_t *root_lock = NULL;
+			struct sk_buff *to_free;
 
 			head = head->next_sched;
-
-			qdisc_run(q);
+			smp_mb__before_atomic();
+			if (!(q->flags & TCQ_F_NOLOCK)) {
+				root_lock = qdisc_lock(q);
+				spin_lock(root_lock);
+			}
+			/* 省略 lockless 的 deactivated 检查 */
+			clear_bit(__QDISC_STATE_SCHED, &q->state);
+			to_free = qdisc_run(q);
+			if (root_lock)
+				spin_unlock(root_lock);
+			tcf_kfree_skb_list(to_free, q, NULL, qdisc_dev(q));
 		}
+		rcu_read_unlock();
 	}
 }
 ```
 
-#### dev_hard_start_xmit
+所以 `/proc/softirqs` 里的 `NET_TX` 通常远小于 `NET_RX`，但它并非只服务于 qdisc：**延迟释放的 SKB 也在这里归还给内存系统**。这也是为什么很多发送完成后的回收工作统计上落在 `NET_RX`：驱动把 TX 完成和 RX 收包放在同一个 NAPI poll 里处理。
 
-最终由不同网卡驱动调用 [ndo_start_xmit](/docs/CS/OS/Linux/net/IP.md)。
+### Driver TX and Completion
 
-```c
-static inline bool qdisc_restart(struct Qdisc *q, int *packets)
-{
-	skb = dequeue_skb(q, &validate, packets);
+`sch_direct_xmit` 在 `HARD_TX_LOCK` 保护下检查 `netif_xmit_frozen_or_stopped(txq)`，然后调用 `dev_hard_start_xmit -> xmit_one -> netdev_start_xmit -> ndo_start_xmit`。对 igb 来说：
 
-	return sch_direct_xmit(skb, q, dev, txq, root_lock, validate);
-}
+1. `igb_xmit_frame()` 根据 SKB 选发送队列，进入 `igb_xmit_frame_ring()`；
+2. `igb_tx_map()` 为 skb 数据与 frag 建立 DMA 映射，写入 `tx_desc`，更新 `next_to_use`；
+3. 网卡按 Ring 读出描述符并发送；发送完成后触发中断，驱动在 NAPI poll 的 `igb_clean_tx_irq()` 里回收描述符、解除 DMA 映射并 `napi_consume_skb()` 释放 SKB；
+4. 如果 TX Ring 满，驱动会停住 `txq`（`netif_tx_stop_queue`），反压到 qdisc；条目回收后再唤醒队列。
 
-bool sch_direct_xmit(struct sk_buff *skb, struct Qdisc *q,
-		     struct net_device *dev, struct netdev_queue *txq,
-		     spinlock_t *root_lock, bool validate)
-{
-    skb = dev_hard_start_xmit(skb, dev, txq, &ret);
-    ...
-	return true;
-}
+驱动与 Ring 的初始化、MSI-X 申请与 `ndo_open` 的资源分配见 [BringUp](/docs/CS/OS/Linux/net/BringUp.md)；NAPI 如何在一个 poll 里同时处理 TX 完成与 RX 收包见 [NAPI](/docs/CS/OS/Linux/net/NAPI.md)。
 
+### Egress Failure Points
 
-// net/core/dev.c
-struct sk_buff *dev_hard_start_xmit(struct sk_buff *first, struct net_device *dev,
-				    struct netdev_queue *txq, int *ret)
-{
-	struct sk_buff *skb = first;
-
-	while (skb) {
-		struct sk_buff *next = skb->next;
-		rc = xmit_one(skb, dev, txq, next != NULL);
-		...
-	}
-}
-
-static int xmit_one(struct sk_buff *skb, struct net_device *dev,
-		    struct netdev_queue *txq, bool more)
-{
-	rc = netdev_start_xmit(skb, dev, txq, more);
-}
-
-static inline netdev_tx_t netdev_start_xmit(struct sk_buff *skb, struct net_device *dev,
-					    struct netdev_queue *txq, bool more)
-{
-	rc = __netdev_start_xmit(ops, skb, dev, more);
-}
-
-static inline netdev_tx_t __netdev_start_xmit(const struct net_device_ops *ops,
-					      struct sk_buff *skb, struct net_device *dev,
-					      bool more)
-{
-	return ops->ndo_start_xmit(skb, dev);
-}
-```
-
-### ndo_start_xmit
-
-```c
-// igb_main.c
-static const struct net_device_ops igb_netdev_ops = {
-	.ndo_start_xmit		= igb_xmit_frame,
-    ...
-}
-
-
-static netdev_tx_t igb_xmit_frame(struct sk_buff *skb,
-				  struct net_device *netdev)
-{
-	struct igb_adapter *adapter = netdev_priv(netdev);
-
-	return igb_xmit_frame_ring(skb, igb_tx_queue_mapping(adapter, skb));
-}
-
-
-
-netdev_tx_t igb_xmit_frame_ring(struct sk_buff *skb,
-				struct igb_ring *tx_ring)
-{
-	struct igb_tx_buffer *first;
-
-	/* record the location of the first descriptor for this packet */
-	first = &tx_ring->tx_buffer_info[tx_ring->next_to_use];
-	first->type = IGB_TYPE_SKB;
-	first->skb = skb;
-	first->bytecount = skb->len;
-	first->gso_segs = 1;
-
-    ...
-  
-	igb_tx_map(tx_ring, first, hdr_len);
-}
-```
-
-#### igb_tx_map
-
-```c
-
-static int igb_tx_map(struct igb_ring *tx_ring,
-		      struct igb_tx_buffer *first,
-		      const u8 hdr_len)
-{
-	tx_desc = IGB_TX_DESC(tx_ring, i);
-
-	dma = dma_map_single(tx_ring->dev, skb->data, size, DMA_TO_DEVICE);
-
-	for (frag = &skb_shinfo(skb)->frags[0];; frag++) {
-		tx_desc->read.buffer_addr = cpu_to_le64(dma);
-
-		while (unlikely(size > IGB_MAX_DATA_PER_TXD)) {
-			tx_desc->read.cmd_type_len =
-				cpu_to_le32(cmd_type ^ IGB_MAX_DATA_PER_TXD);
-            ...
-			tx_desc->read.olinfo_status = 0;
-		}
-	    ...
-	}
-
-	tx_desc->read.cmd_type_len = cpu_to_le32(cmd_type);
-    ...
-}
-```
-
-### transmission completion
-
-发送完成后，网卡会触发一个硬中断（hard IRQ）通知完成。
-驱动会处理该中断（关闭中断），并调度（软中断）NAPI 轮询机制，由 NAPI 处理接收包信号并释放内存。
-
-数据发送完毕后，网卡设备会向CPU发送一个硬中断，CPU调用网卡驱动程序注册的硬中断响应程序，在硬中断响应中触发NET_RX_SOFTIRQ类型的软中断，
-在软中断的回调函数igb_poll中清理释放 sk_buffer，清理网卡发送队列（RingBuffer），解除 DMA 映射
-
-
-```c
-static int igb_poll(struct napi_struct *napi, int budget)
-{
-	if (q_vector->tx.ring)
-		clean_complete = igb_clean_tx_irq(q_vector, budget);
-    ...
-}
-
-static bool igb_clean_tx_irq(struct igb_q_vector *q_vector, int napi_budget)
-{
-	tx_buffer = &tx_ring->tx_buffer_info[i];
-	tx_desc = IGB_TX_DESC(tx_ring, i);
-
-	do {
-		union e1000_adv_tx_desc *eop_desc = tx_buffer->next_to_watch;
-
-		/* clear next_to_watch to prevent false hangs */
-		tx_buffer->next_to_watch = NULL;
-
-		/* free the skb */
-		if (tx_buffer->type == IGB_TYPE_SKB)
-			napi_consume_skb(tx_buffer->skb, napi_budget);
-		else
-			xdp_return_frame(tx_buffer->xdpf);
-
-		/* unmap skb header data */
-		dma_unmap_single(tx_ring->dev,
-				 dma_unmap_addr(tx_buffer, dma),
-				 dma_unmap_len(tx_buffer, len),
-				 DMA_TO_DEVICE);
-
-		/* clear tx_buffer data */
-		dma_unmap_len_set(tx_buffer, len, 0);
-
-		/* clear last DMA location and unmap remaining buffers */
-		while (tx_desc != eop_desc) {
-            ...
-		}
-
-		...
-	} while (likely(budget));
-    ...
-}
-```
-
-
-这里释放清理的只是sk_buffer的副本，真正的sk_buffer现在还是存放在Socket的发送队列中。
-前面在传输层处理的时候我们提到过，因为传输层需要保证可靠性，所以 sk_buffer其实还没有删除。它得等收到对方的 ACK 之后才会真正删除
-
+| 位置 | 典型现象 | 丢了算谁的 | 先看 |
+| --- | --- | --- | --- |
+| netfilter / 路由 | 策略拒绝、无路由、MTU 黑洞 | 协议栈 | `ip route get`、`nft list ruleset`、`dmesg` |
+| 邻居解析 | 首包延迟、`neighbour table overflow` | 邻居子系统 | `ip neigh`、`ip -s neigh` |
+| qdisc | 排队延迟高、`NET_XMIT_DROP`、整形丢包 | qdisc | `tc -s qdisc show dev eth0` |
+| 驱动 TX Ring | `tx_timeout`、队列停住、`NETDEV_TX_BUSY` | 驱动 / 网卡 | `ethtool -S eth0`、`ip -s link` |
+| 物理链路 | 对端没收到、CRC / carrier 错误 | 网卡 / 链路 | `ethtool eth0`、`dmesg` |
 
 ## Ingress
 
-网络包接收流程
+接收路径与发送方向对称，但多了一个关键角色：**NAPI**。硬中断只做登记，真正的收包发生在软中断的 `poll()` 里；包从驱动到 IP 再到 socket，核心是五次“交接”。
 
-当⽹卡上收到数据以后，Linux 中第⼀个⼯作的模块是⽹络驱动。
-⽹络驱动会以 DMA 的⽅式把⽹卡上收到的帧写到内存⾥。再向 CPU 发起⼀个中断，以通知 CPU 有数据到达。
-当 CPU 收到中断请求后，会去调⽤⽹络驱动注册的中断处理函数。 
-⽹卡的中断处理函数并不做过多⼯作，发出软中断请求，然后尽快释放 CPU。
-ksoftirqd 检测到有软中断请求到达，调⽤ poll 开始轮询收包，收到后交由各级协议栈处理。
-对于 udp 包来说，会被放到⽤户 socket 的接收队列中。
+![接收主线：从网线到 socket](../img/linux-net-ingress-handoff.svg)
 
-### driver process
+图 2. 接收主线：从网线到 socket 的六次交接。读图时先看上方 ①→⑥ 的硬件到 IP 路径，再看下方 ⑦ 的 L4 唤醒与 ⑧ 的 loopback / backlog 旁路；红框区分“真丢包”和“只是延后处理”。
 
+### igb_msix_ring
 
-当网络数据帧通过网络传输到达网卡时，网卡会将网络数据帧通过DMA的方式放到环形缓冲区RingBuffer中
-
-RingBuffer是网卡在启动的时候分配和初始化的环形缓冲队列。当RingBuffer满的时候，新来的数据包就会被丢弃。我们可以通过ifconfig命令查看网卡收发数据包的情况。
-其中overruns数据项表示当RingBuffer满时，被丢弃的数据包。如果发现出现丢包情况，可以通过ethtool命令来增大RingBuffer长度
-
-
-#### igb_msix_ring
-
-当DMA操作完成时，网卡会向CPU发起一个硬中断，告诉CPU有网络数据到达。CPU调用网卡驱动注册的硬中断响应程序。
-网卡硬中断响应程序会为网络数据帧创建内核数据结构 sk_buffer，并将网络数据帧拷贝到sk_buffer中。然后发起软中断请求，通知内核有新的网络数据帧到达
-
-
-本函数在[网卡激活](/docs/CS/OS/Linux/net/network.md)时注册，用于处理硬中断
-
-驱动会 `schedule a NAPI`（触发 `soft IRQ (NET_RX_SOFTIRQ)`）。
+网卡把帧 DMA 到 RX Ring 后触发 MSI-X 中断；`igb_msix_ring()` 只写 ITR（中断节流寄存器）并调度 NAPI，本身不做协议解析：
 
 ```c
+// drivers/net/ethernet/intel/igb/igb_main.c（Linux v7.2.7）
 static irqreturn_t igb_msix_ring(int irq, void *data)
 {
 	struct igb_q_vector *q_vector = data;
@@ -927,190 +261,139 @@ static irqreturn_t igb_msix_ring(int irq, void *data)
 	/* Write the ITR value calculated from the previous interrupt. */
 	igb_write_itr(q_vector);
 
-	napi_schedule(&q_vector->napi);
+	napi_schedule_irqoff(&q_vector->napi);
 
 	return IRQ_HANDLED;
 }
 ```
 
-#### napi_schedule
-
-调用 [raise_softirq_irqoff](/docs/CS/OS/Linux/Interrupt.md?id=raise_softirq) 触发 [net_rx_action](/docs/CS/OS/Linux/net/network.md?id=net_rx_action)
-
-```c
-// net/core/net.c
-/* Called with irq disabled */
-static inline void ____napi_schedule(struct softnet_data *sd,
-				     struct napi_struct *napi)
-{
-	...
-	list_add_tail(&napi->poll_list, &sd->poll_list);
-
-	__raise_softirq_irqoff(NET_RX_SOFTIRQ);
-}
-```
+`napi_schedule_irqoff()` 在硬中断已关的上下文里把 `napi` 挂入当前 CPU 的 `softnet_data.poll_list`，然后触发 `NET_RX_SOFTIRQ`。如果 NAPI 已经在调度中，`napi_schedule_prep()` 会返回 false，这次中断只更新状态，不会重复入队——这是防止中断风暴的第一道闸。
 
 ### net_rx_action
 
-内核线程 ksoftirqd 发现有软中断请求到来，随后调用网卡驱动注册的poll函数，poll函数将sk_buffer中的网络数据包送到内核协议栈中注册的ip_rcv函数中
-
-> 网卡硬中断响应程序中发出的软中断请求也会在这个CPU绑定的ksoftirqd线程中响应。所以如果发现Linux软中断，CPU消耗都集中在一个核上的话，那么就需要调整硬中断的CPU亲和性来打散硬中断
-
-NAPI 本身的机制——`napi_struct` 的状态位与 SCHED/MISSED 竞态、`net_rx_action` 的 budget 与 repoll 三条去路、`napi_complete_done()` 的中断延迟打开、GRO 攒批、backlog 与 RPS——见 [NAPI](/docs/CS/OS/Linux/net/NAPI.md)。本页只讲它在整条上行里的位置。
+`NET_RX_SOFTIRQ` 的处理函数是 `net_rx_action`，它按 budget 与时间上限批量执行 `napi_poll()`：
 
 ```c
-// net/core/dev.c
-static __latent_entropy void net_rx_action(struct softirq_action *h)
+// net/core/dev.c（Linux v7.2.7，节选）
+static __latent_entropy void net_rx_action(void)
 {
 	struct softnet_data *sd = this_cpu_ptr(&softnet_data);
+	unsigned long time_limit = jiffies +
+		usecs_to_jiffies(READ_ONCE(net_hotdata.netdev_budget_usecs));
+	int budget = READ_ONCE(net_hotdata.netdev_budget);
+	LIST_HEAD(list);
+	LIST_HEAD(repoll);
+
+	/* 省略 bpf_net_context 初始化 */
+start:
+	sd->in_net_rx_action = true;
+	local_irq_disable();
+	list_splice_init(&sd->poll_list, &list);
+	local_irq_enable();
 
 	for (;;) {
 		struct napi_struct *n;
-		...
+
+		if (list_empty(&list)) {
+			if (list_empty(&repoll)) {
+				sd->in_net_rx_action = false;
+				barrier();
+				if (!list_empty(&sd->poll_list))
+					goto start;
+				if (!sd_has_rps_ipi_waiting(sd))
+					goto end;
+			}
+			break;
+		}
+
 		n = list_first_entry(&list, struct napi_struct, poll_list);
 		budget -= napi_poll(n, &repoll);
+
+		if (unlikely(budget <= 0 || time_after_eq(jiffies, time_limit))) {
+			WRITE_ONCE(sd->time_squeeze, sd->time_squeeze + 1);
+			break;
+		}
 	}
+	/* 把没跑完的 poll_list / repoll 合并，必要时重新触发软中断 */
+	local_irq_disable();
+	list_splice_tail_init(&sd->poll_list, &list);
+	list_splice_tail(&repoll, &list);
+	list_splice(&list, &sd->poll_list);
+	if (!list_empty(&sd->poll_list))
+		__raise_softirq_irqoff(NET_RX_SOFTIRQ);
+	else
+		sd->in_net_rx_action = false;
+
+	net_rps_action_and_irq_enable(sd);
+end:
+	/* bpf_net_ctx_clear(bpf_net_ctx); 省略 */
 }
 ```
 
-#### poll
+这段骨架对应的现象是：
 
-napi_poll 函数
+- **budget 用尽 / 时间到**：不是丢包，只是把未完成的 NAPI 重新排回 `poll_list` 并再次触发软中断，`softnet_stat` 的 `time_squeeze` 会增加；
+- **`repoll`**：某个 NAPI 一次 `poll()` 用完自己的 weight，需要放回 `repoll` 下一轮继续；
+- **每 CPU 单线程**：`net_rx_action` 只处理当前 CPU 的 `softnet_data`，所以中断亲和性决定哪个 CPU 的软中断忙。
+
+NAPI 状态位、`NAPI_STATE_MISSED` 竞态、`napi_complete_done()` 与中断重新打开、threaded NAPI、busy polling 全部在 [NAPI](/docs/CS/OS/Linux/net/NAPI.md) 展开，本页不重复。
+
+### Poll, GRO and netif_receive_skb
+
+`napi_poll()` 调到驱动的 `igb_poll()`。从 igb 的实现可以看到一个 NAPI 实例同时承担两个方向：
 
 ```c
+// drivers/net/ethernet/intel/igb/igb_main.c（Linux v7.2.7，节选）
 static int igb_poll(struct napi_struct *napi, int budget)
 {
+	struct igb_q_vector *q_vector = container_of(napi,
+						     struct igb_q_vector, napi);
+	bool clean_complete = true;
+	int work_done = 0;
+
 	if (q_vector->tx.ring)
 		clean_complete = igb_clean_tx_irq(q_vector, budget);
 
 	if (q_vector->rx.ring) {
 		int cleaned = igb_clean_rx_irq(q_vector, budget);
+		work_done += cleaned;
+		if (cleaned >= budget)
+			clean_complete = false;
 	}
-    ...
+
+	if (!clean_complete)
+		return budget;
+
+	if (likely(napi_complete_done(napi, work_done)))
+		igb_ring_irq_enable(q_vector);
+	return work_done;
 }
 ```
 
-igb_clean_rx_irq
+RX 侧 `igb_clean_rx_irq()` 回收 `rx_buffer`、填充 skb 的校验和/时间戳/VLAN 等元数据，然后走 `napi_gro_receive()`。GRO 会尝试把**同一条流且连续到达**的多个小包合成一个大 SKB；合并结果通过 `napi_skb_finish -> gro_normal_list -> netif_receive_skb_list_internal` 批量提交给协议栈。GRO 何时 flush、如何与 NAPI 的 budget 配合，见 [NAPI](/docs/CS/OS/Linux/net/NAPI.md)。
 
-```c
+`__netif_receive_skb_core()` 是 L2 的真正分发点：
 
-static int igb_clean_rx_irq(struct igb_q_vector *q_vector, const int budget)
-{
-	while (likely(total_packets < budget)) {
-		union e1000_adv_rx_desc *rx_desc;
-		struct igb_rx_buffer *rx_buffer;
+1. **抓包点**：`ptype_all` 链表上的 `packet_type`（`ETH_P_ALL`，典型是 `tcpdump` / raw socket）先收到同一 SKB 的引用（`deliver_skb` 增加 `users`，需要时再 clone），所以后续协议栈继续处理不会影响抓包，但抓包也只是看到这一时刻的内容；
+2. **入口处理**：如果有 ingress tc / XDP generic / VLAN 拆标签、bridge / vlan 等 `rx_handler`，在这一带执行；虚拟设备的详细路径见 [Virtual](/docs/CS/OS/Linux/net/Virtual.md)；
+3. **协议分发**：按 `skb->protocol` 从 `ptype_base[]` 找到 `ip_packet_type.func`，调用 `ip_rcv()`。
 
-		/* retrieve a buffer from the ring */
-		if (!skb) {
-			unsigned char *hard_start = pktbuf - igb_rx_offset(rx_ring);
-			unsigned int offset = pkt_offset + igb_rx_offset(rx_ring);
-
-			xdp_prepare_buff(&xdp, hard_start, offset, size, true);
-			xdp_buff_clear_frags_flag(&xdp);
-			skb = igb_run_xdp(adapter, rx_ring, &xdp);
-		}
-
-		igb_put_rx_buffer(rx_ring, rx_buffer, rx_buf_pgcnt);
-
-		/* fetch next buffer in frame if non-eop */
-		if (igb_is_non_eop(rx_ring, rx_desc))
-			continue;
-
-		/* verify the packet layout is correct */
-		if (igb_cleanup_headers(rx_ring, rx_desc, skb)) {
-			skb = NULL;
-			continue;
-		}
-
-		/* populate checksum, timestamp, VLAN, and protocol */
-		igb_process_skb_fields(rx_ring, rx_desc, skb);
-
-		napi_gro_receive(&q_vector->napi, skb);
-	}
-    ...
-}
-
-// net/core/dev.c
-gro_result_t napi_gro_receive(struct napi_struct *napi, struct sk_buff *skb)
-{
-	skb_gro_reset_offset(skb, 0);
-	return napi_skb_finish(napi, skb, dev_gro_receive(napi, skb));
-}
-
-
-static gro_result_t napi_skb_finish(struct napi_struct *napi,
-				    struct sk_buff *skb,
-				    gro_result_t ret)
-{
-	switch (ret) {
-	case GRO_NORMAL:
-		gro_normal_one(napi, skb, 1);
-		break;
-    ...
-	}
-
-	return ret;
-}
-```
-
-napi_gro_receive -> napi_skb_finish -> gro_normal_one
--> gro_normal_list -> netif_receive_skb_list_internal
--> __netif_receive_skb_list -> __netif_receive_skb_list_core -> __netif_receive_skb_core（其中含 [tcpdump](/docs/CS/CN/Tools/tcpdump.md) 的处理点）
-
-#### netif_receive_skb
-
-将 packet 送到协议栈
-
-```c
-
-static int __netif_receive_skb_core(struct sk_buff **pskb, bool pfmemalloc,
-				    struct packet_type **ppt_prev)
-{
-	...
-  
-	list_for_each_entry_rcu(ptype, &ptype_all, list) {
-		if (pt_prev)
-			ret = deliver_skb(skb, pt_prev, orig_dev);
-		pt_prev = ptype;
-	}
-
-	list_for_each_entry_rcu(ptype, &skb->dev->ptype_all, list) {
-		if (pt_prev)
-			ret = deliver_skb(skb, pt_prev, orig_dev);
-		pt_prev = ptype;
-	}
-
-  ...
-}
-```
-
-转到协议处理函数
-
-```c
-static inline int deliver_skb(struct sk_buff *skb,
-			      struct packet_type *pt_prev,
-			      struct net_device *orig_dev)
-{
-	if (unlikely(skb_orphan_frags_rx(skb, GFP_ATOMIC)))
-		return -ENOMEM;
-	refcount_inc(&skb->users);
-	return pt_prev->func(skb, skb->dev, pt_prev, orig_dev);
-}
-```
+注意：`tcpdump` 看到的是快照副本，抓到了不代表协议栈会继续收；反过来，被 netfilter 丢掉的包 `tcpdump` 仍然看得到。
 
 ### ip_rcv
 
-IP 接收入口
-
-经过 NF_HOOK（iptables，见 [netfilter](/docs/CS/CN/Tools/netfilter.md)）后执行 ip_rcv_finish
+`ip_rcv()` 先做 `ip_rcv_core()`（校验和、版本、长度、选项等），然后过 `NF_INET_PRE_ROUTING`：
 
 ```c
+// net/ipv4/ip_input.c（Linux v7.2.7，节选）
 int ip_rcv(struct sk_buff *skb, struct net_device *dev, struct packet_type *pt,
 	   struct net_device *orig_dev)
 {
 	struct net *net = dev_net(dev);
 
 	skb = ip_rcv_core(skb, net);
+	if (skb == NULL)
+		return NET_RX_DROP;
 
 	return NF_HOOK(NFPROTO_IPV4, NF_INET_PRE_ROUTING,
 		       net, NULL, skb, dev, NULL,
@@ -1118,47 +401,20 @@ int ip_rcv(struct sk_buff *skb, struct net_device *dev, struct packet_type *pt,
 }
 ```
 
-#### ip_rcv_finish
+`ip_rcv_finish()` 调 `ip_rcv_finish_core()` 完成入口路由决策：先看能否用 early demux 直接复用已有 socket 的路由缓存，否则查 FIB。路由结果决定 `dst_input()` 走哪条路：
+
+- **本机接收**：进入 `ip_local_deliver()`；
+- **转发**：进入 `ip_forward()`，再过 `FORWARD` 链与 `POST_ROUTING` 从另一块网卡发出；
+- **丢弃**：不可达路由或策略拒绝，`tcpdump` 之后统计为 drop。
+
+路由查表本身（LC-trie、policy rule、rp_filter、本地表与 main 表）见 [Route](/docs/CS/OS/Linux/net/Route.md)。ip_rcv 入口的 PRE_ROUTING 是 DNAT 与 conntrack 首次建条目的位置，见 [netfilter](/docs/CS/OS/Linux/net/netfilter.md)。
+
+### ip_local_deliver
+
+当路由结果为本机时，`dst_input()` 调用 `ip_local_deliver()`：先重组 IP 分片，再过 `NF_INET_LOCAL_IN`，最终交给 L4 协议：
 
 ```c
-
-static int ip_rcv_finish(struct net *net, struct sock *sk, struct sk_buff *skb)
-{
-	struct net_device *dev = skb->dev;
-	int ret;
-
-	/* if ingress device is enslaved to an L3 master device pass the
-	 * skb to its handler for processing
-	 */
-	skb = l3mdev_ip_rcv(skb);
-	if (!skb)
-		return NET_RX_SUCCESS;
-
-	ret = ip_rcv_finish_core(net, sk, skb, dev, NULL);
-	if (ret != NET_RX_DROP)
-		ret = dst_input(skb);
-	return ret;
-}
-
-```
-
-ip_rcv_finish_core
-
-把来自网络的包送往传输层。
-
-```c
-static inline int dst_input(struct sk_buff *skb)
-{
-	return INDIRECT_CALL_INET(skb_dst(skb)->input,
-				  ip6_input, ip_local_deliver, skb);
-}
-```
-
-#### ip_local_deliver
-
-把 IP 包递交给更高层协议。
-
-```c
+// net/ipv4/ip_input.c（Linux v7.2.7，节选）
 int ip_local_deliver(struct sk_buff *skb)
 {
 	struct net *net = dev_net(skb->dev);
@@ -1174,347 +430,293 @@ int ip_local_deliver(struct sk_buff *skb)
 }
 ```
 
-`ip_local_deliver_finish` ->`ip_protocol_deliver_rcu`
-
-它调用 L4 协议（`tcp_v4_rcv` 或 `udp_rcv`）
+`ip_local_deliver_finish` 里的 `ip_protocol_deliver_rcu` 按 `inet_protos[protocol]` 找 L4 handler：
 
 ```c
+// net/ipv4/ip_input.c（Linux v7.2.7，节选）
 void ip_protocol_deliver_rcu(struct net *net, struct sk_buff *skb, int protocol)
 {
-	...
+	const struct net_protocol *ipprot;
+	int ret;
+
 	ipprot = rcu_dereference(inet_protos[protocol]);
 	if (ipprot) {
-		...
 		ret = INDIRECT_CALL_2(ipprot->handler, tcp_v4_rcv, udp_rcv,
 				      skb);
-		...
+		if (ret < 0) {
+			protocol = -ret;
+			goto resubmit;
+		}
+	} else {
+		icmp_send(skb, ICMP_DEST_UNREACH, ICMP_PROT_UNREACH, 0);
+		kfree_skb_reason(skb, SKB_DROP_REASON_IP_NOPROTO);
 	}
 }
 ```
 
-### l4 rcv
+这里也是“协议注册”与“收包路径”真正闭合的地方：`inet_init` 时 `inet_add_protocol` 写入的表项，到这里才被读到。注册过程见 [BringUp](/docs/CS/OS/Linux/net/BringUp.md)。
 
-协议层把数据挂到属于 socket 的接收缓冲区。
+### TCP, UDP, and sk_data_ready
 
-把 skb 加入接收队列尾部，并调用 `sk_data_ready` 唤醒一个进程。
+- **TCP**：`tcp_v4_rcv()` 校验 TCP 头、查 established / listener / timewait 三种 socket（`__inet_lookup_skb`）；established 连接进入 `tcp_v4_do_rcv -> tcp_rcv_established`，按序号把数据挂到 socket 接收队列；乱序、丢包、窗口更新等细节见 [TCP](/docs/CS/OS/Linux/net/TCP/TCP.md)；
+- **UDP**：`udp_rcv()` 校验后按目的端口查 socket，`__udp_queue_rcv_skb()` 把 SKB 放进接收队列；接收缓冲区不足会记 `RcvbufErrors` 并丢包，见 [UDP](/docs/CS/OS/Linux/net/UDP.md)；
+- 两条路径最后都会调用 socket 的 `sk_data_ready` 回调，默认是 `sock_def_readable`。
 
-<!-- tabs:start -->
+### sk_data_ready
 
-##### **tcp_v4_rcv**
-
-tcp_queue_rcv 与 sk_data_ready 见 [tcp_rcv_established](/docs/CS/OS/Linux/net/TCP/TCP.md?id=tcp_rcv_established)
-
-```c
-int tcp_v4_do_rcv(struct sock *sk, struct sk_buff *skb)
-{
-       if (sk->sk_state == TCP_ESTABLISHED) { /* Fast path */
-              ...
-              tcp_rcv_established(sk, skb);
-       }
-}
-
-void tcp_rcv_established(struct sock *sk, struct sk_buff *skb)
-{
-    ...
-    eaten = tcp_queue_rcv(sk, skb, &fragstolen);
-    tcp_data_ready(sk);
-    ...
-}
-
-void tcp_data_ready(struct sock *sk)
-{
-	if (tcp_epollin_ready(sk, sk->sk_rcvlowat) || sock_flag(sk, SOCK_DONE))
-		sk->sk_data_ready(sk);
-}   
-```
-
-##### **udp_rcv**
+`sock_def_readable()` 不做数据拷贝，只检查等待队列上有没有睡眠者，然后唤醒 epoll / 阻塞的进程：
 
 ```c
-
-int udp_rcv(struct sk_buff *skb)
-{
-	return __udp4_lib_rcv(skb, &udp_table, IPPROTO_UDP);
-}
-
-int __udp4_lib_rcv(struct sk_buff *skb, struct udp_table *udptable, int proto)
-{
-    ...
-	udp_unicast_rcv_skb(sk, skb, uh);
-    ...
-}
-
-static int udp_unicast_rcv_skb(struct sock *sk, struct sk_buff *skb, struct udphdr *uh)
-{
-	ret = udp_queue_rcv_skb(sk, skb);
-}
-
-static int __udp_queue_rcv_skb(struct sock *sk, struct sk_buff *skb)
-{
-	rc = __udp_enqueue_schedule_skb(sk, skb);
-}
-
-int __udp_enqueue_schedule_skb(struct sock *sk, struct sk_buff *skb)
-{
-	__skb_queue_tail(list, skb);
-    sk->sk_data_ready(sk);
-}
-```
-
-<!-- tabs:end -->
-
-#### sk_data_ready
-
-`sk_data_ready` = `sock_def_readable` , 见 [Socket](/docs/CS/OS/Linux/net/socket.md?id=sock_init_data)
-
-```c
+// net/core/sock.c（Linux v7.2.7，节选）
 void sock_def_readable(struct sock *sk)
 {
 	struct socket_wq *wq;
+
+	trace_sk_data_ready(sk);
+
+	rcu_read_lock();
 	wq = rcu_dereference(sk->sk_wq);
-	if (skwq_has_sleeper(wq))   // check if there are any waiting processes
+	if (skwq_has_sleeper(wq))
 		wake_up_interruptible_sync_poll(&wq->wait, EPOLLIN | EPOLLPRI |
 						EPOLLRDNORM | EPOLLRDBAND);
-	sk_wake_async(sk, SOCK_WAKE_WAITD, POLL_IN);
+	sk_wake_async_rcu(sk, SOCK_WAKE_WAITD, POLL_IN);
+	rcu_read_unlock();
 }
 ```
 
-[wake_up_interruptible_sync_poll](/docs/CS/OS/Linux/proc/thundering_herd.md?id=wake-up), wake up and invoke callback func
+TCP 在调用前还有一个门槛：`tcp_data_ready()` 会先用 `tcp_epollin_ready(sk, sk->sk_rcvlowat)` 判断是否达到低水位，避免每个小包都唤醒进程。等待队列与 epoll 回调如何关联见 [socket](/docs/CS/OS/Linux/net/socket.md) 与 [epoll](/docs/CS/OS/Linux/IO/epoll.md)。
+
+### Ingress Failure Points
+
+| 位置 | 是否丢包 | 计数 / 观察点 |
+| --- | --- | --- |
+| 网卡 RX Ring 满 | 丢 | `ethtool -S eth0` 的 `rx_missed_errors` / `rx_no_buffer_count` |
+| NAPI budget 用尽 | **不丢，延后** | `/proc/net/softnet_stat` 的 `time_squeeze` |
+| backlog 队列满（RPS / loopback） | 丢 | `softnet_stat` 的 `drops`，`net.core.netdev_max_backlog` |
+| `ptype_all` 抓包 | 不丢（副本） | 抓包进程太慢可能占内存，不影响协议栈主路径 |
+| L2 / L3 校验失败 | 丢 | `ip -s link`、`nstat -az Ip*`、`TcpExt*` |
+| netfilter `DROP` | 丢 | nftables 规则计数、`tcpdump` 能看到但应用收不到 |
+| socket 接收队列满 | TCP 反压 / UDP 丢 | `ss -tnmi`、`netstat -su`、`TcpExt.queueFullDrop` |
+
+定位顺序建议是：**先确认包有没有到网卡（Ring/驱动）→ 有没有进协议栈（softnet）→ 有没有被过滤（netfilter）→ 有没有到 socket（ss/队列）**。完整指标与案例见 [Performance/Network](/docs/CS/OS/Linux/Performance/Network.md)。
 
 ## Local Network IO
 
-本机网络 IO 不需要经过真实网卡，节省了驱动层面的一些开销：发送数据不必走 Ring Buffer 的驱动队列，直接把 skb 通过软中断传递给接收协议栈。但系统调用、协议栈、网络设备子系统、“驱动”程序都完整走了一遍。如果需要绕过协议栈的开销，可以使用 eBPF 的 sockmap 与 sk redirect。
-
-> [!NOTE]
->
-> 本机 IO 不经过硬中断。
-
-> [!TIP]
->
-> 本机 IP 192.168.0.x 和 127.0.0.1 没什么差别，都走虚拟的环回设备 IO。
-> 因为内核在设置 IP 时，把所有本机 IP 都初始化到 local 路由表里了，类型写死为 RTN_LOCAL。
-> 在后面路由项选择时发现类型是 RTN_LOCAL，就选择环回 IO 设备。
+本机发往本机地址的包不需要经过真实网卡，但**并不绕过协议栈**：系统调用、传输层、IP、路由、qdisc/虚拟设备、软中断都完整走一遍，只是把“驱动 + 网线 + 硬中断”换成了 loopback 设备与 backlog 队列。
 
 ### Loopback Send
 
-回顾[发送流程](/docs/CS/OS/Linux/net/network.md?id=ndo_start_xmit)，环回驱动注册的 `net_device_ops` 为：
+本机地址在路由时命中 `local` 路由表，路由类型为 `RTN_LOCAL`，出口设备选 `lo`。`lo` 的发送入口是 `net_device_ops.ndo_start_xmit = loopback_xmit`（其余回调只做统计与 MAC 设置）：
 
 ```c
-static const struct net_device_ops loopback_ops = {
-	.ndo_start_xmit  = loopback_xmit,
-};
-
+// drivers/net/loopback.c（Linux v7.2.7，节选）
 static netdev_tx_t loopback_xmit(struct sk_buff *skb,
 				 struct net_device *dev)
 {
+	int len;
+
+	skb_tx_timestamp(skb);
+	skb_clear_tstamp(skb);
 	skb_orphan(skb);
+	skb_dst_force(skb);
 
-	__netif_rx(skb);
+	skb->protocol = eth_type_trans(skb, dev);
+
+	len = skb->len;
+	if (likely(__netif_rx(skb) == NET_RX_SUCCESS))
+		dev_lstats_add(dev, len);
+
+	return NETDEV_TX_OK;
 }
 ```
 
-`__netif_rx` 把 skb 加入 per-CPU 的 backlog 队列（input_pkt_queue），并为 backlog 设备[调度 NAPI](/docs/CS/OS/Linux/net/network.md?id=napi_schedule)：
+与物理网卡对比：`loopback_xmit` 不写 DMA Ring、不触发硬中断，直接调用 `__netif_rx()` 把 SKB 送进接收路径。这一步相当于“网卡已经收完包”。
 
-```c
-int __netif_rx(struct sk_buff *skb)
-{
-	ret = netif_rx_internal(skb);
-}
-
-static int netif_rx_internal(struct sk_buff *skb)
-{
-    ret = enqueue_to_backlog(skb, smp_processor_id(), &qtail);
-}
-
-static int enqueue_to_backlog(struct sk_buff *skb, int cpu,
-			      unsigned int *qtail)
-{
-	sd = &per_cpu(softnet_data, cpu);
-    ...
-    __skb_queue_tail(&sd->input_pkt_queue, skb);
-    input_queue_tail_incr_save(sd, qtail);
-
-    napi_schedule_rps(sd);
-}
-```
+> [!NOTE]
+>
+> `127.0.0.1` 和本机网卡 IP（如 `192.168.1.10`）**都命中 local 表并走 `lo`**，这是它们“都能本机通信”的原因；但两者并不完全等价：`127.0.0.0/8` 是协议保留的回环前缀，始终绑定 `lo`；主机 IP 来自地址配置、会受地址删除 / `route_localnet` / `accept_local` / rp_filter 等参数影响，源地址选择结果也不同。不要把“都走 lo”简化成“没区别”。
 
 ### backlog Polling
 
-回顾设备初始化函数，backlog 默认的 poll 函数是 `process_backlog`：它把 input_pkt_queue 挂到 process_queue，再逐个出队调用 [__netif_receive_skb](/docs/CS/OS/Linux/net/network.md?id=netif_receive_skb)，让包进入与真实网卡一致的协议栈接收路径。
+`__netif_rx()` 最终把 SKB 放进**当前 CPU** 的 `softnet_data` 的 `input_pkt_queue`，并调度该 CPU 的 backlog NAPI：
 
 ```c
-static int __init net_dev_init(void)
+// net/core/dev.c（Linux v7.2.7，节选）
+static int enqueue_to_backlog(struct sk_buff *skb, int cpu,
+			      unsigned int *qtail)
 {
-	for_each_possible_cpu(i) {
-	    ...
-		sd->backlog.poll = process_backlog;
-	}
-}
+	enum skb_drop_reason reason;
+	struct softnet_data *sd;
+	unsigned long flags;
+	unsigned int qlen;
+	int max_backlog;
+	u32 tail;
 
+	reason = SKB_DROP_REASON_DEV_READY;
+	sd = &per_cpu(softnet_data, cpu);
+
+	qlen = skb_queue_len_lockless(&sd->input_pkt_queue);
+	max_backlog = READ_ONCE(net_hotdata.max_backlog);
+	if (unlikely(qlen > max_backlog) ||
+	    skb_flow_limit(skb, qlen, max_backlog))
+		goto cpu_backlog_drop;
+	backlog_lock_irq_save(sd, &flags);
+	qlen = skb_queue_len(&sd->input_pkt_queue);
+	if (likely(qlen <= max_backlog)) {
+		if (unlikely(!netif_running(skb->dev))) {
+			backlog_unlock_irq_restore(sd, flags);
+			goto bad_dev;
+		}
+		if (!qlen) {
+			/* Schedule NAPI for backlog device. We can use
+			 * non atomic operation as we own the queue lock.
+			 */
+			if (!__test_and_set_bit(NAPI_STATE_SCHED,
+						&sd->backlog.state))
+				napi_schedule_rps(sd);
+		}
+		__skb_queue_tail(&sd->input_pkt_queue, skb);
+		tail = rps_input_queue_tail_incr(sd);
+		backlog_unlock_irq_restore(sd, flags);
+
+		rps_input_queue_tail_save(qtail, tail);
+		return NET_RX_SUCCESS;
+	}
+
+	backlog_unlock_irq_restore(sd, flags);
+
+cpu_backlog_drop:
+	reason = SKB_DROP_REASON_CPU_BACKLOG;
+	numa_drop_add(&sd->drop_counters, 1);
+bad_dev:
+	dev_core_stats_rx_dropped_inc(skb->dev);
+	kfree_skb_reason(skb, reason);
+	return NET_RX_DROP;
+}
+```
+
+这里有一个**只在队列从空变非空时调度 backlog** 的细节：`if (!qlen)` 时先 `test_and_set_bit(NAPI_STATE_SCHED)`，再 `napi_schedule_rps(sd)`；后续生产者继续入队时不必重复触发软中断。超过 `max_backlog` 或命中 flow limit 则直接记 `CPU_BACKLOG` 丢弃。
+
+backlog 本身是一个内嵌的 `napi_struct`，其 `poll = process_backlog`。`process_backlog()` 把 `input_pkt_queue` 整体拼到 `process_queue`，再逐个调用 `__netif_receive_skb()`；收尾时只清除 `NAPI_STATE_SCHED`（保留 `THREADED` 位）：
+
+```c
+// net/core/dev.c（Linux v7.2.7，节选）
 static int process_backlog(struct napi_struct *napi, int quota)
 {
 	struct softnet_data *sd = container_of(napi, struct softnet_data, backlog);
+	bool again = true;
+	int work = 0;
 
+	if (sd_has_rps_ipi_waiting(sd)) {
+		local_irq_disable();
+		net_rps_action_and_irq_enable(sd);
+	}
+
+	napi->weight = READ_ONCE(net_hotdata.dev_rx_weight);
 	while (again) {
 		struct sk_buff *skb;
-		while ((skb = __skb_dequeue(&sd->process_queue))) {
-			__netif_receive_skb(skb);
-		}
 
+		local_lock_nested_bh(&softnet_data.process_queue_bh_lock);
+		while ((skb = __skb_dequeue(&sd->process_queue))) {
+			local_unlock_nested_bh(&softnet_data.process_queue_bh_lock);
+			rcu_read_lock();
+			__netif_receive_skb(skb);
+			rcu_read_unlock();
+			if (++work >= quota) {
+				rps_input_queue_head_add(sd, work);
+				return work;
+			}
+			local_lock_nested_bh(&softnet_data.process_queue_bh_lock);
+		}
+		local_unlock_nested_bh(&softnet_data.process_queue_bh_lock);
+
+		backlog_lock_irq_disable(sd);
 		if (skb_queue_empty(&sd->input_pkt_queue)) {
-			napi->state = 0;
+			/* backlog 只被当前 CPU 操作，可退化为普通写 */
+			napi->state &= NAPIF_STATE_THREADED;
 			again = false;
 		} else {
-			skb_queue_splice_tail_init(&sd->input_pkt_queue, &sd->process_queue);
+			local_lock_nested_bh(&softnet_data.process_queue_bh_lock);
+			skb_queue_splice_tail_init(&sd->input_pkt_queue,
+						   &sd->process_queue);
+			local_unlock_nested_bh(&softnet_data.process_queue_bh_lock);
 		}
+		backlog_unlock_irq_enable(sd);
 	}
+
+	if (work)
+		rps_input_queue_head_add(sd, work);
+	return work;
 }
 ```
 
-## Optimization
+由此可以得到三个结论：
+
+1. **loopback、RPS 分发、部分隧道设备共用一条 backlog 路径**，它们都在 `netif_receive_skb` 与硬件收包汇合；
+2. backlog 队列受 `net.core.netdev_max_backlog` 限制，超过就丢，计数在 `softnet_stat` 的第三列；
+3. 本机 IO 的开销主要来自协议栈本身（TCP/IP、路由、socket 队列、唤醒），想绕过协议栈需要 `sockmap` / `sk_msg` 等机制，见 [modern](/docs/CS/OS/Linux/net/modern.md)。
+
+## Initialization Entry
+
+网络子系统的初始化拆成两部分看：
+
+- **全局准备**：`net_dev_init()` 建每 CPU `softnet_data` 并注册 `NET_RX` / `NET_TX` 软中断，`inet_init()` 注册 L2 `ip_rcv` 与 L4 TCP/UDP/ICMP handler；
+- **设备上线**：驱动加载 → `probe` → `register_netdev` → `ip link set up` → `ndo_open` 分配 Ring、申请 MSI-X、`napi_enable`。
+
+完整流程、源码片段与排错清单见 [BringUp](/docs/CS/OS/Linux/net/BringUp.md)。一句话记忆：**`probe` 只是把网卡“登记”进内核，`ndo_open` 才让它真正能收能发。**
+
+## Optimization Entry Points
+
+这一章不重复罗列 sysctl 数值，只保留“问题 → 去哪页看”的入口；具体参数、默认值与案例在 [Performance/Network](/docs/CS/OS/Linux/Performance/Network.md)、[Tuning](/docs/CS/OS/Linux/Performance/Tuning.md) 与 [Playbooks](/docs/CS/OS/Linux/Performance/Playbooks.md)。
 
 ### Limits
 
-1. OS `/proc/sys/fs/file-max`
-2. Process fs.nr_open
-3. 用户进程在 `/etc/security/limits.conf` 中配置
-
-```shell
-> cat /proc/sys/fs/file-max 
-174837
-
-# vi /etc/sysctl.conf 
-> sysctl -a |grep nr_open
-fs.nr_open = 1048576
-
-# hard limit <= fs.nr_open
-> cat /etc/security/limits.conf
-root soft nofile 65535
-root hard nofile 65535
-```
-
-```shell
-> sysctl -a |grep rmem
-net.core.rmem_default = 212992
-net.core.rmem_max = 212992
-net.ipv4.tcp_rmem = 4096        87380   6291456
-net.ipv4.udp_rmem_min = 4096
-```
-
-```shell
-> sysctl -a |grep wmem
-net.core.wmem_default = 212992
-net.core.wmem_max = 212992
-net.ipv4.tcp_wmem = 4096        16384   4194304
-net.ipv4.udp_wmem_min = 4096
-vm.lowmem_reserve_ratio = 256   256     32      0       0
-```
-
-```shell
-> sysctl -a |grep range
-net.ipv4.ip_local_port_range = 32768    60999
-```
-
-empty establish : 3.3KB
-
-strace
-
-```shell
-# 
-> watch 'netstat -s |grep LISTEN'
-
-# 
-> watch 'netstat -s |grep overflowed'
-```
-
-```shell
-> cat  /proc/sys/net/ipv4/tcp_max_syn_backlog 
-1024
-```
-
-```shell
-
-> cat /proc/sys/net/core/somaxconn 
-128
-```
-
-check network
-
-```shell
-ss -nlt
-```
-
-[TCP RESET/RST Reasons](https://iponwire.com/tcp-reset-rst-reasons/)
-
-check RingBuffer
-
-```shell
-ethtool -g eth0
-```
-
-NIC queue
-
-```shell
-ls /sys/class/net/eth0/queues
-
-```
+- **连接与文件描述符**：`fs.file-max`、`fs.nr_open`、进程 `RLIMIT_NOFILE`、`somaxconn` 与 `tcp_max_syn_backlog` 共同限制“能建多少连接 / 队列有多长”；
+- **缓冲区**：`net.core.rmem_*` / `wmem_*` 与 `tcp_rmem` / `tcp_wmem` 决定单连接窗口与排队能力，调大前先确认瓶颈不是应用读取慢；
+- **队列长度**：`net.core.netdev_max_backlog` 只影响 backlog（RPS / loopback / 隧道），**不解决 RX Ring 满**；Ring 大小看 `ethtool -g`，队列数看 `ethtool -l`。
 
 ### Multi-core Scaling RSS / RPS / RFS / XPS
 
-背景：现代服务器是多 CPU + 多队列网卡，但中断默认集中在某一个 CPU，单 CPU 处理协议栈会先于网卡打满。这一组机制沿"接收中断 → 协议栈处理 → 应用消费 → 发送"链路，把负载和缓存亲和性分散到多核。按软硬与方向区分：
+| 机制 | 方向 | 谁做 | 解决什么 |
+| --- | --- | --- | --- |
+| RSS | 接收 | 网卡硬件 | 按流哈希把包分到多个 RX 队列，每个队列绑不同 CPU |
+| RPS | 接收 | 内核软件 | 单队列网卡也能把协议栈处理分发到其他 CPU 的 backlog |
+| RFS | 接收 | 内核软件 / aRFS | 把流导向消费它的应用所在 CPU，减少缓存 miss |
+| XPS | 发送 | 内核软件 | 每个 CPU 优先使用自己的 TX 队列，减少队列锁争用 |
 
-| 机制 | 方向 | 硬件/软件 | 解决的问题 |
-| :-- | :-- | :-- | :-- |
-| RSS | 接收 | 网卡硬件 | 把不同流的中断 / 接收队列分散到多 CPU |
-| RPS | 接收 | 内核软件 | 软件版 RSS，把协议栈处理分散到多 CPU |
-| RFS | 接收 | 内核软件(可硬件加速) | 把流导向"消费它的应用"所在 CPU，保缓存命中 |
-| XPS | 发送 | 内核软件 | 让每个 CPU 优先用特定发送队列，避免争抢 |
-
-**RSS（Receive Side Scaling）**：网卡对每个包算一个哈希（通常基于四元组，可用 Toeplitz），按一张**间接表（indirection table）**把不同流映射到不同接收队列，每个队列的中断再通过 `smp_affinity` 绑到不同 CPU——于是收包从第一跳就并行。配置：`ethtool -x eth0` 看间接表、`ethtool -X` 改权重。
-
-**RPS（Receive Packet Steering）**：单队列网卡或 RSS 粒度不够时，在 `netif_rx`（驱动把包交给协议栈）之后、按 SKB 的 `rxhash` 把包通过 IPI 投递到目标 CPU 的 per-CPU backlog，让**协议栈处理**（而非仅中断）分散到多核。目标 CPU 由 rx-queue 的 `rps_cpus` 掩码决定：
-
-```shell
-# 让 rx 队列 0 的协议栈处理可分散到 CPU 0-15
-echo ffff > /sys/class/net/eth0/queues/rx-0/rps_cpus
-```
-
-**RFS（Receive Flow Steering）**：RPS 只按哈希静态分散，可消费该 socket 的应用在另一个 CPU，仍有 cache miss 和跨核 IPI。RFS 进一步把流导向**应用所在 CPU**：内核维护一张全局 socket 流表（应用每次 recv/send 更新它期望的 CPU），各 rx 队列再维护一张设备流表记录该流当前被送往的 CPU，两表一致才投递，避免乱序；硬件支持时由网卡做 **aRFS（加速 RFS）**。配置：
-
-```shell
-sysctl -w net.core.rps_sock_flow_entries=32768            # 全局表容量
-echo 2048 > /sys/class/net/eth0/queues/rx-0/rps_flow_cnt # 每队列表容量
-```
-
-**XPS（Transmit Packet Steering）**：发送方向，为每个 tx 队列配置"由哪些 CPU 使用"的掩码，使某 CPU 发包时优先选亲和的队列——避免多个 CPU 争抢同一队列的 `__QUEUE_STATE_*` 锁，也让发送完成中断尽量回到发起 CPU。较新的 `xps_rxqs` 还能让发送队列选择跟随接收队列的 CPU：
-
-```shell
-echo ff > /sys/class/net/eth0/queues/tx-0/xps_cpus
-```
+`RSS` 的间接表用 `ethtool -x` 查看、`ethtool -X` 调整；`RPS` 配置 `/sys/class/net/<dev>/queues/rx-*/rps_cpus`；`RFS` 还需 `net.core.rps_sock_flow_entries` 与每队列 `rps_flow_cnt`。调优思路与软中断分布见 [Performance/Network](/docs/CS/OS/Linux/Performance/Network.md) 的 Interrupt and Softirq Distribution 一节，NAPI 侧见 [NAPI](/docs/CS/OS/Linux/net/NAPI.md)。
 
 ### Segmentation and Aggregation Offload TSO / GSO / GRO
 
-核心思想是**让协议栈尽量处理少而大的 SKB**，把"切成 MSS 大小"或"合并多个包"的工作尽量推迟到驱动（硬件能做就交给硬件），减少上层处理次数与每包开销。
+- **TSO / GSO**：发送方向让上层生成一个可能大于 MSS 的 SKB，硬件支持就由网卡分段，否则在提交驱动前由软件分段；减少上层每包处理与队列开销；
+- **GRO**：接收方向在 NAPI 里把同流连续小包合并成大 SKB，再批量上交协议栈；遇到 PSH、跨流、超时或超过最大尺寸必须 flush；
+- **LRO** 是更激进的硬件聚合，会破坏转发/抓包语义，只适合明确的本机终止流量。
 
-**GSO（Generic Segmentation Offload）**：协议栈上层只需生成一个可能超过 MSS 的大 SKB，把分段**推迟到提交给驱动之前**；若网卡不支持硬件分段，内核在最后一刻用软件切成 n 个 MSS。这样上层的队列、拥塞、重传逻辑都只需处理一个段。
+开关与观测：`ethtool -k eth0` 查看、`ethtool -K eth0 tso off gro off gso off` 临时关闭做基准对比（生产环境慎用）。GRO 与 NAPI 的配合见 [NAPI](/docs/CS/OS/Linux/net/NAPI.md)。
 
-**TSO（TCP Segmentation Offload）**：GSO 在 TCP 场景的硬件实现——内核把大 SKB 交给网卡，由网卡硬件切成多个 MSS 再发出去。对应还有 UFO（UDP）、以及通用的 `GSO` 隧道场景。
+### Where to Go Next
 
-**GRO（Generic Receive Offload）**：接收方向的"反向 TSO"。NAPI 轮询时，`napi_gro_receive` 把属于**同一条流**且连续到达的多个小包（TCP 为主，也覆盖 UDP 隧道 / VXLAN 等）在驱动层聚合成一个大 SKB，再上交给协议栈，显著降低高 PPS 下的每包开销。聚合在以下情况必须 flush：遇到带 TCP PSH、超出 GRO 最大尺寸、超过聚合时间、或属于不同流。它取代了早期的 **LRO**（网卡硬件的接收聚合，过于激进、可能破坏转发，只适合本机终止的流量）。
-
-```shell
-ethtool -k eth0 | grep -E 'tcp-segmentation|generic-receive|generic-segmentation'
-ethtool -K eth0 tso off gro off gso off   # 按需开关（基准测试时常临时关闭以排除干扰）
-```
-
-### I/O AT
-
-- 网络流亲和性（Network Flow Affinity）
-- 基于 DMA 的异步底层拷贝（Asynchronous Lower Copy）
-- 优化数据包
+| 症状 | 先读 |
+| --- | --- |
+| 单核软中断 100%、其他核空闲 | [Performance/Network](/docs/CS/OS/Linux/Performance/Network.md)、[NAPI](/docs/CS/OS/Linux/net/NAPI.md) |
+| 带宽上不去、丢包、重传 | [Performance/Network](/docs/CS/OS/Linux/Performance/Network.md)、[TCP Retransmission](/docs/CS/OS/Linux/net/TCP/Retransmission.md) |
+| 延迟随负载升高、bufferbloat | [Qdisc](/docs/CS/OS/Linux/net/Qdisc.md)、[Performance/Cases](/docs/CS/OS/Linux/Performance/Cases.md) |
+| 容器/overlay 网络丢包 | [Virtual](/docs/CS/OS/Linux/net/Virtual.md)、[netfilter](/docs/CS/OS/Linux/net/netfilter.md) |
+| 按业务场景排调优顺序 | [Performance/Playbooks](/docs/CS/OS/Linux/Performance/Playbooks.md) |
 
 ## Links
 
 - [网络知识地图](/docs/CS/OS/Linux/net/README.md)
+- [BringUp](/docs/CS/OS/Linux/net/BringUp.md) — 初始化、PCI probe、Ring / MSI-X / NAPI 注册
+- [SKB](/docs/CS/OS/Linux/net/SKB.md) — `sk_buff` 内存模型、clone、页片段与释放
+- [IP](/docs/CS/OS/Linux/net/IP.md) · [UDP](/docs/CS/OS/Linux/net/UDP.md) · [netlink](/docs/CS/OS/Linux/net/netlink.md)
+- [NAPI](/docs/CS/OS/Linux/net/NAPI.md) · [Qdisc](/docs/CS/OS/Linux/net/Qdisc.md) · [Route](/docs/CS/OS/Linux/net/Route.md) · [Neighbor](/docs/CS/OS/Linux/net/Neighbor.md)
+- [Performance/Network](/docs/CS/OS/Linux/Performance/Network.md) — 指标、丢包定位与调优
 - [Linux](/docs/CS/OS/Linux/Linux.md)
-- [Nginx Event](/docs/CS/CN/nginx/event.md) — 协议栈之上的用户态事件驱动服务端
+
+## References
+
+1. [Linux v7.2.7 source — net/core/dev.c、net/ipv4/ip_output.c、net/ipv4/ip_input.c](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tag/?h=v7.2.7)
+2. [Linux v7.2.7 source — drivers/net/ethernet/intel/igb/igb_main.c、drivers/net/loopback.c](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tag/?h=v7.2.7)
+3. [Linux kernel documentation — networking](https://docs.kernel.org/networking/index.html)
+4. [Linux kernel documentation — IP Sysctl](https://docs.kernel.org/networking/ip-sysctl.html)

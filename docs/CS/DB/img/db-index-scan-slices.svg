@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="54" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="71" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="520" fill="#FCFBF6"/>
+  <rect width="980" height="520" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条索引切片被顺序扫，行被随机取</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">扫描的是索引的有序区间，不是整张表</text>
+  <rect x="420" y="110" width="150" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="495.0" y="140.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">root</text>
+  <rect x="300" y="186" width="110" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="355.0" y="214.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">branch</text>
+  <rect x="560" y="186" width="110" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="615.0" y="214.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">branch</text>
+  <path d="M480 162 L410 184" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M500 162 L580 184" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="232" y="268" width="240" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="352.0" y="314.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">leaf 页 1</text>
+  <text x="352.0" y="331.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">key &lt; m</text>
+  <rect x="492" y="268" width="240" height="84" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="612.0" y="314.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">leaf 页 2</text>
+  <text x="612.0" y="331.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">m ≤ key &lt; z</text>
+  <rect x="752" y="268" width="180" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="842.0" y="314.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">leaf 页 3</text>
+  <text x="842.0" y="331.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">key ≥ z</text>
+  <path d="M355 234 L340 266" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M615 234 L612 266" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="56" y="300" font-size="9.5" fill="#D9822B">命中区间只落在 leaf 页 2 的左半段</text>
+  <rect x="232" y="396" width="700" height="78" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="582.0" y="439.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">按切片顺序读索引条目</text>
+  <text x="582.0" y="456.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">每条带一个数据页偏移 → 逐条随机读数据页</text>
+  <path d="M560 354 L560 394" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="56" y="148" font-size="10.5" fill="#22303C" font-weight="700">代价构成：</text>
+  <text x="56" y="172" font-size="9" fill="#495057">1) 索引切片顺序扫（便宜，页连续）</text>
+  <text x="56" y="186" font-size="9" fill="#495057">2) 每条命中的随机 IO（昂贵，页离散）</text>
+  <text x="56" y="200" font-size="9" fill="#495057">3) 覆盖索引可省掉第 2 步</text>
+</svg>
