@@ -13,6 +13,14 @@
 
 本篇以 2026-12 的官方文档为基线核对，源码级证据锚定 `openai/codex` commit `6837a0f9`（2026-12-13）；与 [Permission](/docs/CS/AI/LLM/Agent/Theory/Permission.md) 的分工是——那篇只回答「信任边界挪到哪、风险类型怎么变」，这一篇回答「执行面搬走之后，一个 Agent 系统要重新长出哪些部件、这些部件怎么实现」。
 
+<div style="text-align: center;">
+
+![云端 Agent 的平面与两阶段运行时](./img/cloud-three-planes.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 云端 Agent 的三个平面与两阶段运行时：控制面调度会话、推理面选择行动、执行面在隔离环境中运行；Setup 在线准备快照，Agent Run 离线执行并回传产物。</p>
+
 ## Why Cloud Execution Appeared
 
 本地模式解不开三个约束，托管模式逐条松开：
@@ -305,16 +313,6 @@ README 里反复出现「older executors may omit」：旧执行器可能忽略 
 | 代码不能离开内网 | 自托管执行面 + 自建推理 | 组织自己承担隔离、出网与策略一致性 |
 | 只是想在手机上盯进度 | 远控 | 本机不能休眠 |
 
-## Not Verified
-
-1. **各家的并发会话上限与会话最长存活时间**。文档只给「用量计入套餐」，未给统一口径。
-2. **Claude Code 云会话的状态口径**。docs 页仍写 research preview，而 2026-09-24 有「结束预览、正式上线」的公告转述——两处不一致，引用时以 docs 为准。
-3. **Codex「云端（旧版）」的弃用时间表**。官方只写「计划弃用」，未给日期；新版是 cloud environments 与 Agents API 的自托管执行器。
-4. **Cursor 自托管 worker 的隔离强度**。文档只说执行下沉到你的机器，未说明是否 VM 级隔离。
-5. **Copilot cloud agent 的防火墙默认规则明细**。只确认可禁用 / 自定义，未取到默认允许列表。
-6. **Google Jules 之后的替代路径**。官方公告是 Jules 于 2026-12-31 关停（2026-11-11 起只读），经验并入 Google Antigravity；Antigravity 的托管执行面细节本轮未核。
-7. **全托管服务端的调度与租户隔离实现**。Anthropic 与 OpenAI 的 harness、队列、配额逻辑闭源，本节只做到接口级；执行面能源码级核实的只有 OpenAI 开源的 `exec-server`。
-
 ## Links
 
 - [Agent 目录](/docs/CS/AI/LLM/Agent/README.md)
@@ -322,7 +320,9 @@ README 里反复出现「older executors may omit」：旧执行器可能忽略 
 - [Permission](/docs/CS/AI/LLM/Agent/Theory/Permission.md)
 - [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md)
 - [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md)
-- [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md)
+- [Codex](/docs/CS/AI/Codex/Codex.md)
+
+- [Verification Notes：核实记录与未确认项](/docs/CS/AI/LLM/Agent/Theory/Verification.md)
 
 ## References
 

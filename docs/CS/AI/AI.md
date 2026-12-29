@@ -181,11 +181,11 @@ Agent 是「包裹模型的那层东西」：让它能在真实环境里执行�
 
 **机制（Theory）** 从抽象到具体：[Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md) 给定义与四组件（Loop / Tools / Memory / Harness）；[Paradigm](/docs/CS/AI/LLM/Agent/Theory/Paradigm.md) 讲循环内部的三种组织方式（ReAct、Plan-and-Solve、Reflection）与一个 TypeScript 最小实现；[Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md) 给出最反直觉的定义——「对模型能力缺口的补偿面」；[Permission](/docs/CS/AI/LLM/Agent/Theory/Permission.md) 分清沙箱（能不能）与权限（该不该）；[Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md) 讲长会话怎么在窗口耗尽前活下来；[Skill](/docs/CS/AI/LLM/Agent/Theory/Skill.md) 是能力封装的最小单元；[Observability](/docs/CS/AI/LLM/Agent/Theory/Observability.md) 讲怎么观测一个会自己决策的循环；[Cloud](/docs/CS/AI/LLM/Agent/Theory/Cloud.md) 讲执行面搬到云端之后，Agent 系统要重新长出哪些部件。
 
-**产品（Product）** 的差异不在「谁更强」而在架构选择：绑定单厂商的 [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) 与 [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md)、[cc-haha](/docs/CS/AI/LLM/Agent/Product/CcHaha/CcHaha.md)（Claude Code 的开源复刻 + Electron 工作台）、模型无关的 [OpenCode](/docs/CS/AI/LLM/Agent/Product/OpenCode/OpenCode.md) 与 [Pi](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)、[MiniMax Code](/docs/CS/AI/LLM/Agent/Product/MiniMaxCode/MiniMaxCode.md)、「一切皆插件」的 [DSH](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)、本地优先的个人助手网关 [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md) 与自进化的 [Hermes](/docs/CS/AI/LLM/Agent/Product/Hermes/Hermes.md)，以及通用框架 [AgentScope](/docs/CS/AI/LLM/Agent/Product/AgentScope/AgentScope.md)（Python）与 [AgentScopeJava](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/AgentScopeJava.md)（Java）。
+**产品（Product）** 的差异不在「谁更强」而在架构选择：绑定单厂商的 [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) 与 [Codex](/docs/CS/AI/Codex/Codex.md)、[cc-haha](/docs/CS/AI/LLM/Agent/Product/CcHaha/CcHaha.md)（Claude Code 的开源复刻 + Electron 工作台）、模型无关的 [OpenCode](/docs/CS/AI/LLM/Agent/Product/OpenCode/OpenCode.md) 与 [Pi](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)、[MiniMax Code](/docs/CS/AI/LLM/Agent/Product/MiniMaxCode/MiniMaxCode.md)、「一切皆插件」的 [DSH](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)、本地优先的个人助手网关 [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md) 与自进化的 [Hermes](/docs/CS/AI/LLM/Agent/Product/Hermes/Hermes.md)，以及通用框架 [AgentScope](/docs/CS/AI/LLM/Agent/Product/AgentScope/AgentScope.md)（Python）与 [AgentScopeJava](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/AgentScopeJava.md)（Java）。
 
-**演进（Practice）** 关心一次会话里的经历能不能沉淀成下次可用的能力：[Self-Evolving](/docs/CS/AI/LLM/Agent/Practice/Self-Evolving.md) 拆上下文 / 记忆进化与结构进化两条路径，[Hermes](/docs/CS/AI/LLM/Agent/Practice/Hermes.md) 是完整落地标本，[Vibe](/docs/CS/AI/LLM/Agent/Practice/Vibe.md) 记录 AI 参与写代码之后开发方式本身的变化。
+**演进（Practice）** 关心一次会话里的经历能不能沉淀成下次可用的能力：[Self-Evolving](/docs/CS/AI/LLM/Agent/Practice/Self-Evolving.md) 拆上下文 / 记忆进化、结构进化与参数进化三条路径，[Hermes](/docs/CS/AI/LLM/Agent/Practice/Hermes.md) 是完整落地标本，[Vibe](/docs/CS/AI/LLM/Agent/Practice/Vibe.md) 记录 AI 参与写代码之后开发方式本身的变化。
 
-Codex 另有一份按 v0.167.0 源码级重写的独立笔记：[Codex](/docs/CS/AI/Codex/Codex.md)，专题覆盖架构、会话循环、工具、沙箱、多 Agent、code-mode、记忆上下文、插件、可观测、持久化、认证与 TUI，是理解「一个真实 Harness 内部长什么样」的最佳标本。
+Codex 的源码级笔记已统一到独立子树：[Codex](/docs/CS/AI/Codex/Codex.md)（v0.167.0），专题覆盖架构、会话循环、工具、沙箱、审批、app-server、扩展面、多 Agent、code-mode、记忆上下文、插件、可观测、持久化、认证与 TUI，是理解「一个真实 Harness 内部长什么样」的最佳标本；旧 `LLM/Agent/Product/Codex` 已合并进该树。
 
 ## From Model to Production
 
@@ -241,7 +241,6 @@ Codex 另有一份按 v0.167.0 源码级重写的独立笔记：[Codex](/docs/CS
 - `LLM/` 有自己的枢纽 [LLM.md](/docs/CS/AI/LLM/LLM.md)，`LLM/Agent/` 有 [README.md](/docs/CS/AI/LLM/Agent/README.md)；本页只做 AI 层级的纵向导览，不重复它们内部的导航。
 - 同一结论只在归属分册展开；本页引用结论时只给一句 + 链接，避免改一处要同步多处。
 - 根目录的 Prompt / RAG / LangTools 是横切三页（分别被 LLM、NLP、Agent 多处引用），不是某个子目录的附属。
-- ⚠️ **Codex 有两份笔记，待合并**：`AI/Codex/`（v0.167.0）是当前版本，本页与多数回链指向它；`LLM/Agent/Product/Codex/`（commit `6b991972`）是旧版。合并前改 Codex 相关内容时两边都要看一眼。
 
 ## Open Gaps
 

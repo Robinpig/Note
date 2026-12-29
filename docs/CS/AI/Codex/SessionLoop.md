@@ -430,6 +430,25 @@ digraph CodexSessionLoop {
 }
 ```
 
+## Turn Input Modes and Pre-Sampling Order
+
+`turn_input::handle` 按 `TurnInputMode` 分三条路进入 Turn：
+
+| 模式 | 语义 |
+| :--- | :--- |
+| `StartOrSteer` | 启动新 Turn，或把输入注入正在运行的 Turn |
+| `StartIfIdle` | 空闲才启动；非空 `UserInput` 记为 `TurnStartKind::User`，`ResponseItem` 等内部输入记为 `Automatic` |
+| `ContinueIfIdle` | 带 `expected_previous_turn_id` 的续跑，只接受内部 response 输入（否则 `InvalidRequest`） |
+
+提交的输入有四种形态：`UserInput`、`ResponseItem` / `AnnotatedResponseItem`、`InterAgentCommunication`（跨 Agent 通信入口）。启动前先构造三类上下文对象：**TurnContext** 保存整个 Turn 不变的身份、环境快照与输出约束；**StepContext** 冻结单次采样请求的设置、工具计划与 MCP 绑定；**SessionTask** 是统一取消、事件与生命周期的后台任务句柄。
+
+`run_turn` 在真正采样前的固定顺序是：
+
+1. **预采样压缩**：在新输入落账之前先预估待进入上下文的条目是否越过压缩阈值，越界则先压缩；压缩失败时输入尚未落账，可原样补记，Turn 不会丢用户消息。
+2. **解析本次输入点名的 MCP server / 插件**：`McpStartupRequirements`（`required_servers` + `required_plugins`）在一个用户 Turn 内跨重启保留，插件提及经 `collect_explicit_plugin_ids` 收集并与历史需求去重。
+3. **清上一轮的异步 Hook 结果**：`drain_async_hook_results` 把上一 Turn 期间延迟完成的 hook 结果写进历史，避免下一轮采样漏掉事实。
+4. **落账输入并注入 Skill / 插件 / session-start 钩子**，然后才进入采样循环。
+
 ## Links
 
 - [Codex 总览](/docs/CS/AI/Codex/Codex.md)

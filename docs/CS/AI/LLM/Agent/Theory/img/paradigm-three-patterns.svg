@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="640" viewBox="0 0 940 640" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-weight="500">
+  <title>三种 Agent 范式：同一个循环，三种组织方式</title>
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="34" y="35" font-size="22.5" font-weight="600" fill="#111827">三种 Agent 范式：同一个循环，三种组织方式</text>
+  <text x="34" y="60" font-size="12.6" font-weight="500" fill="#374151">ReAct 每步交错；Plan-and-Solve 先规划再执行；Reflection 在循环外加一层评审迭代</text>
+  <rect x="30" y="84" width="280" height="456" rx="12" fill="#e8f0fe" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="48" y="118" font-size="15.6" font-weight="600" fill="#111827" text-anchor="start">① ReAct｜走一步看一步</text>
+  <rect x="330" y="84" width="280" height="456" rx="12" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="348" y="118" font-size="15.6" font-weight="600" fill="#111827" text-anchor="start">② Plan-and-Solve｜先规划</text>
+  <rect x="630" y="84" width="280" height="456" rx="12" fill="#e6f4e8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="648" y="118" font-size="15.6" font-weight="600" fill="#111827" text-anchor="start">③ Reflection｜做完再评审</text>
+  <rect x="76" y="142" width="212" height="42" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="182.0" y="167.4" font-size="12.6" font-weight="600" fill="#111827" text-anchor="middle">Thought｜思考：下一步做什么</text>
+  <line x1="182.0" y1="184" x2="182.0" y2="204" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+  <rect x="76" y="208" width="212" height="42" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="182.0" y="233.4" font-size="12.6" font-weight="600" fill="#111827" text-anchor="middle">Action｜调用一个工具</text>
+  <line x1="182.0" y1="250" x2="182.0" y2="270" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+  <rect x="76" y="274" width="212" height="42" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="182.0" y="299.4" font-size="12.6" font-weight="600" fill="#111827" text-anchor="middle">Observation｜读取真实结果</text>
+  <path d="M 55 295 C 39 245, 39 170, 68 165" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#ah)"/>
+  <text x="48" y="350" font-size="12.2" fill="#1f2937" text-anchor="start">走一步看一步：每轮 Observation 改变下一</text>
+  <text x="48" y="371" font-size="12.2" fill="#1f2937" text-anchor="start">步决策。</text>
+  <text x="48" y="398" font-size="12.2" font-weight="600" fill="#111827" text-anchor="start">适合：开放任务、需要动态纠错</text>
+  <text x="48" y="422" font-size="12.2" fill="#1f2937" text-anchor="start">风险：循环不收敛、文本协议解析失败、错误</text>
+  <text x="48" y="443" font-size="12.2" fill="#1f2937" text-anchor="start">逐步累积</text>
+  <text x="48" y="492" font-size="12.2" fill="#44515E" text-anchor="start">关键词：交错 / 反馈 / 动态</text>
+  <rect x="376" y="140" width="212" height="42" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="482.0" y="165.4" font-size="12.6" font-weight="600" fill="#111827" text-anchor="middle">Planner｜一次性产出完整计划</text>
+  <line x1="482.0" y1="182" x2="482.0" y2="202" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+  <rect x="376" y="206" width="212" height="42" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="482.0" y="231.4" font-size="12.6" font-weight="600" fill="#111827" text-anchor="middle">Executor｜按计划逐步执行</text>
+  <line x1="482.0" y1="248" x2="482.0" y2="268" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+  <rect x="376" y="272" width="212" height="42" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="482.0" y="297.4" font-size="12.6" font-weight="600" fill="#111827" text-anchor="middle">Step 1 → Step 2 → Step 3</text>
+  <path d="M 584 293 C 598 245, 598 180, 586 162" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#ah)"/>
+  <text x="348" y="350" font-size="12.2" fill="#1f2937" text-anchor="start">先画蓝图再施工：把决策集中在规划阶段。</text>
+  <text x="348" y="398" font-size="12.2" font-weight="600" fill="#111827" text-anchor="start">适合：边界清晰、可拆解的复杂任务</text>
+  <text x="348" y="422" font-size="12.2" fill="#1f2937" text-anchor="start">风险：静态计划适应不了环境变化，执行中缺</text>
+  <text x="348" y="443" font-size="12.2" fill="#1f2937" text-anchor="start">少重新决策</text>
+  <text x="348" y="492" font-size="12.2" fill="#44515E" text-anchor="start">关键词：分解 / 顺序 / 可预判</text>
+  <rect x="676" y="140" width="212" height="48" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="782.0" y="168.4" font-size="12.6" font-weight="600" fill="#111827" text-anchor="middle">Execute｜执行初稿或方案</text>
+  <line x1="782.0" y1="188" x2="782.0" y2="208" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+  <rect x="676" y="212" width="212" height="48" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="782.0" y="240.4" font-size="12.6" font-weight="600" fill="#111827" text-anchor="middle">Reflect｜评审正确性与缺口</text>
+  <line x1="782.0" y1="260" x2="782.0" y2="280" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+  <rect x="676" y="284" width="212" height="42" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="782.0" y="309.4" font-size="12.6" font-weight="600" fill="#111827" text-anchor="middle">Refine｜修订并产出下一版</text>
+  <path d="M 884 305 C 898 255, 898 190, 886 166" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#ah)"/>
+  <text x="648" y="350" font-size="12.2" fill="#1f2937" text-anchor="start">它是套在循环外的外环：执行阶段本身可以是</text>
+  <text x="648" y="371" font-size="12.2" fill="#1f2937" text-anchor="start"> ReAct 或 Plan。</text>
+  <text x="648" y="398" font-size="12.2" font-weight="600" fill="#111827" text-anchor="start">适合：代码、写作、方案等质量敏感任务</text>
+  <text x="648" y="422" font-size="12.2" fill="#1f2937" text-anchor="start">风险：自评偏差、额外评审与重写成本、可能</text>
+  <text x="648" y="443" font-size="12.2" fill="#1f2937" text-anchor="start">不收敛</text>
+  <text x="648" y="492" font-size="12.2" fill="#44515E" text-anchor="start">关键词：自我批判 / 迭代 / 质量</text>
+  <rect x="30" y="560" width="880" height="54" rx="12" fill="#f5f5f2" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="48" y="583" font-size="12.4" font-weight="600" fill="#111827" text-anchor="start">共同底座：同一个 Reason → Act → Observe 循环，区别只在「何时计划、何时评审、每一步看多远」。</text>
+  <text x="48" y="604" font-size="12.2" fill="#374151" text-anchor="start">三种范式不是互斥选项：成熟系统常把 ReAct / Plan 作为执行内环，再套一层 Reflection 做质量外环。</text>
+</svg>

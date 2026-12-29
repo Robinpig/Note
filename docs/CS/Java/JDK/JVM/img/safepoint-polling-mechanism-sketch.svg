@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="900" viewBox="0 0 1120 900" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="115" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="900" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.5" fill="#16232E" text-anchor="start" font-weight="700">线程怎样发现“该停下来了”：polling_word、polling_page 与栈水位共用一套机制</text>
+  <text x="34" y="74" font-size="13.3" fill="#33424F" text-anchor="start">SafepointMechanism 给每个 JavaThread 维护两个值；解释器/C2 走 word 测试，C1 走 page fault，方法返回还叠加栈水位检查</text>
+  <rect x="36" y="96" width="1048" height="190" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① JavaThread::_poll_data：两个相邻的字段，arm 时同时改写</text>
+  <rect x="58" y="142" width="470" height="116" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="293.0" y="178.938" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">polling_word（volatile uintptr_t）</text>
+  <text x="293.0" y="198.938" font-size="11.9" fill="#33424F" text-anchor="middle">armed：bit0 = 1（_poll_bit）</text>
+  <text x="293.0" y="215.838" font-size="11.9" fill="#33424F" text-anchor="middle">disarmed：~1 或 StackWatermark 合并值</text>
+  <text x="293.0" y="232.738" font-size="11.9" fill="#33424F" text-anchor="middle">local_poll_armed() = load_acquire(word) &amp; 1</text>
+  <rect x="580" y="142" width="480" height="116" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="820.0" y="179.238" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">polling_page（volatile uintptr_t）</text>
+  <text x="820.0" y="199.238" font-size="11.7" fill="#33424F" text-anchor="middle">armed：bad_page 地址（PROT_NONE）</text>
+  <text x="820.0" y="215.938" font-size="11.7" fill="#33424F" text-anchor="middle">disarmed：good_page 地址（PROT_READ，可读）</text>
+  <text x="820.0" y="232.638" font-size="11.7" fill="#33424F" text-anchor="middle">默认预留/提交 2 页，首批页表在 default_initialize() 建好</text>
+  <text x="58" y="268" font-size="12.0" fill="#33424F" text-anchor="start">arm_safepoint()：global _state 与 counter 发布后，遍历所有 JavaThread 调 arm_local_poll()，再执行全局 fence（或 SystemMemoryBarrier）。</text>
+  <rect x="36" y="306" width="1048" height="330" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="337" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② 三类轮询点：同一次 armed，怎样从不同入口汇到 SafepointMechanism::process</text>
+  <rect x="58" y="352" width="300" height="96" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="208.0" y="379.496" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">模板解释器 / 分派检查</text>
+  <text x="208.0" y="399.496" font-size="11.4" fill="#33424F" text-anchor="middle">dispatch_base 测试 polling_word bit0</text>
+  <text x="208.0" y="415.89599999999996" font-size="11.4" fill="#33424F" text-anchor="middle">命中则切到 _safept_table 入口</text>
+  <text x="208.0" y="432.296" font-size="11.4" fill="#33424F" text-anchor="middle">→ InterpreterRuntime::at_safepoint</text>
+  <rect x="382" y="352" width="300" height="96" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="532.0" y="379.7" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">C2 编译代码：word 测试</text>
+  <text x="532.0" y="399.7" font-size="11.2" fill="#33424F" text-anchor="middle">safepoint_poll：testb word, poll_bit</text>
+  <text x="532.0" y="415.9" font-size="11.2" fill="#33424F" text-anchor="middle">命中走 slow path；返回处 rsp 与 word 比较</text>
+  <text x="532.0" y="432.09999999999997" font-size="11.2" fill="#33424F" text-anchor="middle">→ SharedRuntime::at_safepoint / poll stub</text>
+  <rect x="706" y="352" width="354" height="96" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="883.0" y="379.7" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">C1 编译代码：坏页缺页</text>
+  <text x="883.0" y="399.7" font-size="11.2" fill="#33424F" text-anchor="middle">movptr poll_addr, [r15_thread + polling_page]</text>
+  <text x="883.0" y="415.9" font-size="11.2" fill="#33424F" text-anchor="middle">testl rax, [poll_addr]  // armed 时触发 SIGSEGV</text>
+  <text x="883.0" y="432.09999999999997" font-size="11.2" fill="#33424F" text-anchor="middle">→ handle_polling_page_exception</text>
+  <path d="M 208 450 L 208 492 L 430 492" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 532 450 L 532 492" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 884 450 L 884 492 L 620 492" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="280" y="502" width="560" height="98" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="522.296" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">SafepointMechanism::process(thread, allow_suspend, check_asyncs)</text>
+  <text x="560.0" y="542.296" font-size="11.4" fill="#33424F" text-anchor="middle">loadload → 若 global_poll() 则 SafepointSynchronize::block(thread)</text>
+  <text x="560.0" y="558.696" font-size="11.4" fill="#33424F" text-anchor="middle">StackWatermarkSet::on_safepoint(thread)</text>
+  <text x="560.0" y="575.096" font-size="11.4" fill="#33424F" text-anchor="middle">若 handshake 有待办：process_by_self(...)；可重入直到无待办</text>
+  <text x="560.0" y="591.4960000000001" font-size="11.4" fill="#33424F" text-anchor="middle">最后 update_poll_values(thread)</text>
+  <text x="58" y="626" font-size="11.8" fill="#33424F" text-anchor="start">C1 的缺页路径从 nmethod 返回地址判定是 poll 还是 poll_return；poll_return 还会先把 oop 返回值放进 Handle，再处理请求。</text>
+  <rect x="36" y="654" width="1048" height="174" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="685" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">③ update_poll_values：什么时候重新 arm，为什么 disarm 只能线程自己做</text>
+  <rect x="58" y="696" width="300" height="88" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="208.0" y="719.646" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">has_pending_safepoint</text>
+  <text x="208.0" y="739.646" font-size="11.3" fill="#33424F" text-anchor="middle">global_poll()</text>
+  <text x="208.0" y="755.9459999999999" font-size="11.3" fill="#33424F" text-anchor="middle">|| handshake_state()-&gt;has_operation()</text>
+  <text x="208.0" y="772.246" font-size="11.3" fill="#33424F" text-anchor="middle">|| JFR sample request</text>
+  <path d="M 360 740 L 396 740" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="402" y="696" width="320" height="88" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="562.0" y="719.614" font-size="12.7" fill="#16232E" text-anchor="middle" font-weight="600">重算 word 与 page</text>
+  <text x="562.0" y="739.614" font-size="11.3" fill="#33424F" text-anchor="middle">armed ? armed_value : disarmed_value</text>
+  <text x="562.0" y="755.914" font-size="11.3" fill="#33424F" text-anchor="middle">stack_watermark 合并进 word</text>
+  <text x="562.0" y="772.214" font-size="11.3" fill="#33424F" text-anchor="middle">写入两个字段后再 fence</text>
+  <path d="M 724 740 L 760 740" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="766" y="696" width="294" height="88" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="913.0" y="719.614" font-size="12.7" fill="#16232E" text-anchor="middle" font-weight="600">循环确认</text>
+  <text x="913.0" y="739.614" font-size="11.3" fill="#33424F" text-anchor="middle">若刚 disarm 又出现 new safepoint</text>
+  <text x="913.0" y="755.914" font-size="11.3" fill="#33424F" text-anchor="middle">则 continue 重新 arm</text>
+  <text x="913.0" y="772.214" font-size="11.3" fill="#33424F" text-anchor="middle">否则更新结束、返回 Java 执行</text>
+  <text x="58" y="806" font-size="11.8" fill="#33424F" text-anchor="start">只有线程自己能把 poll 从 armed 改成 disarmed；其他线程（VMThread/Handshaker）只能 arm。读改写竞态由 update_poll_values 的二次检查 + 原子写收敛。</text>
+  <text x="34" y="884" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

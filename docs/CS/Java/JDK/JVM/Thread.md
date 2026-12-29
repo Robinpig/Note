@@ -1,1062 +1,485 @@
 ## Introduction
 
+**HotSpot 里的“线程”不是单一对象，而是三层表示的组合**：操作系统里的 pthread、HotSpot 堆外分配的 C++ `Thread/JavaThread` 对象、以及 Java 堆上 `java.lang.Thread` 实例。三者生命周期不同、可见范围不同，却必须时刻保持对应关系——GC 要能找到线程栈和句柄区，安全点要能判断线程是否停稳，`Thread.currentThread()` 要能拿到 Java 对象，`jstack` 与 JVMTI 要能枚举并暂停线程。
+
+理解这条主线，可以避免几类常见混淆：
+
+- **`java.lang.Thread` 只是门面**：它保存名字、优先级、daemon、`threadStatus` 和 `eetop`；真正决定线程怎么跑、怎么阻塞、怎么退出的，是 C++ 侧 `JavaThread` 的状态机和入口函数。
+- **`OSThread` 不是 Java 线程状态机**：JDK 25 的 `OSThread::_state` 只剩平台侧提示用途，源码注释直言它是 legacy code；安全点判断看的是 `JavaThreadState` 与栈锚点，不是 `INITIALIZED/RUNNABLE/SLEEPING`。
+- **系统线程不都是 C++ 私有线程**：`ServiceThread`、`CompilerThread`、`NotificationThread` 都是 `JavaThread` 子类，有 `java.lang.Thread` 对象；而 `VMThread`、`WatcherThread`、GC worker 走 `NonJavaThread` 分支，根本不持有 Java 栈。
+- **虚拟线程不新增 `Thread` 子类**：JDK 25 中虚拟线程是堆上的 `VirtualThread` 对象加 continuation，挂载到既有 `JavaThread`（carrier）上运行；carrier 用 `_vthread` 指向当前挂载者。
+
+整篇按“对象长什么样 → 线程怎么生、怎么跑、怎么死 → 状态怎么切 → 家族里有哪些线程 → 并发枚举如何不踩空”的顺序推进。安全点与 handshake 的协议细节放在 [Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)；句柄区与 JNI 引用块放在 [Handles](/docs/CS/Java/JDK/JVM/Handles.md)；栈帧与栈遍历放在 [Stack](/docs/CS/Java/JDK/JVM/Stack.md) 和 [frame](/docs/CS/Java/JDK/JVM/frame.md)。
+
 ## Version Baseline
 
 > [!NOTE]
-> **版本口径**：本页讲的是 **HotSpot 内部线程**（`JavaThread` / `NonJavaThread` 及其子类 `VMThread`、`CompilerThread`、`ServiceThread`、`MonitorDeflationThread` 等），**不是** Java 层的 `java.lang.Thread`。JDK 19/21 引入的**虚拟线程**（[JEP 425](https://openjdk.org/jeps/425) / [JEP 440](https://openjdk.org/jeps/440)，Loom）在 HotSpot 里有独立实现载体，不体现为"多一个 Thread 子类"，详见 [Loom](/docs/CS/Java/JDK/Loom.md) 与 [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md)。详见 [JVM 版本基线](/docs/CS/Java/JDK/JVM/JVM.md?id=version-baseline)。
+> 本篇锚定 **jdk-25.0.5-ga**，以下结论都在该 tag 源码中核对过：
+> - **两条直接分支**：`class Thread : public ThreadShadow`，只允许 `JavaThread` 与 `NonJavaThread` 两条直接继承线；`NamedThread`、`WatcherThread` 属于 `NonJavaThread` 分支。
+> - **`OSThread::_state` 降级为提示**：平台线程状态枚举仍存在，但注释标明 legacy；`park`/`sleep` 事件不在 `OSThread` 上，而是 `Thread::_ParkEvent`、`JavaThread::_parker`、`JavaThread::_SleepEvent`。
+> - **Java 线程引用统一用 `OopHandle`**：`_threadObj`、`_vthread`、`_jvmti_vthread`、`_scopedValueCache` 都放进 `JavaThread::_thread_oop_storage`；线程析构时调用 `add_oop_handles_for_release()`，由 `ServiceThread` 延后释放。
+> - **线程表采用 SMR**：`ThreadsList` 是不可变快照，`ThreadsSMRSupport` 维护 `_java_thread_list` 与延迟删除；`ThreadsListHandle` 通过线程私有 hazard pointer 保护目标线程对象不被提前释放。
+> - **服务线程职责重排**：空闲 monitor 回收由 `MonitorDeflationThread` 负责；表清理、OopStorage 清理、待释放 OopHandle 与 JVMTI 延迟事件由 `ServiceThread` 循环处理；低内存检测、GC/DCmd 通知由 `NotificationThread` 负责。
+> - **周期安全点默认关闭**：`GuaranteedSafepointInterval` 默认 `0`；`WatcherThread` 只负责注册的 `PeriodicTask`，不再承担旧式“周期 safepoint 清理”的主叙事。
+> - **Suspend 走 handshake**：`JavaThread::suspend()` 通过 `HandshakeState::suspend()` / `SuspendThreadHandshake` 或 `ThreadSelfSuspensionHandshake` 完成，不再为挂起单个线程发起全局 safepoint。
+>
+> 详见 [JVM 版本基线](/docs/CS/Java/JDK/JVM/JVM.md?id=version-baseline)。
 
-All Thread subclasses must be either JavaThread or NonJavaThread.
+## Mental Model: One Thread, Three Faces
 
-Class hierarchy
-```c
-// - Thread
-//   - JavaThread
-//     - various subclasses eg CompilerThread, ServiceThread
-//   - NonJavaThread
-//     - NamedThread
-//       - VMThread
-//       - ConcurrentGCThread
-//       - WorkerThread
-//     - WatcherThread
-//     - JfrThreadSampler
-//     - LogAsyncWriter
-```
+把一个平台线程想成“同一个执行流的三张登记照”：
 
-```c
-class ThreadShadow: public CHeapObj<mtThread> {
-  friend class VMStructs;
-  friend class JVMCIVMStructs;
+| 层 | C++/Java 表示 | 谁创建/释放 | 主要职责 |
+| :-- | :-- | :-- | :-- |
+| 内核执行流 | Linux pthread（其他平台为对应 OS 线程） | `pthread_create` / 线程返回退出 | 调度、内核态阻塞、信号投递 |
+| 平台句柄 | `OSThread`（Linux 有 `_thread_id`、`_pthread_id`、`startThread_lock`、`caller_sigmask`、`sr` 等） | `os::create_thread` 分配，`os::free_thread` 释放 | 保存 OS 标识与平台同步原语；`osthread()` 从 `Thread` 指向它 |
+| HotSpot 对象 | `Thread` / `JavaThread` / `NonJavaThread` | `new` 分配在 C heap；JavaThread 由 `smr_delete` 延迟删除 | 线程状态机、安全点轮询、栈锚点、句柄区、TLB/TLAB、JFR 等 |
+| Java 门面 | `java.lang.Thread`（或 `VirtualThread`）oop | Java 构造；与 C++ 对象通过 `eetop` 双向绑定 | 用户可见的名字、优先级、daemon、状态、监视器与 `join` 等待队列 |
 
- protected:
-  oop  _pending_exception;                       // Thread has gc actions.
-  const char* _exception_file;                   // file information for exception (debugging only)
-  int         _exception_line;                   // line information for exception (debugging only)
-  friend void check_ThreadShadow();              // checks _pending_exception offset
+![一个线程的三张面孔](./img/thread-three-faces-sketch.svg)
 
-  // The following virtual exists only to force creation of a vtable.
-  // We need ThreadShadow to have a vtable, even in product builds,
-  // so that its layout will start at an offset of zero relative to Thread.
-  // Some C++ compilers are so "clever" that they put the ThreadShadow
-  // base class at offset 4 in Thread (after Thread's vtable), if they
-  // notice that Thread has a vtable but ThreadShadow does not.
-  virtual void unused_initial_virtual() { }
+<p style="text-align: center;">图 1. 一个线程的三张面孔：读法是上排看内核线程、OSThread、C++ Thread/JavaThread 与 Java Thread 对象的指针关系，下排看 TLS、全局可见性与 JavaThread 字段分组。</p>
 
- public:
-  oop  pending_exception() const                 { return _pending_exception; }
-  bool has_pending_exception() const             { return _pending_exception != nullptr; }
-  const char* exception_file() const             { return _exception_file; }
-  int  exception_line() const                    { return _exception_line; }
+**双向绑定关系**由两处指针完成：
 
-  // Code generation support
-  static ByteSize pending_exception_offset()     { return byte_offset_of(ThreadShadow, _pending_exception); }
+- `java.lang.Thread` 的 `eetop` 字段指向 `JavaThread*`；`JavaThread::_threadObj` 是 `OopHandle`，指向 Java 层线程对象。
+- `TLS` 保存当前线程的 `Thread*`：`Thread::_thr_current` 与 `ThreadLocalStorage::set_thread(this)` 在 `initialize_thread_current()` 里一起设置；`Thread::current()` 走 `_thr_current`，`current_or_null_safe()` 在 TLS 已初始化时走 `ThreadLocalStorage::thread()`。
+- 全局可见的 JavaThread 列表由 `ThreadsSMRSupport::_java_thread_list` 维护；只有调用过 `Threads::add` 的 JavaThread 才会被 GC、JVMTI 与安全点当作活跃线程。`_on_thread_list` 布尔值记录它是否已进入该列表。
 
-  // use THROW whenever possible!
-  void set_pending_exception(oop exception, const char* file, int line);
+`Thread` 对象必须在所有地方都“足够自描述”，因为很多代码只拿得到一个 `Thread*`：
 
-  // use CLEAR_PENDING_EXCEPTION whenever possible!
-  void clear_pending_exception();
-
-  // use CLEAR_PENDING_NONASYNC_EXCEPTION to clear probable nonasync exception.
-  void clear_pending_nonasync_exception();
-
-  ThreadShadow() : _pending_exception(nullptr),
-                   _exception_file(nullptr), _exception_line(0) {}
+```cpp
+// runtime/thread.hpp（字段按职责归并，非原顺序）
+class Thread : public ThreadShadow {
+  // 当前线程 TLS（平台以 static THREAD_LOCAL / 线程局部存储实现）
+  static THREAD_LOCAL Thread* _thr_current;
+  // 安全点轮询值 + 栈水位合并位
+  SafepointMechanism::ThreadData _poll_data;
+  // GC 每线程数据
+  GCThreadLocalData _gc_data;
+  // ThreadsList 保护的 hazard pointer（普通 / 嵌套列表 / 嵌套计数）
+  ThreadsList* volatile _threads_hazard_ptr;
+  ThreadsList* volatile _threads_list_ptr;
+  intx _nested_threads_hazard_ptr_cnt;
+  // 句柄与元数据
+  Arena* _resource_area;
+  HandleArea* _handle_area;
+  GrowableArray<Metadata*>* _metadata_handles;
+  HandleMark* _last_handle_mark;
+  // 栈与分配
+  address _stack_base;
+  size_t _stack_size;
+  ThreadLocalAllocBuffer _tlab;
+  // 阻塞事件：对象监视器 / JVMTI raw monitor 等用
+  ParkEvent* volatile _ParkEvent;
+  // ...
 };
 ```
 
+`ThreadShadow` 只放“线程内待处理异常”三元组：`_pending_exception`、`_exception_file`、`_exception_line`，并故意声明一个空虚函数 `unused_initial_virtual()`，保证即使 release 构建没有别的虚函数，基类也有 vtable，编译器不会把 `ThreadShadow` 挪到 `Thread` vtable 之后的偏移。这个看似古怪的虚函数，是为了让汇编与 `VMStructs` 依赖的对象布局稳定。
 
-线程对象持有
-```c
-class Thread: public ThreadShadow {
-public:
-  ParkEvent * volatile _ParkEvent;            // for Object monitors, JVMTI raw monitors,
-                                              // and ObjectSynchronizer::read_stable_mark
-  
-  // Termination indicator used by the signal handler.
-  // _ParkEvent is just a convenient field we can null out after setting the JavaThread termination state
-  // (which can't itself be read from the signal handler if a signal hits during the Thread destructor).
-  bool has_terminated()                       { return Atomic::load(&_ParkEvent) == nullptr; };
-};
-```
+`JavaThread` 在此基础上增加 Java 世界需要的字段：
 
+- **身份与根**：`_threadObj`、`_vthread`、`_jvmti_vthread`、`_scopedValueCache`（统一 `Thread OopStorage` 强句柄）；`_jni_attach_state`；`_on_thread_list`；`_terminated`。
+- **执行与栈**：`_anchor`（`JavaFrameAnchor`，标记最后一个 Java 帧）；`_entry_point`；`JNIEnv _jni_environment`；`_stack_overflow_state`；continuation 相关 `_cont_entry`、`_cont_fastpath`、`_held_monitor_count`、`_jni_monitor_count`。
+- **安全点与同步**：`_thread_state`（`JavaThreadState`）；`ThreadSafepointState* _safepoint_state`；`HandshakeState _handshake`；`StackWatermarks _stack_watermarks`；`volatile uint32_t _suspend_flags`。
+- **句柄与监视器**：`JNIHandleBlock* _active_handles`、`_free_handle_block`；`_current_pending_monitor`、`_current_waiting_monitor`；`_monitor_owner_id`（膨胀监视器的 owner 标识，通常等于当前 `java.lang.Thread.tid`）。
+- **阻塞原语**：`Parker _parker`（`LockSupport.park` 的底层 Parker）；`ParkEvent* _SleepEvent`（`Thread.sleep` 专用，构造时 `ParkEvent::Allocate(this)`）。
+- **去优化/JVMTI/JVMCI**：`_deopt_mark`、`_deopt_nmethod`、`_vframe_array_head`、`_jvmti_thread_state`、JVMCI 预留字段等。
 
-Thread execution sequence and actions:
-```
-All threads:
- - thread_native_entry  // per-OS native entry point
-   - stack initialization
-   - other OS-level initialization (signal masks etc)
-   - handshake with creating thread (if not started suspended)
-   - this->call_run()  // common shared entry point
-     - shared common initialization
-     - this->pre_run()  // virtual per-thread-type initialization
-     - this->run()      // virtual per-thread-type "main" logic
-     - shared common tear-down
-     - this->post_run()  // virtual per-thread-type tear-down
-     - // 'this' no longer referenceable
-   - OS-level tear-down (minimal)
-   - final logging
+> [!TIP]
+> `_ParkEvent` 在 `Thread::~Thread()` 中先 `ParkEvent::Release(_ParkEvent)`，再 `Atomic::store(&_ParkEvent, nullptr)`。注释说明：这样信号处理器可以在线程对象已进入析构、无法安全读取 termination 状态时，只检查这个字段是否为空来判断线程已终止。因此它被声明为 `volatile`，且不能被提前释放或忽略置空。
 
-For JavaThread:
-  - this->run()  // virtual but not normally overridden
-    - this->thread_main_inner()  // extra call level to ensure correct stack calculations
-      - this->entry_point()  // set differently for each kind of JavaThread
-```
+### Virtual Threads Have No Dedicated Thread Subclass
 
+JDK 25 的虚拟线程在 HotSpot 里不表现为 `VirtualJavaThread : public JavaThread`。占主导的载体仍是普通 `JavaThread`（通常来自 ForkJoinPool 的 carrier 线程），区别只是它可能同时携带一个已挂载的虚拟线程：
 
-| **线程**                | **说明**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Attach Listener         | 负责接收到外部的命令，而对该命令进行执行的并且吧结果返回给发送者。通常我们会用一些命令去要求 jvm 给我们一些反馈信息<br /> 如：java -version、jmap、jstack 等等。如果该线程在 jvm 启动的时候没有初始化，那么，则会在用户第一次执行 jvm 命令时，得到启动。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Signal Dispatcher       | Attach Listener 线程接收外部 jvm 命令，会交给 signal dispather 线程去进行分发到各个不同的模块处理命令，并且返回处理结果。signal dispather 线程也是在第一次接收外部 jvm 命令时，进行初始化工作。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| CompilerThread0         | 用来调用 JITing，实时编译装卸 class。通常，jvm 会启动多个线程来处理这部分工作，线程名称后面的数字也会累加，例如：CompilerThread1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| DestroyJavaVM           | 执行 main()的线程在 main 执行完后调用 JNI 中的 jni_DestroyJavaVM()方法唤起 DestroyJavaVM 线程。  JVM 在 Jboss 服务器启动之后，就会唤起 DestroyJavaVM 线程，处于等待状态，等待其它线程（java 线程和 native 线程）退出时通知它卸载 JVM。线程退出时，都会判断自己当前是否是整个 JVM 中最后一个非 deamon 线程，如果是，则通知 DestroyJavaVM 线程卸载 JVM。ps：扩展一下：1.如果线程退出时判断自己不为最后一个非 deamon 线程，那么调用 thread->exit(false)，并在其中抛出 thread_end 事件，jvm 不退出。2.如果线程退出时判断自己为最后一个非 deamon 线程，那么调用 before_exit()方法，抛出两个事件： 事件1：thread_end 线程结束事件、事件2：VM 的 death 事件。然后调用 thread->exit(true)方法，接下来把线程从 active list 卸下，删除线程等等一系列工作执行完成后，则通知正在等待的 DestroyJavaVM 线程执行卸载 JVM 操作。 |
-| Finalizer               | 这个线程也是在 main 线程之后创建的，其优先级为10，主要用于在垃圾收集前，调用对象的 finalize()方法；关于 Finalizer 线程的几点：1)只有当开始一轮垃圾收集时，才会开始调用 finalize()方法；因此并不是所有对象的 finalize()方法都会被执行；2)该线程也是 daemon 线程，因此如果虚拟机中没有其他非 daemon 线程，不管该线程有没有执行完 finalize()方法，JVM 也会退出；3) JVM 在垃圾收集时会将失去引用的对象包装成 Finalizer 对象（Reference 的实现），并放入 ReferenceQueue，由 Finalizer 线程来处理；最后将该 Finalizer 对象的引用置为 null，由垃圾收集器来回收；4) JVM 为什么要单独用一个线程来执行 finalize()方法呢？如果 JVM 的垃圾收集线程自己来做，很有可能由于在 finalize()方法中误操作导致 GC 线程停止或不可控，这对 GC 线程来说是一种灾难；                                                          |
-| Gang worker#0           | JVM 用于做新生代垃圾回收（monir gc）的一个线程。#号后面是线程编号，例如：Gang worker#1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| GC Daemon               | GC Daemon 线程是 JVM 为 RMI 提供远程分布式 GC 使用的，GC Daemon 线程里面会主动调用 System.gc()方法，对服务器进行 Full GC。<br /> 其初衷是当 RMI 服务器返回一个对象到其客户机（远程方法的调用方）时，其跟踪远程对象在客户机中的使用。当再没有更多的对客户机上远程对象的引用时，或者如果引用的“租借”过期并且没有更新，服务器将垃圾回收远程对象。<br />不过，我们现在 jvm 启动参数都加上了-XX:+DisableExplicitGC 配置，所以，这个线程只有打酱油的份了。                                                                                                                                                                                                                                                                                                                              |
-| Low MemoryDetector      | 这个线程是负责对可使用内存进行检测，如果发现可用内存低，分配新的内存空间。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| process reaper          | 该线程负责去执行一个 OS 命令行的操作。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Reference Handler       | JVM 在创建 main 线程后就创建 Reference Handler 线程，其优先级最高，为10，它主要用于处理引用对象本身（软引用、弱引用、虚引用）的垃圾回收问题。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| taskObjectTimerFactory  | 顾名思义，该线程就是用来执行任务的。当我们把一个任务交给 Timer 对象，并且告诉它执行时间，周期时间后，Timer 就会将该任务放入任务列队，并且通知 taskObjectTimerFactory 线程去处理任务，taskObjectTimerFactory 线程会将状态为取消的任务从任务列队中移除，如果任务是非重复执行类型的，则在执行完该任务后，将它从任务列队中移除，如果该任务是需要重复执行的，则计算出它下一次执行的时间点。                                                                                                                                                                                                                                                                                                                                                                                     |
-| VM Periodic Task Thread | 该线程是 JVM 周期性任务调度的线程，它由 WatcherThread 创建，是一个单例对象。该线程在 JVM 内使用得比较频繁，比如：定期的内存监控、JVM 运行状况监控，还有我们经常需要去执行一些 jstat 这类命令查看 gc 的情况，如下：jstat -gcutil 23483 250 7 这个命令告诉 jvm 在控制台打印 PID 为：23483的 gc 情况，间隔250毫秒打印一次，一共打印7次。                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+- `JavaThread::_vthread` 的注释写得很直接：它是 `Thread.currentThread()` 应返回的对象——若挂载了虚拟线程就是虚拟线程，否则就是 `_threadObj`。
+- `set_threadOopHandles()` 初始化时让 `_vthread` 与 `_threadObj` 指向同一个平台线程对象；虚拟线程挂载时调 `set_vthread()` 改成堆上的 `VirtualThread`（JDK 25 源码中的 `BoundVirtualThread` 类）。
+- `vthread_or_thread()` 先读 `_vthread`，若为空则回退到 `_threadObj`。`_jvmti_vthread` 单独保存 JVMTI 视角的虚拟线程引用，避免与当前挂载对象混淆。
 
+所以读 `jstack` 时看见的 “CarrierThread” 是 `JavaThread`，而大量虚拟线程栈是堆上的 continuation 栈块，不在这个 carrier 的本地栈里。详见 [Loom](/docs/CS/Java/JDK/Loom.md) 与 [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md)。
 
+## Thread Lifecycle: From pthread to Java run()
 
+HotSpot 线程的创建有一个反直觉的顺序：**`os::create_thread()` 返回时线程已经“存在”，但还没开始运行**。子线程跑完平台初始化后会停在 `INITIALIZED` 状态等待父线程；父线程完成对象绑定与全局发布后，才调用 `os::start_thread()` 把它放行。
 
+![从一个 JavaThread 对象到 Java 代码跑起来](./img/thread-lifecycle-flow-sketch.svg)
 
-VM Thread                                         | 这个线程就比较牛 b 了，是 jvm 里面的线程母体，根据 hotspot 源码（vmThread.hpp）里面的注释，它是一个单例的对象（最原始的线程）会产生或触发所有其他的线程，这个单个的 VM 线程是会被其他线程所使用来做一些 VM 操作（如，清扫垃圾等）。在 VMThread 的结构体里有一个 VMOperationQueue 列队，所有的 VM 线程操作(vm_operation)都会被保存到这个列队当中，VMThread 本身就是一个线程，它的线程负责执行一个自轮询的 loop 函数(具体可以参考：VMThread.cpp 里面的 void VMThread::loop())，该 loop 函数从 VMOperationQueue 列队中按照优先级取出当前需要执行的操作对象(VM_Operation)，并且调用 VM_Operation->evaluate 函数去执行该操作类型本身的业务逻辑。ps：VM 操作类型被定义在 vm_operations.hpp 文件内，列举几个：ThreadStop、ThreadDump、PrintThreads、GenCollectFull、GenCollectFullConcurrent、CMS_Initial_Mark、CMS_Final_Remark…..有兴趣的同学，可以自己去查看源文件。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+<p style="text-align: center;">图 2. 线程生命周期：读法是从左到右看创建与 INITIALIZED 握手、发布、call_run/run、thread_main_inner，再看下方 exit/ensure_join/remove/post_run 的退出顺序与三条特殊路径。</p>
 
-先看 JavaThread 的状态迁移与 HotSpot 内部线程的分工，再进入各线程类的源码：
+### Construction and the INITIALIZED Handshake
 
-![JavaThread 生命周期与内部线程](./img/javathread-lifecycle-sketch.svg)
+以 Linux 为例，`JavaThread` 构造函数先完成 C++ 对象自己的初始化：`_on_thread_list=false`、`_thread_state=_thread_new`、`_terminated=_not_terminated`、`_active_handles=nullptr`、`_free_handle_block=nullptr`、`_suspend_flags=0`、`_handshake(this)`、`_parker()`、`_SleepEvent(ParkEvent::Allocate(this))`；随后 `ThreadSafepointState::create(this)`、`SafepointMechanism::initialize_header(this)`。带入口点的构造函数调用 `os::create_thread(this, thr_type, stack_sz)`；如果入口点是 `CompilerThread::thread_entry`，类型是 `os::compiler_thread`，否则是 `os::java_thread`。
 
-图 1. JavaThread 与内部线程：读法是上方线程状态链、左下 JavaThread 关键字段、右下 VMThread 等内部线程协作。
+`os::create_thread()` 的 Linux 实现做了两次握手：
 
-## JavaThread
+1. 创建 `OSThread`，设置栈大小、分离状态、守护属性等，`pthread_create(&tid, &attr, thread_native_entry, thread)`。
+2. 父线程在 `startThread_lock` 上等待，直到 `osthread->get_state()` 不再是 `ALLOCATED`。
+3. 子线程进入 `thread_native_entry(Thread* thread)` 后先 `record_stack_base_and_size()`（此时还不能假设 `Thread::current()` 已可用），再 `initialize_thread_current()` 把 `_thr_current` 与 TLS 设好；接着设内核 tid、NUMA `lgrp_id`、信号掩码、浮点控制状态，然后在 `startThread_lock` 上把状态置为 `INITIALIZED` 并 `notify_all()`，随后 `while (get_state() == INITIALIZED) wait_without_safepoint_check()`。
+4. 父线程从等待中醒来，断言状态为 `INITIALIZED`，返回给 `JavaThread` 构造函数；此时子线程仍停在 `thread_native_entry` 里，不会访问还没发布完的对象。
 
-See [java.lang.Thread](/docs/CS/Java/JDK/Concurrency/Thread.md)
+这解释了两个容易踩坑的点：
+
+- **构造期间线程不能被 GC 看到**：对象还在初始化，未调用 `Threads::add`，`_on_thread_list=false`，GC 根遍历与 safepoint 线程表都不会碰它。
+- **线程创建失败要清理**：若 `osthread()` 为空（资源不足），`JavaThread` 仍可能构造完成，但调用方必须 `smr_delete()` 并抛出 `OutOfMemoryError`；`start_internal_daemon` 这类关键系统线程则由 `vm_exit_on_osthread_failure()` 直接终止 VM。
+
+### Publication: Add First, Then Make It Alive
+
+父线程何时把子线程放进全局线程表，取决于线程从哪来。
+
+**普通 Java 线程（`Thread.start0` → `JVM_StartThread`）**：
 
 ```cpp
-// thread.hpp
-class JavaThread: public Thread {
- private:
-  bool           _on_thread_list;                // Is set when this JavaThread is added to the Threads list
-  OopHandle      _threadObj;                     // The Java level thread object
-
-}
-
-// share/classfile/javaclasses.cpp
-JavaThread* java_lang_Thread::thread(oop java_thread) {
-  return (JavaThread*)java_thread->address_field(_eetop_offset);
-}
-```
-
-## vmOperations
-
-Operations in the VM that can be requested by Java threads, but which must be executed, in serial fashion by a specific thread known as the VM thread.
-These operations are often synchronous, in that the requester will block until the VM thread has completed the operation.
-Many of these operations also require that the VM be brought to a safepoint before the operation can be performed - a garbage collection request is a simple example.
-
-A list of common operations is below.
-
-```cpp
-// vmOperations.hpp
-class VM_Operation: public CHeapObj<mtInternal> {
- public:
-  enum Mode {
-    _safepoint,       // blocking,        safepoint, vm_op C-heap allocated
-    _no_safepoint,    // blocking,     no safepoint, vm_op C-Heap allocated
-    _concurrent,      // non-blocking, no safepoint, vm_op C-Heap allocated
-    _async_safepoint  // non-blocking,    safepoint, vm_op C-Heap allocated
-  };
-
-  enum VMOp_Type {
-    VM_OPS_DO(VM_OP_ENUM)
-    VMOp_Terminating
-  };
-
- private:
-  Thread*         _calling_thread;
-  ThreadPriority  _priority;
-  long            _timestamp;
-  VM_Operation*   _next;
-  VM_Operation*   _prev;
-
-  // The VM operation name array
-  static const char* _names[];
-  
-}
-```
-
-
-
-### attach
-
-create_vm 时候会初始化
-
-默认情况下 JVM 启动的时候并不会立即启动 Attach Listener 线程。在客户端发送 SIGQUIT 信号时会启动 Attach Listener 线程
-
-
-
-```cpp
-jint Threads::create_vm(JavaVMInitArgs* args, bool* canTryAgain) {
-    // ...
-    // Signal Dispatcher needs to be started before VMInit event is posted
-    os::initialize_jdk_signal_support(CHECK_JNI_ERR);
-
-    // Start Attach Listener if +StartAttachListener or it can‘t be started lazily
-    if (!DisableAttachMechanism) {
-        AttachListener::vm_start();
-        if (StartAttachListener || AttachListener::init_at_startup()) {
-            AttachListener::init();
-        }
-    }
-    // ...
-}
-
-```
-
-
-void os::initialize_jdk_signal_support(TRAPS) {
-    if (!ReduceSignalUsage) {
-        // Setup JavaThread for processing signals
-        const char* name = ”Signal Dispatcher“;
-        Handle thread_oop = JavaThread::create_system_thread_object(name, CHECK);
-
-        JavaThread* thread = new JavaThread(&signal_thread_entry);
-        JavaThread::vm_exit_on_osthread_failure(thread);
-
-        JavaThread::start_internal_daemon(THREAD, thread, thread_oop, NearMaxPriority);
-    }
-}
-
-
-Signal Dispatcher 线程启动后会通过 os::signal_wait()等待操作系统信号量。当收到操作系统信号量，且信号量为 SIGBREAK 时会触发初始化 Attach Listener
-
-
-static void signal_thread_entry(JavaThread* thread, TRAPS) {
-  os::set_priority(thread, NearMaxPriority);
-  while (true) {
-    int sig;
-    {
-      // FIXME : Currently we have not decided what should be the status
-      //         for this java thread blocked here. Once we decide about
-      //         that we should fix this.
-      sig = os::signal_wait();
-    }
-    if (sig == os::sigexitnum_pd()) {
-       // Terminate the signal thread
-       return;
-    }
-
-    switch (sig) {
-      case SIGBREAK: {
-#if INCLUDE_SERVICES
-        // Check if the signal is a trigger to start the Attach Listener - in that
-        // case don‘t print stack traces.
-        if (!DisableAttachMechanism) {
-          // Attempt to transit state to AL_INITIALIZING.
-          AttachListenerState cur_state = AttachListener::transit_state(AL_INITIALIZING, AL_NOT_INITIALIZED);
-          if (cur_state == AL_INITIALIZING) {
-            // Attach Listener has been started to initialize. Ignore this signal.
-            continue;
-          } else if (cur_state == AL_NOT_INITIALIZED) {
-            // Start to initialize.
-            if (AttachListener::is_init_trigger()) {
-              // Attach Listener has been initialized.
-              // Accept subsequent request.
-              continue;
-            } else {
-              // Attach Listener could not be started.
-              // So we need to transit the state to AL_NOT_INITIALIZED.
-              AttachListener::set_state(AL_NOT_INITIALIZED);
-            }
-          } else if (AttachListener::check_socket_file()) {
-            // Attach Listener has been started, but unix domain socket file
-            // does not exist. So restart Attach Listener.
-            continue;
-          }
-        }
-#endif
-        // Print stack traces
-        // Any SIGBREAK operations added here should make sure to flush
-        // the output stream (e.g. tty->flush()) after output.  See 4803766.
-        // Each module also prints an extra carriage return after its output.
-        VM_PrintThreads op(tty, PrintConcurrentLocks, false /* no extended info */, true /* print JNI handle info */);
-        VMThread::execute(&op);
-        VM_FindDeadlocks op1(tty);
-        VMThread::execute(&op1);
-        Universe::print_heap_at_SIGBREAK();
-        if (PrintClassHistogram) {
-          VM_GC_HeapInspection op1(tty, true /* force full GC before heap inspection */);
-          VMThread::execute(&op1);
-        }
-        if (JvmtiExport::should_post_data_dump()) {
-          JvmtiExport::post_data_dump();
-        }
-        break;
-      }
-      default: {
-        // Dispatch the signal to java
-        HandleMark hm(THREAD);
-        Klass* klass = SystemDictionary::resolve_or_null(vmSymbols::jdk_internal_misc_Signal(), THREAD);
-        if (klass != nullptr) {
-          JavaValue result(T_VOID);
-          JavaCallArguments args;
-          args.push_int(sig);
-          JavaCalls::call_static(
-            &result,
-            klass,
-            vmSymbols::dispatch_name(),
-            vmSymbols::int_void_signature(),
-            &args,
-            THREAD
-          );
-        }
-        if (HAS_PENDING_EXCEPTION) {
-          // tty is initialized early so we don’t expect it to be null, but
-          // if it is we can‘t risk doing an initialization that might
-          // trigger additional out-of-memory conditions
-          if (tty != nullptr) {
-            char klass_name[256];
-            char tmp_sig_name[16];
-            const char* sig_name = ”UNKNOWN“;
-            InstanceKlass::cast(PENDING_EXCEPTION->klass())->
-              name()->as_klass_external_name(klass_name, 256);
-            if (os::exception_name(sig, tmp_sig_name, 16) != nullptr)
-              sig_name = tmp_sig_name;
-            warning(”Exception %s occurred dispatching signal %s to handler“
-                    ”- the VM may need to be forcibly terminated“,
-                    klass_name, sig_name );
-          }
-          CLEAR_PENDING_EXCEPTION;
-        }
-      }
-    }
+// prims/jvm.cpp（语义整理）
+JVM_ENTRY(void, JVM_StartThread(JNIEnv* env, jobject jthread))
+{
+  // Threads_lock 下检查尚未启动，分配 JavaThread 与 native 线程
+  native_thread = new JavaThread(&thread_entry, sz);
+  if (native_thread->osthread() != nullptr) {
+    native_thread->prepare(jthread);   // 绑定对象 + Threads::add + release_set_thread
   }
-}
-
-
-这里 SIGBREAK 实际是 SIGQUIT 信号
-
-// SIGBREAK is sent by the keyboard to query the VM state
-#ifndef SIGBREAK
-#define SIGBREAK SIGQUIT
-#endif
-
-
-
-// Starts the Attach Listener thread
-void AttachListener::init() {
-    EXCEPTION_MARK;
-
-    const char* name = ”Attach Listener“;
-    Handle thread_oop = JavaThread::create_system_thread_object(name, THREAD);
-    if (has_init_error(THREAD)) {
-        set_state(AL_NOT_INITIALIZED);
-        return;
-    }
-
-    JavaThread* thread = new JavaThread(&attach_listener_thread_entry);
-    JavaThread::vm_exit_on_osthread_failure(thread);
-
-    JavaThread::start_internal_daemon(THREAD, thread, thread_oop, NoPriority);
-}
-
-
-
-AttachListener::pd_init()初始化逻辑根据实际的操作系统决定。在 linux 上，最终的初始化工作是由 LinuxAttachListener::init()完成
-
-
-
-// Starts the target JavaThread as a daemon of the given priority, and
-// bound to the given java.lang.Thread instance.
-// The Threads_lock is held for the duration.
-void JavaThread::start_internal_daemon(JavaThread* current, JavaThread* target,
-                                       Handle thread_oop, ThreadPriority prio) {
-
-  assert(target->osthread() != nullptr, ”target thread is not properly initialized“);
-
-  MutexLocker mu(current, Threads_lock);
-
-  // Initialize the fields of the thread_oop first.
-  if (prio != NoPriority) {
-    java_lang_Thread::set_priority(thread_oop(), prio);
-    // Note: we don’t call os::set_priority here. Possibly we should,
-    // else all threads should call it themselves when they first run.
-  }
-
-  java_lang_Thread::set_daemon(thread_oop());
-
-  // Now bind the thread_oop to the target JavaThread.
-  target->set_threadOopHandles(thread_oop());
-
-  Threads::add(target); // target is now visible for safepoint/handshake
-  // Publish the JavaThread* in java.lang.Thread after the JavaThread* is
-  // on a ThreadsList. We don‘t want to wait for the release when the
-  // Theads_lock is dropped when the ’mu‘ destructor is run since the
-  // JavaThread* is already visible to JVM/TI via the ThreadsList.
-  java_lang_Thread::release_set_thread(thread_oop(), target); // isAlive == true now
-  Thread::start(target);
-}
-
-
-
-
-
-
-
-
-
-## NonJavaThread
-
-
-```cpp
-class NonJavaThread: public Thread {
-  friend class VMStructs;
-
-  NonJavaThread* volatile _next;
-
-  class List;
-  static List _the_list;
-
-  void add_to_the_list();
-  void remove_from_the_list();
-
- protected:
-  virtual void pre_run();
-  virtual void post_run();
-
- public:
-  NonJavaThread();
-  ~NonJavaThread();
-
-  class Iterator;
-};
-```
-
-
-```cpp
-// A base class for non-JavaThread subclasses with multiple
-// uniquely named instances. NamedThreads also provide a common
-// location to store GC information needed by GC threads
-// and the VMThread.
-class NamedThread: public NonJavaThread {
-  friend class VMStructs;
-  enum {
-    max_name_len = 64
-  };
- private:
-  char* _name;
-  // log Thread being processed by oops_do
-  Thread* _processed_thread;
-  uint _gc_id; // The current GC id when a thread takes part in GC
-
- public:
-  NamedThread();
-  ~NamedThread();
-  // May only be called once per thread.
-  void set_name(const char* format, ...)  ATTRIBUTE_PRINTF(2, 3);
-  virtual bool is_Named_thread() const { return true; }
-  virtual const char* name() const { return _name == nullptr ? "Unknown Thread" : _name; }
-  virtual const char* type_name() const { return "NamedThread"; }
-  Thread *processed_thread() { return _processed_thread; }
-  void set_processed_thread(Thread *thread) { _processed_thread = thread; }
-  virtual void print_on(outputStream* st) const;
-
-  void set_gc_id(uint gc_id) { _gc_id = gc_id; }
-  uint gc_id() { return _gc_id; }
-};
-```
-
-
-
-
-## VMThread
-
-A single VMThread is used by other threads to offload heavy vm operations like scavenge, garbage_collect etc.
-
-```cpp
-class VMThread: public NamedThread {
- private:
-  volatile bool _is_running;
-
-  static ThreadPriority _current_priority;
-
-  static bool _should_terminate;
-  static bool _terminated;
-  static Monitor * _terminate_lock;
-  static PerfCounter* _perf_accumulated_vm_operation_time;
-
-  static VMOperationTimeoutTask* _timeout_task;
-
-  static bool handshake_alot();
-  static void setup_periodic_safepoint_if_needed();
-
-  void evaluate_operation(VM_Operation* op);
-  void inner_execute(VM_Operation* op);
-  void wait_for_operation();
-
-  // Constructor
-  VMThread();
-
-  // No destruction allowed
-  ~VMThread() {
-    guarantee(false, "VMThread deletion must fix the race with VM termination");
-  }
-
-  // The ever running loop for the VMThread
-  void loop();
-
- public:
-  bool is_running() const { return Atomic::load(&_is_running); }
-
-  // Tester
-  bool is_VM_thread() const                      { return true; }
-
-  // Called to stop the VM thread
-  static void wait_for_vm_thread_exit();
-  static bool should_terminate()                  { return _should_terminate; }
-  static bool is_terminated()                     { return _terminated == true; }
-
-  // Execution of vm operation
-  static void execute(VM_Operation* op);
-
-  // Returns the current vm operation if any.
-  static VM_Operation* vm_operation()             {
-    assert(Thread::current()->is_VM_thread(), "Must be");
-    return _cur_vm_operation;
-  }
-
-  static VM_Operation::VMOp_Type vm_op_type()     {
-    VM_Operation* op = vm_operation();
-    assert(op != nullptr, "sanity");
-    return op->type();
-  }
-
-  // Returns the single instance of VMThread.
-  static VMThread* vm_thread()                    { return _vm_thread; }
-
-  void verify();
-
-  // Performance measurement
-  static PerfCounter* perf_accumulated_vm_operation_time() {
-    return _perf_accumulated_vm_operation_time;
-  }
-
-  // Entry for starting vm thread
-  virtual void run();
-
-  // Creations/Destructions
-  static void create();
-  static void destroy();
-
-  static void wait_until_executed(VM_Operation* op);
-
-  // Printing
-  const char* type_name() const { return "VMThread"; }
-
- private:
-  // VM_Operation support
-  static VM_Operation*     _cur_vm_operation;   // Current VM operation
-  static VM_Operation*     _next_vm_operation;  // Next VM operation
-
-  bool set_next_operation(VM_Operation *op);    // Set the _next_vm_operation if possible.
-
-  // Pointer to single-instance of VM thread
-  static VMThread*     _vm_thread;
-};
-```
-
-
-Created one VMThread when [create_vm](/docs/CS/Java/JDK/JVM/start.md?id=create_vm) and wait for VMOperations.
-
-```cpp
-jint Threads::create_vm(JavaVMInitArgs* args, bool* canTryAgain) {
-    // Create the VMThread
-    { 
-        TraceTime timer("Start VMThread", TRACETIME_LOG(Info, startuptime));
-
-        VMThread::create();
-        VMThread* vmthread = VMThread::vm_thread();
-
-        if (!os::create_thread(vmthread, os::vm_thread)) {
-            vm_exit_during_initialization("Cannot create VM thread. "
-                "Out of system resources.");
-        }
-
-        // Wait for the VM thread to become ready, and VMThread::run to initialize
-        // Monitors can have spurious returns, must always check another state flag
-        {
-            MonitorLocker ml(Notify_lock);
-            os::start_thread(vmthread);
-            while (!vmthread->is_running()) {
-                ml.wait();
-            }
-        }
-    }
+  // 锁外启动，避免启动 JVMTI 事件时死锁
+  Thread::start(native_thread);
 }
 ```
 
+`prepare(jthread)` 在 `Threads_lock` 下完成三件事：`set_threadOopHandles(thread_oop)` 建立 C++↔Java 双向引用；`set_monitor_owner_id(java_lang_Thread::thread_id(thread_oop))` 给监视器 owner 赋值；`Threads::add(this)` 把 JavaThread 挂入线程表，随后 `java_lang_Thread::release_set_thread(thread_oop, this)` 才把 `isAlive()` 可见的指针发布出去。注释特意强调顺序：**必须先 `Threads::add` 再发布 `eetop`**，否则别的线程看到 `isAlive` 后去枚举线程表会找不到它，GC 也不会扫描它的句柄。
+
+**VM 内部系统线程（`start_internal_daemon`）**：先用 `JavaThread::create_system_thread_object(name, THREAD)` 在 `system` ThreadGroup 里构造 `java.lang.Thread` 对象；再 `new ServiceThread(...)` 等具体子类并 `vm_exit_on_osthread_failure`；然后在 `Threads_lock` 下设优先级、设 daemon、绑定 `thread_oop`、`Threads::add(target)`、`release_set_thread(thread_oop, target)`；最后 `Thread::start(target)`。由于系统线程天然是 daemon，退出时不会阻止 VM 关闭。
+
+**主线程（primordial thread）**是最特殊的路径。`Threads::create_vm()` 不创建 pthread，而是把当前进程主线程包装成 `new JavaThread()`：
+
+- 手动置 `_thread_state = _thread_in_vm`，调用 `initialize_thread_current()`，`record_stack_base_and_size()`，分配首个 JNI 句柄块，登记 NMT 栈，`Thread::set_as_starting_thread(main_thread)` 绑定原生线程。
+- 随后 `Threads::add(main_thread)`，在 Java 初始化阶段由 `create_initial_thread()` 分配 `thread_oop`、调用 `Thread(ThreadGroup, "main")` 构造函数并设置状态 `RUNNABLE`；它从不经过 `os::start_thread`。
+
+**JNI 附着线程（`AttachCurrentThread` / `AttachCurrentThreadAsDaemon`）**：`attach_current_thread()` 先用 `create_attaching_thread()` 创建 JavaThread 并标记 `_attaching_via_jni`，当前原生线程把状态设为 `_thread_in_vm`、初始化 TLS 与栈、创建 platform OSThread，然后 `Threads::add(thread, daemon)`；再 `allocate_threadObj()` 构造 Java `Thread` 对象、设置优先级与 daemon，标记 `set_done_attaching_via_jni()`，把线程状态切回 `_thread_in_native` 返回 `JNIEnv*`。`_attaching_via_jni` 期间的线程会被 `ThreadsListEnumerator` 跳过，避免在 Java 对象还没构造好时暴露。
+
+### call_run(): One Entry for All Thread Types
+
+`Thread::call_run()` 是所有线程共用的模板流程，`thread_native_entry()` 最后调用它：
 
 ```cpp
-jint Threads::create_vm(JavaVMInitArgs* args, bool* canTryAgain) {
-    // Create the VMThread
-    { 
-        TraceTime timer("Start VMThread", TRACETIME_LOG(Info, startuptime));
-
-        VMThread::create();
-        VMThread* vmthread = VMThread::vm_thread();
-
-        if (!os::create_thread(vmthread, os::vm_thread)) {
-            vm_exit_during_initialization("Cannot create VM thread. "
-                "Out of system resources.");
-        }
-
-        // Wait for the VM thread to become ready, and VMThread::run to initialize
-        // Monitors can have spurious returns, must always check another state flag
-        {
-            MonitorLocker ml(Notify_lock);
-            os::start_thread(vmthread);
-            while (!vmthread->is_running()) {
-                ml.wait();
-            }
-        }
-    }
+// runtime/thread.cpp（语义整理）
+void Thread::call_run() {
+  // 此时 Thread::current() 与 TLS 必须已正确指向 this
+  register_thread_stack_with_NMT();
+  JFR_ONLY(Jfr::on_thread_start(this);)
+  // 子类初始化
+  this->pre_run();
+  // 子类主逻辑
+  this->run();
+  // 子类清理
+  this->post_run();
+  // 此后 this 可能已经自删，不能再解引用
 }
 ```
 
+各分支只有 `pre_run/run/post_run` 不同：
 
+| 分支 | `pre_run()` | `run()` | `post_run()` |
+| :-- | :-- | :-- | :-- |
+| `JavaThread` | 空实现；真正的初始化在 `JavaThread::run()` | `run()` 做 TLAB、guard page、全局变量缓存、状态 `_thread_new → _thread_in_vm`，再 `thread_main_inner()` | `exit(false)` → NMT 注销栈 → `smr_delete()` |
+| `NonJavaThread` | `add_to_the_list()`：先 `BarrierSet::on_thread_attach`，再头插 `_the_list`，并设原生线程名 | 具体子类实现 | 移出 `_the_list`（含 `SingleWriterSynchronizer` 同步）、NMT 注销栈、清 TLS、`osthread->set_state(ZOMBIE)` |
 
-
-
-
-JavaThread 会通过执行 VMThread::execute()函数把相关操作放到队列中，然后由 VMThread 在 run()函数中轮询队列并获取任务
-
-
-### VMThread::run
+`JavaThread::run()` 的关键步骤按顺序是：
 
 ```cpp
+// runtime/javaThread.cpp（语义整理）
+void JavaThread::run() {
+  initialize_tlab();
+  _stack_overflow_state.create_stack_guard_pages();
+  cache_global_variables();
 
-void VMThread::run() {
-  // Notify_lock wait checks on is_running() to rewait in case of spurious wakeup, it should wait on the last value set prior to the notify
-  Atomic::store(&_is_running, true);
+  // 离开 _thread_new，从此可被安全点代码当作 VM 内线程处理
+  set_thread_state(_thread_in_vm);
+  OrderAccess::cross_modify_fence();   // 防止跳入刚被改写过的代码
 
+  JFR_ONLY(Jfr::on_thread_start(this);)
+  DTRACE_THREAD_PROBE(start, this);
+  set_active_handles(JNIHandleBlock::allocate_block());
+  if (JvmtiExport::should_post_thread_life()) {
+    JvmtiExport::post_thread_start(this);
+  }
+  if (AlwaysPreTouchStacks) pretouch_stack();
+
+  thread_main_inner();   // 单独一层调用，确保新栈帧低于刚计算的栈基址
+}
+```
+
+`thread_main_inner()` 在无挂起异常时设置原生线程名，建立 `ResourceMark` 与 `HandleMark`，然后调用 `this->entry_point()(this, this)`。普通 Java 线程的入口是 `prims/jvm.cpp` 里的 `thread_entry()`：
+
+```cpp
+static void thread_entry(JavaThread* thread, TRAPS) {
+  HandleMark hm(THREAD);
+  Handle obj(THREAD, thread->threadObj());
+  JavaValue result(T_VOID);
+  JavaCalls::call_virtual(&result, obj,
+                          vmClasses::Thread_klass(),
+                          vmSymbols::run_method_name(),
+                          vmSymbols::void_method_signature(),
+                          THREAD);
+}
+```
+
+这就是 `Thread.start()` 最终执行到 `java.lang.Thread.run()` 的调用链。系统线程则把 `_entry_point` 指向各自的 C++ 函数，例如 `ServiceThread` 的 `service_thread_entry`、`CompilerThread` 的 `CompilerThread::thread_entry`、`AttachListenerThread` 的 `thread_entry`、`JvmtiAgentThread` 的 `start_function_wrapper`。
+
+### Thread::start() and os::start_thread()
+
+`Thread::start(Thread* thread)` 只做两件事：
+
+```cpp
+// runtime/thread.cpp（语义整理）
+void Thread::start(Thread* thread) {
+  if (thread->is_Java_thread()) {
+    // 必须在子线程真正跑起来之前设置，否则不知道它当时会处于什么状态
+    java_lang_Thread::set_thread_status(
+        JavaThread::cast(thread)->threadObj(), JavaThreadStatus::RUNNABLE);
+  }
+  os::start_thread(thread);
+}
+```
+
+`os::start_thread()` 把 `OSThread` 状态置为 `RUNNABLE`，再调平台的 `pd_start_thread()`（Linux 上是在 `startThread_lock` 上 `notify()`）。子线程从 `INITIALIZED` 等待中被唤醒，打印 `Thread is alive` 日志，然后调用 `call_run()`。注意 `Thread::start` 调用点在 `Threads_lock` 之外，因为设置线程状态与触发 JVMTI 事件可能再次进入 VM。
+
+### Exit and Post-Run: Java View First, Resource Teardown Later
+
+`JavaThread::exit(bool destroy_vm, ExitType exit_type)` 的清理顺序是“先让 Java 程序观察到线程已结束，再拆内部资源”，避免 `join()` 返回后仍有 `exit()` 没做完的竞态：
+
+1. **异常与回调**：`om_clear_monitor_cache()` 清空每线程监视器缓存；把 pending exception 取到 Handle，`clear_pending_exception()`；若不是正在销毁 VM，且存在未捕获异常，调用 `Thread.dispatchUncaughtException()`；非编译器线程还要调用 Java 层 `Thread.exit()`（在 `NoAsyncExceptionDeliveryMark` 下进行，防止异步异常打断清理）；JVMTI 发 `thread-end` 事件。
+2. **标记退出中**：`set_terminated(_thread_exiting)`；`ThreadService::current_thread_exiting(this, is_daemon)`；取出 daemon 状态。
+3. **让 `join` 返回**：`ensure_join(this)` 在 Java 线程对象监视器上锁，把 `threadStatus` 置 `TERMINATED`，`release_set_thread(threadObj(), nullptr)`，`notify_all()` 唤醒等待者，并清掉 pending exception。`isAlive()` 从此返回 false。
+4. **释放线程私有资源**：若是 `jni_detach`，还要 `ObjectSynchronizer::release_monitors_owned_by_thread(this)` 释放 JNI 持有的监视器；随后 `Jfr::on_thread_exit`、释放 `_active_handles` 与 `_free_handle_block` 句柄块、删除栈 guard page、`retire_tlab()`、`JvmtiExport::cleanup_thread`。
+5. **移出活跃表**：`Threads::remove(this, daemon)`。它持 `Threads_lock`，先按需从 `ThreadIdTable` 移除 tid，再 `BarrierSet::on_thread_detach(this)`（此后绝不能再碰 oop）；如果是 `exit()` 进来的，记 `_thread_gc_barrier_detached`；然后 `ThreadsSMRSupport::remove_thread(p)` 换入不含 p 的新线程表，递减计数，若最后非 daemon 线程退出（`number_of_non_daemon_threads() <= 1`）则 `Threads_lock->notify_all()` 唤醒等待 VM 结束的线程；`ThreadService::remove_thread`；最后 `set_terminated(_thread_terminated)`。锁释放后再递减 ObjectMonitor 上限并记事件日志。
+6. **post_run 延迟销毁**：`post_run()` 调用 `exit(false)` 后 `unregister_thread_stack_with_NMT()`，再 `smr_delete()`。为什么不在 `exit()` 里直接 `delete this`？因为 `exit()` 返回后线程还在 `call_run → run → post_run` 的栈上，且别的线程可能持有 `ThreadsListHandle` 正在读这个对象；必须等所有 hazard pointer 清空才能释放内存（见下一节）。
+7. **析构的尾账**：`~JavaThread()` 一开始把 `_threadObj/_vthread/_jvmti_vthread/_scopedValueCache` 四个 OopHandle 通过 `add_oop_handles_for_release()` 排给 `ServiceThread`，因为释放强句柄需要进 VM 并可能触发 GC，不能在线程析构栈上做；再释放 `_SleepEvent`、残余 `vframeArray`、`ThreadSafepointState`、统计对象。`~Thread()` 依次删除 `resource_area`、根 `HandleMark`、释放 `_ParkEvent` 并置空、删除 `handle_area` 与 `metadata_handles`、`os::free_thread(osthread())`，必要时清 TLS。
+
+一个常见疑问是“最后非 daemon 线程退出时谁关 VM”。`Threads::remove` 的 `notify_all()` 唤醒的是在 `Threads::destroy_vm()` 里等待 `_number_of_non_daemon_threads` 降到期望值的线程：
+
+```cpp
+// runtime/threads.cpp（语义整理）
+void Threads::destroy_vm() {
+  JavaThread* thread = JavaThread::current();
+  bool daemon = java_lang_Thread::is_daemon(thread->threadObj());
+  int expected = daemon ? 0 : 1;
   {
-    MutexLocker ml(Notify_lock);
-    Notify_lock->notify();
+    MonitorLocker nu(Threads_lock);
+    while (Threads::number_of_non_daemon_threads() > expected) {
+      nu.wait(0);
+    }
   }
-```
-
-Notify_lock is destroyed by [Threads::create_vm()](/docs/CS/Java/JDK/JVM/start.md?id=create_vm).
-
-```cpp
-  int prio = (VMThreadPriority == -1)
-    ? os::java_to_os_priority[NearMaxPriority]
-    : VMThreadPriority;
-  // Note that I cannot call os::set_priority because it expects Java
-  // priorities and I am *explicitly* using OS priorities so that it's
-  // possible to set the VM thread priority higher than any Java thread.
-  os::set_native_priority( this, prio );
-```
-
-Wait for VM_Operations until termination
-
-```
-  this->loop();
-```
-
-Note the intention to exit before safepointing.
-
-This has the effect of waiting for any large tty outputs to finish.
-
-```cpp
-  if (xtty != NULL) {
-    ttyLocker ttyl;
-    xtty->begin_elem("destroy_vm");
-    xtty->stamp();
-    xtty->end_elem();
-    assert(should_terminate(), "termination flag must be set");
-  }
-
-```
-
-let VM thread exit at [Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md?id=begin)
-
-```cpp
-  _cur_vm_operation = &halt_op;
-  SafepointSynchronize::begin();
-
-  if (VerifyBeforeExit) {
-    HandleMark hm(VMThread::vm_thread());
-    // Among other things, this ensures that Eden top is correct.
-    Universe::heap()->prepare_for_verify();
-    // Silent verification so as not to pollute normal output,
-    // unless we really asked for it.
-    Universe::verify();
-  }
-
-  CompileBroker::set_should_block();
-
-  // wait for threads (compiler threads or daemon threads) in the
-  // _thread_in_native state to block.
-  VM_Exit::wait_for_threads_in_native_to_block();
-
-  // The ObjectMonitor subsystem uses perf counters so do this before
-  // we signal that the VM thread is gone. We don't want to run afoul
-  // of perfMemory_exit() in exit_globals().
-  ObjectSynchronizer::do_final_audit_and_print_stats();
-
-  // signal other threads that VM process is gone
-  {
-    // Note: we must have the _no_safepoint_check_flag. Mutex::lock() allows
-    // VM thread to enter any lock at Safepoint as long as its _owner is NULL.
-    // If that happens after _terminate_lock->wait() has unset _owner
-    // but before it actually drops the lock and waits, the notification below
-    // may get lost and we will have a hang. To avoid this, we need to use
-    // Mutex::lock_without_safepoint_check().
-    MonitorLocker ml(_terminate_lock, Mutex::_no_safepoint_check_flag);
-    _terminated = true;
-    ml.notify();
-  }
-
-  // We are now racing with the VM termination being carried out in
-  // another thread, so we don't "delete this". Numerous threads don't
-  // get deleted when the VM terminates
-
+  thread->invoke_shutdown_hooks();
+  before_exit(thread);
+  thread->exit(true);
+  ThreadsSMRSupport::wait_until_not_protected(thread);
+  // 持 Heap_lock 阻止新 GC 操作入队，等 VMThread 在终止 safepoint 退出
+  VMThread::wait_for_vm_thread_exit();
+  VMThread::destroy();
+  // ...
 }
 ```
 
-#### loop
+而 `DestroyJavaVM` 并不是一个 HotSpot 事先创建的线程：`jni_DestroyJavaVM_inner()` 通过 `AttachCurrentThread` 把调用它的原生线程以 `"DestroyJavaVM"` 名字附着，再手动切到 `_thread_in_vm` 调用 `Threads::destroy_vm()`。Java 启动器在主类 `main` 返回后调用它；如果这是普通非 daemon 线程，此时活跃非 daemon 计数为 1，条件立即满足；如果它是 daemon 附着线程，就等最后非 daemon 退出后被唤醒。
+
+## Thread State Machine: JavaThreadState and Transitions
+
+`JavaThreadState` 定义在 `share/utilities/globalDefinitions.hpp`，共 12 个枚举值。核心是 4 个主状态加 `_thread_blocked`，每个主状态旁还有一个 `+1` 的 `*_trans` 过渡态：
 
 ```cpp
-void VMThread::loop() {
-  assert(_cur_vm_operation == NULL, "no current one should be executing");
-
-  SafepointSynchronize::init(_vm_thread);
-
-  // Need to set a calling thread for ops not passed
-  // via the normal way.
-  cleanup_op.set_calling_thread(_vm_thread);
-  safepointALot_op.set_calling_thread(_vm_thread);
-
-  while (true) {
-    if (should_terminate()) break;
-    wait_for_operation();
-    if (should_terminate()) break;
-    assert(_next_vm_operation != NULL, "Must have one");
+enum JavaThreadState {
+  _thread_uninitialized     = 0,
+  _thread_new               = 2,
+  _thread_new_trans         = 3,
+  _thread_in_native         = 4,
+  _thread_in_native_trans   = 5,
+  _thread_in_vm             = 6,
+  _thread_in_vm_trans       = 7,
+  _thread_in_Java           = 8,
+  _thread_in_Java_trans     = 9,
+  _thread_blocked           = 10,
+  _thread_blocked_trans     = 11,
+  _thread_max_state         = 12
+};
 ```
 
-call inner_execute
+注释说明，4 个核心状态是 `new / native / vm / Java`，外加 `blocked`；过渡态是为了减少线程停在“边界中间”时被迫走安全点的开销，同时把无法一次性原子完成的状态切换拆成可被并发线程识别的两步。
+
+![JavaThreadState 状态机与安全判定](./img/thread-state-machine-sketch.svg)
+
+<p style="text-align: center;">图 3. JavaThreadState 状态机：读法是从 _thread_new 进入 _thread_in_vm，再沿四条边看 vm↔Java、vm↔native、vm↔blocked 的边界动作，以及右侧过渡态与下方 safe 判定表。</p>
+
+### Core Transitions
+
+- **`_thread_new → _thread_in_vm`**：`JavaThread::run()` 初始化 TLAB、guard page、缓存全局变量后切换，并执行 `OrderAccess::cross_modify_fence()`。在进入线程表之前它本来就被安全点视为安全，但离开 `_thread_new` 后必须保证不会执行到刚被改写的代码。
+- **`_thread_in_vm ↔ _thread_in_Java`**：`ThreadStateTransition::transition_from_java()` 从 Java 进 VM 时直接置 `_thread_in_vm`；从 VM 返回 Java 时（`transition_from_vm` 且 `to == _thread_in_Java`）必须先 `SafepointMechanism::process_if_requested_with_exit_check(thread, check_asyncs)`，再写 `_thread_in_Java`。这就是 `JRT_ENTRY`、`JVM_ENTRY` 等宏在退出时“顺手处理挂起 safepoint/handshake/异步异常”的地方。
+- **`_thread_in_vm ↔ _thread_in_native`**：`transition_from_vm(thread, _thread_in_native)` 先 `check_possible_safepoint()`，再 `frame_anchor()->make_walkable()`，`OrderAccess::storestore()`，最后置状态；`transition_from_native` 回来时先用 `set_thread_state_fence(_thread_in_vm)` 或 `UseSystemMemoryBarrier` 的方式发布，再 `process_if_requested_with_exit_check`，最后置目标状态。这样 VMThread 看到 `_thread_in_native` 时，栈锚点已经可遍历。
+- **`_thread_in_vm ↔ _thread_blocked`**：`ThreadBlockInVM` 在构造时调用 `transition_from_vm(thread, _thread_blocked)`，把线程标成阻塞并释放给安全点；析构时 `set_thread_state_fence(_thread_in_vm)`，再按 `should_process` 调 `process_if_requested`。`JavaThread::sleep_nanos()`、`ServiceThread` 的等待循环、`MonitorDeflationThread` 等都套着 `ThreadBlockInVM` 再阻塞，因此 VMThread 无需等它们自己跑到轮询点。
+- **`_thread_in_Java → _thread_in_native`**：JNI 本地方法由调用桩直接经 `transition_from_java` 切到 native；返回时需要走 `JavaThread::check_special_condition_for_native_trans` 或 `ThreadInVMfromNative` 处理挂起请求。
+
+`set_thread_state_fence` 这类发布顺序不是形式主义：若 VMThread 看到状态已变为 native/blocked，却读到旧的 `JavaFrameAnchor` 还没 walkable，栈遍历就会崩溃；`storestore` + release store 保证“锚点先改、状态后发”。
+
+### Why OSThread::_state Is Not the State Machine
+
+`OSThreadBase::_state` 的类型是 `ThreadState`，值有 `ALLOCATED`、`INITIALIZED`、`RUNNABLE`、`MONITOR_WAIT`、`CONDVAR_WAIT`、`OBJECT_WAIT`、`SLEEPING`、`ZOMBIE` 等。源码注释明确写着：这些值平台相关且只能近似描述，`ThreadState` 是 legacy code，多数用法应改看 `JavaThread` 的状态。
+
+它在 JDK 25 中仍被使用的地方主要是：
+
+- 创建握手：`ALLOCATED → INITIALIZED → RUNNABLE`；
+- `WatcherThread::sleep()` 用 `OSThreadWaitState` 把状态设为 `CONDVAR_WAIT`；
+- `JavaThread::sleep_nanos()` 用 `OSThreadWaitState` 标记 `CONDVAR_WAIT`；
+- 非 Java 线程 `post_run()` 置 `ZOMBIE`。
+
+但 safepoint-safe 判定只看 `JavaThreadState`、`JavaFrameAnchor` 与 `ThreadSafepointState`，不看 `OSThread::_state`。同样，`Thread.getState()` 的 `WAITING/TIMED_WAITING/BLOCKED` 是 Java 对象 `threadStatus` 字段的视图，由 `ThreadService` 中 `JavaThreadInObjectWaitState`、`JavaThreadParkedState`、`JavaThreadBlockedOnMonitorEnterState`、`JavaThreadSleepState` 等状态修改器按进入/离开阻塞点维护，也不能拿 `OSThread::_state` 直接对应。
+
+### Blocking Primitives and Interrupt
+
+一个 JavaThread 有三套“可被唤醒的等待点”，都挂在 `JavaThread` 自己身上：
+
+| 等待点 | 字段 | 用途 | 中断方式 |
+| :-- | :-- | :-- | :-- |
+| sleep 事件 | `_SleepEvent`（`ParkEvent`） | `JavaThread::sleep_nanos()`，`Thread.sleep` | `JavaThread::interrupt()` 调 `_SleepEvent->unpark()` |
+| Parker | `_parker`（`Parker`） | `LockSupport.park` / `unpark`，JSR-166 同步器 | `parker()->unpark()` |
+| 监视器 ParkEvent | `_ParkEvent`（继承自 `Thread`） | ObjectMonitor 竞争/等待、JVMTI raw monitor、`read_stable_mark` 等 | `_ParkEvent->unpark()` |
 
 ```cpp
-    inner_execute(_next_vm_operation);
-  }
+// runtime/javaThread.cpp（语义整理）
+void JavaThread::interrupt() {
+  WINDOWS_ONLY(osthread()->set_interrupted(true);)
+  _SleepEvent->unpark();       // 唤醒 Thread.sleep
+  parker()->unpark();          // 唤醒 LockSupport.park
+  _ParkEvent->unpark();        // 唤醒 ObjectMonitor / JvmtiRawMonitor
 }
 ```
 
-### inner_execute
+中断标志本身在 `java.lang.Thread` 的 `interrupted` 字段上（外加 Windows 平台事件）；`JavaThread::is_interrupted(clear)` 会按需清掉 Java 标志。注释说明中断标志与底层事件之间刻意不加锁：极少数情况下事件已 signaled 但标志还是 false，表现为一次允许的虚假唤醒，调用方重新检查条件即可。
 
-```cpp
+`JavaThread::sleep_nanos(nanos)` 的循环也值得一读：先 `slp->reset()` 重置 `_SleepEvent`（防止之前残留的 unpark 让本次 sleep 立即返回），再执行 `OrderAccess::fence()` 与 Java 内存模型的中断 happens-before 对齐；每轮先 `is_interrupted(true)` 检查中断（中断优先于超时返回 false），若剩余时间大于 0 则进入 `ThreadBlockInVM` + `OSThreadWaitState`，`slp->park_nanos(nanos_remaining)`；醒来用 `os::javaTimeNanos()` 重算剩余时间。这样即使被虚假唤醒，也能准确补睡剩余时长。
 
-void VMThread::inner_execute(VM_Operation* op) {
-  assert(Thread::current()->is_VM_thread(), "Must be the VM thread");
+## Thread Hierarchy and Internal Threads
 
-  VM_Operation* prev_vm_operation = NULL;
-  if (_cur_vm_operation != NULL) {
-    // Check that the VM operation allows nested VM operation.
-    // This is normally not the case, e.g., the compiler
-    // does not allow nested scavenges or compiles.
-    if (!_cur_vm_operation->allow_nested_vm_operations()) {
-      fatal("Unexpected nested VM operation %s requested by operation %s",
-            op->name(), _cur_vm_operation->name());
-    }
-    op->set_calling_thread(_cur_vm_operation->calling_thread());
-    prev_vm_operation = _cur_vm_operation;
-  }
+`Thread` 的继承树只有两棵：
 
-  _cur_vm_operation = op;
-
-  HandleMark hm(VMThread::vm_thread());
-  EventMarkVMOperation em("Executing %sVM operation: %s", prev_vm_operation != NULL ? "nested " : "", op->name());
-
+```text
+ThreadShadow
+└── Thread
+    ├── JavaThread                     // 能执行 Java，持有 _threadObj / JNIEnv / Java 栈
+    │   ├── ServiceThread             // "Service Thread"，隐藏
+    │   ├── MonitorDeflationThread    // "Monitor Deflation Thread"，隐藏
+    │   ├── NotificationThread        // "Notification Thread"
+    │   ├── CompilerThread            // "CompilerThread0..N"，C1/C2 默认隐藏
+    │   ├── AttachListenerThread      // "Attach Listener"
+    │   ├── JvmtiAgentThread          // JVMTI RunAgentThread 包装
+    │   ├── StringDedupThread         // G1 字符串去重
+    │   ├── JfrRecorderThread         // JFR 录制
+    │   └── ...（DeoptimizeObjectsALotThread、TrainingReplayThread 等）
+    └── NonJavaThread                  // 纯 VM 线程，无 Java 栈
+        ├── NamedThread
+        │   ├── VMThread              // "VM Thread"，单例
+        │   ├── ConcurrentGCThread    // G1 Main Marker / G1 Refine#N / G1 Service / ZThread ...
+        │   ├── WorkerThread          // "GC Thread#N" / "G1 Conc#N" 等
+        │   └── ArchiveWorkerThread   // CDS 归档并行 worker
+        ├── WatcherThread             // "VM Periodic Task Thread"，单例
+        └── AsyncLogWriter            // "AsyncLog Thread"（-Xlog:async）
+        └── Jfr sampler（JfrSamplerThread / JfrCPUSamplerThread）
 ```
 
-if is_at_safepoint, **evaluate_operation** between [SafepointSynchronize::begin()](/docs/CS/Java/JDK/JVM/Safepoint.md?id=begin)
-and [SafepointSynchronize::end()](/docs/CS/Java/JDK/JVM/Safepoint.md?id=end)
+![HotSpot 线程家族与运行时线程地图](./img/thread-family-landscape-sketch.svg)
 
-```cpp
-  log_debug(vmthread)("Evaluating %s %s VM operation: %s",
-                       prev_vm_operation != NULL ? "nested" : "",
-                      _cur_vm_operation->evaluate_at_safepoint() ? "safepoint" : "non-safepoint",
-                      _cur_vm_operation->name());
+<p style="text-align: center;">图 4. 线程家族：读法是上半沿类层次看 JavaThread 与 NonJavaThread 两条分支的具体子类，下半按“Java 类库系统线程 / VM 基础设施 / VMThread / GC / 编译与 JFR”归类看真实线程名与职责。</p>
 
-  bool end_safepoint = false;
-  bool has_timeout_task = (_timeout_task != nullptr);
-  if (_cur_vm_operation->evaluate_at_safepoint() &&
-      !SafepointSynchronize::is_at_safepoint()) {
-    SafepointSynchronize::begin();
-    if (has_timeout_task) {
-      _timeout_task->arm(_cur_vm_operation->name());
-    }
-    end_safepoint = true;
-  }
+### Java 类库创建的系统线程
 
-  evaluate_operation(_cur_vm_operation);
+这些线程由 Java 标准库通过 `new Thread(...)` 启动，因此是正经的 `JavaThread`，有 `java.lang.Thread` 对象，也会出现在 `ThreadsList` 与 `jstack` 输出里：
 
-  if (end_safepoint) {
-    if (has_timeout_task) {
-      _timeout_task->disarm();
-    }
-    SafepointSynchronize::end();
-  }
+- **Reference Handler**：`Reference.startThreads()` 创建，名字 `"Reference Handler"`，优先级 `MAX_PRIORITY`，daemon。处理已入队的 `jdk.internal.ref.Cleaner` 与引用对象清理；`Finalizer` 线程（优先级 `MAX_PRIORITY - 2`）负责旧式 `finalize()` 队列，仍取决于 `--finalization` 配置。
+- **Common-Cleaner**：`CleanerFactory` 用 `InnocuousThread.newSystemThread("Common-Cleaner", ...)` 创建，提前初始化 `java.lang.ref.Cleaner` 的公共清理线程。
+- **process reaper**：`ProcessHandleImpl` 的 daemon 线程池 `process reaper`，用 `InnocuousThread.newSystemThread` 加 `Thread.MAX_PRIORITY`，等待并回收已退出子进程。
+- 用户自定义的 `Thread`、Timer 线程等也是 JavaThread；它们是否 daemon 决定 VM 能否在主线程结束后继续存活。
 
-  _cur_vm_operation = prev_vm_operation;
-}
-```
+### VM 基础设施线程
 
-#### evaluate_operation
+- **Signal Dispatcher**：`os::initialize_jdk_signal_support()` 创建，名字 `"Signal Dispatcher"`，`NearMaxPriority`。它在 `os::signal_wait()` 上循环：收到平台退出信号时返回；在 Linux 上 `SIGBREAK` 被定义为 `SIGQUIT`——若可用，先尝试把 `.attach_pid` 文件作为 attach 触发来启动 `Attach Listener`；否则执行 `VM_PrintThreads`、`VM_FindDeadlocks` 等 VM 操作打印线程栈与死锁，必要时打印堆信息；其他信号转发给 Java 层 `jdk.internal.misc.Signal.dispatch(int)`。
+- **Attach Listener**：`AttachListener::init()` 用 `new AttachListenerThread()` 加 `start_internal_daemon(..., NoPriority)` 启动，名字 `"Attach Listener"`。它从平台 attach 监听队列 `AttachListener::dequeue()` 取 `AttachOperation`，分发 `jcmd`/`jstack` 等命令并写回结果；通常按需懒启动，`-XX:+StartAttachListener` 可在启动时拉起。注意 `jcmd` 的实际命令走 Unix domain socket 等 attach 通道，Signal Dispatcher 处理的是触发信号，不是每条命令的中转站。
+- **Service Thread**：`ServiceThread::initialize()` 创建并绑定 `system` ThreadGroup 中的 Java 对象，隐藏于外部视图。主循环用 `ThreadBlockInVM` 包着 `Service_lock` 上的等待，醒来后依次处理：JVMTI 延迟事件队列、`StringTable`、`SymbolTable`、`FinalizerService`、`ResolvedMethodTable`、`ThreadIdTable`、`OopStorage` 空块清理、`JavaThread::release_oop_handles()`（释放已终止 JavaThread 的 `_threadObj` 等强句柄）、类加载器元空间清理、JVMTI tag map、`OopMapCache`、`LightweightSynchronizer` 扩容。等待带 `ServiceThreadCleanupInterval` 超时，因为有些清理请求不显式 notify。
+- **Monitor Deflation Thread**：`MonitorDeflationThread::initialize()` 创建，名字 `"Monitor Deflation Thread"`。循环等待 `ObjectSynchronizer::is_async_deflation_needed()`，超时取 `AsyncDeflationInterval` 与 `GuaranteedAsyncDeflationInterval` 的较小值，然后 `deflate_idle_monitors()` 回收空闲膨胀监视器；当需要清每线程的 monitor cache 时发线程本地 handshake。若两个间隔都为 0 则打印警告后直接退出。
+- **Notification Thread**：`NotificationThread::initialize()` 创建，名字 `"Notification Thread"`，`NearMaxPriority`。它**不隐藏**，因为调试器允许在 MXBean 通知监听器里下断点。循环处理：低内存检测 `LowMemoryDetector` 的 sensor 状态变化、`GCNotifier` 的 GC 通知事件、`DCmdFactory` 的 JMX 通知。
+- **VMThread**：单例 `"VM Thread"`，继承 `NamedThread`，由 `Threads::create_vm()` 在 VM 初始化时创建并等待 `_is_running=true`。它独占 `VMThread::loop()`，从单个 `_next_vm_operation` 槽位串行取出 `VM_Operation` 并 `inner_execute()`；`evaluate_at_safepoint()` 为真的操作由它包在 `SafepointSynchronize::begin()` 与 `end()` 之间执行。完整入队/请求/重启顺序见 [Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)。
+- **WatcherThread**：单例 `"VM Periodic Task Thread"`，`MaxPriority`，不参与 safepoint 协议（`PeriodicTask_lock` 用 `_no_safepoint_check_flag`）。`sleep()` 计算下一个 `PeriodicTask` 的到期时间，等待时用 `OSThreadWaitState`；醒来在 `VMError::is_error_reported()` 时还负责定时检查错误报告是否卡死并 `os::die()`。`_run_all_tasks` 置位前只做错误上报检查；`stop()` 置 `_should_terminate` 并 unpark，等 `Terminator_lock` 上 watcher 置空。
 
-```cpp
-void VMThread::evaluate_operation(VM_Operation* op) {
-  ResourceMark rm;
+### Compiler, JFR, GC and Auxiliary
 
-  {
-    PerfTraceTime vm_op_timer(perf_accumulated_vm_operation_time());
-    HOTSPOT_VMOPS_BEGIN(
-                     (char *) op->name(), strlen(op->name()),
-                     op->evaluate_at_safepoint() ? 0 : 1);
+- **CompilerThread**：继承 `JavaThread`，构造时 `JavaThread(&CompilerThread::thread_entry, 0, mtCompiler)`，入口指向 `CompileBroker::compiler_thread_loop()`。循环用 `ResourceMark`/`HandleMark` 包住，`queue->get(thread)` 在 `MethodCompileQueue_lock` 上取任务（空队列时 `wait(5s)`，给 `UseDynamicNumberOfCompilerThreads` 的缩容检查留机会）；取到任务后 `CompileTaskWrapper` 标记活跃，交给 C1/C2/JVMCI 编译。C1/C2 线程默认 `is_hidden_from_external_view()` 为真；JVMCI 编译器线程是否隐藏取决于编译器实现。
+- **JFR 线程**：`JfrRecorderThread` 是 `JavaThread`，负责 JFR 录制生命周期与 chunk 写出；采样线程 `JfrSamplerThread` / `JfrCPUSamplerThread` 继承 `NonJavaThread`，通过暂停目标任务读取栈，不需要进入 Java。
+- **GC 线程**：分两类。`ConcurrentGCThread`（`NamedThread` 子类）用于并发周期/服务控制，如 `G1ConcurrentMarkThread`（`"G1 Main Marker"`）、`G1ConcurrentRefineThread`（`"G1 Refine#N"`）、`G1ServiceThread`（`"G1 Service"`）、`ZThread`、Shenandoah 的 regulator/uncommit 线程。`WorkerThread`（也是 `NamedThread`）用于多线程任务分发，`WorkerThreads` 池按名称和编号生成 `"GC Thread#0"`、`"G1 Conc#0"` 等；每个 worker 通过 `WorkerTaskDispatcher` 的 `_start_semaphore/_end_semaphore` 领取任务，最后一个完成者通知 coordinator。`UseDynamicNumberOfGCThreads` 打开时 worker 按需懒创建。
+- **其它**：`StringDedupThread` 处理 G1 字符串去重队列；`JvmtiAgentThread` 包装 `RunAgentThread` 的本机入口并把状态切到 native 再调 `jvmtiStartFunction`；`AsyncLogWriter` 在异步日志模式下消费队列，线程名 `"AsyncLog Thread"`；`ArchiveWorkerThread` 用于 CDS/归档阶段的并行任务。
 
-    EventExecuteVMOperation event;
-    op->evaluate();
-    if (event.should_commit()) {
-      post_vm_operation_event(&event, op);
-    }
+### Thread Service and Thread Names Are Not Identity
 
-    HOTSPOT_VMOPS_END(
-                     (char *) op->name(), strlen(op->name()),
-                     op->evaluate_at_safepoint() ? 0 : 1);
-  }
+`ThreadService` 维护 Java 层可见的线程状态与堆栈快照支持：`add_thread`/`remove_thread` 更新内部计数与 `ThreadFrame` 跟踪，`JavaThreadStatusChanger` 子类在 `Object.wait`、`LockSupport.park`、monitor enter、`Thread.sleep` 时分别修改 Java 状态。它依赖的是 `JavaThread` 的字段和显式状态通知，不负责调度，也不决定 safepoint-safe。
 
-}```
+排查时不要把线程名当作类型判据：用户可以给自己的线程起名 `CompilerThread0`，系统线程也可能被隐藏于 JVMTI/JFR 外部视图。判断依据应是：
 
-## CompilerThread
+- `Thread::is_Java_thread()` / `is_VM_thread()` / `is_Compiler_thread()` 等虚函数；
+- 是否在 `ThreadsList` 中、是否有 `_threadObj` 与 `JavaFrameAnchor`；
+- `is_hidden_from_external_view()` 返回什么（`ServiceThread`、`MonitorDeflationThread`、C1/C2 `CompilerThread` 为真）。
 
-### compilation_init_phase1
-Initialize the Compilation object
-```cpp
-void CompileBroker::compilation_init_phase1(JavaThread* THREAD) {
-  // No need to initialize compilation system if we do not use it.
-  if (!UseCompiler) {
-    return;
-  }
-  // Set the interface to the current compiler(s).
-  _c1_count = CompilationPolicy::c1_count();
-  _c2_count = CompilationPolicy::c2_count();
+## Safe Iteration: ThreadsList and SMR
 
-#if INCLUDE_JVMCI
-  if (EnableJVMCI) {
-```
+GC、JVMTI、JFR、`jstack`、`Thread.getAllStackTraces()` 都要枚举所有 JavaThread，但线程可能在任何时刻创建或退出。JDK 25 不再要求所有枚举都拿 `Threads_lock`，而是用 **Thread-SMR（Safe Memory Reclamation）**：
 
-This is creating a JVMCICompiler singleton.
+- **写侧复制快照**：`Threads::add/remove` 持有 `Threads_lock`，把当前 `ThreadsList` 拷贝成一个新对象（长度 ±1），把新 `JavaThread*` 填入只读数组，再原子发布 `_java_thread_list`。旧列表不原地改，通过 `_next_list` 串起来。
+- **读侧声明保护**：`ThreadsListHandle tlh;` 内部构造 `SafeThreadsListPtr`，获取当前稳定列表并把列表地址/引用计数登记到当前线程的 `_threads_hazard_ptr`（嵌套时增加 `_nested_threads_hazard_ptr_cnt`）。此后在 `tlh` 作用域内，`tlh.list()->includes(p)` 或迭代得到的 JavaThread 指针都保证对象内存仍然有效——即便它已经逻辑退出，也不会被 `delete`。
+- **删侧延迟等待**：`JavaThread::smr_delete()` 不直接 delete；若 `_on_thread_list` 仍为真，会先等待脱离列表，再由 `ThreadsSMRSupport::wait_until_not_protected()` 确认没有线程的 hazard pointer 指向它、没有仍被持有的旧列表包含它，之后才真正释放。若当前线程有保护引用，`delete` 会转交给最后一个释放引用的线程完成（`ThreadSMRDelete_lock` 上配合 `_delete_notify` 双检，减少争用）。
 
-```cpp
-    JVMCICompiler* jvmci = new JVMCICompiler();
+![ThreadsList 快照与 SMR 延迟删除](./img/thread-smr-threadslist-sketch.svg)
 
-    if (UseJVMCICompiler) {
-      _compilers[1] = jvmci;
-      if (FLAG_IS_DEFAULT(JVMCIThreads)) {
-        if (BootstrapJVMCI) {
-          // JVMCI will bootstrap so give it more threads
-          _c2_count = MIN2(32, os::active_processor_count());
-        }
-      } else {
-        _c2_count = JVMCIThreads;
-      }
-      if (FLAG_IS_DEFAULT(JVMCIHostThreads)) {
-      } else {
-#ifdef COMPILER1
-        _c1_count = JVMCIHostThreads;
-#endif // COMPILER1
-      }
-    }
-  }
-#endif // INCLUDE_JVMCI
+<p style="text-align: center;">图 5. 线程表的无锁遍历：读法是上排看写侧复制新列表并串旧快照，中排看 ThreadsListHandle 的获取、使用与释放，下排看 smr_delete 如何等待保护清空后再释放及诊断开关。</p>
 
-#ifdef COMPILER1
-  if (_c1_count > 0) {
-    _compilers[0] = new Compiler();
-  }
-#endif // COMPILER1
+`ThreadsListHandle` 的典型用法与 JVMTI/JNI 路径一致：先构造保护句柄，再用 `cv_internal_thread_to_JavaThread()` / `cv_external_thread_to_JavaThread()` 把 `jthread` 转成 `JavaThread*`，在句柄作用域内操作；如果目标已退出，转换会失败而不是返回悬空指针。源码注释列出的三种引用来源（JNI `jobject`、JVMTI `jthread`、裸 `oop`）都要求 `ThreadsListHandle` 与转换函数配合使用。
 
-#ifdef COMPILER2
-  if (true JVMCI_ONLY( && !UseJVMCICompiler)) {
-    if (_c2_count > 0) {
-      _compilers[1] = new C2Compiler();
-      // Register c2 first as c2 CompilerPhaseType idToPhase mapping is explicit.
-      // idToPhase mapping for c2 is in opto/phasetype.hpp
-      JFR_ONLY(register_jfr_phasetype_serializer(compiler_c2);)
-    }
-  }
-#endif // COMPILER2
+有几个容易混淆的细节：
 
-#if INCLUDE_JVMCI
-   // Register after c2 registration.
-   // JVMCI CompilerPhaseType idToPhase mapping is dynamic.
-   if (EnableJVMCI) {
-     JFR_ONLY(register_jfr_phasetype_serializer(compiler_jvmci);)
-   }
-#endif // INCLUDE_JVMCI
+- **`is_JavaThread_protected` 的快路径**：处于 safepoint；目标尚未启动（`osthread == nullptr` 或状态 `<= INITIALIZED`）；当前线程就是目标或持有 `Threads_lock`；当前线程的 `ThreadsListHandle` 包含目标；或者目标对当前线程 handshake-safe（例如已终止/正在退出且状态安全）。这些情况下不必再拿额外引用。注意 `_threads_hazard_ptr` 保护的是“对象内存不被释放”，不等于“目标不会改变状态或退出 Java 逻辑”。
+- **嵌套 TLH**：`SafeThreadsListPtr` 支持在同一线程里多次获取 `ThreadsListHandle`；外层 hazard ptr 指向最外层列表，内层通过 `_threads_list_ptr` 链与 `_nested_handle_cnt` 维持，释放时按引用计数递推。`EnableThreadSMRStatistics` 打开后会记录 `_tlh_cnt`、`_tlh_time_max`、`_nested_thread_list_max` 等统计，供 `-Xlog:thread+smr=debug` 与 `print_info_on` 使用。
+- **NonJavaThread 走另一套**：`NonJavaThread::_the_list` 是头插单链表，配 `SingleWriterSynchronizer`；`NonJavaThread::Iterator` 构造时 `enter()`、析构时 `exit()`，`remove_from_the_list()` 在 `NonJavaThreadsListSync_lock` 下 `synchronize()` 等待正在进行的迭代器退出。因此它不需要 hazard pointer，也不能在遍历作用域内做 safepoint 检查。
+- **GC 并行遍历的 claim token**：`Threads::possibly_parallel_threads_do(is_par, closure)` 在并行阶段让多个 GC 线程分工遍历同一个 `ThreadsList`；每个 `Thread` 有 `_threads_do_token`，全局 `_thread_claim_token` 在每轮并行前递增（溢出时归零并重置所有线程 token），worker 通过 CAS 把某个线程的 token 改为本轮 token 来认领它，避免重复处理。
+- **对象根遍历顺序**：`Threads::oops_do` 遍历所有 JavaThread 的 `oops_do`，再单独处理 `VMThread::vm_thread()->oops_do`。每个 JavaThread 的根包括：`_threadObj/_vthread` 等 OopHandle（通过 `Thread OopStorage` 强根）、活动 JNI 句柄块、`_vm_result_oop`、`_exception_oop`、JVMCI 预留 oop、JVMTI 状态里的 oop，以及 continuation 栈块里扫描出的 oop；栈帧里的 oop 则由 `frame_anchor` 与栈帧遍历发现。
 
-  // Start the compiler thread(s) and the sweeper thread
-  init_compiler_sweeper_threads();
-  // totalTime performance counter is always created as it is required
-  // by the implementation of java.lang.management.CompilationMXBean.
-  {
-    // Ensure OOM leads to vm_exit_during_initialization.
-    EXCEPTION_MARK;
-    _perf_total_compilation =
-                 PerfDataManager::create_counter(JAVA_CI, "totalTime",
-                                                 PerfData::U_Ticks, CHECK);
-  }
+## LTS Reading Notes: 8 / 11 / 17 / 21 / 25
 
-  if (UsePerfData) {
+同一套源码级机制在 LTS 之间演进明显，阅读旧文章时先对齐版本口径：
 
-    EXCEPTION_MARK;
+| 版本 | 线程模型要点 | 与 JDK 25 的差异提醒 |
+| :-- | :-- | :-- |
+| JDK 8 | 平台线程一一对应原生线程；`Thread` 对象含 `target`、`priority`、`daemon`、`tid`、`eetop`；无虚拟线程 | 旧代码里 `Thread.stop/suspend/resume` 仍存在但已废弃；偏向锁、老式 safepoint 统计、`Periodic Task Thread` 驱动的周期清理是旧叙事 |
+| JDK 11 | 模块化后 Java 线程模型不变；`Thread.onSpinWait()` 等 API 增加；JFR 开源 | 仍有 `Thread.stop` 等弃用 API；`Thread` 字段 `tid` 非 volatile 旧实现与当前 `threadId()` 访问方式不同，不要混用 |
+| JDK 17 | 仍只有平台线程；`Thread` 构造/优先级/daemon 语义稳定 | 没有虚拟线程；不能把 JDK 21 的 `Thread.ofVirtual()`/`Thread.ofPlatform()` 当作 JDK 17 API |
+| JDK 21 | **JEP 444 虚拟线程正式落地**：`VirtualThread` 是堆对象，挂载到 carrier 平台线程；`Thread.ofVirtual()` / `Thread.ofPlatform()` 构建器随 JEP 444 提供 | 虚拟线程不是 `JavaThread` 子类；固定线程池 + 虚拟线程易 pin，应使用 `newVirtualThreadPerTaskExecutor` 或 Semaphore 限流 |
+| JDK 25 | 本页基线：`OopHandle` 统一线程引用、`ThreadsList` SMR、`_trans` 状态、handshake 挂起、`MonitorDeflationThread`/`NotificationThread`/`ServiceThread` 分工、虚拟线程稳定 | `Thread.sleep`/`park`/monitor 阻塞点都要经过 `ThreadBlockInVM`；`OSThread::_state` 只是提示；`-Xlog:safepoint`/JFR 事件替代旧 `PrintSafepointStatistics` |
 
-    // create the jvmstat performance counters
-    _perf_osr_compilation =
-                 PerfDataManager::create_counter(SUN_CI, "osrTime",
-                                                 PerfData::U_Ticks, CHECK);
-
-    _perf_standard_compilation =
-                 PerfDataManager::create_counter(SUN_CI, "standardTime",
-                                                 PerfData::U_Ticks, CHECK);
-
-    _perf_total_bailout_count =
-                 PerfDataManager::create_counter(SUN_CI, "totalBailouts",
-                                                 PerfData::U_Events, CHECK);
-
-    _perf_total_invalidated_count =
-                 PerfDataManager::create_counter(SUN_CI, "totalInvalidates",
-                                                 PerfData::U_Events, CHECK);
-
-    _perf_total_compile_count =
-                 PerfDataManager::create_counter(SUN_CI, "totalCompiles",
-                                                 PerfData::U_Events, CHECK);
-    _perf_total_osr_compile_count =
-                 PerfDataManager::create_counter(SUN_CI, "osrCompiles",
-                                                 PerfData::U_Events, CHECK);
-
-    _perf_total_standard_compile_count =
-                 PerfDataManager::create_counter(SUN_CI, "standardCompiles",
-                                                 PerfData::U_Events, CHECK);
-
-    _perf_sum_osr_bytes_compiled =
-                 PerfDataManager::create_counter(SUN_CI, "osrBytes",
-                                                 PerfData::U_Bytes, CHECK);
-
-    _perf_sum_standard_bytes_compiled =
-                 PerfDataManager::create_counter(SUN_CI, "standardBytes",
-                                                 PerfData::U_Bytes, CHECK);
-
-    _perf_sum_nmethod_size =
-                 PerfDataManager::create_counter(SUN_CI, "nmethodSize",
-                                                 PerfData::U_Bytes, CHECK);
-
-    _perf_sum_nmethod_code_size =
-                 PerfDataManager::create_counter(SUN_CI, "nmethodCodeSize",
-                                                 PerfData::U_Bytes, CHECK);
-
-    _perf_last_method =
-                 PerfDataManager::create_string_variable(SUN_CI, "lastMethod",
-                                       CompilerCounters::cmname_buffer_length,
-                                       "", CHECK);
-
-    _perf_last_failed_method =
-            PerfDataManager::create_string_variable(SUN_CI, "lastFailedMethod",
-                                       CompilerCounters::cmname_buffer_length,
-                                       "", CHECK);
-
-    _perf_last_invalidated_method =
-        PerfDataManager::create_string_variable(SUN_CI, "lastInvalidatedMethod",
-                                     CompilerCounters::cmname_buffer_length,
-                                     "", CHECK);
-
-    _perf_last_compile_type =
-             PerfDataManager::create_variable(SUN_CI, "lastType",
-                                              PerfData::U_None,
-                                              (jlong)CompileBroker::no_compile,
-                                              CHECK);
-
-    _perf_last_compile_size =
-             PerfDataManager::create_variable(SUN_CI, "lastSize",
-                                              PerfData::U_Bytes,
-                                              (jlong)CompileBroker::no_compile,
-                                              CHECK);
-
-
-    _perf_last_failed_type =
-             PerfDataManager::create_variable(SUN_CI, "lastFailedType",
-                                              PerfData::U_None,
-                                              (jlong)CompileBroker::no_compile,
-                                              CHECK);
-
-    _perf_last_invalidated_type =
-         PerfDataManager::create_variable(SUN_CI, "lastInvalidatedType",
-                                          PerfData::U_None,
-                                          (jlong)CompileBroker::no_compile,
-                                          CHECK);
-  }
-}
-```
-
-## ServiceThread
-
-### ServiceThread::initialize
-
-## MonitorDeflationThread
-
-### MonitorDeflationThread::initialize
-
-## CompilerThread
-
-The main loop run by a CompilerThread.
-
-`CompileBroker::compiler_thread_loop()` -> invoke_compiler_on_method -> compile_method([c1](/docs/CS/Java/JDK/JVM/JIT.md?id=c1) or [c2](/docs/CS/Java/JDK/JVM/JIT.md?id=c2))
-
-CompileBroker::compilation_init_phase1()
-
-`-XX:+UseDynamicNumberOfCompilerThreads`
-
-`-XX:+TraceCompilerThreads`
-
-`-XX:+MethodFlushing` create CodeCacheSweeperThread clear CodeCache
-
-## WatchedThread
+跨版本稳定的是心智模型：**Java 可见的线程状态是门面，HotSpot 用 `JavaThreadState + 栈锚点 + handshake` 管安全协作，用一个不可变线程表 + 延迟删除管并发枚举**。变化的是工具链与实现细节：周期 safepoint 退出历史舞台、服务线程重新分工、虚拟线程把“执行载体”和“Java 线程对象”解耦。
 
 ## Summary
 
-一些影响线程创建的因素，包括
-- JVM：Xmx，Xss，MaxPermSize，MaxDirectMemorySize，ReservedCodeCacheSize 等
-- Kernel：max_user_processes，max_map_count，max_threads，pid_max 等
-
-
-
-
-
-
-
-
+- **对象模型**：`ThreadShadow → Thread → JavaThread / NonJavaThread`；`JavaThread` 通过 `eetop` 与 `_threadObj` 双绑 Java `Thread`，并通过 `_threadOopStorage` 的 OopHandle 充当强根；`OSThread::_state` 只是平台提示。
+- **创建**：`pthread_create` 后子线程在 `INITIALIZED` 等父线程；父线程先 `Threads::add` 发布到 `ThreadsList`，再 `release_set_thread` 暴露 `eetop`，最后 `Thread::start → os::start_thread` 放行；主线程和 JNI attach 各有专门路径。
+- **执行与退出**：`Thread::call_run → pre_run → run → post_run`；`JavaThread::run` 完成 TLAB/guard page/状态切换后经 `thread_main_inner → entry_point` 进入 Java；`exit` 先 `ensure_join` 让 `join` 返回，再释放资源并 `Threads::remove`，最后由 `post_run → smr_delete` 延迟删除，OopHandle 交给 `ServiceThread` 释放。
+- **状态机**：`_thread_new / _thread_in_vm / _thread_in_Java / _thread_in_native` 加 `_thread_blocked` 与 `*_trans`；跨边界用 fence/make_walkable 保证可见顺序；`_thread_in_native` 与 `_thread_blocked` 是 safepoint-safe 的主候选，但要求栈可遍历。
+- **线程家族**：Java 系统线程（Reference Handler、Finalizer、Common-Cleaner、process reaper）与 VM 的隐藏 `JavaThread`（Service/MonitorDeflation/Compiler/AttachListener）都在 `ThreadsList` 里；`NonJavaThread` 承担 VMThread、并发 GC、WatcherThread、AsyncLogWriter 与 JFR 采样。
+- **SMR**：不可变 `ThreadsList` 快照 + 线程私有 hazard pointer + `smr_delete` 延迟等待，替代长时间持 `Threads_lock` 的枚举方式；NonJavaThread 另有 `SingleWriterSynchronizer` 链表。
+- **诊断抓手**：`-Xlog:os+thread=debug`（创建/退出与栈尺寸）、`-Xlog:thread+smr=debug`、`-XX:+EnableThreadSMRStatistics`、`jcmd <pid> Thread.print` / `jstack`；若怀疑线程表泄漏，先看 `Threads::number_of_threads()` 与 `Number of threads` 日志，再对照线程名与栈顶分类。
 
 ## Links
 
 - [JVM](/docs/CS/Java/JDK/JVM/JVM.md)
-- [Thread](/docs/CS/Java/JDK/Concurrency/Thread.md)
+- [Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)
 - [Handles](/docs/CS/Java/JDK/JVM/Handles.md)
 - [Stack](/docs/CS/Java/JDK/JVM/Stack.md)
 - [frame](/docs/CS/Java/JDK/JVM/frame.md)
-- [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)
+- [Loom](/docs/CS/Java/JDK/Loom.md)
 
 ## References
 
-1. [JVM 内部运行线程介绍](https://ifeve.com/jvm-thread/)
+1. [JEP 444: Virtual Threads](https://openjdk.org/jeps/444)
+2. [OpenJDK HotSpot Runtime Overview](https://openjdk.org/groups/hotspot/docs/RuntimeOverview.html)
+3. [JVM 内部运行线程介绍](https://ifeve.com/jvm-thread/)

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="920" viewBox="0 0 1120 920" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="413" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="920" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">os 抽象层：共享策略 + pd_* 平台钩子，以及 Linux 虚拟内存的四态生命周期</text>
+  <text x="34" y="74" font-size="12.1" fill="#33424F" text-anchor="start">os:: 对外是一套稳定语义；Linux 并不只是调用 mprotect：reserve/commit/uncommit 是用不同 mmap 属性重映射同一段地址</text>
+  <rect x="36" y="96" width="1048" height="220" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="126" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 三层结构：调用者只认 os::，平台差异落到 pd_*</text>
+  <rect x="58" y="140" width="250" height="72" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="183.0" y="164.10399999999998" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">HotSpot 调用者</text>
+  <text x="183.0" y="183.10399999999998" font-size="10.8" fill="#33424F" text-anchor="middle">ReservedSpace / G1 / Threads</text>
+  <text x="183.0" y="198.904" font-size="10.8" fill="#33424F" text-anchor="middle">Universe / NMT / Serviceability</text>
+  <path d="M 308 176 L 346 176" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="352" y="140" width="320" height="72" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="512.0" y="164.10399999999998" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">os : AllStatic（共享实现）</text>
+  <text x="512.0" y="183.10399999999998" font-size="10.8" fill="#33424F" text-anchor="middle">统一参数校验、MemTag/NMT 记账、日志</text>
+  <text x="512.0" y="198.904" font-size="10.8" fill="#33424F" text-anchor="middle">失败返回 false 或 vm_exit_out_of_memory</text>
+  <path d="M 672 176 L 710 176" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="716" y="140" width="348" height="72" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="890.0" y="164.24" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">pd_* / 平台实现</text>
+  <text x="890.0" y="183.24" font-size="10.6" fill="#33424F" text-anchor="middle">os_linux.cpp + os_posix.cpp + os_cpu/...</text>
+  <text x="890.0" y="198.84" font-size="10.6" fill="#33424F" text-anchor="middle">mmap / munmap / mprotect / pthread / clock_gettime</text>
+  <text x="58" y="244" font-size="11.3" fill="#33424F" text-anchor="start">非内存面：create_thread 组装 pthread_attr（stack size / guardsize / THP 规避），EAGAIN 时最多 4 次指数退避重试；</text>
+  <text x="58" y="268" font-size="11.3" fill="#33424F" text-anchor="start">active_processor_count 的优先级是 -XX:ActiveProcessorCount &gt; OSContainer &gt; Linux 原生探测；initial_active_processor_count 在 ergo 之前固化。</text>
+  <text x="58" y="292" font-size="11.3" fill="#33424F" text-anchor="start">时间：elapsedTime 基于 CLOCK_MONOTONIC 减去启动时 initial_time_count，返回秒；elapsed_counter 为纳秒计数，不受墙钟跳变影响。</text>
+  <rect x="36" y="334" width="1048" height="470" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="364" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② Linux 虚拟内存四态：reserve → commit → uncommit → release</text>
+  <rect x="58" y="378" width="218" height="170" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="167.0" y="436.69599999999997" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">RESERVED</text>
+  <text x="167.0" y="455.69599999999997" font-size="10.2" fill="#33424F" text-anchor="middle">mmap(NULL, bytes, PROT_NONE,</text>
+  <text x="167.0" y="470.89599999999996" font-size="10.2" fill="#33424F" text-anchor="middle">MAP_PRIVATE|MAP_NORESERVE|</text>
+  <text x="167.0" y="486.09599999999995" font-size="10.2" fill="#33424F" text-anchor="middle">MAP_ANONYMOUS)</text>
+  <text x="167.0" y="501.29599999999994" font-size="10.2" fill="#33424F" text-anchor="middle">NMT: record_reserve</text>
+  <text x="72" y="390" font-size="10.8" fill="#4E5D69" text-anchor="start" font-weight="600">已保留、未提交</text>
+  <rect x="312" y="378" width="218" height="170" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="421.0" y="429.096" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">COMMITTED</text>
+  <text x="421.0" y="448.096" font-size="10.2" fill="#33424F" text-anchor="middle">mmap(addr, size,</text>
+  <text x="421.0" y="463.296" font-size="10.2" fill="#33424F" text-anchor="middle">PROT_READ|PROT_WRITE[|PROT_EXEC],</text>
+  <text x="421.0" y="478.496" font-size="10.2" fill="#33424F" text-anchor="middle">MAP_PRIVATE|MAP_FIXED|</text>
+  <text x="421.0" y="493.696" font-size="10.2" fill="#33424F" text-anchor="middle">MAP_ANONYMOUS)</text>
+  <text x="421.0" y="508.896" font-size="10.2" fill="#33424F" text-anchor="middle">NMT: record_commit</text>
+  <text x="326" y="390" font-size="10.8" fill="#4E5D69" text-anchor="start" font-weight="600">已提交、可读写</text>
+  <rect x="566" y="378" width="218" height="170" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="675.0" y="436.69599999999997" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">UNCOMMITTED</text>
+  <text x="675.0" y="455.69599999999997" font-size="10.2" fill="#33424F" text-anchor="middle">mmap(addr, size, PROT_NONE,</text>
+  <text x="675.0" y="470.89599999999996" font-size="10.2" fill="#33424F" text-anchor="middle">MAP_PRIVATE|MAP_FIXED|</text>
+  <text x="675.0" y="486.09599999999995" font-size="10.2" fill="#33424F" text-anchor="middle">MAP_NORESERVE|MAP_ANONYMOUS)</text>
+  <text x="675.0" y="501.29599999999994" font-size="10.2" fill="#33424F" text-anchor="middle">NMT: uncommit（持锁原子记账）</text>
+  <text x="580" y="390" font-size="10.8" fill="#4E5D69" text-anchor="start" font-weight="600">回到保留、释放物理页</text>
+  <rect x="820" y="378" width="218" height="170" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="929.0" y="436.69599999999997" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">RELEASED</text>
+  <text x="929.0" y="455.69599999999997" font-size="10.2" fill="#33424F" text-anchor="middle">munmap(addr, size)</text>
+  <text x="929.0" y="470.89599999999996" font-size="10.2" fill="#33424F" text-anchor="middle"></text>
+  <text x="929.0" y="486.09599999999995" font-size="10.2" fill="#33424F" text-anchor="middle">NMT: record_release</text>
+  <text x="929.0" y="501.29599999999994" font-size="10.2" fill="#33424F" text-anchor="middle">之后不能再访问该地址</text>
+  <text x="834" y="390" font-size="10.8" fill="#4E5D69" text-anchor="start" font-weight="600">解除映射、地址空间归还</text>
+  <path d="M 280 452 L 306 452" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 534 452 L 560 452" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 788 452 L 814 452" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 675 548 C 675 590, 421 590, 421 554" stroke="#8A5A1E" stroke-width="2.0" fill="none" stroke-dasharray="5 5" marker-end="url(#ar)"/>
+  <text x="552" y="596" font-size="11.0" fill="#4E5D69" text-anchor="middle">re-commit 同一段地址</text>
+  <text x="58" y="646" font-size="11.3" fill="#33424F" text-anchor="start">commit：Linux 的 commit_memory_impl 不是 mprotect，而是用 MAP_FIXED 的 mmap 把 PROT_NONE 保留区替换为可读写映射；失败且不可恢复时 exit OOM，</text>
+  <text x="58" y="670" font-size="11.3" fill="#33424F" text-anchor="start">可恢复错误返回 errno 给上层。uncommit 同理用 PROT_NONE + MAP_NORESERVE 把页交还 OS，但保留虚拟地址区间；release 才 munmap。</text>
+  <text x="58" y="694" font-size="11.3" fill="#33424F" text-anchor="start">protect_memory / guard_memory 才是 mprotect：guard 把指定页设为 PROT_NONE；栈的 yellow/red/reserved 保护页就靠它。</text>
+  <text x="58" y="718" font-size="11.3" fill="#33424F" text-anchor="start">attempt_reserve_memory_at 还依赖 Linux 的 MAP_FIXED_NOREPLACE（4.17+）防止抢占已有映射；老内核退回 mmap+munmap 探测语义。</text>
+  <text x="58" y="742" font-size="11.3" fill="#33424F" text-anchor="start">多平台：OSInfo 只保存启动时固定不变的 vm_page_size 与 vm_allocation_granularity；PageSizes 用位图管理本平台支持的页大小集合。</text>
+  <text x="34" y="904" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

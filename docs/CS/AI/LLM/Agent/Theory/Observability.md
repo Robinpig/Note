@@ -1,5 +1,3 @@
-# Agent Harness Observability (可观测性)
-
 ## Introduction
 
 在 Harness 八项共性里，可观测性是最晚成体系的一项：文件操作、规划、编排都有多年积累，而「怎么观测一个 Agent」至今没有公认的参照系——传统服务的可观测性（RED/USE、黄金指标）直接搬过来并不成立，因为 Agent 的执行主体是**非确定性的模型决策**，而不是确定性的请求处理。
@@ -12,6 +10,14 @@
 2. **「哪些数据允许外发」是在写代码时用前缀声明的**，不是事后在后端过滤
 3. **遥测系统会被自己观测**——不设防会自激出无限循环
 4. **观测面本身受权限模型约束**——能绕过网络策略的遥测通道，就是管控的后门
+
+<div style="text-align: center;">
+
+![一份回放记录，三种用途](./img/observability-record.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 一份回放记录，三种用途：rollout 既是崩溃恢复要重放的事实源，也可用于本地索引查询与 Trace / Metric / Event 观测；出口要分层、同意门控并防止遥测自激。</p>
 
 ## Why Harness Observability Is Different
 

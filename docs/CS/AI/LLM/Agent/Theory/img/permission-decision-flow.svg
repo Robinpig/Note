@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="652" viewBox="0 0 940 652" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-weight="500">
+  <title>权限判定：权限回答「该不该」，沙箱回答「能到哪」</title>
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="79" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="34" y="35" font-size="22.5" font-weight="600" fill="#111827">权限判定：权限回答「该不该」，沙箱回答「能到哪」</text>
+  <text x="34" y="60" font-size="12.6" font-weight="500" fill="#374151">权限层是进程内判定（deny → ask → allow），沙箱是 OS 强制边界；两者正交，失败必须 fail-closed</text>
+  <rect x="36" y="86" width="200" height="86" rx="12" fill="#e8f0fe" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="52" y="115" font-size="15.0" font-weight="600" fill="#111827" text-anchor="start">模型提出动作</text>
+  <text x="52" y="142" font-size="12.0" fill="#1f2937" text-anchor="start">例如：执行 shell、写文件、访</text>
+  <text x="52" y="161" font-size="12.0" fill="#1f2937" text-anchor="start">问网络</text>
+  <line x1="240" y1="128" x2="278" y2="128" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+  <text x="258" y="116" font-size="11.8" fill="#374151" text-anchor="middle">① 判定</text>
+  <rect x="284" y="82" width="300" height="94" rx="12" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="300" y="111" font-size="15.0" font-weight="600" fill="#111827" text-anchor="start">权限层判定（进程内）</text>
+  <text x="300" y="138" font-size="12.0" fill="#1f2937" text-anchor="start">固定顺序：deny → ask → allow</text>
+  <text x="300" y="158" font-size="12.0" fill="#1f2937" text-anchor="start">企业策略优先，不能被插件或项目配置放松</text>
+  <path d="M 586 128 L 612 128" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 612 102 L 612 326" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 612 102 L 636 102" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <path d="M 612 202 L 636 202" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <path d="M 612 326 L 636 326" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <rect x="644" y="74" width="260" height="58" rx="12" fill="#fce3dc" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="660" y="103" font-size="14.6" font-weight="600" fill="#111827" text-anchor="start">deny → 直接拒绝</text>
+  <text x="660" y="130" font-size="12.0" fill="#1f2937" text-anchor="start">返回原因与替代建议；不执行动作</text>
+  <rect x="644" y="152" width="260" height="98" rx="12" fill="#fdf0d5" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="660" y="181" font-size="14.6" font-weight="600" fill="#111827" text-anchor="start">ask → 人工审批</text>
+  <text x="660" y="208" font-size="12.0" fill="#1f2937" text-anchor="start">展示真实命令与影响面</text>
+  <text x="660" y="228" font-size="12.0" fill="#1f2937" text-anchor="start">用户拒绝 → 终止；允许 → 进入执行层</text>
+  <text x="660" y="248" font-size="12.0" fill="#1f2937" text-anchor="start">不可逆操作强制确认</text>
+  <rect x="644" y="286" width="260" height="82" rx="12" fill="#e6f4e8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="660" y="315" font-size="14.6" font-weight="600" fill="#111827" text-anchor="start">allow → 放行到执行层</text>
+  <text x="660" y="342" font-size="12.0" fill="#1f2937" text-anchor="start">仍须经过沙箱、网络与资源边界</text>
+  <text x="660" y="362" font-size="12.0" fill="#1f2937" text-anchor="start">allow 不是「无条件信任」</text>
+  <rect x="36" y="396" width="868" height="134" rx="12" fill="#eef4fb" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="54" y="425" font-size="15.2" font-weight="600" fill="#111827" text-anchor="start">② 能到哪：执行层（沙箱与资源边界）</text>
+  <rect x="54" y="440" width="264" height="76" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="68" y="465" font-size="13.6" font-weight="600" fill="#111827" text-anchor="start">OS 沙箱</text>
+  <text x="68" y="486" font-size="11.8" fill="#1f2937" text-anchor="start">Seatbelt / bubblewrap /</text>
+  <text x="68" y="504" font-size="11.8" fill="#1f2937" text-anchor="start">Landlock+seccomp / 容器 / microVM</text>
+  <rect x="340" y="440" width="264" height="76" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="354" y="465" font-size="13.6" font-weight="600" fill="#111827" text-anchor="start">文件与网络</text>
+  <text x="354" y="486" font-size="11.8" fill="#1f2937" text-anchor="start">工作区目录、只读默认</text>
+  <text x="354" y="504" font-size="11.8" fill="#1f2937" text-anchor="start">域名/端口白名单、独立网络空间</text>
+  <rect x="626" y="440" width="264" height="76" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="640" y="465" font-size="13.6" font-weight="600" fill="#111827" text-anchor="start">凭据与审批</text>
+  <text x="640" y="486" font-size="11.8" fill="#1f2937" text-anchor="start">凭据 broker 发短期令牌</text>
+  <text x="640" y="504" font-size="11.8" fill="#1f2937" text-anchor="start">不把密钥注入执行环境；失败 fail-closed</text>
+  <rect x="36" y="548" width="868" height="82" rx="12" fill="#f5f5f2" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="54" y="574" font-size="13.4" font-weight="600" fill="#111827" text-anchor="start">两个常见误区：沙箱 ≠ 安全，权限层也不是提示注入的防御层</text>
+  <text x="54" y="598" font-size="12.1" fill="#1f2937" text-anchor="start">• 沙箱只覆盖它声明的执行面；内置读写、插件、hooks、本地 MCP 可能在沙箱外，本地 Agent 的构建者与绕过者还是同一个人。</text>
+  <text x="54" y="620" font-size="12.1" fill="#1f2937" text-anchor="start">• 权限只能限制爆炸半径，不能阻止模型被诱导；prompt injection 要靠拆掉 lethal trifecta、不可逆人批与最小权限共同约束。</text>
+</svg>

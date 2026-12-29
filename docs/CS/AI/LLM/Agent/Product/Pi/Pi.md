@@ -211,7 +211,7 @@ Chord 原本是第四处：87,329 行源码对 177 行文档，现已拆成 [Cho
 
 ## Trade-offs
 
-- **上手快但需自己配置**：安装一条命令，但不像 [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) 那样开箱带 Plan mode、子 agent、审批框——这些在 Pi 里要么装包要么写扩展。
+- **上手快但需自己配置**：安装一条命令，但不像 [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [Codex](/docs/CS/AI/Codex/Codex.md) 那样开箱带 Plan mode、子 agent、审批框——这些在 Pi 里要么装包要么写扩展。
 - **透明度高**：每次读了哪个文件、跑了什么命令、改了哪几行都可见，没有子 agent 黑盒，契合 plan-act-verify 工作法。
 - **会话是树**：从任意消息分叉试不同方案，实验成本低；分支摘要让「换路子」不丢上下文。
 - **轻量提示词、上下文干净**：系统提示和工具定义精简，部分评测中同任务比重型 harness 省 token——但这依赖模型与任务，不是任何 workload 都更省。
@@ -234,7 +234,7 @@ Chord 原本是第四处：87,329 行源码对 177 行文档，现已拆成 [Cho
 ## Links
 
 - [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md) / [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md) — Pi 对应的两个抽象层
-- [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) / [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [OpenCode](/docs/CS/AI/LLM/Agent/Product/OpenCode/OpenCode.md) — 同层产品对照
+- [Codex](/docs/CS/AI/Codex/Codex.md) / [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [OpenCode](/docs/CS/AI/LLM/Agent/Product/OpenCode/OpenCode.md) — 同层产品对照
 - [MCP](/docs/CS/AI/LLM/Protocol/MCP.md) — Pi 内置 MCP 客户端的外部协议面
 - [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md) — agent 主循环原理专项
 - [Packages](/docs/CS/AI/LLM/Agent/Product/Pi/Packages.md) — 装包生命周期：源解析、安装根、按需装、更新与回滚

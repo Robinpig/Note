@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="588" viewBox="0 0 940 588" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-weight="500">
+  <title>可观测性：一份回放记录，三种用途</title>
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="95" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="34" y="35" font-size="22.5" font-weight="600" fill="#111827">可观测性：一份回放记录，三种用途</text>
+  <text x="34" y="60" font-size="12.6" font-weight="500" fill="#374151">Agent 不能靠复现调试，必须记录完整 I/O；观测建立在持久化记录之上，而不是另建一套并行系统</text>
+  <rect x="36" y="86" width="300" height="300" rx="12" fill="#e8f0fe" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="54" y="118" font-size="16.0" font-weight="600" fill="#111827" text-anchor="start">Rollout / 回放记录</text>
+  <text x="54" y="142" font-size="12.2" fill="#44515E" text-anchor="start">不可变主记录 · 逐 Item 追加</text>
+  <text x="54" y="174" font-size="13.2" fill="#1e1e1e" text-anchor="start">•</text>
+  <text x="70" y="174" font-size="12.1" fill="#1f2937" text-anchor="start">模型看到什么：系统提示、历史、检索结果</text>
+  <text x="54" y="212" font-size="13.2" fill="#1e1e1e" text-anchor="start">•</text>
+  <text x="70" y="212" font-size="12.1" fill="#1f2937" text-anchor="start">模型说了什么：推理、文本与最终回答</text>
+  <text x="54" y="250" font-size="13.2" fill="#1e1e1e" text-anchor="start">•</text>
+  <text x="70" y="250" font-size="12.1" fill="#1f2937" text-anchor="start">调了什么工具、参数是什么</text>
+  <text x="54" y="288" font-size="13.2" fill="#1e1e1e" text-anchor="start">•</text>
+  <text x="70" y="288" font-size="12.1" fill="#1f2937" text-anchor="start">工具返回、错误与退出码</text>
+  <text x="54" y="326" font-size="13.2" fill="#1e1e1e" text-anchor="start">•</text>
+  <text x="70" y="326" font-size="12.1" fill="#1f2937" text-anchor="start">审批、压缩、网络策略等领域事件</text>
+  <text x="54" y="364" font-size="12.0" fill="#44515E" text-anchor="start">既是事实源，也是崩溃恢复要重放的东西</text>
+  <path d="M 336 236 L 374 236" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 374 129 L 374 337" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 374 129 L 414 129" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <path d="M 374 233 L 414 233" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <path d="M 374 337 L 414 337" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <rect x="422" y="86" width="482" height="86" rx="12" fill="#e6f4e8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="438" y="115" font-size="15.2" font-weight="600" fill="#111827" text-anchor="start">① 崩溃恢复｜重放记录，重建会话</text>
+  <text x="438" y="142" font-size="12.1" fill="#1f2937" text-anchor="start">断线、重启、进程崩溃后从 rollout 还原上下文与工具结果，长任务能续跑。</text>
+  <rect x="422" y="188" width="482" height="86" rx="12" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="438" y="217" font-size="15.2" font-weight="600" fill="#111827" text-anchor="start">② 本地索引 / 查询｜按需检索与会话回看</text>
+  <text x="438" y="244" font-size="12.1" fill="#1f2937" text-anchor="start">把记录异步 backfill 到 SQLite 等本地存储，支持会话历史、排障与审计查询。</text>
+  <rect x="422" y="290" width="482" height="86" rx="12" fill="#fdf0d5" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="438" y="319" font-size="15.2" font-weight="600" fill="#111827" text-anchor="start">③ 观测与审计｜Trace / Metric / Event</text>
+  <text x="438" y="346" font-size="12.1" fill="#1f2937" text-anchor="start">Trace 串因果链；Metric 记成本与时延；Event 记审批、策略等事实。</text>
+  <rect x="36" y="404" width="868" height="154" rx="12" fill="#f5f5f2" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="54" y="432" font-size="14.0" font-weight="600" fill="#111827" text-anchor="start">三个容易忽略的设计约束</text>
+  <text x="54" y="458" font-size="12.2" fill="#1f2937" text-anchor="start">• 出口分层：本地可查 → 实时面板 → 远端分析；出问题时第一现场永远在本地。</text>
+  <text x="54" y="482" font-size="12.2" fill="#1f2937" text-anchor="start">• 同意门控：写代码时用前缀声明可外发（trace_safe / log_only），出口前先 redact；允许外发不是事后过滤出来的。</text>
+  <text x="54" y="506" font-size="12.2" fill="#1f2937" text-anchor="start">• 防自激：遥测管道与被观测进程同 runtime，导出请求本身会产生 span——必须过滤或限流，避免无限自观测循环。</text>
+  <text x="54" y="530" font-size="12.2" fill="#1f2937" text-anchor="start">• 观测面也是攻击面：能绕过网络策略的遥测通道就是管控后门；trace 与回放里的 prompt、代码、密钥必须受权限约束。</text>
+</svg>

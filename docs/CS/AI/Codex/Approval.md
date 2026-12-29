@@ -1,4 +1,4 @@
-> 版本基线：核实于 2026-10-16，对应 commit `6b991972c5b5`（`main`，2026-10-15）。
+> 版本基线：核实于 2026-10-16，对应 commit `6b991972c5b5`（旧 `Product/Codex` 快照）。本页作为该主题的机制补充并入 `AI/Codex`；架构主线与更新基线以 [Codex 枢纽](/docs/CS/AI/Codex/Codex.md) 为准。
 
 ## Introduction
 
@@ -77,8 +77,8 @@ pub async fn request_command_approval(
 
 ## Links
 
-- [Codex 主入口](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) / [Turn：任务生命周期](/docs/CS/AI/LLM/Agent/Product/Codex/Turn.md)
-- [Sandbox：沙箱](/docs/CS/AI/LLM/Agent/Product/Codex/Sandbox.md) — 审批管「该不该」，沙箱管「能不能」
+- [Codex 主入口](/docs/CS/AI/Codex/Codex.md) / [SessionLoop：任务生命周期](/docs/CS/AI/Codex/SessionLoop.md)
+- [Sandbox：沙箱](/docs/CS/AI/Codex/Sandbox.md) — 审批管「该不该」，沙箱管「能不能」
 - [Permission](/docs/CS/AI/LLM/Agent/Theory/Permission.md) — 沙箱与权限的两层之分、各家默认值对照
 - [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md) — 四层安全模型与 fail closed 原则
 

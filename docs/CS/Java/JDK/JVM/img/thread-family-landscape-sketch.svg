@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1070" viewBox="0 0 1120 1070" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="213" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="1070" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.0" fill="#16232E" text-anchor="start" font-weight="700">HotSpot 的线程家族：两条主分支、六类职责与运行时真实线程名</text>
+  <text x="34" y="74" font-size="12.6" fill="#33424F" text-anchor="start">JavaThread 是能跑 Java 的线程，系统线程也可用隐藏 JavaThread 实现；NonJavaThread 只在 VM 内运行，不持有 Java 栈</text>
+  <rect x="36" y="96" width="1048" height="486" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① 类层次：Thread -&gt; JavaThread / NonJavaThread</text>
+  <rect x="410" y="130" width="280" height="46" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="550.0" y="149.29600000000002" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">ThreadShadow -&gt; Thread</text>
+  <text x="550.0" y="169.29600000000002" font-size="10.6" fill="#33424F" text-anchor="middle">公共字段 + 虚基类</text>
+  <path d="M 550 176 L 550 196 L 298 196 L 298 208" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 550 176 L 550 196 L 820 196 L 820 208" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="210" width="480" height="46" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="298.0" y="229.29600000000002" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">JavaThread</text>
+  <text x="298.0" y="249.29600000000002" font-size="10.6" fill="#33424F" text-anchor="middle">有 Java 栈、JNIEnv、_threadObj，参与 GC 与 safepoint</text>
+  <rect x="582" y="210" width="476" height="46" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="820.0" y="229.29600000000002" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">NonJavaThread</text>
+  <text x="820.0" y="249.29600000000002" font-size="10.6" fill="#33424F" text-anchor="middle">无 Java 栈；_the_list + SingleWriterSynchronizer 安全遍历</text>
+  <rect x="74" y="280" width="214" height="68" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="181.0" y="302.44" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">Java 平台线程</text>
+  <text x="181.0" y="322.44" font-size="10.4" fill="#33424F" text-anchor="middle">entry_point = thread_entry</text>
+  <text x="181.0" y="337.84" font-size="10.4" fill="#33424F" text-anchor="middle">Thread.start -&gt; JVM_StartThread</text>
+  <rect x="306" y="280" width="214" height="68" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="413.0" y="302.64" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">ServiceThread</text>
+  <text x="413.0" y="322.64" font-size="10.2" fill="#33424F" text-anchor="middle">Service Thread（hidden）</text>
+  <text x="413.0" y="337.84" font-size="10.2" fill="#33424F" text-anchor="middle">表清理 / OopStorage / JVMTI 事件</text>
+  <rect x="74" y="362" width="214" height="68" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="181.0" y="384.544" font-size="11.7" fill="#16232E" text-anchor="middle" font-weight="600">MonitorDeflationThread</text>
+  <text x="181.0" y="404.544" font-size="10.2" fill="#33424F" text-anchor="middle">Monitor Deflation Thread</text>
+  <text x="181.0" y="419.74399999999997" font-size="10.2" fill="#33424F" text-anchor="middle">异步 deflate 空闲 monitor</text>
+  <rect x="306" y="362" width="214" height="68" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="413.0" y="384.64" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">NotificationThread</text>
+  <text x="413.0" y="404.64" font-size="10.2" fill="#33424F" text-anchor="middle">Notification Thread</text>
+  <text x="413.0" y="419.84" font-size="10.2" fill="#33424F" text-anchor="middle">MXBean / GC 通知</text>
+  <text x="74" y="456" font-size="11.4" fill="#33424F" text-anchor="start">其它 JavaThread 子类：CompilerThread（C1/C2/JVMCI，默认隐藏）、</text>
+  <text x="74" y="474" font-size="11.4" fill="#33424F" text-anchor="start">AttachListenerThread、JvmtiAgentThread、StringDedupThread、</text>
+  <text x="74" y="492" font-size="11.4" fill="#33424F" text-anchor="start">JfrRecorderThread 等；用户线程本身也是 JavaThread。</text>
+  <text x="74" y="520" font-size="11.4" fill="#4E5D69" text-anchor="start">共同点：都有 _threadObj，都会进入 ThreadsList，</text>
+  <text x="74" y="538" font-size="11.4" fill="#4E5D69" text-anchor="start">都能从 native 切回 VM 并执行 Java 字节码。</text>
+  <rect x="598" y="280" width="214" height="68" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="705.0" y="302.64" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">NamedThread</text>
+  <text x="705.0" y="322.64" font-size="10.2" fill="#33424F" text-anchor="middle">有名字 + _processed_thread</text>
+  <text x="705.0" y="337.84" font-size="10.2" fill="#33424F" text-anchor="middle">_gc_id（当前 GC id）</text>
+  <rect x="830" y="280" width="212" height="68" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="936.0" y="302.57599999999996" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">WatcherThread</text>
+  <text x="936.0" y="322.57599999999996" font-size="10.2" fill="#33424F" text-anchor="middle">VM Periodic Task Thread</text>
+  <text x="936.0" y="337.77599999999995" font-size="10.2" fill="#33424F" text-anchor="middle">单例，MaxPriority</text>
+  <rect x="598" y="362" width="214" height="68" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="705.0" y="384.57599999999996" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">VMThread（单例）</text>
+  <text x="705.0" y="404.57599999999996" font-size="10.2" fill="#33424F" text-anchor="middle">VM Thread</text>
+  <text x="705.0" y="419.77599999999995" font-size="10.2" fill="#33424F" text-anchor="middle">串行执行 VM_Operation</text>
+  <rect x="830" y="362" width="212" height="68" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="936.0" y="384.57599999999996" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">AsyncLog / JFR sampler</text>
+  <text x="936.0" y="404.57599999999996" font-size="10.2" fill="#33424F" text-anchor="middle">AsyncLog Thread</text>
+  <text x="936.0" y="419.77599999999995" font-size="10.2" fill="#33424F" text-anchor="middle">JFR sampler 线程</text>
+  <text x="598" y="456" font-size="11.4" fill="#33424F" text-anchor="start">NamedThread 子类：ConcurrentGCThread（G1 Main Marker /</text>
+  <text x="598" y="474" font-size="11.4" fill="#33424F" text-anchor="start">G1 Refine#N / G1 Service / Z / Shenandoah）、</text>
+  <text x="598" y="492" font-size="11.4" fill="#33424F" text-anchor="start">WorkerThread（GC Thread#N / G1 Conc#N）、ArchiveWorkerThread。</text>
+  <rect x="36" y="600" width="1048" height="404" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="631" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② 运行时线程地图：看 jstack/jcmd 时按“谁创建、谁消费、阻塞在哪”归类</text>
+  <rect x="58" y="646" width="484" height="116" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="300.0" y="676.432" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">Java 类库创建的系统线程（仍是 JavaThread）</text>
+  <text x="300.0" y="696.432" font-size="10.8" fill="#33424F" text-anchor="middle">Reference Handler（优先级 MAX）</text>
+  <text x="300.0" y="712.232" font-size="10.8" fill="#33424F" text-anchor="middle">Finalizer（MAX-2，清理 finalize 队列）</text>
+  <text x="300.0" y="728.032" font-size="10.8" fill="#33424F" text-anchor="middle">Common-Cleaner（Cleaner 公共线程）</text>
+  <text x="300.0" y="743.832" font-size="10.8" fill="#33424F" text-anchor="middle">process reaper 等</text>
+  <rect x="570" y="646" width="492" height="116" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="816.0" y="677.368" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">VM 基础设施线程</text>
+  <text x="816.0" y="697.368" font-size="10.3" fill="#33424F" text-anchor="middle">Signal Dispatcher：收 OS 信号并分发；SIGQUIT 触发栈转储</text>
+  <text x="816.0" y="712.668" font-size="10.3" fill="#33424F" text-anchor="middle">Attach Listener：按需启动，执行 jcmd/jstack 等 attach 命令</text>
+  <text x="816.0" y="727.9680000000001" font-size="10.3" fill="#33424F" text-anchor="middle">Service Thread：StringTable/SymbolTable/ResolvedMethodTable 等清理</text>
+  <text x="816.0" y="743.268" font-size="10.3" fill="#33424F" text-anchor="middle">Monitor Deflation Thread：空闲 monitor 异步回收</text>
+  <rect x="58" y="782" width="318" height="96" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="217.0" y="802.768" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">VMThread</text>
+  <text x="217.0" y="822.768" font-size="10.6" fill="#33424F" text-anchor="middle">单例「VM Thread」</text>
+  <text x="217.0" y="838.368" font-size="10.6" fill="#33424F" text-anchor="middle">按顺序执行 VM_Operation</text>
+  <text x="217.0" y="853.9680000000001" font-size="10.6" fill="#33424F" text-anchor="middle">safepoint 进入/退出的唯一执行者</text>
+  <text x="217.0" y="869.568" font-size="10.6" fill="#33424F" text-anchor="middle">见 Safepoint 页</text>
+  <rect x="396" y="782" width="318" height="96" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="555.0" y="803.168" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">GC 线程群</text>
+  <text x="555.0" y="823.168" font-size="10.4" fill="#33424F" text-anchor="middle">GC Thread#N：所有 GC 的 WorkerThread</text>
+  <text x="555.0" y="838.568" font-size="10.4" fill="#33424F" text-anchor="middle">G1 Conc#N：并发标记 worker</text>
+  <text x="555.0" y="853.968" font-size="10.4" fill="#33424F" text-anchor="middle">G1 Main Marker / G1 Refine#N / G1 Service</text>
+  <text x="555.0" y="869.368" font-size="10.4" fill="#33424F" text-anchor="middle">ZThread、Shenandoah 控制线程</text>
+  <rect x="734" y="782" width="328" height="96" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="898.0" y="803.168" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">编译、JFR 与辅助</text>
+  <text x="898.0" y="823.168" font-size="10.4" fill="#33424F" text-anchor="middle">CompilerThread：C1/C2 默认隐藏</text>
+  <text x="898.0" y="838.568" font-size="10.4" fill="#33424F" text-anchor="middle">JFR Recorder Thread（JavaThread）</text>
+  <text x="898.0" y="853.968" font-size="10.4" fill="#33424F" text-anchor="middle">JFR sampler（NonJavaThread）</text>
+  <text x="898.0" y="869.368" font-size="10.4" fill="#33424F" text-anchor="middle">AsyncLog Thread（-Xlog:async）</text>
+  <text x="58" y="912" font-size="11.6" fill="#33424F" text-anchor="start">排查提醒：线程名不是唯一身份（用户也可叫 CompilerThread0）；看 JavaThread 还是 NonJavaThread，要确认它有没有 Java 栈、</text>
+  <text x="58" y="934" font-size="11.6" fill="#33424F" text-anchor="start">是否出现在 java.lang.Thread 列表与 ThreadsList 中。</text>
+  <text x="58" y="970" font-size="11.5" fill="#4E5D69" text-anchor="start">GC 并发线程不是 WorkerThread：G1 Main Marker / G1 Service 等继承 ConcurrentGCThread，WorkerThread 才负责多线程任务分发。</text>
+  <text x="34" y="1054" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

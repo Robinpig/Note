@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="980" viewBox="0 0 1120 980" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="205" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="980" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.0" fill="#16232E" text-anchor="start" font-weight="700">从一个 JavaThread 对象到 Java 代码跑起来：创建握手、发布、call_run 与退出</text>
+  <text x="34" y="74" font-size="12.6" fill="#33424F" text-anchor="start">关键顺序：os::create_thread 返回时子线程停在 INITIALIZED；父线程完成 Threads::add 与对象发布后，才 os::start_thread 唤醒它</text>
+  <rect x="36" y="96" width="1048" height="296" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① 创建与启动：父子线程在 startThread_lock 上完成两次握手</text>
+  <rect x="58" y="144" width="192" height="118" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="154.0" y="175.03199999999998" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">new JavaThread</text>
+  <text x="154.0" y="195.03199999999998" font-size="11.0" fill="#33424F" text-anchor="middle">JavaThread 构造</text>
+  <text x="154.0" y="211.03199999999998" font-size="11.0" fill="#33424F" text-anchor="middle">分配 _SleepEvent/_parker</text>
+  <text x="154.0" y="227.03199999999998" font-size="11.0" fill="#33424F" text-anchor="middle">TSS::create / poll header</text>
+  <text x="154.0" y="243.03199999999998" font-size="11.0" fill="#33424F" text-anchor="middle">os::create_thread -&gt; pthread</text>
+  <path d="M 252 202 L 278 202" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="284" y="144" width="208" height="118" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="388.0" y="175.232" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">子线程初始化</text>
+  <text x="388.0" y="195.232" font-size="10.9" fill="#33424F" text-anchor="middle">thread_native_entry</text>
+  <text x="388.0" y="211.132" font-size="10.9" fill="#33424F" text-anchor="middle">record_stack_base_and_size</text>
+  <text x="388.0" y="227.032" font-size="10.9" fill="#33424F" text-anchor="middle">initialize_thread_current</text>
+  <text x="388.0" y="242.93200000000002" font-size="10.9" fill="#33424F" text-anchor="middle">设 tid / sigmask / FP state</text>
+  <path d="M 494 202 L 520 202" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <rect x="526" y="144" width="210" height="118" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="631.0" y="175.4" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">父子握手</text>
+  <text x="631.0" y="195.4" font-size="10.8" fill="#33424F" text-anchor="middle">子：state=INITIALIZED，notify</text>
+  <text x="631.0" y="211.20000000000002" font-size="10.8" fill="#33424F" text-anchor="middle">子：wait 直到 != INITIALIZED</text>
+  <text x="631.0" y="227.0" font-size="10.8" fill="#33424F" text-anchor="middle">父：等 ALLOCATED 变 INITIALIZED</text>
+  <text x="631.0" y="242.8" font-size="10.8" fill="#33424F" text-anchor="middle">create_thread 返回（线程暂停）</text>
+  <path d="M 738 202 L 764 202" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="770" y="144" width="292" height="118" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="916.0" y="175.368" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">发布到全局可见</text>
+  <text x="916.0" y="195.368" font-size="10.8" fill="#33424F" text-anchor="middle">Java: prepare() 或 VM: start_internal_daemon()</text>
+  <text x="916.0" y="211.168" font-size="10.8" fill="#33424F" text-anchor="middle">Threads::add -&gt; 新 ThreadsList</text>
+  <text x="916.0" y="226.968" font-size="10.8" fill="#33424F" text-anchor="middle">java_lang_Thread.release_set_thread</text>
+  <text x="916.0" y="242.768" font-size="10.8" fill="#33424F" text-anchor="middle">Thread::start -&gt; os::start_thread</text>
+  <rect x="58" y="286" width="300" height="76" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="208.0" y="311.8" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">子线程醒来：call_run()</text>
+  <text x="208.0" y="331.8" font-size="11.2" fill="#33424F" text-anchor="middle">NMT 注册栈 -&gt; Jfr::on_thread_start</text>
+  <text x="208.0" y="348.0" font-size="11.2" fill="#33424F" text-anchor="middle">pre_run() -&gt; run() -&gt; post_run()</text>
+  <path d="M 360 324 L 388 324" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="394" y="286" width="320" height="76" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="554.0" y="303.968" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">JavaThread::run() 初始化</text>
+  <text x="554.0" y="323.968" font-size="11.0" fill="#33424F" text-anchor="middle">TLAB / guard pages / cache_global_variables</text>
+  <text x="554.0" y="339.968" font-size="11.0" fill="#33424F" text-anchor="middle">_thread_new -&gt; _thread_in_vm + fence</text>
+  <text x="554.0" y="355.968" font-size="11.0" fill="#33424F" text-anchor="middle">JFR / JVMTI / active_handles / pretouch</text>
+  <path d="M 716 324 L 744 324" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="750" y="286" width="312" height="76" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="906.0" y="304.0" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">thread_main_inner()</text>
+  <text x="906.0" y="324.0" font-size="11.0" fill="#33424F" text-anchor="middle">entry_point()(this, this)</text>
+  <text x="906.0" y="340.0" font-size="11.0" fill="#33424F" text-anchor="middle">普通 Java 线程的入口 thread_entry</text>
+  <text x="906.0" y="356.0" font-size="11.0" fill="#33424F" text-anchor="middle">-&gt; JavaCalls::call_virtual(Thread.run)</text>
+  <text x="58" y="382" font-size="11.9" fill="#33424F" text-anchor="start">Thread::start 还负责把 java.lang.Thread 的 threadStatus 设为 RUNNABLE；os::start_thread 先写 OSThread RUNNABLE，再通知 startThread_lock。</text>
+  <rect x="36" y="412" width="1048" height="326" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="443" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② 退出：先让 Java 世界看见 TERMINATED、join 返回，再拆资源、移出线程表、延迟释放 C++ 对象</text>
+  <rect x="58" y="458" width="238" height="108" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="177.0" y="484.368" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">JavaThread::exit()</text>
+  <text x="177.0" y="504.368" font-size="10.8" fill="#33424F" text-anchor="middle">dispatchUncaughtException</text>
+  <text x="177.0" y="520.168" font-size="10.8" fill="#33424F" text-anchor="middle">Thread.exit() / JVMTI thread-end</text>
+  <text x="177.0" y="535.968" font-size="10.8" fill="#33424F" text-anchor="middle">set_terminated(_thread_exiting)</text>
+  <text x="177.0" y="551.768" font-size="10.8" fill="#33424F" text-anchor="middle">ThreadService tracker 更新</text>
+  <path d="M 298 512 L 322 512" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="328" y="458" width="238" height="108" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="447.0" y="484.368" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">ensure_join()</text>
+  <text x="447.0" y="504.368" font-size="10.8" fill="#33424F" text-anchor="middle">锁住 Thread 对象</text>
+  <text x="447.0" y="520.168" font-size="10.8" fill="#33424F" text-anchor="middle">status = TERMINATED</text>
+  <text x="447.0" y="535.968" font-size="10.8" fill="#33424F" text-anchor="middle">release_set_thread(threadObj, null)</text>
+  <text x="447.0" y="551.768" font-size="10.8" fill="#33424F" text-anchor="middle">notify_all 唤醒 join 等待者</text>
+  <path d="M 568 512 L 592 512" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="598" y="458" width="238" height="108" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="717.0" y="484.368" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">释放 Java 侧资源</text>
+  <text x="717.0" y="504.368" font-size="10.8" fill="#33424F" text-anchor="middle">释放 JNI 活动/空闲句柄块</text>
+  <text x="717.0" y="520.168" font-size="10.8" fill="#33424F" text-anchor="middle">remove stack guard pages</text>
+  <text x="717.0" y="535.968" font-size="10.8" fill="#33424F" text-anchor="middle">retire TLAB</text>
+  <text x="717.0" y="551.768" font-size="10.8" fill="#33424F" text-anchor="middle">JVMTI cleanup_thread</text>
+  <path d="M 838 512 L 862 512" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="868" y="458" width="194" height="108" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="965.0" y="484.904" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">Threads::remove</text>
+  <text x="965.0" y="504.904" font-size="10.5" fill="#33424F" text-anchor="middle">detach BarrierSet</text>
+  <text x="965.0" y="520.404" font-size="10.5" fill="#33424F" text-anchor="middle">移除 SMR ThreadsList</text>
+  <text x="965.0" y="535.904" font-size="10.5" fill="#33424F" text-anchor="middle">最后非 daemon -&gt; notify</text>
+  <text x="965.0" y="551.404" font-size="10.5" fill="#33424F" text-anchor="middle">set _thread_terminated</text>
+  <rect x="58" y="590" width="440" height="82" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="278.0" y="611.236" font-size="12.3" fill="#16232E" text-anchor="middle" font-weight="600">post_run() -&gt; smr_delete()</text>
+  <text x="278.0" y="631.236" font-size="10.8" fill="#33424F" text-anchor="middle">unregister NMT stack</text>
+  <text x="278.0" y="647.036" font-size="10.8" fill="#33424F" text-anchor="middle">smr_delete()：等待无 hazard ptr 保护后才 delete this</text>
+  <text x="278.0" y="662.836" font-size="10.8" fill="#33424F" text-anchor="middle">析构时 add_oop_handles_for_release() 交给 ServiceThread</text>
+  <rect x="524" y="590" width="538" height="82" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="793.0" y="619.136" font-size="12.3" fill="#16232E" text-anchor="middle" font-weight="600">为什么不是 exit() 里直接 delete</text>
+  <text x="793.0" y="639.136" font-size="10.8" fill="#33424F" text-anchor="middle">exit 返回后仍在 call_run 的 run() 栈上，thread 指针还要保证有效</text>
+  <text x="793.0" y="654.9359999999999" font-size="10.8" fill="#33424F" text-anchor="middle">C++ 对象删除与 ThreadsList 快照、OopHandle 释放解耦，避免并发遍历踩空</text>
+  <text x="58" y="712" font-size="11.9" fill="#33424F" text-anchor="start">JavaThread::exit() 结束后由 post_run() 负责 smr_delete；非 Java 线程则走 NonJavaThread::post_run()：移出链表、NMT 注销、清 TLS、OSThread 置 ZOMBIE。</text>
+  <rect x="36" y="754" width="1048" height="158" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="785" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">③ 三条特殊路径：主线程、JNI attach、虚拟线程</text>
+  <rect x="58" y="800" width="318" height="84" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="217.0" y="814.7040000000001" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">主线程（primordial）</text>
+  <text x="217.0" y="834.7040000000001" font-size="10.6" fill="#33424F" text-anchor="middle">不调用 pthread_create/os::start_thread</text>
+  <text x="217.0" y="850.3040000000001" font-size="10.6" fill="#33424F" text-anchor="middle">当前进程主线程直接 new JavaThread()</text>
+  <text x="217.0" y="865.9040000000001" font-size="10.6" fill="#33424F" text-anchor="middle">TLS + 栈尺寸 -&gt; set_as_starting_thread</text>
+  <text x="217.0" y="881.504" font-size="10.6" fill="#33424F" text-anchor="middle">再登记 ThreadsList 并构造 main Thread 对象</text>
+  <rect x="396" y="800" width="318" height="84" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="555.0" y="814.7040000000001" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">JNI AttachCurrentThread</text>
+  <text x="555.0" y="834.7040000000001" font-size="10.6" fill="#33424F" text-anchor="middle">create_attaching_thread()（跳过枚举）</text>
+  <text x="555.0" y="850.3040000000001" font-size="10.6" fill="#33424F" text-anchor="middle">初始化 TLS/栈/句柄 -&gt; Threads::add</text>
+  <text x="555.0" y="865.9040000000001" font-size="10.6" fill="#33424F" text-anchor="middle">allocate_threadObj 构造 j.l.Thread</text>
+  <text x="555.0" y="881.504" font-size="10.6" fill="#33424F" text-anchor="middle">置 done_attaching，回到 _thread_in_native</text>
+  <rect x="734" y="800" width="328" height="84" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="898.0" y="814.7040000000001" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">虚拟线程挂载</text>
+  <text x="898.0" y="834.7040000000001" font-size="10.6" fill="#33424F" text-anchor="middle">不创建新 JavaThread</text>
+  <text x="898.0" y="850.3040000000001" font-size="10.6" fill="#33424F" text-anchor="middle">堆上的 VirtualThread 挂到 carrier</text>
+  <text x="898.0" y="865.9040000000001" font-size="10.6" fill="#33424F" text-anchor="middle">JavaThread::_vthread 指向当前挂载者</text>
+  <text x="898.0" y="881.504" font-size="10.6" fill="#33424F" text-anchor="middle">卸载时保留 Continuation/栈块</text>
+  <text x="34" y="964" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

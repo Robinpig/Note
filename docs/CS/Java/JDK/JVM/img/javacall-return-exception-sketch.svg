@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="900" viewBox="0 0 1120 900" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="317" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="900" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.8" fill="#16232E" text-anchor="start" font-weight="700">JavaCalls 的返回与异常：call_stub 结束、pending exception 与 forward_exception</text>
+  <text x="34" y="74" font-size="12.2" fill="#33424F" text-anchor="start">正常返回靠 call_stub 按 result_type 写回寄存器；Java 抛异常靠 entry frame 的 catch_exception 把异常落成 pending exception</text>
+  <rect x="36" y="96" width="1048" height="214" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="126" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 正常返回：call_stub 的尾声 + call_helper 的 oop 兜底</text>
+  <rect x="58" y="142" width="224" height="84" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="170.0" y="164.858" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">Java 方法 return</text>
+  <text x="170.0" y="183.858" font-size="10.3" fill="#33424F" text-anchor="middle">结果在 rax（整数/引用/长整型）</text>
+  <text x="170.0" y="199.15800000000002" font-size="10.3" fill="#33424F" text-anchor="middle">或 xmm0（float/double）</text>
+  <text x="170.0" y="214.458" font-size="10.3" fill="#33424F" text-anchor="middle">栈由被调/适配器恢复</text>
+  <path d="M 284 184 L 312 184" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="318" y="142" width="264" height="84" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="450.0" y="157.37599999999998" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">call_stub 写回 result</text>
+  <text x="450.0" y="176.37599999999998" font-size="10.2" fill="#33424F" text-anchor="middle">按 result_type 分支：</text>
+  <text x="450.0" y="191.57599999999996" font-size="10.2" fill="#33424F" text-anchor="middle">T_OBJECT/T_LONG -&gt; movq rax</text>
+  <text x="450.0" y="206.77599999999998" font-size="10.2" fill="#33424F" text-anchor="middle">T_FLOAT/T_DOUBLE -&gt; movss/movsd xmm0</text>
+  <text x="450.0" y="221.97599999999997" font-size="10.2" fill="#33424F" text-anchor="middle">其余 -&gt; movl eax</text>
+  <path d="M 584 184 L 612 184" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="618" y="142" width="204" height="84" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="720.0" y="164.976" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">恢复 call_stub 栈</text>
+  <text x="720.0" y="183.976" font-size="10.2" fill="#33424F" text-anchor="middle">lea rsp, rsp_after_call</text>
+  <text x="720.0" y="199.176" font-size="10.2" fill="#33424F" text-anchor="middle">恢复 rbx/r12-r15/xmm/mxcsr</text>
+  <text x="720.0" y="214.376" font-size="10.2" fill="#33424F" text-anchor="middle">vzeroupper; pop rbp; ret</text>
+  <path d="M 824 184 L 852 184" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="858" y="142" width="204" height="84" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="960.0" y="157.37599999999998" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">回到 call_helper</text>
+  <text x="960.0" y="176.37599999999998" font-size="10.2" fill="#33424F" text-anchor="middle">result 指针已写入</text>
+  <text x="960.0" y="191.57599999999996" font-size="10.2" fill="#33424F" text-anchor="middle">若是引用类型：</text>
+  <text x="960.0" y="206.77599999999998" font-size="10.2" fill="#33424F" text-anchor="middle">set_vm_result_oop</text>
+  <text x="960.0" y="221.97599999999997" font-size="10.2" fill="#33424F" text-anchor="middle">后续由 wrapper 析构</text>
+  <text x="58" y="258" font-size="11.3" fill="#33424F" text-anchor="start">为什么要 result_val_address 在循环/优化器外算：call_stub 的 C++ 调用若直接串表达式，C2 可能把 result 地址优化掉；源码注释专门提醒这个坑。</text>
+  <text x="58" y="284" font-size="11.3" fill="#33424F" text-anchor="start">call_stub 返回后 call_helper 立刻执行 link.result() 并（引用结果）存 vm_result_oop；随后退出 JavaCallWrapper 作用域，才允许析构阻塞。</text>
+  <rect x="36" y="326" width="1048" height="346" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="356" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 异常返回：Java 栈展开到 entry frame 后，异常怎么变回 C++ 能检查的 pending exception</text>
+  <rect x="58" y="372" width="228" height="106" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="172.0" y="398.608" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">Java 代码抛异常</text>
+  <text x="172.0" y="417.608" font-size="10.1" fill="#33424F" text-anchor="middle">展开线程栈：</text>
+  <text x="172.0" y="432.708" font-size="10.1" fill="#33424F" text-anchor="middle">解释器/编译帧逐个查异常表</text>
+  <text x="172.0" y="447.808" font-size="10.1" fill="#33424F" text-anchor="middle">若都没有 handler，</text>
+  <text x="172.0" y="462.908" font-size="10.1" fill="#33424F" text-anchor="middle">展开到 call_stub entry frame</text>
+  <path d="M 288 425 L 316 425" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="322" y="372" width="256" height="106" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="450.0" y="398.57599999999996" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">异常路由：找 handler</text>
+  <text x="450.0" y="417.57599999999996" font-size="10.1" fill="#33424F" text-anchor="middle">SharedRuntime::</text>
+  <text x="450.0" y="432.676" font-size="10.1" fill="#33424F" text-anchor="middle">exception_handler_for_return_address</text>
+  <text x="450.0" y="447.77599999999995" font-size="10.1" fill="#33424F" text-anchor="middle">entry frame 无 Java handler</text>
+  <text x="450.0" y="462.876" font-size="10.1" fill="#33424F" text-anchor="middle">返回 catch_exception_entry</text>
+  <path d="M 580 425 L 608 425" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="614" y="372" width="236" height="106" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="732.0" y="398.57599999999996" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">catch_exception_entry</text>
+  <text x="732.0" y="417.57599999999996" font-size="10.1" fill="#33424F" text-anchor="middle">rax = exception oop</text>
+  <text x="732.0" y="432.676" font-size="10.1" fill="#33424F" text-anchor="middle">存入 Thread::_pending_exception</text>
+  <text x="732.0" y="447.77599999999995" font-size="10.1" fill="#33424F" text-anchor="middle">record file/line</text>
+  <text x="732.0" y="462.876" font-size="10.1" fill="#33424F" text-anchor="middle">then 跳回 _call_stub_return_address</text>
+  <path d="M 852 425 L 880 425" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="886" y="372" width="176" height="106" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="974.0" y="406.126" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">call_stub 尾声</text>
+  <text x="974.0" y="425.126" font-size="10.1" fill="#33424F" text-anchor="middle">按原路径写回（内容无意义）</text>
+  <text x="974.0" y="440.226" font-size="10.1" fill="#33424F" text-anchor="middle">恢复栈与寄存器</text>
+  <text x="974.0" y="455.32599999999996" font-size="10.1" fill="#33424F" text-anchor="middle">返回到 call_helper</text>
+  <rect x="58" y="500" width="470" height="104" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="293.0" y="525.576" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">回到 C++：wrapper 析构与 CHECK</text>
+  <text x="293.0" y="544.576" font-size="10.1" fill="#33424F" text-anchor="middle">wrapper 析构：Java -&gt; vm、恢复 H0/A0、释放 H1</text>
+  <text x="293.0" y="559.676" font-size="10.1" fill="#33424F" text-anchor="middle">若 pending exception 且 has_last_Java_frame：</text>
+  <text x="293.0" y="574.7760000000001" font-size="10.1" fill="#33424F" text-anchor="middle">StackWatermarkSet::after_unwind(thread)</text>
+  <text x="293.0" y="589.876" font-size="10.1" fill="#33424F" text-anchor="middle">call_helper 返回，调用方 CHECK 宏发现 pending exception</text>
+  <rect x="554" y="500" width="508" height="104" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="808.0" y="533.1260000000001" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">另一条相关路径：forward_exception</text>
+  <text x="808.0" y="552.1260000000001" font-size="10.1" fill="#33424F" text-anchor="middle">运行时调用/本机桩发现 pending exception 后，</text>
+  <text x="808.0" y="567.2260000000001" font-size="10.1" fill="#33424F" text-anchor="middle">不经过 catch_exception，而是调用 exception_handler_for_return_address，</text>
+  <text x="808.0" y="582.3260000000001" font-size="10.1" fill="#33424F" text-anchor="middle">把 rax 设为异常、rbx 设为 handler、rdx 设为 throwing pc，jmp rbx 进入 Java handler</text>
+  <text x="58" y="640" font-size="11.4" fill="#33424F" text-anchor="start">区分：catch_exception 用于“Java 异常穿出 VM→Java 调用边界”；forward_exception 用于“Java 内部调用运行时后带着 pending exception 回到 Java 帧”。</text>
+  <rect x="36" y="690" width="1048" height="172" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="720" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">③ 一次 JavaCalls 失败时各层看到的信号</text>
+  <rect x="58" y="732" width="320" height="100" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="218.0" y="762.8580000000001" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">Java 层</text>
+  <text x="218.0" y="781.8580000000001" font-size="10.3" fill="#33424F" text-anchor="middle">抛出的 Throwable 对象</text>
+  <text x="218.0" y="797.158" font-size="10.3" fill="#33424F" text-anchor="middle">栈顶包含真实 Java 帧；</text>
+  <text x="218.0" y="812.4580000000001" font-size="10.3" fill="#33424F" text-anchor="middle">entry frame/call_stub 不显示为 Java 帧</text>
+  <rect x="392" y="732" width="320" height="100" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="552.0" y="762.8580000000001" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">HotSpot C++ 层</text>
+  <text x="552.0" y="781.8580000000001" font-size="10.3" fill="#33424F" text-anchor="middle">Thread::_pending_exception != nullptr</text>
+  <text x="552.0" y="797.158" font-size="10.3" fill="#33424F" text-anchor="middle">result 内容未定义</text>
+  <text x="552.0" y="812.4580000000001" font-size="10.3" fill="#33424F" text-anchor="middle">CHECK_(default_value) 提前返回</text>
+  <rect x="726" y="732" width="340" height="100" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="896.0" y="762.8580000000001" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">JNI 层</text>
+  <text x="896.0" y="781.8580000000001" font-size="10.3" fill="#33424F" text-anchor="middle">JNI_ENTRY 返回路径检查 pending exception</text>
+  <text x="896.0" y="797.158" font-size="10.3" fill="#33424F" text-anchor="middle">Call*Method 返回默认值（0/null）</text>
+  <text x="896.0" y="812.4580000000001" font-size="10.3" fill="#33424F" text-anchor="middle">随后 ExceptionCheck 才看得到</text>
+  <text x="34" y="884" font-size="11.6" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="920" viewBox="0 0 1120 920" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="97" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="920" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.5" fill="#16232E" text-anchor="start" font-weight="700">HandleArea 与 HandleMark：Arena 水位上的分配、回滚与借用</text>
+  <text x="34" y="74" font-size="13.4" fill="#33424F" text-anchor="start">HandleArea 用 Arena 的 bump 指针分配 cell；HandleMark 保存并恢复四个水位字段；回收即回滚，不逐个 free</text>
+  <rect x="36" y="96" width="1048" height="272" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① HandleArea：Arena 子类，cell 从 Chunk 的 bump 区切出来</text>
+  <rect x="62" y="148" width="220" height="92" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="172.0" y="173.57" font-size="13.5" fill="#16232E" text-anchor="middle" font-weight="600">Chunk 0：tiny</text>
+  <text x="172.0" y="193.57" font-size="11.5" fill="#33424F" text-anchor="middle">构造时按 tiny_size</text>
+  <text x="172.0" y="210.07" font-size="11.5" fill="#33424F" text-anchor="middle">LP64 下 216B</text>
+  <text x="172.0" y="226.57" font-size="11.5" fill="#33424F" text-anchor="middle">（含 Chunk 头）</text>
+  <path d="M 284 194 L 326 194" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="332" y="148" width="300" height="92" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="482.0" y="181.72" font-size="13.5" fill="#16232E" text-anchor="middle" font-weight="600">Chunk 1：首次 grow 的块</text>
+  <text x="482.0" y="201.72" font-size="11.6" fill="#33424F" text-anchor="middle">len = MAX2(align(x), Chunk::size)</text>
+  <text x="482.0" y="218.32" font-size="11.6" fill="#33424F" text-anchor="middle">Chunk::size = 32K − slack（约 32KB 级）</text>
+  <path d="M 634 194 L 676 194" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="682" y="148" width="220" height="92" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="792.0" y="181.72" font-size="13.5" fill="#16232E" text-anchor="middle" font-weight="600">Chunk 2（如果继续增长）</text>
+  <text x="792.0" y="201.72" font-size="11.6" fill="#33424F" text-anchor="middle">仍挂在 _chunk 链上</text>
+  <text x="792.0" y="218.32" font-size="11.6" fill="#33424F" text-anchor="middle">_chunk-&gt;next() 依次相连</text>
+  <rect x="924" y="148" width="138" height="92" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="993.0" y="173.528" font-size="12.9" fill="#16232E" text-anchor="middle" font-weight="600">Arena 水位</text>
+  <text x="993.0" y="193.528" font-size="11.4" fill="#33424F" text-anchor="middle">_first / _chunk</text>
+  <text x="993.0" y="209.928" font-size="11.4" fill="#33424F" text-anchor="middle">_hwm / _max</text>
+  <text x="993.0" y="226.32799999999997" font-size="11.4" fill="#33424F" text-anchor="middle">_size_in_bytes</text>
+  <text x="62" y="276" font-size="12.1" fill="#33424F" text-anchor="start">分配快路径：HandleArea::real_allocate_handle → Arena::internal_amalloc(oopSize)；若 _max − _hwm ≥ oopSize，</text>
+  <text x="62" y="300" font-size="12.1" fill="#33424F" text-anchor="start">取 old = _hwm，_hwm += oopSize，返回 old；否则 Arena::grow(oopSize) 挂新 Chunk 到 _chunk-&gt;next()。</text>
+  <text x="62" y="328" font-size="12.1" fill="#33424F" text-anchor="start">oopSize = sizeof(char*) = 8B（LP64），一个 cell 一个指针宽；Arena 构造用 MemTag 与 Tag::tag_ha；</text>
+  <text x="62" y="352" font-size="12.1" fill="#33424F" text-anchor="start">_prev 链接更外层 HandleArea，当前 Thread 构造传 nullptr；oops_do 末尾会递归遍历非空 _prev。</text>
+  <rect x="36" y="384" width="1048" height="320" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="415" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② HandleMark：保存 (chunk, hwm, max, size)，析构回滚；HandleMarkCleaner 借用下方的 mark</text>
+  <rect x="58" y="430" width="310" height="82" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="213.0" y="458.71999999999997" font-size="13.5" fill="#16232E" text-anchor="middle" font-weight="600">Thread 根 HandleMark</text>
+  <text x="213.0" y="478.71999999999997" font-size="11.6" fill="#33424F" text-anchor="middle">Thread 构造函数里 new HandleMark(this)</text>
+  <text x="213.0" y="495.32" font-size="11.6" fill="#33424F" text-anchor="middle">作为锚点；堆分配（operator new → mtThread）</text>
+  <rect x="58" y="526" width="310" height="72" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="213.0" y="549.756" font-size="13.3" fill="#16232E" text-anchor="middle" font-weight="600">HandleMark hm1（作用域内嵌套=2）</text>
+  <text x="213.0" y="569.756" font-size="11.5" fill="#33424F" text-anchor="middle">保存 _chunk / _hwm / _max / _size_in_bytes</text>
+  <text x="213.0" y="586.256" font-size="11.5" fill="#33424F" text-anchor="middle">分配 h1、h2 …；_last_handle_mark 指向 hm1</text>
+  <rect x="58" y="612" width="310" height="56" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="213.0" y="636.006" font-size="13.3" fill="#16232E" text-anchor="middle" font-weight="600">HandleMark hm2（嵌套=3）</text>
+  <text x="213.0" y="656.006" font-size="11.5" fill="#33424F" text-anchor="middle">再保存一套四元组；分配 h3 …</text>
+  <path d="M 370 566 L 410 524" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="416" y="430" width="300" height="122" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="566.0" y="454.538" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">~HandleMark 的回滚动作</text>
+  <text x="566.0" y="474.538" font-size="11.3" fill="#33424F" text-anchor="middle">1. 若 _chunk-&gt;next() != nullptr：</text>
+  <text x="566.0" y="490.838" font-size="11.3" fill="#33424F" text-anchor="middle">   chop_later_chunks() 把后续块还池</text>
+  <text x="566.0" y="507.13800000000003" font-size="11.3" fill="#33424F" text-anchor="middle">2. 写回 _chunk / _hwm / _max</text>
+  <text x="566.0" y="523.438" font-size="11.3" fill="#33424F" text-anchor="middle">3. 写回 _size_in_bytes</text>
+  <text x="566.0" y="539.738" font-size="11.3" fill="#33424F" text-anchor="middle">4. 嵌套--；链表回到 previous mark</text>
+  <rect x="732" y="430" width="330" height="122" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="897.0" y="462.688" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">HandleMarkCleaner（更快）</text>
+  <text x="897.0" y="482.688" font-size="11.3" fill="#33424F" text-anchor="middle">不保存现场：构造对 last_handle_mark()-&gt;push()</text>
+  <text x="897.0" y="498.988" font-size="11.3" fill="#33424F" text-anchor="middle">析构调 pop_and_restore()</text>
+  <text x="897.0" y="515.288" font-size="11.3" fill="#33424F" text-anchor="middle">依赖调用链下方已有真正的 HandleMark</text>
+  <text x="897.0" y="531.588" font-size="11.3" fill="#33424F" text-anchor="middle">（常见是 JavaCalls::call_helper）</text>
+  <rect x="732" y="568" width="330" height="92" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="897.0" y="585.56" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">使用边界</text>
+  <text x="897.0" y="605.56" font-size="11.3" fill="#33424F" text-anchor="middle">VM_ENTRY_BASE / JRT_BLOCK_ENTRY / JVMCI</text>
+  <text x="897.0" y="621.8599999999999" font-size="11.3" fill="#33424F" text-anchor="middle">Zero 解释器用它</text>
+  <text x="897.0" y="638.16" font-size="11.3" fill="#33424F" text-anchor="middle">ThreadInVMfromUnknown 不用：</text>
+  <text x="897.0" y="654.4599999999999" font-size="11.3" fill="#33424F" text-anchor="middle">可能回收调用者 Handle</text>
+  <text x="58" y="686" font-size="12.1" fill="#33424F" text-anchor="start">HandleMark 析构若开了新 Chunk，先写回 _size_in_bytes 再 Chop 后续块，避免 NMT 统计短暂超过 Chunk 总大小。</text>
+  <text x="58" y="710" font-size="12.1" fill="#33424F" text-anchor="start">ZapVMHandleArea（develop，debug 默认 true）恢复后把回滚区间填 0xBC，让 use-after-pop 尽早暴露。</text>
+  <rect x="36" y="720" width="1048" height="166" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="751" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">③ 调试门禁与 metadata handles：两种“句柄”不要混在一起</text>
+  <rect x="58" y="760" width="236" height="94" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="176.0" y="786.646" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">assert_handle_mark_nesting</text>
+  <text x="176.0" y="806.646" font-size="11.3" fill="#33424F" text-anchor="middle">ASSERT：嵌套 &gt; 1 且 NoHandleMark==0</text>
+  <text x="176.0" y="822.9459999999999" font-size="11.3" fill="#33424F" text-anchor="middle">否则报 memory leak</text>
+  <text x="176.0" y="839.246" font-size="11.3" fill="#33424F" text-anchor="middle">或 inside NoHandleMark</text>
+  <rect x="312" y="760" width="236" height="94" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="430.0" y="786.56" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">NoHandleMark / Reset</text>
+  <text x="430.0" y="806.56" font-size="11.4" fill="#33424F" text-anchor="middle">NoHandleMark：作用域内禁止分配</text>
+  <text x="430.0" y="822.9599999999999" font-size="11.4" fill="#33424F" text-anchor="middle">JRT_LEAF / VM_LEAF_BASE 默认装上</text>
+  <text x="430.0" y="839.3599999999999" font-size="11.4" fill="#33424F" text-anchor="middle">ResetNoHandleMark：临时清零计数放行</text>
+  <rect x="566" y="760" width="236" height="94" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="684.0" y="786.56" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">MetadataHandle</text>
+  <text x="684.0" y="806.56" font-size="11.4" fill="#33424F" text-anchor="middle">MethodHandle / ConstantPoolHandle</text>
+  <text x="684.0" y="822.9599999999999" font-size="11.4" fill="#33424F" text-anchor="middle">线程 _metadata_handles 数组</text>
+  <text x="684.0" y="839.3599999999999" font-size="11.4" fill="#33424F" text-anchor="middle">push/remove；不是 GC 根</text>
+  <rect x="820" y="760" width="236" height="94" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="938.0" y="786.56" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">线程根 mark 的生命周期</text>
+  <text x="938.0" y="806.56" font-size="11.4" fill="#33424F" text-anchor="middle">Thread 构造 new HandleMark(this)</text>
+  <text x="938.0" y="822.9599999999999" font-size="11.4" fill="#33424F" text-anchor="middle">Thread 析构先 delete 根 mark</text>
+  <text x="938.0" y="839.3599999999999" font-size="11.4" fill="#33424F" text-anchor="middle">再 delete handle_area()</text>
+  <text x="34" y="904" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

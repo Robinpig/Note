@@ -107,7 +107,7 @@ Claude Code 的 agent teams 走的是 mailbox 架构；DSH 则把任务板寄生
 | 产品 / 框架 | 形态 | 关键机制与取舍 |
 | :--- | :--- | :--- |
 | [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/Subagents.md) | SubAgent + agent teams | subagent 独立上下文、自定义系统提示/工具/权限，自行发请求并计入同一用量限额；description 决定委派且每轮占上下文，合计过大有启动告警；Explore / Plan 只读且不带项目记忆；可 deny `Agent` 工具禁止一切委派；hook 用 `agent_id` 区分 subagent 调用 |
-| [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/MultiAgent.md) | Multi-Agent V2 运行时 | `ThreadSpawn` 派生、角色配置、消息板与关系图；`MultiAgentMode` 默认 `ExplicitRequestOnly`，`Proactive` 绑定高推理档；子 Agent 不再被鼓励继续派生；权限不天然继承 |
+| [Codex](/docs/CS/AI/Codex/MultiAgent.md) | Multi-Agent V2 运行时 | `ThreadSpawn` 派生、角色配置、消息板与关系图；`MultiAgentMode` 默认 `ExplicitRequestOnly`，`Proactive` 绑定高推理档；子 Agent 不再被鼓励继续派生；权限不天然继承 |
 | [DSH](/docs/CS/AI/LLM/Agent/Product/DSH/SubagentTeam.md) | provider seam + 共享任务板 | 没有 harness 级独立编排循环；`subagent` 负责「怎么跑」（fork / spawn / external），`team` 负责「谁干什么」，结果经 catalog / delivery / inbox 回父 Agent |
 | [AgentScopeJava](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Team.md) | 团队（图） | 看板 + 邮箱；状态机与 `blockedBy`；`putIfVersion` 乐观锁；成员独立 session，可跨副本；恢复上下文；Lead 综合最终答案 |
 | [cc-haha](/docs/CS/AI/LLM/Agent/Product/CcHaha/AgentTeams.md) | Agent Teams UI + Dynamic Workflow | 桌面 Teams 是引擎快照的派生可视化；`WorkflowTool` 让模型写编排脚本在 Node `vm` 中运行，含权限检查与启用门控 |
@@ -144,7 +144,7 @@ Claude Code 的 agent teams 走的是 mailbox 架构；DSH 则把任务板寄生
 - [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md) / [Paradigm](/docs/CS/AI/LLM/Agent/Theory/Paradigm.md) / [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md)
 - [Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md) / [Security](/docs/CS/AI/LLM/Agent/Theory/Security.md) / [Evaluation](/docs/CS/AI/LLM/Agent/Theory/Evaluation.md)
 - [DSH SubagentTeam](/docs/CS/AI/LLM/Agent/Product/DSH/SubagentTeam.md) / [AgentScopeJava Team](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Team.md)
-- [ClaudeCode Subagents](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/Subagents.md) / [Codex MultiAgent](/docs/CS/AI/LLM/Agent/Product/Codex/MultiAgent.md)
+- [ClaudeCode Subagents](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/Subagents.md) / [Codex MultiAgent](/docs/CS/AI/Codex/MultiAgent.md)
 - [A2A](/docs/CS/AI/LLM/Protocol/A2A.md) / [MCP](/docs/CS/AI/LLM/Protocol/MCP.md)
 
 ## References

@@ -1084,7 +1084,7 @@ AgentScope 的选择是**把 Harness 层的能力直接做进 Framework 核心**
 
 ### AgentScope vs Coding Agents
 
-和 [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md)、[Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md)、[DSH](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md) 这些编程 Agent 比，AgentScope 的定位更基础——它不预设"用户是开发者、Agent 写代码"这种场景，而是提供一个可以包装任意模型、接入任意工具、通过中间件扩展行为的通用框架。编码场景只是其中一个 Toolkit（Bash / Grep / Read / Write / Edit）。
+和 [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md)、[Codex](/docs/CS/AI/Codex/Codex.md)、[DSH](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md) 这些编程 Agent 比，AgentScope 的定位更基础——它不预设"用户是开发者、Agent 写代码"这种场景，而是提供一个可以包装任意模型、接入任意工具、通过中间件扩展行为的通用框架。编码场景只是其中一个 Toolkit（Bash / Grep / Read / Write / Edit）。
 
 反过来说，如果要在 AgentScope 上搭一个 Coding Agent，需要自己加 Shell 执行环境（Bubblewrap / Daytona）、文件系统权限模型、PTY 支持这些东西——这些在 Claude Code / Codex 里是 Harness 内置的。AgentScope 给的是脚手架，不是成品。
 

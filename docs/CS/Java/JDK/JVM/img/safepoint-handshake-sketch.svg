@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="900" viewBox="0 0 1120 900" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="127" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="900" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.5" fill="#16232E" text-anchor="start" font-weight="700">全局 safepoint 以外的第二种停顿：Thread-Local Handshake</text>
+  <text x="34" y="74" font-size="13.3" fill="#33424F" text-anchor="start">handshake 只针对一个目标线程；执行者可以是发起线程、目标线程自己或 VMThread，关键是目标必须处于 handshake-safe 状态</text>
+  <rect x="36" y="96" width="512" height="680" rx="12" fill="#F8F6EE" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① 全局 safepoint</text>
+  <text x="58" y="140" font-size="12.0" fill="#33424F" text-anchor="start">• VMOperation 置全局 _state=_synchronizing；</text>
+  <text x="58" y="167" font-size="12.0" fill="#33424F" text-anchor="start">  给所有 JavaThread arm local poll。</text>
+  <text x="58" y="194" font-size="12.0" fill="#33424F" text-anchor="start">• 所有正在跑的线程都要到 poll；</text>
+  <text x="58" y="221" font-size="12.0" fill="#33424F" text-anchor="start">  等 _waiting_to_block == 0 才继续。</text>
+  <text x="58" y="248" font-size="12.0" fill="#33424F" text-anchor="start">• 停顿范围 = 整个 VM；成本随线程数增长。</text>
+  <text x="58" y="275" font-size="12.0" fill="#33424F" text-anchor="start">• 适合：GC、全局去优化、Thread dump。</text>
+  <rect x="58" y="330" width="460" height="108" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="288.0" y="355.432" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">全局屏障</text>
+  <text x="288.0" y="375.432" font-size="11.3" fill="#33424F" text-anchor="middle">VMThread: arm 每个线程 poll</text>
+  <text x="288.0" y="391.732" font-size="11.3" fill="#33424F" text-anchor="middle">JavaThread: poll 命中 → block()</text>
+  <text x="288.0" y="408.03200000000004" font-size="11.3" fill="#33424F" text-anchor="middle">wait_barrier.wait(counter)</text>
+  <text x="288.0" y="424.332" font-size="11.3" fill="#33424F" text-anchor="middle">所有线程停稳 → VM 操作 → disarm</text>
+  <rect x="58" y="470" width="460" height="100" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="288.0" y="499.55" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">WaitBarrier 的作用</text>
+  <text x="288.0" y="519.55" font-size="11.3" fill="#33424F" text-anchor="middle">armed(tag) 后，任何 wait(tag) 都阻塞</text>
+  <text x="288.0" y="535.8499999999999" font-size="11.3" fill="#33424F" text-anchor="middle">直到 VMThread disarm() 才统一放行</text>
+  <text x="288.0" y="552.15" font-size="11.3" fill="#33424F" text-anchor="middle">保证线程不会在 safepoint 中途继续跑</text>
+  <rect x="58" y="610" width="460" height="120" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="288.0" y="649.7" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">新线程与线程退出</text>
+  <text x="288.0" y="669.7" font-size="11.2" fill="#33424F" text-anchor="middle">begin() 先拿 Threads_lock，冻结线程列表变化</text>
+  <text x="288.0" y="685.9000000000001" font-size="11.2" fill="#33424F" text-anchor="middle">退出中的线程仍会走 poll/block（is_terminated 检查）</text>
+  <text x="288.0" y="702.1" font-size="11.2" fill="#33424F" text-anchor="middle">VM 退出时 WaitBarrier 不销毁，避免等待者悬空</text>
+  <rect x="572" y="96" width="512" height="680" rx="12" fill="#F4F8F3" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="590" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② Thread-Local Handshake</text>
+  <text x="594" y="140" font-size="12.0" fill="#33424F" text-anchor="start">• add_operation()：无锁 push 到 _queue，</text>
+  <text x="594" y="167" font-size="12.0" fill="#33424F" text-anchor="start">  并 arm_local_poll_release(target)。</text>
+  <text x="594" y="194" font-size="12.0" fill="#33424F" text-anchor="start">• 发起者循环 try_process：若目标在 native/blocked</text>
+  <text x="594" y="221" font-size="12.0" fill="#33424F" text-anchor="start">  等安全态，发起者持 _lock 直接代执行；</text>
+  <text x="594" y="248" font-size="12.0" fill="#33424F" text-anchor="start">  否则目标自己到 poll → process_by_self。</text>
+  <text x="594" y="275" font-size="12.0" fill="#33424F" text-anchor="start">• 也可走 VM_HandshakeAllThreads（非 safepoint 操作）</text>
+  <text x="594" y="302" font-size="12.0" fill="#33424F" text-anchor="start">  逐个对线程发操作，不要求全局停稳。</text>
+  <rect x="594" y="330" width="460" height="106" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="824.0" y="354.6" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">HandshakeState（挂在 JavaThread 上）</text>
+  <text x="824.0" y="374.6" font-size="11.2" fill="#33424F" text-anchor="middle">FilterQueue&lt;HandshakeOperation*&gt; _queue</text>
+  <text x="824.0" y="390.8" font-size="11.2" fill="#33424F" text-anchor="middle">Monitor _lock：序列化执行者与目标</text>
+  <text x="824.0" y="407.0" font-size="11.2" fill="#33424F" text-anchor="middle">_active_handshaker：当前代执行者</text>
+  <text x="824.0" y="423.20000000000005" font-size="11.2" fill="#33424F" text-anchor="middle">try_process / process_by_self / claim_handshake</text>
+  <rect x="594" y="470" width="460" height="100" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="824.0" y="491.76800000000003" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">执行路径三分叉</text>
+  <text x="824.0" y="511.76800000000003" font-size="11.1" fill="#33424F" text-anchor="middle">目标在 safe 态：发起者或 VMThread 代执行</text>
+  <text x="824.0" y="527.868" font-size="11.1" fill="#33424F" text-anchor="middle">目标在运行：目标 poll → process_by_self</text>
+  <text x="824.0" y="543.9680000000001" font-size="11.1" fill="#33424F" text-anchor="middle">异步操作（挂起等）：可能在执行后进入 blocked</text>
+  <text x="824.0" y="560.068" font-size="11.1" fill="#33424F" text-anchor="middle">返回 true 让目标再检查 safepoint</text>
+  <rect x="594" y="610" width="460" height="120" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="824.0" y="641.736" font-size="12.3" fill="#16232E" text-anchor="middle" font-weight="600">典型用户与诊断</text>
+  <text x="824.0" y="661.736" font-size="11.1" fill="#33424F" text-anchor="middle">ThreadSuspendHandshake / ThreadSelfSuspensionHandshake</text>
+  <text x="824.0" y="677.836" font-size="11.1" fill="#33424F" text-anchor="middle">UnsafeAccessErrorHandshake（异步异常）</text>
+  <text x="824.0" y="693.936" font-size="11.1" fill="#33424F" text-anchor="middle">Jvmti 事件、StackWatermark、部分 runtime 操作</text>
+  <text x="824.0" y="710.036" font-size="11.1" fill="#33424F" text-anchor="middle">-Xlog:handshake=info/debug；HandshakeTimeout</text>
+  <rect x="36" y="794" width="1048" height="64" rx="12" fill="#F6F3EA" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="58" y="832" font-size="12.3" fill="#33424F" text-anchor="start">选型口诀：需要所有线程同时停稳才能做的全局不变量操作 → safepoint；只需要某个线程停一下/执行一段闭包 → handshake 更轻。</text>
+  <text x="34" y="884" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

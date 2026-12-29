@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="590" viewBox="0 0 940 590" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-weight="500">
+  <title>Skill 的渐进披露：用到才读，读多少算多少</title>
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="111" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="34" y="35" font-size="22.5" font-weight="600" fill="#111827">Skill 的渐进披露：用到才读，读多少算多少</text>
+  <text x="34" y="60" font-size="12.6" font-weight="500" fill="#374151">Skill 把可复用方法打包成文件夹；正文不是一开始全塞进上下文，而是按需加载，避免长期占用窗口</text>
+  <rect x="36" y="88" width="250" height="300" rx="12" fill="#e8f0fe" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="52" y="116" font-size="12.2" font-weight="600" fill="#44515E" text-anchor="start">Level 1 · 每轮可见</text>
+  <text x="52" y="148" font-size="15.6" font-weight="600" fill="#111827" text-anchor="start">name + description</text>
+  <text x="52" y="178" font-size="12.1" fill="#1f2937" text-anchor="start">只读元数据：技能名与「何时用」</text>
+  <text x="52" y="200" font-size="12.1" fill="#1f2937" text-anchor="start">模型据此判断是否触发</text>
+  <text x="52" y="222" font-size="12.1" fill="#1f2937" text-anchor="start">装太多会持续占用每轮上下文</text>
+  <rect x="52" y="330" width="218" height="36" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="161.0" y="352.4" font-size="12.0" font-weight="600" fill="#111827" text-anchor="middle">成本低 · 常驻</text>
+  <rect x="330" y="88" width="260" height="300" rx="12" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="346" y="116" font-size="12.2" font-weight="600" fill="#44515E" text-anchor="start">Level 2 · 触发后加载</text>
+  <text x="346" y="148" font-size="15.6" font-weight="600" fill="#111827" text-anchor="start">SKILL.md 正文</text>
+  <text x="346" y="178" font-size="12.1" fill="#1f2937" text-anchor="start">步骤、约束、判断准则与示例</text>
+  <text x="346" y="200" font-size="12.1" fill="#1f2937" text-anchor="start">一旦加载会跨轮占用上下文</text>
+  <text x="346" y="222" font-size="12.1" fill="#1f2937" text-anchor="start">正文写「怎么做」，不是知识库全文</text>
+  <rect x="346" y="330" width="228" height="36" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="460.0" y="352.4" font-size="12.0" font-weight="600" fill="#111827" text-anchor="middle">中等成本 · 按需</text>
+  <rect x="634" y="88" width="270" height="300" rx="12" fill="#e6f4e8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="650" y="116" font-size="12.2" font-weight="600" fill="#44515E" text-anchor="start">Level 3 · 执行中按需</text>
+  <text x="650" y="148" font-size="15.6" font-weight="600" fill="#111827" text-anchor="start">references / scripts / assets</text>
+  <text x="650" y="178" font-size="12.1" fill="#1f2937" text-anchor="start">references：按需读取的参考文档</text>
+  <text x="650" y="200" font-size="12.1" fill="#1f2937" text-anchor="start">scripts：可运行的脚本与工具</text>
+  <text x="650" y="222" font-size="12.1" fill="#1f2937" text-anchor="start">assets：模板、图片、数据文件</text>
+  <rect x="650" y="330" width="238" height="36" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="769.0" y="352.4" font-size="12.0" font-weight="600" fill="#111827" text-anchor="middle">成本可控 · 用完即止</text>
+  <line x1="290" y1="236" x2="322" y2="236" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+  <text x="306" y="220" font-size="11.8" fill="#374151" text-anchor="middle">匹配</text>
+  <line x1="594" y1="236" x2="626" y2="236" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+  <text x="610" y="220" font-size="11.8" fill="#374151" text-anchor="middle">按需</text>
+  <rect x="36" y="404" width="868" height="154" rx="12" fill="#f5f5f2" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="54" y="432" font-size="14.0" font-weight="600" fill="#111827" text-anchor="start">与相邻概念的分工</text>
+  <text x="54" y="458" font-size="12.1" fill="#1f2937" text-anchor="start">• Skill = 知识与方法（Markdown 指令 + 资源）　　• MCP = 能力与工具（server 暴露的可调用接口）　　• Subagent = 隔离的执行上下文</text>
+  <text x="54" y="484" font-size="12.1" fill="#1f2937" text-anchor="start">• 常见坑 1：文件名必须是全大写 SKILL.md；规范只认 6 个字段，拼错或多余字段可能直接报错或静默失效。</text>
+  <text x="54" y="508" font-size="12.1" fill="#1f2937" text-anchor="start">• 常见坑 2：文件引用保持一层深度（避免 references/a/b.md 式嵌套）；description 要同时写清「做什么」与「何时用」。</text>
+  <text x="54" y="532" font-size="12.1" fill="#1f2937" text-anchor="start">• 触发后正文跨轮驻留：Skill 不是零成本，装得多、正文长都会持续消耗上下文预算。</text>
+</svg>

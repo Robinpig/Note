@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="610" viewBox="0 0 1000 610" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5421" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5438" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="610" fill="#FDFCF8"/>
+  <rect width="1000" height="610" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">规模演进：从 0 到 1 亿，每个阶段的触发信号与代价</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">五层阶梯是空间依赖，这条时间轴是演进路径；升级由触发信号驱动，不是技术追新</text>
+
+  <!-- Card 1 -->
+  <rect x="40" y="96" width="450" height="182" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="96" width="450" height="8" rx="4" fill="#2A7354"/>
+  <circle cx="70" cy="134" r="14" fill="#2A7354"/>
+  <text x="70" y="140" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+  <text x="94" y="140" font-size="16" fill="#16232E" font-weight="700">单机 MVP · 0–1 万 DAU</text>
+  <text x="60" y="176" font-size="13" fill="#2B3A47"><tspan fill="#225D45" font-weight="700">触发 </tspan>用户量小，单机加单库扛得住；速度是瓶颈</text>
+  <text x="60" y="200" font-size="13" fill="#2B3A47"><tspan fill="#225D45" font-weight="700">动作 </tspan>单体应用 · 主备数据库 · 本地缓存 · 基础监控</text>
+  <text x="60" y="224" font-size="13" fill="#2B3A47"><tspan fill="#225D45" font-weight="700">瓶颈 </tspan>开发与迭代速度；单点靠备份兜底</text>
+  <text x="60" y="248" font-size="13" fill="#2B3A47"><tspan fill="#225D45" font-weight="700">代价 </tspan>开始积累测试与文档债，架构债还少</text>
+
+  <!-- Card 2 -->
+  <rect x="510" y="96" width="450" height="182" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="510" y="96" width="450" height="8" rx="4" fill="#2F5F8F"/>
+  <circle cx="540" cy="134" r="14" fill="#2F5F8F"/>
+  <text x="540" y="140" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+  <text x="564" y="140" font-size="16" fill="#16232E" font-weight="700">读写分离 + 缓存 · 1 万–100 万</text>
+  <text x="530" y="176" font-size="13" fill="#2B3A47"><tspan fill="#284F77" font-weight="700">触发 </tspan>读 QPS 升高、库 CPU 打满、延迟越线</text>
+  <text x="530" y="200" font-size="13" fill="#2B3A47"><tspan fill="#284F77" font-weight="700">动作 </tspan>读写分离 · 缓存与 CDN · 队列削峰 · 入口限流</text>
+  <text x="530" y="224" font-size="13" fill="#2B3A47"><tspan fill="#284F77" font-weight="700">瓶颈 </tspan>数据写与热点 key；缓存一致性</text>
+  <text x="530" y="248" font-size="13" fill="#2B3A47"><tspan fill="#284F77" font-weight="700">代价 </tspan>主从延迟、缓存一致性、对账回刷</text>
+
+  <!-- Card 3 -->
+  <rect x="40" y="292" width="450" height="182" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="292" width="450" height="8" rx="4" fill="#B0661A"/>
+  <circle cx="70" cy="330" r="14" fill="#B0661A"/>
+  <text x="70" y="336" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+  <text x="94" y="336" font-size="16" fill="#16232E" font-weight="700">服务化 + 分片 · 100 万–5000 万</text>
+  <text x="60" y="372" font-size="13" fill="#2B3A47"><tspan fill="#8A5114" font-weight="700">触发 </tspan>团队互相阻塞、单表过亿、发布被牵制</text>
+  <text x="60" y="396" font-size="13" fill="#2B3A47"><tspan fill="#8A5114" font-weight="700">动作 </tspan>按边界拆服务 · 分库分表 · 网关 · 链路追踪</text>
+  <text x="60" y="420" font-size="13" fill="#2B3A47"><tspan fill="#8A5114" font-weight="700">瓶颈 </tspan>跨服务事务、数据迁移、联调与发布协调</text>
+  <text x="60" y="444" font-size="13" fill="#2B3A47"><tspan fill="#8A5114" font-weight="700">代价 </tspan>分布式复杂度、契约兼容、运维成本</text>
+
+  <!-- Card 4 -->
+  <rect x="510" y="292" width="450" height="182" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="510" y="292" width="450" height="8" rx="4" fill="#6B4FA3"/>
+  <circle cx="540" cy="330" r="14" fill="#6B4FA3"/>
+  <text x="540" y="336" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+  <text x="564" y="336" font-size="16" fill="#16232E" font-weight="700">多活 + 单元化 · 5000 万以上</text>
+  <text x="530" y="372" font-size="13" fill="#2B3A47"><tspan fill="#54398A" font-weight="700">触发 </tspan>单地域故障不可接受、合规要求数据驻留</text>
+  <text x="530" y="396" font-size="13" fill="#2B3A47"><tspan fill="#54398A" font-weight="700">动作 </tspan>多活与单元化 · 流量调度 · 混沌演练 · 平台工程</text>
+  <text x="530" y="420" font-size="13" fill="#2B3A47"><tspan fill="#54398A" font-weight="700">瓶颈 </tspan>一致性与成本上升；跨地域协作</text>
+  <text x="530" y="444" font-size="13" fill="#2B3A47"><tspan fill="#54398A" font-weight="700">代价 </tspan>成本与复杂度陡增，先证明业务价值</text>
+
+  <!-- Band -->
+  <rect x="40" y="496" width="920" height="52" rx="10" fill="#16232E"/>
+  <text x="500" y="520" font-size="13.5" fill="#F6F1E4" text-anchor="middle">判断标准：当前阶段最慢的一环在哪？升级只解决触发信号指出的那一环，解决后立刻停止</text>
+  <text x="500" y="540" font-size="12.5" fill="#E7DFC9" text-anchor="middle">每个阶段都会为下一阶段攒债；能识别债、按信号还债，比提前消债更重要</text>
+
+  <text x="500" y="584" font-size="12.5" fill="#44515E" text-anchor="middle">阶段内的设计与案例见 Architecture / Capacity / Reliability 三册；遗留系统迁移见 Evolution</text>
+</svg>

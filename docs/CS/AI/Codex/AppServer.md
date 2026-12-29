@@ -1,4 +1,4 @@
-> 版本基线：核实于 2026-10-16，对应 commit `6b991972c5b5`（`main`，2026-10-15）。
+> 版本基线：核实于 2026-10-16，对应 commit `6b991972c5b5`（旧 `Product/Codex` 快照）。本页作为该主题的机制补充并入 `AI/Codex`；架构主线与更新基线以 [Codex 枢纽](/docs/CS/AI/Codex/Codex.md) 为准。
 
 ## Introduction
 
@@ -26,7 +26,7 @@ app-server 是 Codex 的**控制平面**：一个双向 JSON-RPC 服务，让 CL
 initialize → thread/start 或 thread/resume → turn/start → 持续接收 item/* 与 delta 事件 → turn/completed
 ```
 
-双向 JSON-RPC：客户端发 `turn/start`，服务端推 `item/started`、delta、审批请求。队列有界并做背压，过载时返回可重试错误。中断是显式 RPC（`InterruptConversation`），不是断开连接——断开在服务端会被当作审批 fail-closed 的 `Abort` 触发器（见 [Approval](/docs/CS/AI/LLM/Agent/Product/Codex/Approval.md)）。
+双向 JSON-RPC：客户端发 `turn/start`，服务端推 `item/started`、delta、审批请求。队列有界并做背压，过载时返回可重试错误。中断是显式 RPC（`InterruptConversation`），不是断开连接——断开在服务端会被当作审批 fail-closed 的 `Abort` 触发器（见 [Approval](/docs/CS/AI/Codex/Approval.md)）。
 
 ## Daemon and Transport
 
@@ -60,9 +60,9 @@ app-server 有三种部署形态，对应三组 crate：
 
 ## Links
 
-- [Codex 主入口](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) / [Architecture：仓库与 crate 地图](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md?id=architecture)
-- [Turn：任务生命周期](/docs/CS/AI/LLM/Agent/Product/Codex/Turn.md) — app-server 驱动的正是 Turn 生命周期
-- [Approval：审批](/docs/CS/AI/LLM/Agent/Product/Codex/Approval.md) — 审批事件在协议层的Params/Response 成对出现
+- [Codex 主入口](/docs/CS/AI/Codex/Codex.md) / [Architecture：仓库与 crate 地图](/docs/CS/AI/Codex/Codex.md?id=architecture)
+- [SessionLoop：任务生命周期](/docs/CS/AI/Codex/SessionLoop.md) — app-server 驱动的正是 Turn 生命周期
+- [Approval：审批](/docs/CS/AI/Codex/Approval.md) — 审批事件在协议层的Params/Response 成对出现
 - [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md) — Host/Harness/Model 三层边界
 
 ## References

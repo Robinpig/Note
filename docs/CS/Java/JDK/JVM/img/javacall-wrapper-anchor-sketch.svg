@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="940" viewBox="0 0 1120 940" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="313" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="940" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.8" fill="#16232E" text-anchor="start" font-weight="700">JavaCallWrapper：一次 VM→Java 的状态、句柄块与 last_Java_frame 交接</text>
+  <text x="34" y="74" font-size="12.2" fill="#33424F" text-anchor="start">它是一段 C++ 栈上的 RAII：构造时从 VM 切进 Java，析构时切回 VM；句柄块分配/释放都特意放在正确的状态侧</text>
+  <rect x="36" y="96" width="1048" height="470" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="126" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 五步时间线：H0/H1 两块句柄区与 A0/入口锚点怎么切换</text>
+  <rect x="58" y="144" width="180" height="242" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="148.0" y="239.008" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">1 进入 call_helper</text>
+  <text x="148.0" y="258.00800000000004" font-size="9.9" fill="#33424F" text-anchor="middle">线程 _thread_in_vm</text>
+  <text x="148.0" y="272.908" font-size="9.9" fill="#33424F" text-anchor="middle">active_handles = H0</text>
+  <text x="148.0" y="287.80800000000005" font-size="9.9" fill="#33424F" text-anchor="middle">anchor = A0（上层遗留）</text>
+  <text x="148.0" y="302.708" font-size="9.9" fill="#33424F" text-anchor="middle">pending_exception = null</text>
+  <path d="M 240 264 L 260 264" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="264" y="144" width="180" height="242" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="354.0" y="231.55800000000002" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">2 构造 wrapper</text>
+  <text x="354.0" y="250.55800000000002" font-size="9.9" fill="#33424F" text-anchor="middle">先分配 H1（可能 safepoint）</text>
+  <text x="354.0" y="265.458" font-size="9.9" fill="#33424F" text-anchor="middle">clear_pending_exception</text>
+  <text x="354.0" y="280.358" font-size="9.9" fill="#33424F" text-anchor="middle">vm -&gt; Java（check_asyncs）</text>
+  <text x="354.0" y="295.25800000000004" font-size="9.9" fill="#33424F" text-anchor="middle">保存 H0/A0；anchor.clear</text>
+  <text x="354.0" y="310.158" font-size="9.9" fill="#33424F" text-anchor="middle">active_handles = H1</text>
+  <path d="M 446 264 L 466 264" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="470" y="144" width="180" height="242" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="224.108" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">3 Java 执行中</text>
+  <text x="560.0" y="243.108" font-size="9.9" fill="#33424F" text-anchor="middle">call_stub 建 entry frame</text>
+  <text x="560.0" y="258.008" font-size="9.9" fill="#33424F" text-anchor="middle">Java 帧使用 H1</text>
+  <text x="560.0" y="272.908" font-size="9.9" fill="#33424F" text-anchor="middle">wrapper 在 C++ 栈上</text>
+  <text x="560.0" y="287.808" font-size="9.9" fill="#33424F" text-anchor="middle">link 槽指回它</text>
+  <text x="560.0" y="302.708" font-size="9.9" fill="#33424F" text-anchor="middle">GC：H0+_receiver 由 wrapper 扫</text>
+  <text x="560.0" y="317.608" font-size="9.9" fill="#33424F" text-anchor="middle">H1 由 JavaThread 扫</text>
+  <path d="M 652 264 L 672 264" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="676" y="144" width="180" height="242" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="766.0" y="231.55800000000002" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">4 返回/析构</text>
+  <text x="766.0" y="250.55800000000002" font-size="9.9" fill="#33424F" text-anchor="middle">oop 结果先存 vm_result_oop</text>
+  <text x="766.0" y="265.458" font-size="9.9" fill="#33424F" text-anchor="middle">恢复 active_handles = H0</text>
+  <text x="766.0" y="280.358" font-size="9.9" fill="#33424F" text-anchor="middle">Java -&gt; vm 状态切换</text>
+  <text x="766.0" y="295.25800000000004" font-size="9.9" fill="#33424F" text-anchor="middle">恢复 anchor = A0</text>
+  <text x="766.0" y="310.158" font-size="9.9" fill="#33424F" text-anchor="middle">释放 H1（此时已在 VM 内）</text>
+  <path d="M 858 264 L 878 264" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="882" y="144" width="180" height="242" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="972.0" y="239.008" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">5 回到 VM</text>
+  <text x="972.0" y="258.00800000000004" font-size="9.9" fill="#33424F" text-anchor="middle">_thread_in_vm</text>
+  <text x="972.0" y="272.908" font-size="9.9" fill="#33424F" text-anchor="middle">pending exception 交给 CHECK</text>
+  <text x="972.0" y="287.80800000000005" font-size="9.9" fill="#33424F" text-anchor="middle">vm_result_oop 回填 JavaValue</text>
+  <text x="972.0" y="302.708" font-size="9.9" fill="#33424F" text-anchor="middle">wrapper 已析构，H1 已释放</text>
+  <text x="58" y="424" font-size="12.4" fill="#16232E" text-anchor="start" font-weight="600">状态变化：vm  →  in_Java（wrapper 构造时）  →  vm（wrapper 析构时）</text>
+  <text x="58" y="454" font-size="12.4" fill="#16232E" text-anchor="start" font-weight="600">句柄块：H0（外层保存）  →  H1（被调 Java 的活动句柄）  →  H0（返回后恢复，H1 release）</text>
+  <text x="58" y="484" font-size="12.4" fill="#16232E" text-anchor="start" font-weight="600">锚点：A0（保存到 wrapper._anchor）  →  clear()  →  Java 帧运行  →  copy(&amp;_anchor) 恢复 A0</text>
+  <text x="58" y="522" font-size="11.3" fill="#33424F" text-anchor="start">JavaCallWrapper::is_first_frame() 只需判断保存的 _anchor.last_Java_sp() == nullptr：说明这是最外层 VM→Java 调用，入口帧下面没有更早的 Java 帧。</text>
+  <rect x="36" y="580" width="1048" height="330" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="610" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 为什么这些动作的先后顺序不能换</text>
+  <rect x="58" y="624" width="320" height="116" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="218.0" y="655.576" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">先分配 H1 再切状态</text>
+  <text x="218.0" y="674.576" font-size="10.1" fill="#33424F" text-anchor="middle">JNIHandleBlock::allocate_block 可能阻塞/触发 safepoint</text>
+  <text x="218.0" y="689.676" font-size="10.1" fill="#33424F" text-anchor="middle">若先切到 in_Java，VMThread 会把这当成</text>
+  <text x="218.0" y="704.7760000000001" font-size="10.1" fill="#33424F" text-anchor="middle">Java 帧遍历，但句柄和 anchor 尚未装好</text>
+  <text x="218.0" y="719.876" font-size="10.1" fill="#33424F" text-anchor="middle">因此必须在 _thread_in_vm 中分配</text>
+  <rect x="392" y="624" width="330" height="116" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="557.0" y="655.576" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">先切回 VM 再释放 H1</text>
+  <text x="557.0" y="674.576" font-size="10.1" fill="#33424F" text-anchor="middle">析构中恢复 H0 后，_thread_in_vm 状态还没设回，</text>
+  <text x="557.0" y="689.676" font-size="10.1" fill="#33424F" text-anchor="middle">此时 release_block 可能 safepoint；若线程还在</text>
+  <text x="557.0" y="704.7760000000001" font-size="10.1" fill="#33424F" text-anchor="middle">in_Java，会暴露一个不一致的句柄链。</text>
+  <text x="557.0" y="719.876" font-size="10.1" fill="#33424F" text-anchor="middle">先 transition_from_java，再 release_block</text>
+  <rect x="736" y="624" width="330" height="116" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="901.0" y="655.576" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">拷贝旧锚点再 clear</text>
+  <text x="901.0" y="674.576" font-size="10.1" fill="#33424F" text-anchor="middle">进入 Java 前把 A0 复制进 wrapper；</text>
+  <text x="901.0" y="689.676" font-size="10.1" fill="#33424F" text-anchor="middle">call_stub/entry frame 运行期间线程 anchor 必须为空，</text>
+  <text x="901.0" y="704.7760000000001" font-size="10.1" fill="#33424F" text-anchor="middle">表示“当前正在 Java 执行，没有 VM→native 的中断点”；</text>
+  <text x="901.0" y="719.876" font-size="10.1" fill="#33424F" text-anchor="middle">返回后恢复 A0 供 profiler/栈回溯继续使用</text>
+  <rect x="58" y="764" width="486" height="108" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="301.0" y="791.576" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">pending exception 与 after_unwind</text>
+  <text x="301.0" y="810.576" font-size="10.1" fill="#33424F" text-anchor="middle">wrapper 构造时先清旧异常；Java 抛异常展开到 entry frame 后</text>
+  <text x="301.0" y="825.676" font-size="10.1" fill="#33424F" text-anchor="middle">回到 C++，wrapper 仍持有 _callee_method 与 _anchor。</text>
+  <text x="301.0" y="840.7760000000001" font-size="10.1" fill="#33424F" text-anchor="middle">析构时若 has_pending_exception() &amp;&amp; has_last_Java_frame()</text>
+  <text x="301.0" y="855.876" font-size="10.1" fill="#33424F" text-anchor="middle">调用 StackWatermarkSet::after_unwind() 处理延迟展开屏障</text>
+  <rect x="570" y="764" width="496" height="108" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="818.0" y="791.576" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">oop 结果为何要过 vm_result_oop</text>
+  <text x="818.0" y="810.576" font-size="10.1" fill="#33424F" text-anchor="middle">call_stub 返回的 oop 还在 result 的临时槽里；</text>
+  <text x="818.0" y="825.676" font-size="10.1" fill="#33424F" text-anchor="middle">JavaCallWrapper 析构释放 H1 可能触发 safepoint/GC。</text>
+  <text x="818.0" y="840.7760000000001" font-size="10.1" fill="#33424F" text-anchor="middle">先 thread-&gt;set_vm_result_oop(result-&gt;get_oop())，</text>
+  <text x="818.0" y="855.876" font-size="10.1" fill="#33424F" text-anchor="middle">回到 VM 后再回填并清空，防止返回值被当垃圾回收</text>
+  <text x="34" y="924" font-size="11.6" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

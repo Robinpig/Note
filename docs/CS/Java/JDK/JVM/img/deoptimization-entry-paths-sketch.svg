@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="83" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.5" fill="#16232E" text-anchor="start" font-weight="700">四条入口、两套机器桩：谁在什么时候把编译帧改写成解释帧</text>
+  <text x="34" y="74" font-size="13.4" fill="#33424F" text-anchor="start">C2 的 uncommon trap 立即展开；被标记的帧则先打返回地址补丁，等执行真正返回到它时再进 DeoptimizationBlob</text>
+  <rect x="36" y="96" width="524" height="398" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① 立即路径：C2 UncommonTrapBlob + uncommon_trap</text>
+  <rect x="58" y="140" width="220" height="86" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="168.0" y="162.152" font-size="13.6" fill="#16232E" text-anchor="middle" font-weight="600">编译代码在陷阱点</text>
+  <text x="168.0" y="182.152" font-size="11.8" fill="#33424F" text-anchor="middle">检查失败 / 推测破产</text>
+  <text x="168.0" y="198.952" font-size="11.8" fill="#33424F" text-anchor="middle">跳到 UncommonTrapBlob</text>
+  <text x="168.0" y="215.75199999999998" font-size="11.8" fill="#33424F" text-anchor="middle">（保存寄存器与 oopmap）</text>
+  <path d="M 280 183 L 304 183" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="310" y="140" width="228" height="86" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="424.0" y="162.01399999999998" font-size="12.7" fill="#16232E" text-anchor="middle" font-weight="600">Deoptimization::uncommon_trap</text>
+  <text x="424.0" y="182.01399999999998" font-size="11.7" fill="#33424F" text-anchor="middle">thread, trap_request,</text>
+  <text x="424.0" y="198.71399999999997" font-size="11.7" fill="#33424F" text-anchor="middle">Unpack_uncommon_trap</text>
+  <text x="424.0" y="215.414" font-size="11.7" fill="#33424F" text-anchor="middle">（C2 only）</text>
+  <path d="M 424 228 L 424 250" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="256" width="480" height="92" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="298.0" y="289.55199999999996" font-size="13.6" fill="#16232E" text-anchor="middle" font-weight="600">uncommon_trap_inner → fetch_unroll_info_helper</text>
+  <text x="298.0" y="309.55199999999996" font-size="11.8" fill="#33424F" text-anchor="middle">解码 reason/action、加载未加载类、记 MDO trap history</text>
+  <text x="298.0" y="326.352" font-size="11.8" fill="#33424F" text-anchor="middle">日志 / JFR、作废 nmethod、物化对象、生成 vframeArray 与 UnrollBlock</text>
+  <path d="M 298 350 L 298 374" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="380" width="480" height="84" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="298.0" y="409.55199999999996" font-size="13.6" fill="#16232E" text-anchor="middle" font-weight="600">UncommonTrapBlob 自己铺骨架帧 → unpack_frames</text>
+  <text x="298.0" y="429.55199999999996" font-size="11.8" fill="#33424F" text-anchor="middle">按 UnrollBlock 的 frame_sizes 弹出旧帧、压入解释骨架</text>
+  <text x="298.0" y="446.352" font-size="11.8" fill="#33424F" text-anchor="middle">再调 unpack_frames(Unpack_uncommon_trap)，最后 ret 到解释器</text>
+  <rect x="574" y="96" width="510" height="398" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="592" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② 延迟路径：打补丁 → 返回时进 DeoptimizationBlob</text>
+  <rect x="596" y="140" width="466" height="94" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="829.0" y="166.388" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">DeoptimizationBlob（SingletonBlob，常驻 CodeCache）</text>
+  <text x="829.0" y="186.388" font-size="11.6" fill="#33424F" text-anchor="middle">4 个通用入口：unpack / unpack_with_exception</text>
+  <text x="829.0" y="202.988" font-size="11.6" fill="#33424F" text-anchor="middle">unpack_with_reexecution / unpack_with_exception_in_tls</text>
+  <text x="829.0" y="219.58800000000002" font-size="11.6" fill="#33424F" text-anchor="middle">JVMCI 再加 uncommon_trap 与 implicit_exception_uncommon_trap 偏移</text>
+  <text x="596" y="266" font-size="12.8" fill="#16232E" text-anchor="start" font-weight="600">被标记线程上的时间线：</text>
+  <rect x="596" y="280" width="220" height="86" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="706.0" y="302.324" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">1. 标记 / 栈扫描</text>
+  <text x="706.0" y="322.324" font-size="11.6" fill="#33424F" text-anchor="middle">CodeCache 把 nmethod</text>
+  <text x="706.0" y="338.92400000000004" font-size="11.6" fill="#33424F" text-anchor="middle">标为 not entrant</text>
+  <text x="706.0" y="355.524" font-size="11.6" fill="#33424F" text-anchor="middle">或 marked for deopt</text>
+  <path d="M 818 323 L 840 323" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="846" y="280" width="216" height="86" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="954.0" y="302.324" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">2. frame::deoptimize</text>
+  <text x="954.0" y="322.324" font-size="11.6" fill="#33424F" text-anchor="middle">保存 original_pc</text>
+  <text x="954.0" y="338.92400000000004" font-size="11.6" fill="#33424F" text-anchor="middle">patch_pc 到 deopt handler</text>
+  <text x="954.0" y="355.524" font-size="11.6" fill="#33424F" text-anchor="middle">或 MH deopt handler</text>
+  <path d="M 954 368 L 954 390" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="596" y="396" width="466" height="72" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="829.0" y="419.624" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">3. 被反优化帧从调用返回 → 进入 DeoptimizationBlob</text>
+  <text x="829.0" y="439.624" font-size="11.6" fill="#33424F" text-anchor="middle">在 target thread 自己身上跑：fetch_unroll_info → 骨架帧</text>
+  <text x="829.0" y="456.22400000000005" font-size="11.6" fill="#33424F" text-anchor="middle">→ unpack_frames → 解释器，不需要别的线程替它改栈</text>
+  <rect x="36" y="510" width="1048" height="254" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="541" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">③ 批量协调：DeoptimizationScope 用代际编号把“标记”与“握手”分开</text>
+  <rect x="58" y="556" width="330" height="92" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="223.0" y="581.2059999999999" font-size="13.3" fill="#16232E" text-anchor="middle" font-weight="600">mark(nm) / dependent(nm)</text>
+  <text x="223.0" y="601.2059999999999" font-size="11.7" fill="#33424F" text-anchor="middle">_active_deopt_gen 分配给 nm</text>
+  <text x="223.0" y="617.906" font-size="11.7" fill="#33424F" text-anchor="middle">生成 _required_gen</text>
+  <text x="223.0" y="634.6059999999999" font-size="11.7" fill="#33424F" text-anchor="middle">同一个 scope 合并多个依赖失效</text>
+  <path d="M 390 602 L 414 602" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="420" y="556" width="330" height="92" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="585.0" y="581.2059999999999" font-size="13.3" fill="#16232E" text-anchor="middle" font-weight="600">deoptimize_marked()</text>
+  <text x="585.0" y="601.2059999999999" font-size="11.7" fill="#33424F" text-anchor="middle">safepoint：提交代际，直接批量处理</text>
+  <text x="585.0" y="617.906" font-size="11.7" fill="#33424F" text-anchor="middle">并发：选一个线程做 committing</text>
+  <text x="585.0" y="634.6059999999999" font-size="11.7" fill="#33424F" text-anchor="middle">其余线程等待 _committed_deopt_gen 追平</text>
+  <path d="M 752 602 L 776 602" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="782" y="556" width="280" height="92" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="922.0" y="581.2059999999999" font-size="13.3" fill="#16232E" text-anchor="middle" font-weight="600">deoptimize_all_marked()</text>
+  <text x="922.0" y="601.2059999999999" font-size="11.7" fill="#33424F" text-anchor="middle">CodeCache 把标记的 nmethod 变 not entrant</text>
+  <text x="922.0" y="617.906" font-size="11.7" fill="#33424F" text-anchor="middle">Handshake 逐线程走栈</text>
+  <text x="922.0" y="634.6059999999999" font-size="11.7" fill="#33424F" text-anchor="middle">对命中帧调用 Deoptimization::deoptimize</text>
+  <text x="58" y="682" font-size="12.3" fill="#33424F" text-anchor="start">• 代际编号让“我在这次握手之前已经标记了它”变成可比较的事实：提交前的多个 mark 可以合批，提交后的新 mark 自动进入下一代，不会重复处理同一 nmethod。</text>
+  <text x="58" y="708" font-size="12.3" fill="#33424F" text-anchor="start">• 握手期间每条 Java 线程只做自己栈上的 patch；真正重建解释帧仍然推迟到该帧返回时，由它自己执行 DeoptimizationBlob::unpack 完成。</text>
+  <text x="58" y="734" font-size="12.3" fill="#33424F" text-anchor="start">• 异常落在已 patch 的返回 pc 上时，走 unpack_with_exception（异常 oop/pc 在寄存器）或 C1 的 TLS 入口；返回 blob 前还要补回栈 guard page。</text>
+  <text x="34" y="844" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

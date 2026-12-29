@@ -10,6 +10,14 @@
 
 为什么值得手写而不直接上框架？LangChain、LangGraph 这类框架把输出解析、重试、防死循环都封装好了，直接用很省事，但也意味着**这些坑你一个都不会见到**。而它们恰恰是理解 Agent 工程的入口：协议有多脆弱、循环怎么收敛、上下文怎么回灌——写一遍最小实现，再看框架的抽象 layer 在哪一层，收益比读十篇架构图大。
 
+<div style="text-align: center;">
+
+![三种 Agent 范式对比](./img/paradigm-three-patterns.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 三种 Agent 范式对比：ReAct 在循环内每步交替思考、行动与观察；Plan-and-Solve 先产出计划再逐步执行；Reflection 在循环外套一层评审与修订。三者不是互斥选项，可以组合使用。</p>
+
 ## The Same Loop, Three Organizations
 
 三篇范式论文（ReAct 2022、Plan-and-Solve 2023、Reflexion 2023）面对的是同一个事实：**LLM 单次生成不可靠**——会幻觉、会算错、会在长链条上偏离轨道。区别只在于把不可靠性放在哪里消化：

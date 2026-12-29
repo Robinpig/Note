@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="73" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.5" fill="#16232E" text-anchor="start" font-weight="700">trap_request、MDO trap_state 与反馈闸门：反优化如何避免风暴</text>
+  <text x="34" y="74" font-size="13.6" fill="#33424F" text-anchor="start">编译器用一个整数表达“为什么、接下来怎么办”；运行时把它沉淀成每 bci 的历史，下一次编译据此收手</text>
+  <rect x="36" y="96" width="544" height="410" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① trap_request：一个 jint 里的三个字段</text>
+  <rect x="58" y="142" width="500" height="54" rx="8" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="58" y="142" width="58" height="54" fill="#F1ECF8" stroke="#2B3A47" stroke-width="1.2"/>
+  <text x="87.0" y="165" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">bit 31</text>
+  <text x="87.0" y="185" font-size="11.6" fill="#33424F" text-anchor="middle">符号位</text>
+  <rect x="116" y="142" width="208" height="54" fill="#E9F1FA" stroke="#2B3A47" stroke-width="1.2"/>
+  <text x="220.0" y="165" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">debug_id（23 bit，JVMCI）</text>
+  <text x="220.0" y="185" font-size="11.6" fill="#33424F" text-anchor="middle">trap_request_debug_id</text>
+  <rect x="324" y="142" width="120" height="54" fill="#FFF3D6" stroke="#2B3A47" stroke-width="1.2"/>
+  <text x="384.0" y="165" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">reason（5 bit）</text>
+  <text x="384.0" y="185" font-size="11.6" fill="#33424F" text-anchor="middle">bits 7..3</text>
+  <rect x="444" y="142" width="114" height="54" fill="#E7F3EB" stroke="#2B3A47" stroke-width="1.2"/>
+  <text x="501.0" y="165" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">action（3 bit）</text>
+  <text x="501.0" y="185" font-size="11.6" fill="#33424F" text-anchor="middle">bits 2..0</text>
+  <text x="58" y="224" font-size="12.8" fill="#16232E" text-anchor="start" font-weight="600">标准编码：trap_request &lt; 0（取反后解码）</text>
+  <text x="58" y="250" font-size="12.4" fill="#33424F" text-anchor="start">• 5 bit reason、3 bit action、23 bit debug_id（仅 JVMCI 使用）</text>
+  <text x="58" y="275" font-size="12.4" fill="#33424F" text-anchor="start">• make_trap_request(reason, action)：~((reason &lt;&lt; 3) + action)</text>
+  <text x="58" y="300" font-size="12.4" fill="#33424F" text-anchor="start">• 解码时对 ~trap_request 右移：action 不移动，reason 右移 3</text>
+  <text x="58" y="338" font-size="12.8" fill="#16232E" text-anchor="start" font-weight="600">特殊编码：index != -1 → 直接存常量池下标（非负）</text>
+  <text x="58" y="364" font-size="12.4" fill="#33424F" text-anchor="start">• 表示“未加载的类 / 常量池项”，此时 reason 固定解码为 Reason_unloaded</text>
+  <text x="58" y="389" font-size="12.4" fill="#33424F" text-anchor="start">• action 固定取 _unloaded_action = Action_reinterpret</text>
+  <text x="58" y="414" font-size="12.4" fill="#33424F" text-anchor="start">• 这样 C2 可以直接把 CP index 传给 uncommon trap，不必额外打包</text>
+  <rect x="58" y="446" width="500" height="44" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="308.0" y="472.644" font-size="12.9" fill="#16232E" text-anchor="middle" font-weight="600">一句话：负数表示 (reason, action)，非负数表示 CP index</text>
+  <rect x="600" y="96" width="484" height="410" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="618" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② MDO trap_state：每 bci 的“案底”</text>
+  <rect x="622" y="142" width="440" height="74" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="842.0" y="166.552" font-size="13.6" fill="#16232E" text-anchor="middle" font-weight="600">状态编码（DataLayout::trap_bits）</text>
+  <text x="842.0" y="186.552" font-size="11.8" fill="#33424F" text-anchor="middle">低位存 recorded reason；另有一位 recompile bit</text>
+  <text x="842.0" y="203.352" font-size="11.8" fill="#33424F" text-anchor="middle">reason &gt; Reason_none 且 &lt;= Reason_RECORDED_LIMIT 才按 bci 记录</text>
+  <path d="M 842 220 L 842 240" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="622" y="246" width="440" height="72" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="842.0" y="269.55199999999996" font-size="13.6" fill="#16232E" text-anchor="middle" font-weight="600">状态格：none(0) → 单一原因 → many</text>
+  <text x="842.0" y="289.55199999999996" font-size="11.8" fill="#33424F" text-anchor="middle">同一 bci 再次出现不同原因 → 折叠为 Reason_many</text>
+  <text x="842.0" y="306.352" font-size="11.8" fill="#33424F" text-anchor="middle">状态已有原因且相同 → 保持；不记 per-bci 的原因走全局计数</text>
+  <text x="622" y="344" font-size="13.0" fill="#16232E" text-anchor="start" font-weight="600">记账时折叠（reason_recorded_per_bytecode_if_any）</text>
+  <rect x="622" y="362" width="210" height="26" rx="5" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.1"/>
+  <text x="630" y="380" font-size="11.9" fill="#33424F" text-anchor="start">div0_check → null_check</text>
+  <rect x="844" y="362" width="210" height="26" rx="5" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.1"/>
+  <text x="852" y="380" font-size="11.9" fill="#33424F" text-anchor="start">speculate_class_check → class_check</text>
+  <rect x="622" y="396" width="210" height="26" rx="5" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.1"/>
+  <text x="630" y="414" font-size="11.9" fill="#33424F" text-anchor="start">speculate_null_check → null_check</text>
+  <rect x="844" y="396" width="210" height="26" rx="5" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.1"/>
+  <text x="852" y="414" font-size="11.9" fill="#33424F" text-anchor="start">speculate_null_assert → null_assert</text>
+  <rect x="622" y="430" width="210" height="26" rx="5" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.1"/>
+  <text x="630" y="448" font-size="11.9" fill="#33424F" text-anchor="start">unstable_if → intrinsic</text>
+  <rect x="844" y="430" width="210" height="26" rx="5" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.1"/>
+  <text x="852" y="448" font-size="11.9" fill="#33424F" text-anchor="start">unstable_fused_if → range_check</text>
+  <text x="622" y="486" font-size="11.9" fill="#8F2D2D" text-anchor="start">注意：auto_vectorization_check 排在 RECORDED_LIMIT 之后，不记入每 bci 状态。</text>
+  <rect x="36" y="522" width="1048" height="246" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="553" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">③ 运行时闸门与编译器上限：什么时候强制作废、什么时候 reprofile、什么时候放弃</text>
+  <rect x="58" y="566" width="236" height="86" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="176.0" y="580.5200000000001" font-size="13.5" fill="#16232E" text-anchor="middle" font-weight="600">按 bci 记账的原因</text>
+  <text x="176.0" y="600.5200000000001" font-size="11.4" fill="#33424F" text-anchor="middle">PerBytecodeTrapLimit = 4</text>
+  <text x="176.0" y="616.9200000000001" font-size="11.4" fill="#33424F" text-anchor="middle">同一 bci 反复 trap</text>
+  <text x="176.0" y="633.32" font-size="11.4" fill="#33424F" text-anchor="middle">→ make_not_entrant</text>
+  <text x="176.0" y="649.7200000000001" font-size="11.4" fill="#33424F" text-anchor="middle">二次重编译 → reprofile</text>
+  <rect x="312" y="566" width="236" height="86" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="430.0" y="588.72" font-size="13.5" fill="#16232E" text-anchor="middle" font-weight="600">按方法 / 全局计数</text>
+  <text x="430.0" y="608.72" font-size="11.4" fill="#33424F" text-anchor="middle">PerMethodTrapLimit = 100</text>
+  <text x="430.0" y="625.12" font-size="11.4" fill="#33424F" text-anchor="middle">PerMethodSpecTrapLimit = 5000</text>
+  <text x="430.0" y="641.52" font-size="11.4" fill="#33424F" text-anchor="middle">（speculate_* 单独一档，实验性）</text>
+  <rect x="566" y="566" width="236" height="86" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="684.0" y="589.0200000000001" font-size="13.5" fill="#16232E" text-anchor="middle" font-weight="600">重编译上限</text>
+  <text x="684.0" y="609.0200000000001" font-size="11.2" fill="#33424F" text-anchor="middle">PerBytecodeRecompilationCutoff</text>
+  <text x="684.0" y="625.2200000000001" font-size="11.2" fill="#33424F" text-anchor="middle">= 200；超过 → C2 not compilable</text>
+  <text x="684.0" y="641.4200000000001" font-size="11.2" fill="#33424F" text-anchor="middle">PerMethodRecompilationCutoff=400</text>
+  <rect x="820" y="566" width="242" height="86" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="941.0" y="588.72" font-size="13.5" fill="#16232E" text-anchor="middle" font-weight="600">编译器侧 too_many_*</text>
+  <text x="941.0" y="608.72" font-size="11.4" fill="#33424F" text-anchor="middle">too_many_traps：下一个版本收手</text>
+  <text x="941.0" y="625.12" font-size="11.4" fill="#33424F" text-anchor="middle">too_many_recompiles：不再生成陷阱</text>
+  <text x="941.0" y="641.52" font-size="11.4" fill="#33424F" text-anchor="middle">（cutoff/8 与 /2+1 的提前量）</text>
+  <text x="58" y="674" font-size="12.2" fill="#33424F" text-anchor="start">• 非 per-bci 原因（unloaded、类状态、predicate、unstable_if、tenured 等）不写入每 bci 状态；运行时分支会直接触发 make_not_entrant。</text>
+  <text x="58" y="700" font-size="12.2" fill="#33424F" text-anchor="start">• 解释器也会为 null / div0 / range / class check 记账，编译代码再次 trap 时会重复计数；阈值因此比字面更严格，这是源码明确接受的副作用。</text>
+  <text x="58" y="726" font-size="12.2" fill="#8F2D2D" text-anchor="start">• Action_none 只是“当前这次不按常规升级”，并不撤销本次反优化；同一路径再次被调用，仍可能再次进入同一个陷阱。</text>
+  <text x="58" y="752" font-size="12.2" fill="#33424F" text-anchor="start">• 重编译上限是双重闸门：运行时先按 per-bci 计数升级，编译器再按 too_many_traps / too_many_recompiles 提前收手，避免“编译—反优化”无限往返。</text>
+  <text x="34" y="804" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

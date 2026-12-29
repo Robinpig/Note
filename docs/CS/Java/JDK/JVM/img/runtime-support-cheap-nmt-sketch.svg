@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="900" viewBox="0 0 1120 900" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="417" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="900" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.6" fill="#16232E" text-anchor="start" font-weight="700">C 堆分配链：CHeapObj → AllocateHeap → os::malloc → NMT 头 → libc malloc</text>
+  <text x="34" y="74" font-size="12.2" fill="#33424F" text-anchor="start">NMT 开启时，用户指针不是 malloc 返回的原始地址：前面有 MallocHeader，尾部有 footer canary，free 时由头部反查 base</text>
+  <rect x="36" y="96" width="1048" height="346" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="126" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① CHeapObj 的分配与释放主干</text>
+  <rect x="58" y="140" width="178" height="128" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="147.0" y="184.73000000000002" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">new CHeapObj&lt;MT&gt;</text>
+  <text x="147.0" y="203.73000000000002" font-size="10.3" fill="#33424F" text-anchor="middle">CHeapObj&lt;MT&gt;::operator new</text>
+  <text x="147.0" y="219.03000000000003" font-size="10.3" fill="#33424F" text-anchor="middle">把 MemTag 绑定到</text>
+  <text x="147.0" y="234.33" font-size="10.3" fill="#33424F" text-anchor="middle">CHeapObjBase::operator new</text>
+  <path d="M 240 204 L 252 204" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="256" y="140" width="178" height="128" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="345.0" y="184.73000000000002" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">AllocateHeap</text>
+  <text x="345.0" y="203.73000000000002" font-size="10.3" fill="#33424F" text-anchor="middle">os::malloc(size, mem_tag)</text>
+  <text x="345.0" y="219.03000000000003" font-size="10.3" fill="#33424F" text-anchor="middle">null + EXIT_OOM →</text>
+  <text x="345.0" y="234.33" font-size="10.3" fill="#33424F" text-anchor="middle">vm_exit_out_of_memory</text>
+  <path d="M 438 204 L 450 204" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="454" y="140" width="178" height="128" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="543.0" y="177.08" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">os::malloc 前置检查</text>
+  <text x="543.0" y="196.08" font-size="10.3" fill="#33424F" text-anchor="middle">NMTPreInit 预处理</text>
+  <text x="543.0" y="211.38000000000002" font-size="10.3" fill="#33424F" text-anchor="middle">size = max(1, size)</text>
+  <text x="543.0" y="226.68" font-size="10.3" fill="#33424F" text-anchor="middle">MemTracker 检查超限</text>
+  <text x="543.0" y="241.98000000000002" font-size="10.3" fill="#33424F" text-anchor="middle">（-XX:MallocLimit）</text>
+  <path d="M 636 204 L 648 204" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="652" y="140" width="178" height="128" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="741.0" y="177.08" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">加 NMT 外层开销</text>
+  <text x="741.0" y="196.08" font-size="10.3" fill="#33424F" text-anchor="middle">outer_size = size +</text>
+  <text x="741.0" y="211.38000000000002" font-size="10.3" fill="#33424F" text-anchor="middle">overhead_per_malloc()</text>
+  <text x="741.0" y="226.68" font-size="10.3" fill="#33424F" text-anchor="middle">malloc(outer_size)</text>
+  <text x="741.0" y="241.98000000000002" font-size="10.3" fill="#33424F" text-anchor="middle">→ record_malloc()</text>
+  <path d="M 834 204 L 846 204" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="850" y="140" width="178" height="128" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="939.0" y="177.08" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">返回用户指针</text>
+  <text x="939.0" y="196.08" font-size="10.3" fill="#33424F" text-anchor="middle">inner_ptr = outer_ptr +</text>
+  <text x="939.0" y="211.38000000000002" font-size="10.3" fill="#33424F" text-anchor="middle">sizeof(MallocHeader)</text>
+  <text x="939.0" y="226.68" font-size="10.3" fill="#33424F" text-anchor="middle">CDS 静态归档时清零</text>
+  <text x="939.0" y="241.98000000000002" font-size="10.3" fill="#33424F" text-anchor="middle">ZapCHeap 时填未初始化模式</text>
+  <text x="58" y="304" font-size="11.3" fill="#33424F" text-anchor="start">注意：permit_forbidden_function::malloc 是 HotSpot 源码规范里的“受控裸调用”包装；普通代码直接调用 ::malloc 会触发编译器告警，</text>
+  <text x="58" y="328" font-size="11.3" fill="#33424F" text-anchor="start">所有要走 C 堆的代码必须说明 MemTag，这也是为什么 CHeapObj 在 JDK 25 是模板、而不是旧式无标签基类。</text>
+  <text x="58" y="352" font-size="11.3" fill="#33424F" text-anchor="start">NMT 关闭时：overhead_per_malloc() 返回 0，record_malloc 原样返回 base，free 也不剥离头部；因此所有分配点必须成对走 os::malloc/os::free。</text>
+  <text x="58" y="376" font-size="11.3" fill="#33424F" text-anchor="start">释放：os::free(memblock) → MemTracker::record_free(ptr) 检查 header/footer canary、deaccount、标 dead，返回 base 再 free；重复 free 会被 canary 抓住。</text>
+  <text x="58" y="400" font-size="11.3" fill="#33424F" text-anchor="start">realloc：NMT 开启时先 mark_block_as_dead() 再对 header 调 ::realloc；失败要 revive() 保留旧块，成功则 deaccount 旧块并按新尺寸 record_malloc。</text>
+  <rect x="36" y="462" width="620" height="372" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="492" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 一块 NMT 追踪的 C 堆内存</text>
+  <rect x="62" y="520" width="154" height="112" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="139" y="550" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">MallocHeader</text>
+  <text x="139" y="574" font-size="10.5" fill="#33424F" text-anchor="middle">_size（size_t）</text>
+  <text x="139" y="594" font-size="10.5" fill="#33424F" text-anchor="middle">_mst_marker / _mem_tag</text>
+  <text x="139" y="614" font-size="10.5" fill="#33424F" text-anchor="middle">_canary（live/dead）</text>
+  <rect x="220" y="520" width="294" height="112" rx="8" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="367" y="564" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">用户数据：size 字节</text>
+  <text x="367" y="590" font-size="11.2" fill="#33424F" text-anchor="middle">os::malloc 返回的 memblock</text>
+  <text x="367" y="612" font-size="11.0" fill="#33424F" text-anchor="middle">64 位按 16 字节对齐</text>
+  <rect x="518" y="520" width="80" height="112" rx="8" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="558" y="570" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">footer</text>
+  <text x="558" y="594" font-size="10.8" fill="#33424F" text-anchor="middle">2B canary</text>
+  <text x="62" y="654" font-size="11.2" fill="#33424F" text-anchor="start">一块分配 = [MallocHeader 16B（LP64）] [用户数据] [2B footer canary]；</text>
+  <text x="62" y="676" font-size="11.2" fill="#33424F" text-anchor="start">overhead_per_malloc = sizeof(MallocHeader) + 2。</text>
+  <text x="62" y="704" font-size="11.2" fill="#33424F" text-anchor="start">头部记录 size、MemTag 与 MST marker；summary 不记调用栈，</text>
+  <text x="62" y="726" font-size="11.2" fill="#33424F" text-anchor="start">detail 级别才把 NativeCallStack 记入 MallocSiteTable。</text>
+  <text x="62" y="754" font-size="11.2" fill="#33424F" text-anchor="start">header/footer canary 让 free 前 resolve_checked 验证活块并检测越界。</text>
+  <text x="62" y="776" font-size="11.2" fill="#33424F" text-anchor="start">用户指针 p = malloc_base + sizeof(MallocHeader)，API 不变也能记账。</text>
+  <rect x="672" y="462" width="412" height="372" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="690" y="492" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">③ ADLC 的平行世界（不经过 os::）</text>
+  <text x="694" y="508" font-size="11.4" fill="#33424F" text-anchor="start">ADLC 是构建期运行的独立可执行程序，负责生成</text>
+  <text x="694" y="530" font-size="11.4" fill="#33424F" text-anchor="start">架构描述代码（如 x86 的 assembler / ad 文件）。</text>
+  <rect x="694" y="548" width="368" height="86" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="878.0" y="571.59" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">AdlCHeapObj / AdlAllStatic</text>
+  <text x="878.0" y="590.59" font-size="10.5" fill="#33424F" text-anchor="middle">AdlCHeapObj::operator new → AdlAllocateHeap</text>
+  <text x="878.0" y="606.09" font-size="10.5" fill="#33424F" text-anchor="middle">AdlAllStatic 仅作命名空间标记，不应实例化</text>
+  <text x="878.0" y="621.59" font-size="10.5" fill="#33424F" text-anchor="middle">其 new 只有声明没有定义</text>
+  <text x="694" y="662" font-size="11.2" fill="#33424F" text-anchor="start">AdlAllocateHeap：直接 malloc；失败打印</text>
+  <text x="694" y="684" font-size="11.2" fill="#33424F" text-anchor="start">“Error: Out of memory in ADLC”后 exit(1)。</text>
+  <text x="694" y="712" font-size="11.2" fill="#33424F" text-anchor="start">AdlChunk + AdlArena：同样的 chained chunk +</text>
+  <text x="694" y="734" font-size="11.2" fill="#33424F" text-anchor="start">bump pointer；默认首块 1KB、后续 32KB；</text>
+  <text x="694" y="756" font-size="11.2" fill="#33424F" text-anchor="start">析构 _first-&gt;chop() 整链释放，不做 NMT 记账。</text>
+  <text x="694" y="784" font-size="11.0" fill="#4E5D69" text-anchor="start">排查时：JVM 原生内存看 NMT（mtChunk、mtInternal、</text>
+  <text x="694" y="804" font-size="11.0" fill="#4E5D69" text-anchor="start">mtCompiler 等）；ADLC 的 malloc 不在 JVM 进程账本里。</text>
+  <text x="34" y="884" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

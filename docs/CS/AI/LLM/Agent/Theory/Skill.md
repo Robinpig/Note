@@ -14,6 +14,14 @@ Agent Skill（技能包）是**把一套可复用的做事方法打包成文件�
 
 > ⚠️ 常见误解澄清：**「Skill 是知识、MCP 是工具」是本库的概括，不是官方原话**。官方页面上的实际表述是：skill「gives the subagent **domain knowledge** without requiring it to discover and load skills」，而 MCP 是让 subagent 拿到主对话里没有的 server。功能上这个区分准确，但引用时不能当引文。
 
+<div style="text-align: center;">
+
+![Skill 的三级渐进披露](./img/skill-progressive-disclosure.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Skill 的三级渐进披露：每轮只常驻 name 与 description，触发后才加载 SKILL.md 正文，执行中再按需读取 references、scripts、assets；用得越深，成本越高也越有针对性。</p>
+
 ## Directory Structure
 
 规范约定的结构非常朴素：
@@ -286,7 +294,7 @@ Claude Code 自带的 bundled skills（文档点名的）：`/doctor`（别名 `
 - [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md)
 - [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md)
 - [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md)
-- [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md)
+- [Codex](/docs/CS/AI/Codex/Codex.md)
 - [DSH](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)
 - [Tools](/docs/CS/AI/LLM/Protocol/Tools.md)
 - [MCP](/docs/CS/AI/LLM/Protocol/MCP.md)

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="590" viewBox="0 0 1000 590" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5521" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5538" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="590" fill="#FDFCF8"/>
+  <rect width="1000" height="590" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">白板推演八步：每一步都有产出物</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">正着用来做设计，反着用来评审；第 1 步没有数字不进第 2 步，没写清放弃什么不算完</text>
+
+  <!-- Row 1 boxes -->
+  <rect x="46" y="98" width="218" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="46" y="98" width="218" height="8" rx="4" fill="#B0661A"/>
+  <circle cx="72" cy="130" r="13" fill="#B0661A"/>
+  <text x="72" y="135" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+  <text x="92" y="136" font-size="14.5" fill="#16232E" font-weight="700">澄清需求与约束</text>
+  <text x="60" y="168" font-size="12" fill="#2B3A47"><tspan fill="#8A5114" font-weight="700">产出 </tspan>Checklist · 用例</text>
+  <text x="60" y="190" font-size="12" fill="#2B3A47">SLO · 预算与峰值倍数</text>
+  <text x="60" y="222" font-size="12" fill="#44515E"><tspan fill="#284F77" font-weight="700">自检 </tspan>这些数字从哪来？</text>
+
+  <line x1="265" y1="174" x2="271" y2="174" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="275,174 268,170 268,178" fill="#2B3A47"/>
+
+  <rect x="276" y="98" width="218" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="276" y="98" width="218" height="8" rx="4" fill="#2F5F8F"/>
+  <circle cx="302" cy="130" r="13" fill="#2F5F8F"/>
+  <text x="302" y="135" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+  <text x="324" y="136" font-size="14.5" fill="#16232E" font-weight="700">换算容量</text>
+  <text x="290" y="168" font-size="12" fill="#2B3A47"><tspan fill="#284F77" font-weight="700">产出 </tspan>QPS · 存储 · 带宽</text>
+  <text x="290" y="190" font-size="12" fill="#2B3A47">连接数 · 机器量级</text>
+  <text x="290" y="222" font-size="12" fill="#44515E"><tspan fill="#8A5114" font-weight="700">自检 </tspan>余量留了几倍？</text>
+
+  <line x1="495" y1="174" x2="501" y2="174" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="505,174 498,170 498,178" fill="#2B3A47"/>
+
+  <rect x="506" y="98" width="218" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="506" y="98" width="218" height="8" rx="4" fill="#2A7354"/>
+  <circle cx="532" cy="130" r="13" fill="#2A7354"/>
+  <text x="532" y="135" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+  <text x="554" y="136" font-size="14.5" fill="#16232E" font-weight="700">定风格与边界</text>
+  <text x="520" y="168" font-size="12" fill="#2B3A47"><tspan fill="#225D45" font-weight="700">产出 </tspan>风格选择 · 边界图</text>
+  <text x="520" y="190" font-size="12" fill="#2B3A47">依赖方向 · 契约</text>
+  <text x="520" y="222" font-size="12" fill="#44515E"><tspan fill="#8A5114" font-weight="700">自检 </tspan>边界为啥这么切？</text>
+
+  <line x1="725" y1="174" x2="731" y2="174" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="735,174 728,170 728,178" fill="#2B3A47"/>
+
+  <rect x="736" y="98" width="218" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="736" y="98" width="218" height="8" rx="4" fill="#6B4FA3"/>
+  <circle cx="762" cy="130" r="13" fill="#6B4FA3"/>
+  <text x="762" y="135" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+  <text x="784" y="136" font-size="14.5" fill="#16232E" font-weight="700">数据与一致性</text>
+  <text x="750" y="168" font-size="12" fill="#2B3A47"><tspan fill="#54398A" font-weight="700">产出 </tspan>数据模型 · 分片键</text>
+  <text x="750" y="190" font-size="12" fill="#2B3A47">一致性 · 缓存策略</text>
+  <text x="750" y="222" font-size="12" fill="#44515E"><tspan fill="#8A5114" font-weight="700">自检 </tspan>谁是唯一事实源？</text>
+
+  <!-- Snake connector row1 -> row2 -->
+  <path d="M 845 250 L 845 266 L 155 266 L 155 276" fill="none" stroke="#B0661A" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="155,284 148,272 162,272" fill="#B0661A"/>
+
+  <!-- Row 2 boxes -->
+  <rect x="46" y="286" width="218" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="46" y="286" width="218" height="8" rx="4" fill="#A83226"/>
+  <circle cx="72" cy="318" r="13" fill="#A83226"/>
+  <text x="72" y="323" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
+  <text x="92" y="324" font-size="14.5" fill="#16232E" font-weight="700">安全与威胁建模</text>
+  <text x="60" y="356" font-size="12" fill="#2B3A47"><tspan fill="#8F2A20" font-weight="700">产出 </tspan>信任边界 · 威胁清单</text>
+  <text x="60" y="378" font-size="12" fill="#2B3A47">鉴权 · 脱敏 · 审计</text>
+  <text x="60" y="410" font-size="12" fill="#44515E"><tspan fill="#284F77" font-weight="700">自检 </tspan>谁来攻击、偷什么？</text>
+
+  <line x1="265" y1="362" x2="271" y2="362" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="275,362 268,358 268,366" fill="#2B3A47"/>
+
+  <rect x="276" y="286" width="218" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="276" y="286" width="218" height="8" rx="4" fill="#B0661A"/>
+  <circle cx="302" cy="318" r="13" fill="#B0661A"/>
+  <text x="302" y="323" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
+  <text x="324" y="324" font-size="14.5" fill="#16232E" font-weight="700">流量与韧性防线</text>
+  <text x="290" y="356" font-size="12" fill="#2B3A47"><tspan fill="#8A5114" font-weight="700">产出 </tspan>失败模式清单</text>
+  <text x="290" y="378" font-size="12" fill="#2B3A47">超时 · 重试 · 幂等 · 降级</text>
+  <text x="290" y="410" font-size="12" fill="#44515E"><tspan fill="#284F77" font-weight="700">自检 </tspan>过载先牺牲谁？</text>
+
+  <line x1="495" y1="362" x2="501" y2="362" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="505,362 498,358 498,366" fill="#2B3A47"/>
+
+  <rect x="506" y="286" width="218" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="506" y="286" width="218" height="8" rx="4" fill="#2F5F8F"/>
+  <circle cx="532" cy="318" r="13" fill="#2F5F8F"/>
+  <text x="532" y="323" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">7</text>
+  <text x="554" y="324" font-size="14.5" fill="#16232E" font-weight="700">发布与可观测性</text>
+  <text x="520" y="356" font-size="12" fill="#2B3A47"><tspan fill="#284F77" font-weight="700">产出 </tspan>发布 / 回滚方案</text>
+  <text x="520" y="378" font-size="12" fill="#2B3A47">SLI / SLO · 告警看板</text>
+  <text x="520" y="410" font-size="12" fill="#44515E"><tspan fill="#8A5114" font-weight="700">自检 </tspan>怎么灰、怎么退？</text>
+
+  <line x1="725" y1="362" x2="731" y2="362" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="735,362 728,358 728,366" fill="#2B3A47"/>
+
+  <rect x="736" y="286" width="218" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="736" y="286" width="218" height="8" rx="4" fill="#2A7354"/>
+  <circle cx="762" cy="318" r="13" fill="#2A7354"/>
+  <text x="762" y="323" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">8</text>
+  <text x="784" y="324" font-size="14.5" fill="#16232E" font-weight="700">演练与 ADR 收尾</text>
+  <text x="750" y="356" font-size="12" fill="#2B3A47"><tspan fill="#225D45" font-weight="700">产出 </tspan>演练计划 · ADR</text>
+  <text x="750" y="378" font-size="12" fill="#2B3A47">放弃选项与后果</text>
+  <text x="750" y="410" font-size="12" fill="#44515E"><tspan fill="#8A5114" font-weight="700">自检 </tspan>坏了谁知道、谁修？</text>
+
+  <!-- Band -->
+  <rect x="40" y="462" width="920" height="52" rx="10" fill="#16232E"/>
+  <text x="500" y="486" font-size="13" fill="#F6F1E4" text-anchor="middle">每步产出都是下一步的输入：Checklist → 容量表 → 边界图 → 数据模型 → 威胁清单 → 失败模式 → 发布与看板 → ADR</text>
+  <text x="500" y="506" font-size="12.5" fill="#E7DFC9" text-anchor="middle">退出条件：第 1 步没有数字不进第 2 步；方案说不清「放弃了什么」不算完成</text>
+
+  <text x="500" y="552" font-size="12.5" fill="#44515E" text-anchor="middle">正着做设计，反着做评审；约束变了就回到第 1 步，不要从组件出发</text>
+</svg>

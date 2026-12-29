@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="920" viewBox="0 0 1120 920" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="409" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="920" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.6" fill="#16232E" text-anchor="start" font-weight="700">HotSpot 分配基类地图：先问 lifetime，再选 new/delete</text>
+  <text x="34" y="74" font-size="12.3" fill="#33424F" text-anchor="start">同一个 new 表达式背后可能是栈、线程 resource area、Arena、C heap 或 Metaspace；基类就是编译期契约</text>
+  <rect x="455" y="98" width="210" height="46" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="125.68" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">HotSpot C++ 对象</text>
+  <path d="M 560 144 C 560 164, 153 152, 153 176" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 560 144 C 560 164, 410 152, 410 176" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 560 144 C 560 164, 667 152, 667 176" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 560 144 C 560 164, 945 152, 945 176" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="36" y="184" width="235" height="98" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="153.5" y="213.332" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">CHeapObj&lt;MemTag&gt;</text>
+  <text x="153.5" y="232.332" font-size="10.8" fill="#33424F" text-anchor="middle">显式 new / delete</text>
+  <text x="153.5" y="248.132" font-size="10.8" fill="#33424F" text-anchor="middle">C++ 堆，NMT 记账</text>
+  <text x="153.5" y="263.932" font-size="10.8" fill="#33424F" text-anchor="middle">MemTag 编译期固定</text>
+  <rect x="293" y="184" width="235" height="98" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="410.5" y="213.332" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">StackObj</text>
+  <text x="410.5" y="232.332" font-size="10.8" fill="#33424F" text-anchor="middle">只能栈上构造</text>
+  <text x="410.5" y="248.132" font-size="10.8" fill="#33424F" text-anchor="middle">new / delete 全部 = delete</text>
+  <text x="410.5" y="263.932" font-size="10.8" fill="#33424F" text-anchor="middle">禁止逃逸到堆</text>
+  <rect x="550" y="184" width="235" height="98" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="667.5" y="213.332" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">ResourceObj / ArenaObj</text>
+  <text x="667.5" y="232.332" font-size="10.8" fill="#33424F" text-anchor="middle">ResourceObj：线程 ResourceArea</text>
+  <text x="667.5" y="248.132" font-size="10.8" fill="#33424F" text-anchor="middle">ArenaObj：new(arena) Amalloc</text>
+  <text x="667.5" y="263.932" font-size="10.8" fill="#33424F" text-anchor="middle">ResourceMark 回滚</text>
+  <rect x="807" y="184" width="277" height="98" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="945.5" y="213.332" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">MetaspaceObj / AllStatic</text>
+  <text x="945.5" y="232.332" font-size="10.8" fill="#33424F" text-anchor="middle">MetaspaceObj：元数据</text>
+  <text x="945.5" y="248.132" font-size="10.8" fill="#33424F" text-anchor="middle">由 Metaspace::allocate</text>
+  <text x="945.5" y="263.932" font-size="10.8" fill="#33424F" text-anchor="middle">AllStatic：命名空间，delete 构造</text>
+  <rect x="36" y="308" width="235" height="124" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="153.5" y="334.654" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">CHeapObjBase</text>
+  <text x="153.5" y="353.654" font-size="10.7" fill="#33424F" text-anchor="middle">operator new(size_t, MemTag)</text>
+  <text x="153.5" y="369.354" font-size="10.7" fill="#33424F" text-anchor="middle">→ AllocateHeap → os::malloc</text>
+  <text x="153.5" y="385.054" font-size="10.7" fill="#33424F" text-anchor="middle">operator delete → FreeHeap</text>
+  <text x="153.5" y="400.754" font-size="10.7" fill="#33424F" text-anchor="middle">CHeapObj&lt;MT&gt; 只是把 MT 绑定到</text>
+  <text x="153.5" y="416.454" font-size="10.7" fill="#33424F" text-anchor="middle">基类上的模板外壳</text>
+  <rect x="293" y="308" width="235" height="124" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="410.5" y="334.654" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">编译期禁止</text>
+  <text x="410.5" y="353.654" font-size="10.7" fill="#33424F" text-anchor="middle">StackObj::operator new = delete</text>
+  <text x="410.5" y="369.354" font-size="10.7" fill="#33424F" text-anchor="middle">ArenaObj 只保留 new(Arena*)</text>
+  <text x="410.5" y="385.054" font-size="10.7" fill="#33424F" text-anchor="middle">AnyObj 曾支持多种分配方式，</text>
+  <text x="410.5" y="400.754" font-size="10.7" fill="#33424F" text-anchor="middle">仍存在但带 DEBUG 记账字，</text>
+  <text x="410.5" y="416.454" font-size="10.7" fill="#33424F" text-anchor="middle">新代码优先用明确基类</text>
+  <rect x="550" y="308" width="235" height="124" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="667.5" y="334.654" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">ResourceArea</text>
+  <text x="667.5" y="353.654" font-size="10.7" fill="#33424F" text-anchor="middle">继承 Arena；</text>
+  <text x="667.5" y="369.354" font-size="10.7" fill="#33424F" text-anchor="middle">ResourceMark 保存 {chunk,hwm,max,size}</text>
+  <text x="667.5" y="385.054" font-size="10.7" fill="#33424F" text-anchor="middle">析构 rollback：截断后续 chunk、</text>
+  <text x="667.5" y="400.754" font-size="10.7" fill="#33424F" text-anchor="middle">回退 hwm，必要时 zap；</text>
+  <text x="667.5" y="416.454" font-size="10.7" fill="#33424F" text-anchor="middle">HandleMark 是它的高频率近亲</text>
+  <rect x="807" y="308" width="277" height="124" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="945.5" y="334.654" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">MetaspaceObj</text>
+  <text x="945.5" y="353.654" font-size="10.7" fill="#33424F" text-anchor="middle">operator new(loader_data, word_size,</text>
+  <text x="945.5" y="369.354" font-size="10.7" fill="#33424F" text-anchor="middle">type) → Metaspace::allocate</text>
+  <text x="945.5" y="385.054" font-size="10.7" fill="#33424F" text-anchor="middle">operator delete = delete</text>
+  <text x="945.5" y="400.754" font-size="10.7" fill="#33424F" text-anchor="middle">释放由 MetadataFactory /</text>
+  <text x="945.5" y="416.454" font-size="10.7" fill="#33424F" text-anchor="middle">ClassLoaderData 按类型统一做</text>
+  <rect x="36" y="456" width="1048" height="356" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="486" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">Arena / ResourceArea 的核心：chunk 链表 + bump pointer（不是 GC 堆）</text>
+  <rect x="58" y="502" width="242" height="104" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="179.0" y="519.154" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">Chunk</text>
+  <text x="179.0" y="538.154" font-size="10.5" fill="#33424F" text-anchor="middle">_next / _len / _stamp</text>
+  <text x="179.0" y="553.654" font-size="10.5" fill="#33424F" text-anchor="middle">数据区 bottom() 到 top()</text>
+  <text x="179.0" y="569.154" font-size="10.5" fill="#33424F" text-anchor="middle">标准尺寸：tiny 256-slack</text>
+  <text x="179.0" y="584.654" font-size="10.5" fill="#33424F" text-anchor="middle">init 1K-slack / medium 10K-slack</text>
+  <text x="179.0" y="600.154" font-size="10.5" fill="#33424F" text-anchor="middle">size 32K-slack</text>
+  <rect x="324" y="502" width="242" height="104" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="445.0" y="519.154" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">Arena 字段</text>
+  <text x="445.0" y="538.154" font-size="10.5" fill="#33424F" text-anchor="middle">_first：首 chunk</text>
+  <text x="445.0" y="553.654" font-size="10.5" fill="#33424F" text-anchor="middle">_chunk：当前 chunk</text>
+  <text x="445.0" y="569.154" font-size="10.5" fill="#33424F" text-anchor="middle">_hwm：已分配高水位</text>
+  <text x="445.0" y="584.654" font-size="10.5" fill="#33424F" text-anchor="middle">_max：当前 chunk 末尾</text>
+  <text x="445.0" y="600.154" font-size="10.5" fill="#33424F" text-anchor="middle">_size_in_bytes + MemTag + Tag</text>
+  <rect x="590" y="502" width="228" height="104" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="704.0" y="519.154" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">Amalloc 快路径</text>
+  <text x="704.0" y="538.154" font-size="10.5" fill="#33424F" text-anchor="middle">x = ARENA_ALIGN(x)</text>
+  <text x="704.0" y="553.654" font-size="10.5" fill="#33424F" text-anchor="middle">if (_max - _hwm &gt;= x)</text>
+  <text x="704.0" y="569.154" font-size="10.5" fill="#33424F" text-anchor="middle">  old = _hwm; _hwm += x</text>
+  <text x="704.0" y="584.654" font-size="10.5" fill="#33424F" text-anchor="middle">  return old   // 仅指针加法</text>
+  <text x="704.0" y="600.154" font-size="10.5" fill="#33424F" text-anchor="middle">else grow(x)</text>
+  <rect x="842" y="502" width="222" height="104" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="953.0" y="519.154" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">Afree / grow</text>
+  <text x="953.0" y="538.154" font-size="10.5" fill="#33424F" text-anchor="middle">Afree 仅当 ptr+size == _hwm</text>
+  <text x="953.0" y="553.654" font-size="10.5" fill="#33424F" text-anchor="middle">才回收，否则丢弃</text>
+  <text x="953.0" y="569.154" font-size="10.5" fill="#33424F" text-anchor="middle">不足时 ChunkPool 取走或</text>
+  <text x="953.0" y="584.654" font-size="10.5" fill="#33424F" text-anchor="middle">os::malloc(mtChunk) 新开</text>
+  <text x="953.0" y="600.154" font-size="10.5" fill="#33424F" text-anchor="middle">Chunk 池按 4 档复用</text>
+  <rect x="58" y="630" width="190" height="64" rx="10" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="153.0" y="650.176" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">Arena 构造</text>
+  <text x="153.0" y="669.176" font-size="10.6" fill="#33424F" text-anchor="middle">取首 chunk</text>
+  <text x="153.0" y="684.7760000000001" font-size="10.6" fill="#33424F" text-anchor="middle">MemTracker::record_new_arena</text>
+  <path d="M 248 662 L 278 662" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="284" y="630" width="190" height="64" rx="10" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="379.0" y="650.176" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">业务分配</text>
+  <text x="379.0" y="669.176" font-size="10.6" fill="#33424F" text-anchor="middle">Amalloc / AmallocWords</text>
+  <text x="379.0" y="684.7760000000001" font-size="10.6" fill="#33424F" text-anchor="middle">返回对齐地址</text>
+  <path d="M 474 662 L 504 662" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="510" y="630" width="190" height="64" rx="10" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="605.0" y="650.176" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">ResourceMark 析构</text>
+  <text x="605.0" y="669.176" font-size="10.6" fill="#33424F" text-anchor="middle">rollback_to(saved)</text>
+  <text x="605.0" y="684.7760000000001" font-size="10.6" fill="#33424F" text-anchor="middle">无新增分配则幂等</text>
+  <path d="M 700 662 L 730 662" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="736" y="630" width="190" height="64" rx="10" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="831.0" y="650.176" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">Arena 析构</text>
+  <text x="831.0" y="669.176" font-size="10.6" fill="#33424F" text-anchor="middle">destruct_contents</text>
+  <text x="831.0" y="684.7760000000001" font-size="10.6" fill="#33424F" text-anchor="middle">Chunk::chop 全部归还池</text>
+  <text x="58" y="728" font-size="11.6" fill="#33424F" text-anchor="start">失败策略：Arena 分配默认 EXIT_OOM；也可传 RETURN_NULL，由调用方处理。Arena 析构时整条 chunk 链归还，所以中间对象不需要逐个 delete。</text>
+  <text x="58" y="754" font-size="11.6" fill="#33424F" text-anchor="start">Tag 与 MemTag：MemTag 给 NMT 分类（mtThread / mtCompiler / ...），Arena::Tag 给 CompilationMemoryStatistic 区分 C2 的 node/type/reglive 等内存。</text>
+  <text x="58" y="780" font-size="11.6" fill="#33424F" text-anchor="start">和 GC 的区别：这里的 delete 发生在 C++ 生命周期末尾，不触发 GC、不扫描 oop；只有 MetaspaceObj 映射的是类元数据区域，其生命周期跟类加载器绑定。</text>
+  <text x="34" y="904" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

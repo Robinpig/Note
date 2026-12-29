@@ -1,5 +1,3 @@
-## Self-Evolving (Self-Evolution)
-
 ## Introduction
 
 Agent 能不能完成任务固然重要，但它能不能**从过去的任务中积累经验**，决定了它是否会越用越顺手。自进化（Self-Evolving）研究的正是：如何把一次次会话中的经历，转化为下一次可以复用的能力。

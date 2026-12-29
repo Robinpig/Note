@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="810" viewBox="0 0 1120 810" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="71" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="810" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.5" fill="#16232E" text-anchor="start" font-weight="700">反优化的闭环：一次失败的推测，如何变成一次可控的帧重建</text>
+  <text x="34" y="74" font-size="13.6" fill="#33424F" text-anchor="start">正确性由重建保证，成本由反馈控制压住；反优化不是编译失败，而是乐观编译契约的另一半</text>
+  <rect x="36" y="96" width="1048" height="248" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① 触发：编译器把“当前观测到的世界”写成了机器码里的假设</text>
+  <rect x="58" y="146" width="210" height="108" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="163.0" y="178.744" font-size="14.2" fill="#16232E" text-anchor="middle" font-weight="600">1. profile 观测</text>
+  <text x="163.0" y="198.744" font-size="12.2" fill="#33424F" text-anchor="middle">类分布 / 空值 / 范围</text>
+  <text x="163.0" y="215.944" font-size="12.2" fill="#33424F" text-anchor="middle">分支走向 / 循环次数</text>
+  <text x="163.0" y="233.144" font-size="12.2" fill="#33424F" text-anchor="middle">解释器与 MDO 积累样本</text>
+  <path d="M 270 200 L 294 200" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="300" y="146" width="252" height="108" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="426.0" y="178.744" font-size="14.2" fill="#16232E" text-anchor="middle" font-weight="600">2. C2 乐观编译</text>
+  <text x="426.0" y="198.744" font-size="12.2" fill="#33424F" text-anchor="middle">去虚化 / 空检查消除</text>
+  <text x="426.0" y="215.944" font-size="12.2" fill="#33424F" text-anchor="middle">范围检查消除 / 标量替换</text>
+  <text x="426.0" y="233.144" font-size="12.2" fill="#33424F" text-anchor="middle">锁消除 / 循环谓词提升</text>
+  <path d="M 554 200 L 578 200" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="584" y="146" width="238" height="108" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="703.0" y="178.744" font-size="14.2" fill="#16232E" text-anchor="middle" font-weight="600">3. 失败路径</text>
+  <text x="703.0" y="198.744" font-size="12.2" fill="#33424F" text-anchor="middle">生成 uncommon trap</text>
+  <text x="703.0" y="215.944" font-size="12.2" fill="#33424F" text-anchor="middle">或给返回地址打补丁</text>
+  <text x="703.0" y="233.144" font-size="12.2" fill="#33424F" text-anchor="middle">（延迟到返回时反优化）</text>
+  <path d="M 824 200 L 848 200" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="854" y="146" width="208" height="108" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="958.0" y="178.744" font-size="14.2" fill="#16232E" text-anchor="middle" font-weight="600">4. trap_request</text>
+  <text x="958.0" y="198.744" font-size="12.2" fill="#33424F" text-anchor="middle">5 bit reason</text>
+  <text x="958.0" y="215.944" font-size="12.2" fill="#33424F" text-anchor="middle">3 bit action</text>
+  <text x="958.0" y="233.144" font-size="12.2" fill="#33424F" text-anchor="middle">JVMCI 额外带 debug_id</text>
+  <text x="58" y="302" font-size="12.6" fill="#33424F" text-anchor="start">推测点来自 profile：例如“这里只会出现 Integer 的接收者”。推测一旦被新的运行时事实推翻，机器码里已删掉的检查就补不回来，只能退回解释器。</text>
+  <text x="58" y="326" font-size="12.6" fill="#33424F" text-anchor="start">因此反优化的首要目标是“重建 JVMS 要求的完整状态”，不是简单修改一个返回值或跳到一个慢路径。</text>
+  <rect x="36" y="362" width="1048" height="250" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="393" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② 运行时三步：先判断，再把状态搬到堆上，最后铺回栈上</text>
+  <rect x="58" y="410" width="294" height="136" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="205.0" y="448.408" font-size="14.4" fill="#16232E" text-anchor="middle" font-weight="600">uncommon_trap_inner</text>
+  <text x="205.0" y="468.408" font-size="12.1" fill="#33424F" text-anchor="middle">解码 reason / action</text>
+  <text x="205.0" y="485.50800000000004" font-size="12.1" fill="#33424F" text-anchor="middle">取 ScopeDesc 的 method 与 bci</text>
+  <text x="205.0" y="502.608" font-size="12.1" fill="#33424F" text-anchor="middle">更新 MDO trap history</text>
+  <text x="205.0" y="519.708" font-size="12.1" fill="#33424F" text-anchor="middle">决定 nmethod 是否 not entrant</text>
+  <path d="M 354 478 L 382 478" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="388" y="410" width="330" height="136" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="553.0" y="448.408" font-size="14.4" fill="#16232E" text-anchor="middle" font-weight="600">fetch_unroll_info_helper</text>
+  <text x="553.0" y="468.408" font-size="12.1" fill="#33424F" text-anchor="middle">PcDesc → ScopeDesc → ScopeValue</text>
+  <text x="553.0" y="485.50800000000004" font-size="12.1" fill="#33424F" text-anchor="middle">compiledVFrame 展开（含内联）</text>
+  <text x="553.0" y="502.608" font-size="12.1" fill="#33424F" text-anchor="middle">标量对象重分配 + monitor 重锁</text>
+  <text x="553.0" y="519.708" font-size="12.1" fill="#33424F" text-anchor="middle">打包成 C 堆上的 vframeArray</text>
+  <path d="M 720 478 L 748 478" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="754" y="410" width="308" height="136" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="908.0" y="448.408" font-size="14.4" fill="#16232E" text-anchor="middle" font-weight="600">unpack_frames</text>
+  <text x="908.0" y="468.408" font-size="12.1" fill="#33424F" text-anchor="middle">按 bci 恢复 locals / expressions</text>
+  <text x="908.0" y="485.50800000000004" font-size="12.1" fill="#33424F" text-anchor="middle">把 MonitorChunk 搬进解释帧</text>
+  <text x="908.0" y="502.608" font-size="12.1" fill="#33424F" text-anchor="middle">按 exec_mode 选择续执行或重执</text>
+  <text x="908.0" y="519.708" font-size="12.1" fill="#33424F" text-anchor="middle">返回解释器入口继续执行</text>
+  <text x="58" y="583" font-size="12.5" fill="#33424F" text-anchor="start">重建的真实对象来源是 nmethod 的调试信息：编译器虽然删掉了运行时检查，却必须在每个可能反优化的位置留下“这个值此刻在哪里”的账本。</text>
+  <rect x="36" y="628" width="1048" height="132" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="659" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">③ 反馈：把这次失败记账，避免下一次编译继续在同一个坑上赌</text>
+  <rect x="58" y="672" width="300" height="62" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="208.0" y="690.5160000000001" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">MDO trap_state</text>
+  <text x="208.0" y="710.5160000000001" font-size="11.9" fill="#33424F" text-anchor="middle">每 bci：原因 + 是否已重编译</text>
+  <text x="208.0" y="727.416" font-size="11.9" fill="#33424F" text-anchor="middle">多原因冲突 → Reason_many</text>
+  <path d="M 360 703 L 386 703" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="392" y="672" width="320" height="62" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="552.0" y="690.5160000000001" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">编译器 too_many_traps</text>
+  <text x="552.0" y="710.5160000000001" font-size="11.9" fill="#33424F" text-anchor="middle">下一个版本不再生成同款乐观陷阱</text>
+  <text x="552.0" y="727.416" font-size="11.9" fill="#33424F" text-anchor="middle">或改用更保守的检查 / 动作</text>
+  <path d="M 714 703 L 740 703" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="746" y="672" width="316" height="62" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="904.0" y="690.5160000000001" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">兜底：不再编译</text>
+  <text x="904.0" y="710.5160000000001" font-size="11.9" fill="#33424F" text-anchor="middle">反复重编译触发 per-bci / per-method</text>
+  <text x="904.0" y="727.416" font-size="11.9" fill="#33424F" text-anchor="middle">上限 → make_not_compilable</text>
+  <text x="34" y="794" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

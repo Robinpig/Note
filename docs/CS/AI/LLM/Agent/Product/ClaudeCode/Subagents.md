@@ -146,7 +146,7 @@ v2.1.326 起 Code Mode 与 agent teams 可以同时开启——此前已打开 C
 - [ClaudeCode 主枢纽](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md)
 - [Architecture](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md?id=architecture)
 - [Permission 产品篇](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/Permission.md)
-- [Codex Multi-Agent](/docs/CS/AI/LLM/Agent/Product/Codex/MultiAgent.md)
+- [Codex Multi-Agent](/docs/CS/AI/Codex/MultiAgent.md)
 
 ## References
 

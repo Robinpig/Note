@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="760" viewBox="0 0 1120 760" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="401" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="760" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">HotSpot 运行时支撑层的四块地基：TOS 缓存、分配基类、OS 抽象与 ADLC 堆</text>
+  <text x="34" y="74" font-size="12.4" fill="#33424F" text-anchor="start">它们不属于某个 GC 或编译器，却决定了字节码怎么分派、C++ 对象活多久、虚拟内存怎么向 OS 申请</text>
+  <rect x="36" y="112" width="235" height="92" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="153.5" y="154.5" font-size="15.0" fill="#16232E" text-anchor="middle" font-weight="600">TOS 缓存</text>
+  <text x="153.5" y="173.5" font-size="11.6" fill="#33424F" text-anchor="middle">TosState + 派发表</text>
+  <rect x="36" y="224" width="235" height="236" rx="10" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="153.5" y="297.004" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">被谁消费</text>
+  <text x="153.5" y="316.004" font-size="11.3" fill="#33424F" text-anchor="middle">答案：解释器把栈顶值放寄存器</text>
+  <text x="153.5" y="332.30400000000003" font-size="11.3" fill="#33424F" text-anchor="middle"></text>
+  <text x="153.5" y="348.60400000000004" font-size="11.3" fill="#33424F" text-anchor="middle">产物：</text>
+  <text x="153.5" y="364.904" font-size="11.3" fill="#33424F" text-anchor="middle">Template / EntryPoint</text>
+  <text x="153.5" y="381.204" font-size="11.3" fill="#33424F" text-anchor="middle">DispatchTable</text>
+  <text x="153.5" y="397.504" font-size="11.3" fill="#33424F" text-anchor="middle">每个模板 tos_in → tos_out</text>
+  <rect x="293" y="112" width="235" height="92" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="410.5" y="154.5" font-size="15.0" fill="#16232E" text-anchor="middle" font-weight="600">分配基类</text>
+  <text x="410.5" y="173.5" font-size="11.6" fill="#33424F" text-anchor="middle">lifetime 决定 new/delete</text>
+  <rect x="293" y="224" width="235" height="236" rx="10" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="410.5" y="297.004" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">被谁消费</text>
+  <text x="410.5" y="316.004" font-size="11.3" fill="#33424F" text-anchor="middle">答案：对象由谁分配、谁释放</text>
+  <text x="410.5" y="332.30400000000003" font-size="11.3" fill="#33424F" text-anchor="middle"></text>
+  <text x="410.5" y="348.60400000000004" font-size="11.3" fill="#33424F" text-anchor="middle">家族：</text>
+  <text x="410.5" y="364.904" font-size="11.3" fill="#33424F" text-anchor="middle">CHeapObj / StackObj</text>
+  <text x="410.5" y="381.204" font-size="11.3" fill="#33424F" text-anchor="middle">ResourceObj / ArenaObj</text>
+  <text x="410.5" y="397.504" font-size="11.3" fill="#33424F" text-anchor="middle">MetaspaceObj / AllStatic</text>
+  <rect x="550" y="112" width="235" height="92" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="667.5" y="154.5" font-size="15.0" fill="#16232E" text-anchor="middle" font-weight="600">OS 抽象</text>
+  <text x="667.5" y="173.5" font-size="11.6" fill="#33424F" text-anchor="middle">os:: + pd_* 分派</text>
+  <rect x="550" y="224" width="235" height="236" rx="10" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="667.5" y="297.004" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">被谁消费</text>
+  <text x="667.5" y="316.004" font-size="11.3" fill="#33424F" text-anchor="middle">答案：同一套语义映射到各 OS</text>
+  <text x="667.5" y="332.30400000000003" font-size="11.3" fill="#33424F" text-anchor="middle"></text>
+  <text x="667.5" y="348.60400000000004" font-size="11.3" fill="#33424F" text-anchor="middle">覆盖面：</text>
+  <text x="667.5" y="364.904" font-size="11.3" fill="#33424F" text-anchor="middle">虚拟内存、线程、时间</text>
+  <text x="667.5" y="381.204" font-size="11.3" fill="#33424F" text-anchor="middle">CPU/容器、文件/动态库</text>
+  <text x="667.5" y="397.504" font-size="11.3" fill="#33424F" text-anchor="middle">信号与 NUMA</text>
+  <rect x="807" y="112" width="277" height="92" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="945.5" y="154.5" font-size="15.0" fill="#16232E" text-anchor="middle" font-weight="600">ADLC 堆</text>
+  <text x="945.5" y="173.5" font-size="11.6" fill="#33424F" text-anchor="middle">编译器自己的轻量分配</text>
+  <rect x="807" y="224" width="277" height="236" rx="10" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="945.5" y="297.004" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">被谁消费</text>
+  <text x="945.5" y="316.004" font-size="11.3" fill="#33424F" text-anchor="middle">答案：ADLC 独立进程的 malloc 包装</text>
+  <text x="945.5" y="332.30400000000003" font-size="11.3" fill="#33424F" text-anchor="middle"></text>
+  <text x="945.5" y="348.60400000000004" font-size="11.3" fill="#33424F" text-anchor="middle">组成：</text>
+  <text x="945.5" y="364.904" font-size="11.3" fill="#33424F" text-anchor="middle">AdlCHeapObj / AdlAllStatic</text>
+  <text x="945.5" y="381.204" font-size="11.3" fill="#33424F" text-anchor="middle">AdlChunk / AdlArena</text>
+  <text x="945.5" y="397.504" font-size="11.3" fill="#33424F" text-anchor="middle">不与 HotSpot NMT 共用</text>
+  <path d="M 153 204 L 153 220" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 410 204 L 410 220" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 667 204 L 667 220" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 945 204 L 945 220" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="36" y="500" width="1048" height="196" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="530" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">四条容易混淆的边界</text>
+  <text x="58" y="542" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="600">① 分配基类 ≠ GC 堆</text>
+  <text x="278" y="542" font-size="11.8" fill="#33424F" text-anchor="start">这些基类管理 HotSpot 的 C++ 内存；MetaspaceObj 才是 JVM 元数据，Java 对象才走 TLAB/GC 堆。</text>
+  <text x="58" y="576" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="600">② TOS 缓存 ≠ 操作数栈</text>
+  <text x="278" y="576" font-size="11.8" fill="#33424F" text-anchor="start">操作数栈是内存里的 slot 数组；TOS 缓存只是把当前栈顶值临时放在 rax / xmm0，模板入口再决定 push 回栈还是继续留在寄存器。</text>
+  <text x="58" y="610" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="600">③ os:: 不是薄薄一层 libc</text>
+  <text x="278" y="610" font-size="11.8" fill="#33424F" text-anchor="start">它统一做 NMT 记账、失败策略（返回 false / exit OOM）、日志、容器与 CPU 口径，再调用 mmap / pthread / clock_gettime。</text>
+  <text x="58" y="644" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="600">④ AdlArena ≠ HotSpot Arena</text>
+  <text x="278" y="644" font-size="11.8" fill="#33424F" text-anchor="start">ADLC 是离线生成汇编器的独立程序，有自己的 AdlChunk/AdlArena、AdlAllocateHeap；排查 JVM 运行期内存时不要把两者混在一起。</text>
+  <text x="34" y="744" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

@@ -34,11 +34,18 @@
 
 ## Capability and Reliability
 
-单次成功率只说明能力上限，不说明「明天还敢不敢让它跑」。可靠性至少看三个量：
+单次成功率只说明能力上限，不说明「明天还敢不敢让它跑」。把**同一个任务重复跑 $k$ 次**，并用 $p$ 表示单次成功概率，两个指标会走向相反方向：
 
-- **`pass@k`**：同一任务跑 k 次，至少一次成功的概率。适合探索型、可重试、有人兜底的任务。
-- **`pass^k`**：同一任务跑 k 次，全部成功的概率。适合客服、财务、运维、生产变更等要求一致性的场景。τ-bench 引入这个指标后揭示了一个普遍现象：很多 Agent 的 `pass@1` 看起来尚可，`pass^k` 会大幅下降。
-- **方差与最差一次**：同一配置重复跑，报告均值和最差结果；只看最好一次（cherry-pick）是最常见的自欺。
+- **`pass@k`**：$k$ 次里**至少成功一次**，理论值为 $1-(1-p)^k$，随 $k$ 增大而升高——它衡量「多试几次能不能做出来」，适合探索型、可重试、有人兜底的任务。
+- **`pass^k`**：$k$ 次**全部成功**，理论值为 $p^k$，随 $k$ 增大而指数下降——它衡量「能不能稳定交付」，适合客服、财务、运维、生产变更等要求一致性的场景。τ-bench 引入这个指标后揭示了一个普遍现象：很多 Agent 的 `pass@1` 看起来尚可，`pass^k` 会大幅下降。
+
+工程上通常从每个任务采 $n$ 次（$n\ge k$）、其中 $c$ 次成功来估计：`pass@k` 用无偏估计
+
+$$\widehat{\mathrm{pass@}k}=1-\frac{\binom{n-c}{k}}{\binom{n}{k}}$$
+
+（$n-c<k$ 时视为 1）；`pass^k` 在独立同分布假设下可用 $\hat p^k$ 报告（$\hat p=c/n$），但要注意小样本下方差很大、且真实任务各次尝试并不独立（共享环境状态、缓存、上下文污染会改变相关性）。所以还应报告**方差与最差一次**：同一配置重复跑，看均值、最差结果与置信区间；只看最好一次（cherry-pick）是最常见的自欺。比较两个系统时固定 $k$、$n$ 与采样参数，否则 `pass@k` 的差异可能只是多试了几次。
+
+为什么这两个指标会分开：$p<1$ 时，$1-(1-p)^k$ 被 $k$ 放大，$p^k$ 被 $k$ 惩罚。一个 Agent 可以把最擅长的路径刷到很高（`pass@k` 好看），但在长尾与扰动上仍有大量失败（`pass^k` 很难看）。**上线门控应看 `pass^k`；`pass@k` 只用于判断有没有值得继续优化的潜力。**
 
 此外要纳入**成本、时延与步数**：同一个任务用三倍 token、两倍重试换来的成功率提升，可能是负收益。比较两个版本必须在同一预算下，否则「分高」只是「喂得多」。
 
@@ -145,7 +152,7 @@ Agent 评测最容易忽略的变量是环境。要让分数可比、回归可�
 - [Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md) / [Security](/docs/CS/AI/LLM/Agent/Theory/Security.md) / [MultiAgent](/docs/CS/AI/LLM/Agent/Theory/MultiAgent.md)
 - [Self-Evolving](/docs/CS/AI/LLM/Agent/Practice/Self-Evolving.md) / [Vibe](/docs/CS/AI/LLM/Agent/Practice/Vibe.md)
 - [Pi Evals](/docs/CS/AI/LLM/Agent/Product/Pi/Evals.md)
-- [ClaudeCode Observability](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/Observability.md) / [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md)
+- [ClaudeCode Observability](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/Observability.md) / [Codex](/docs/CS/AI/Codex/Codex.md)
 
 ## References
 

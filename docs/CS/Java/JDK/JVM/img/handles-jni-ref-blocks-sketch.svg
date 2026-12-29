@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="930" viewBox="0 0 1120 930" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="103" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="930" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.5" fill="#16232E" text-anchor="start" font-weight="700">JNI 引用的位型与块链：低 2 bit 定类型，bit0 标空闲槽</text>
+  <text x="34" y="74" font-size="13.4" fill="#33424F" text-anchor="start">局部 jobject 就是槽位地址；全局/弱全局把 OopStorage 槽位地址加 1 或 2；解析靠位运算而不是查表</text>
+  <rect x="36" y="96" width="434" height="500" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① jobject 低 2 bit tag：TypeTag</text>
+  <rect x="58" y="138" width="390" height="58" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="253.0" y="162.974" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">低 2 bit 编码（tag_mask = 0b11）</text>
+  <text x="253.0" y="182.974" font-size="11.5" fill="#33424F" text-anchor="middle">地址天然对齐（至少 4/8 字节）→ 低位空闲出来当类型 tag</text>
+  <rect x="58" y="214" width="390" height="78" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="253.0" y="240.724" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">local = 0b00</text>
+  <text x="253.0" y="260.724" font-size="11.5" fill="#33424F" text-anchor="middle">jobject 直接就是 cell 的 oop* 地址</text>
+  <text x="253.0" y="277.224" font-size="11.5" fill="#33424F" text-anchor="middle">local_ptr(h) = (oop*)h；*cell = oop</text>
+  <rect x="58" y="304" width="390" height="78" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="253.0" y="330.724" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">weak_global = 0b01</text>
+  <text x="253.0" y="350.724" font-size="11.5" fill="#33424F" text-anchor="middle">jobject = OopStorage 槽地址 + 1</text>
+  <text x="253.0" y="367.224" font-size="11.5" fill="#33424F" text-anchor="middle">weak_global_ptr(h) = h − 1；ON_PHANTOM_OOP_REF</text>
+  <rect x="58" y="394" width="390" height="78" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="253.0" y="420.724" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">global = 0b10</text>
+  <text x="253.0" y="440.724" font-size="11.5" fill="#33424F" text-anchor="middle">jobject = OopStorage 槽地址 + 2</text>
+  <text x="253.0" y="457.224" font-size="11.5" fill="#33424F" text-anchor="middle">global_ptr(h) = h − 2；强引用，NativeAccess 屏障</text>
+  <text x="58" y="500" font-size="12.1" fill="#33424F" text-anchor="start">resolve_impl 顺序：先看 01（weak）→ 再看 10（global）→</text>
+  <text x="58" y="522" font-size="12.1" fill="#33424F" text-anchor="start">否则按 local 解引用；解析前 assert 不在 native；</text>
+  <text x="58" y="544" font-size="12.1" fill="#33424F" text-anchor="start">null jobject 统一为 nullptr，不分配槽。</text>
+  <text x="58" y="574" font-size="12.1" fill="#4E5D69" text-anchor="start">handle_type：global/weak 先 tag 再查 OopStorage 的</text>
+  <text x="58" y="596" font-size="12.1" fill="#4E5D69" text-anchor="start">allocation_status == ALLOCATED_ENTRY；local 查地址是否落在</text>
+  <text x="58" y="618" font-size="12.1" fill="#4E5D69" text-anchor="start">active_handles 链或栈范围（is_frame_handle 兜底）。</text>
+  <rect x="486" y="96" width="598" height="500" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="504" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② JNIHandleBlock：32 槽定长块 + 块内 free list</text>
+  <rect x="508" y="140" width="360" height="176" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="524" y="164" font-size="13.3" fill="#16232E" text-anchor="start" font-weight="600">active_handles 链头块（32 个 _handles[]）</text>
+  <rect x="524" y="180" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="545" y="180" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="566" y="180" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="587" y="180" width="17" height="22" rx="3" fill="#D9EAF7" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="608" y="180" width="17" height="22" rx="3" fill="#D9EAF7" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="629" y="180" width="17" height="22" rx="3" fill="#D9EAF7" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="650" y="180" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="671" y="180" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="692" y="180" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="713" y="180" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="734" y="180" width="17" height="22" rx="3" fill="#F5DDA9" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="755" y="180" width="17" height="22" rx="3" fill="#F5DDA9" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="776" y="180" width="17" height="22" rx="3" fill="#F5DDA9" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="797" y="180" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="818" y="180" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="839" y="180" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="524" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="545" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="566" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="587" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="608" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="629" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="650" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="671" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="692" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="713" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="734" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="755" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="776" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="797" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="818" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <rect x="839" y="210" width="17" height="22" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.1"/>
+  <text x="508" y="240" font-size="11.4" fill="#33424F" text-anchor="start">_top = 6（前 6 个有效）；delete 的槽写 0；</text>
+  <text x="508" y="260" font-size="11.4" fill="#33424F" text-anchor="start">_free_list 指向带 bit0 标记的链（黄色）；</text>
+  <text x="508" y="280" font-size="11.4" fill="#33424F" text-anchor="start">_last 指向最后一块；_allocate_before_rebuild 计新块数</text>
+  <text x="508" y="300" font-size="11.4" fill="#33424F" text-anchor="start">_pop_frame_link 指向被 PushLocalFrame 换下的旧链头</text>
+  <path d="M 868 228 L 896 228" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="900" y="168" width="162" height="120" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="981.0" y="192.314" font-size="12.7" fill="#16232E" text-anchor="middle" font-weight="600">下一块 _next</text>
+  <text x="981.0" y="212.314" font-size="10.9" fill="#33424F" text-anchor="middle">32 个槽</text>
+  <text x="981.0" y="228.214" font-size="10.9" fill="#33424F" text-anchor="middle">_top / _next</text>
+  <text x="981.0" y="244.114" font-size="10.9" fill="#33424F" text-anchor="middle">只在链头块用</text>
+  <text x="981.0" y="260.014" font-size="10.9" fill="#33424F" text-anchor="middle">_last/free_list</text>
+  <text x="981.0" y="275.914" font-size="10.9" fill="#33424F" text-anchor="middle">/pop_frame_link</text>
+  <rect x="508" y="314" width="250" height="74" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="633.0" y="331.06399999999996" font-size="12.7" fill="#16232E" text-anchor="middle" font-weight="600">PushLocalFrame</text>
+  <text x="633.0" y="351.06399999999996" font-size="11.0" fill="#33424F" text-anchor="middle">old = active_handles</text>
+  <text x="633.0" y="367.06399999999996" font-size="11.0" fill="#33424F" text-anchor="middle">new-&gt;pop_frame_link = old</text>
+  <text x="633.0" y="383.06399999999996" font-size="11.0" fill="#33424F" text-anchor="middle">active_handles = new</text>
+  <rect x="774" y="314" width="288" height="74" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="918.0" y="331.06399999999996" font-size="12.7" fill="#16232E" text-anchor="middle" font-weight="600">PopLocalFrame</text>
+  <text x="918.0" y="351.06399999999996" font-size="11.0" fill="#33424F" text-anchor="middle">restore active_handles = pop_frame_link</text>
+  <text x="918.0" y="367.06399999999996" font-size="11.0" fill="#33424F" text-anchor="middle">old-&gt;pop_frame_link = nullptr</text>
+  <text x="918.0" y="383.06399999999996" font-size="11.0" fill="#33424F" text-anchor="middle">release_block(old, this)</text>
+  <rect x="508" y="400" width="554" height="180" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="785.0" y="494.716" font-size="13.1" fill="#16232E" text-anchor="middle" font-weight="600">allocate_handle 的四段快路径（按顺序）</text>
+  <text x="524" y="442" font-size="12.0" fill="#33424F" text-anchor="start">1. _last-&gt;_top &lt; 32：直接 bump 返回 &amp;_handles[top++]</text>
+  <text x="524" y="466" font-size="12.0" fill="#33424F" text-anchor="start">2. _free_list 非空：摘链头，untag bit0，写 oop</text>
+  <text x="524" y="490" font-size="12.0" fill="#33424F" text-anchor="start">3. _last-&gt;_next 非空：切到下一块再重试</text>
+  <text x="524" y="514" font-size="12.0" fill="#33424F" text-anchor="start">4. 无空间：_allocate_before_rebuild == 0 时 rebuild_free_list()；</text>
+  <text x="524" y="538" font-size="12.0" fill="#33424F" text-anchor="start">   否则 allocate_block(caller) 追加新块（先取线程 _free_handle_block），再重试</text>
+  <text x="524" y="562" font-size="12.0" fill="#33424F" text-anchor="start">DeleteLocalRef 只把槽写 0；rebuild 只扫描已填满的块；</text>
+  <text x="524" y="586" font-size="12.0" fill="#33424F" text-anchor="start">free 不足一半时，先追加若干新块再允许下一次 rebuild。</text>
+  <rect x="36" y="612" width="1048" height="274" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="643" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">③ GC 走查、懒重置与线程本地 free list：三个容易漏的边界</text>
+  <text x="58" y="652" font-size="12.0" fill="#33424F" text-anchor="start">• oops_do：沿链头块的 _next 扫每块 _handles[0.._top)；跳过 0 与 (&amp;1)!=0 的空闲链指针；</text>
+  <text x="58" y="682" font-size="12.0" fill="#33424F" text-anchor="start">  遇到 _top &lt; 32 的块就停止（后续块过期），再沿 pop_frame_link 继续扫旧帧链。</text>
+  <text x="58" y="712" font-size="12.0" fill="#33424F" text-anchor="start">• 懒重置：allocate_handle 发现 _top == 0 时，清零尾随块 _top、清空 _free_list、_last 指回自己；</text>
+  <text x="58" y="742" font-size="12.0" fill="#33424F" text-anchor="start">  旧局部引用从此不再被当作 GC 根。</text>
+  <text x="58" y="772" font-size="12.0" fill="#33424F" text-anchor="start">• _free_handle_block：字段注释虽叫 one-element，但 release_block 会把旧 freelist 接到归还链尾；</text>
+  <text x="58" y="802" font-size="12.0" fill="#33424F" text-anchor="start">  allocate_block 从头部 pop，实际是可容纳多块的线程本地栈；线程退出 release_block(block, nullptr) 整链 delete。</text>
+  <text x="58" y="832" font-size="12.0" fill="#33424F" text-anchor="start">• JNIHandleMark：push/pop_jni_handle_block 的 RAII 包装；JvmtiEventMark / AgentEventMark 每次事件回调套一层。</text>
+  <text x="34" y="914" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

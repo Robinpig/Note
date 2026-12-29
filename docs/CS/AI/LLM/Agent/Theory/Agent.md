@@ -1,3 +1,9 @@
+## Introduction
+
+Agent（智能体）不是某个模型名，也不等于聊天框：它是**让模型在一个受控循环里持续观察、决策、调用工具并推进任务的外层系统**。模型只负责每一步的决策，真正把单次文本生成变成「多步行动」的，是循环、工具、上下文管理与执行基础设施这四样东西。
+
+本页给整个 Theory 子树定坐标：先回答 Agent 是什么（Definition）与循环怎样转（Agent Loop），再解释这个循环为什么有效、代价为什么随步数增长、会在哪些地方失效，然后把四组件拆开（Loop / Tools / Memory / Harness），最后用模式地图把 ReAct、Plan-and-Execute、Reflection、Multi-Agent 等常见组织方式放回同一张图；各机制的深挖入口在文末 Links。
+
 ## Definition
 
 在人工智能领域，智能体被定义为任何能够通过**传感器**感知其所处环境，并自主地通过**执行器**采取行动以达成特定目标的实体。
@@ -30,15 +36,88 @@ ReAct 循环四步：
 
 循环强依赖两个条件：①执行结果要被保留并作为 Context 输入后续执行（否则每轮都是全新过程）；②需要指挥官统一协调循环与工具调用——由此引出 **Memory** 和 **Harness** 两个模块。**Agent 由四个核心构成：Loop、Tools、Memory、Harness。**
 
+一个最小循环用伪代码表示不到十行，后面的所有机制都是在这几行上加约束：
+
+```text
+context = system_prompt + user_goal + initial_memory
+for step in range(max_steps):
+    action = llm(context)                       # Reason：模型决定下一步
+    if action.is_final: return action           # 终止条件之一：模型给出最终答案
+    observation = tools.execute(action, policy) # Act：在外层权限约束下执行
+    context = memory.update(context, action, observation)  # Observe：观测回灌并记账
+    if budget_exceeded or cancelled: break
+```
+
+## Why the Loop Works
+
+LLM 单次生成是**开环**的：模型一次输出完整答案，中间没有外部世界校正；任务越长、步骤越多，早期错误越难在后续被纠正。循环把它变成**闭环控制**，带来三件事：
+
+- **Grounding（接地）**：工具返回的真实观测——文件内容、测试结果、命令退出码、检索片段——进入下一轮 Context，模型不必只靠参数里的记忆猜。
+- **Decomposition（分解）**：把「修好这个 bug」拆成定位文件 → 读代码 → 改代码 → 跑测试 → 根据失败调整，每一步只需在当前信息下做较小的决策。
+- **Error Correction（纠错）**：失败、报错与空结果都是反馈，模型可以换工具、改参数或推翻假设；这也是为什么 Agent 的可靠性依赖于「观测是否真实、及时地回到模型」。
+
+但循环**不创造能力**：如果模型反复选错工具或参数，循环只会放大错误；如果环境反馈有噪声或延迟，闭环也可能在错误假设上越跑越偏。所以后面的 Harness 才要加步数上限、重试、权限与观测，而不是无限循环。
+
+## A Control-Loop View
+
+把 Agent 写成一个离散时间系统，可以更清楚各组件的位置：
+
+- **Context** $c_t$：模型第 $t$ 步能看到的全部输入（系统提示、任务、历史消息、工具结果、压缩摘要）。
+- **Policy** $\pi_\theta$：模型根据 $c_t$ 采样一个行动 $a_t$（回答、调用某个工具、或宣布完成）。LLM 只负责这一步。
+- **Environment / Tools** $E$：执行 $a_t$，返回观测 $o_{t+1}$，并可能改变外部状态（文件、数据库、网络）。
+- **Context Update** $U$：把 $a_t$ 与 $o_{t+1}$ 写回上下文，必要时压缩、截断或替换为摘要：$c_{t+1}=U(c_t,a_t,o_{t+1})$。
+- **Controller / Harness**：决定循环何时开始、何时停止、何时中断，约束 $\pi_\theta$ 能采取哪些行动以及失败后如何恢复。
+
+这与强化学习里的 POMDP 直觉相通——状态不可完全观测，只能通过观测更新信念——但工程上的 Agent 通常**不训练策略**，而是用通用 LLM 当策略、用 Context 当工作记忆、用 Harness 当控制器。理解这一点，就不会把「换个更强模型」当成所有问题的答案：策略只是一环，观测质量、上下文更新和行动边界同样决定结果。
+
+## Why Context Grows Faster Than You Think
+
+Agent 的成本不是按「最终回答长度」算，而是按**每一轮送进模型的上下文**累计。假设初始上下文为 $c_0$，之后每步新增约 $k$ 个 token，第 $t$ 步上下文约为 $c_0+tk$；跑 $N$ 步，累计处理的 token 量约为
+
+$$N c_0 + k\frac{N(N+1)}{2}=O(N^2)$$
+
+也就是说，**步数翻倍，token 账单接近翻四倍**；即使有 prefix cache 减少重复 prefill 的计算，窗口占用和显存仍然随 $N$ 线性增长，最终会撞上上下文上限。这解释了 Theory 后文的大部分设计：
+
+- 为什么需要 [Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md)：用可见性换步数；
+- 为什么需要 [MultiAgent](/docs/CS/AI/LLM/Agent/Theory/MultiAgent.md) 的 SubAgent：把噪声隔离在子上下文，只回传摘要；
+- 为什么需要 [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md)：控制步数、预算、重试与压缩时机。
+
+## Failure Modes
+
+循环能放大能力，也会放大错误。看懂一个 Agent 系统，重点看它怎么处理这几类失效：
+
+| 失效模式 | 典型表现 | 主要应对机制 |
+| :--- | :--- | :--- |
+| 不终止 / 重复循环 | 反复调用同一工具、同一步骤打转 | 步数 / 预算上限、重复检测、停止条件与人工中断（[Paradigm](/docs/CS/AI/LLM/Agent/Theory/Paradigm.md)） |
+| 目标漂移 | 子任务完成后忘了原目标，或被途中内容带偏 | 目标与计划外置、任务板 / TODO、按轮校验（[MultiAgent](/docs/CS/AI/LLM/Agent/Theory/MultiAgent.md)） |
+| 上下文溢出 | 长会话撞窗口，早期约束丢失 | 压缩、摘要、检索与分层记忆（[Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md) / [Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md)） |
+| 工具错误级联 | 一次失败后在错误假设上继续重试 | 结构化错误、重试上限、回滚与 checkpoint（[Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md)） |
+| 越界 / 不可逆副作用 | 删文件、推主干、外发数据 | 沙箱、权限判定、人批与 fail-closed（[Permission](/docs/CS/AI/LLM/Agent/Theory/Permission.md) / [Security](/docs/CS/AI/LLM/Agent/Theory/Security.md)） |
+| 错误观测 / 污染记忆 | 工具返回被注入、旧事实被当真 | 来源标注、过滤先于排序、回放与审计（[Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md) / [Observability](/docs/CS/AI/LLM/Agent/Theory/Observability.md)） |
+
+## How to Read an Agent System
+
+面对任何一个真实 Agent，先别从功能清单看起，按五个问题拆：
+
+1. **状态与上下文**：每一轮模型看到什么？历史怎么记录、怎么压缩、怎么跨会话沉淀？
+2. **行动空间与工具契约**：模型能做哪些动作？工具如何描述、参数如何校验、执行结果如何回灌？
+3. **控制与终止**：谁决定继续或停止？步数、预算、重试与中断怎么设？
+4. **边界与安全**：哪些动作要审批或隔离？权限、沙箱与凭据放在哪一层？
+5. **观测、恢复与评测**：执行轨迹能否回放？失败后能否恢复？怎样证明系统变好？
+
+这五个问题分别对应后文的族谱：Paradigm / Harness / Memory / Permission / Observability / Evaluation；产品章节则是看不同团队在真实约束下如何回答它们。
+
 ## Four Components
 
 一个成熟的 Agent 系统，都由以下四个核心模块组成：
 
-![Agent Four Components](img/agent-components.png)
+![Agent 的四构成](img/agent-four-components.svg)
+
+<p style="text-align: center;">图 1. Agent 的四构成：Loop 驱动，Tools 行动，Memory 记忆，Harness 托底：先看 Loop 与 Tools 的最短闭环，再看 Memory 管跨轮上下文，最后看 Harness 如何托底。</p>
 
 ### Loop
 
-调用模型 → 执行工具 → 观察结果，循环往复直到任务完成。上一节已展开。
+调用模型 → 执行工具 → 观察结果，循环往复直到任务完成。前文的循环、成本与失效分析已经展开机制，这里只说明它在四组件中的角色。
 
 ### Tool
 
@@ -100,13 +179,21 @@ Agent 作为系统不是魔法，需要处理一堆执行细节：
 
 ## Links
 
-- [Paradigm](/docs/CS/AI/LLM/Agent/Theory/Paradigm.md)
-- [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md)
-- [Permission](/docs/CS/AI/LLM/Agent/Theory/Permission.md)
-- [Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md) / [Skill](/docs/CS/AI/LLM/Agent/Theory/Skill.md)
-- [Security](/docs/CS/AI/LLM/Agent/Theory/Security.md) / [MultiAgent](/docs/CS/AI/LLM/Agent/Theory/MultiAgent.md) / [Evaluation](/docs/CS/AI/LLM/Agent/Theory/Evaluation.md) / [Multimodal](/docs/CS/AI/LLM/Agent/Theory/Multimodal.md)
 - [Agent 目录](/docs/CS/AI/LLM/Agent/README.md)
+- [Paradigm：ReAct / Plan-and-Solve / Reflection](/docs/CS/AI/LLM/Agent/Theory/Paradigm.md)
+- [Harness：对模型能力缺口的补偿面](/docs/CS/AI/LLM/Agent/Theory/Harness.md)
+- [Memory：记忆的分类、读写与隔离](/docs/CS/AI/LLM/Agent/Theory/Memory.md)
+- [Permission：沙箱与权限控制](/docs/CS/AI/LLM/Agent/Theory/Permission.md)
+- [Compaction：上下文压缩](/docs/CS/AI/LLM/Agent/Theory/Compaction.md)
+- [Skill：能力封装的最小单元](/docs/CS/AI/LLM/Agent/Theory/Skill.md)
+- [MultiAgent：树、看板与交接](/docs/CS/AI/LLM/Agent/Theory/MultiAgent.md)
+- [Security](/docs/CS/AI/LLM/Agent/Theory/Security.md) / [Evaluation](/docs/CS/AI/LLM/Agent/Theory/Evaluation.md) / [Observability](/docs/CS/AI/LLM/Agent/Theory/Observability.md) / [Cloud](/docs/CS/AI/LLM/Agent/Theory/Cloud.md) / [Multimodal](/docs/CS/AI/LLM/Agent/Theory/Multimodal.md)
+- [Verification Notes：核实记录与未确认项](/docs/CS/AI/LLM/Agent/Theory/Verification.md)
 
 ## References
 
-- [深入拆解 Agent 的工作机制和构成](https://mp.weixin.qq.com/s/H7gAhzx2F432z_ewBanP8A)
+1. [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)
+2. [Cognitive Architectures for Language Agents](https://arxiv.org/abs/2309.02427)
+3. [Reflexion: Language Agents with Verbal Reinforcement Learning](https://arxiv.org/abs/2303.11366)
+4. [Anthropic: Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)
+5. [深入拆解 Agent 的工作机制和构成](https://mp.weixin.qq.com/s/H7gAhzx2F432z_ewBanP8A)

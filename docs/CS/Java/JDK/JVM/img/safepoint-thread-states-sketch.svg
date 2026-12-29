@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="900" viewBox="0 0 1120 900" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="123" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="900" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.5" fill="#16232E" text-anchor="start" font-weight="700">哪些线程状态算“安全”：JavaThreadState、walkable 栈与 ThreadSafepointState</text>
+  <text x="34" y="74" font-size="13.3" fill="#33424F" text-anchor="start">VMThread 不要求每个线程亲口说“到”；处于 native 且栈可遍历、或 blocked 的线程，会被直接判定为 safepoint-safe</text>
+  <rect x="36" y="96" width="1048" height="390" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① 状态转移与安全判定：不安全的状态必须继续跑到下一个 poll / 返回 / 状态切换点</text>
+  <rect x="58" y="148" width="200" height="78" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="158.0" y="167.064" font-size="12.7" fill="#16232E" text-anchor="middle" font-weight="600">_thread_in_Java</text>
+  <text x="158.0" y="187.064" font-size="11.0" fill="#33424F" text-anchor="middle">执行 Java 字节码/编译码</text>
+  <text x="158.0" y="203.064" font-size="11.0" fill="#33424F" text-anchor="middle">不安全：需跑到 poll 或返回</text>
+  <text x="158.0" y="219.064" font-size="11.0" fill="#33424F" text-anchor="middle">占多数，决定 Reaching 耗时</text>
+  <path d="M 260 187 L 290 187" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="292" y="148" width="200" height="78" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="392.0" y="167.064" font-size="12.7" fill="#16232E" text-anchor="middle" font-weight="600">_thread_in_vm</text>
+  <text x="392.0" y="187.064" font-size="11.0" fill="#33424F" text-anchor="middle">已进入 VM / 正在转换</text>
+  <text x="392.0" y="203.064" font-size="11.0" fill="#33424F" text-anchor="middle">不安全：入口或返回 Java 前</text>
+  <text x="392.0" y="219.064" font-size="11.0" fill="#33424F" text-anchor="middle">执行 process_if_requested</text>
+  <path d="M 494 187 L 524 187" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="526" y="148" width="200" height="78" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="626.0" y="167.064" font-size="12.7" fill="#16232E" text-anchor="middle" font-weight="600">_thread_in_native</text>
+  <text x="626.0" y="187.064" font-size="11.0" fill="#33424F" text-anchor="middle">执行 native / JNI 代码</text>
+  <text x="626.0" y="203.064" font-size="11.0" fill="#33424F" text-anchor="middle">安全：无 last_Java_frame</text>
+  <text x="626.0" y="219.064" font-size="11.0" fill="#33424F" text-anchor="middle">或 anchor()-&gt;walkable()</text>
+  <path d="M 728 187 L 758 187" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="760" y="148" width="240" height="78" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="880.0" y="167.064" font-size="12.7" fill="#16232E" text-anchor="middle" font-weight="600">_thread_blocked</text>
+  <text x="880.0" y="187.064" font-size="11.0" fill="#33424F" text-anchor="middle">阻塞在 Mutex/条件或 WaitBarrier</text>
+  <text x="880.0" y="203.064" font-size="11.0" fill="#33424F" text-anchor="middle">安全：栈已 walkable</text>
+  <text x="880.0" y="219.064" font-size="11.0" fill="#33424F" text-anchor="middle">block() 让线程停在这里</text>
+  <path d="M 626 228 L 626 288 L 392 288 L 392 228" stroke="#2B3A47" stroke-width="2.0" fill="none" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+  <text x="560" y="252" font-size="11.4" fill="#4E5D69" text-anchor="middle">native 返回：_thread_in_native_trans → _thread_in_vm</text>
+  <text x="560" y="270" font-size="11.4" fill="#4E5D69" text-anchor="middle">process_if_requested 后再回到 Java</text>
+  <rect x="58" y="300" width="476" height="152" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="296.0" y="330.66" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">block() 里的会合（真正让 VMThread 看见“已停”）</text>
+  <text x="296.0" y="350.66" font-size="11.5" fill="#33424F" text-anchor="middle">make_walkable()：把栈锚点标成可遍历</text>
+  <text x="296.0" y="367.16" font-size="11.5" fill="#33424F" text-anchor="middle">set_safepoint_id(counter)：Release store</text>
+  <text x="296.0" y="383.66" font-size="11.5" fill="#33424F" text-anchor="middle">state = _thread_blocked（fence）</text>
+  <text x="296.0" y="400.16" font-size="11.5" fill="#33424F" text-anchor="middle">_wait_barrier-&gt;wait(counter)  // 被 disarm 前不返回</text>
+  <text x="296.0" y="416.66" font-size="11.5" fill="#33424F" text-anchor="middle">唤醒后恢复原 state，safepoint_id 重置为 0</text>
+  <text x="296.0" y="433.16" font-size="11.5" fill="#33424F" text-anchor="middle">最后 fence，回到 process_if_requested</text>
+  <rect x="580" y="300" width="480" height="152" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="820.0" y="331.26000000000005" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">ThreadSafepointState（每个 JavaThread 一个）</text>
+  <text x="820.0" y="351.26000000000005" font-size="11.3" fill="#33424F" text-anchor="middle">_at_poll_safepoint：是否停在 poll（非 poll_return）</text>
+  <text x="820.0" y="367.56000000000006" font-size="11.3" fill="#33424F" text-anchor="middle">_safepoint_safe：VMThread 判定已安全</text>
+  <text x="820.0" y="383.86000000000007" font-size="11.3" fill="#33424F" text-anchor="middle">_safepoint_id：本线程登记的 safepoint counter</text>
+  <text x="820.0" y="400.1600000000001" font-size="11.3" fill="#33424F" text-anchor="middle">_next：synchronize_threads 的待检查链表</text>
+  <text x="820.0" y="416.46000000000004" font-size="11.3" fill="#33424F" text-anchor="middle">account_safe_thread()：--_waiting_to_block，清 monitor cache</text>
+  <text x="820.0" y="432.76000000000005" font-size="11.3" fill="#33424F" text-anchor="middle">in_critical() 线程另计入 _current_jni_active_count</text>
+  <rect x="36" y="502" width="1048" height="180" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="533" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② 稳定性判据：为什么要连读 state 与 safepoint_id 两次</text>
+  <text x="58" y="544" font-size="11.9" fill="#33424F" text-anchor="start">• try_stable_load_state：先读 thread_state，loadload，再 acquire 读 safepoint_id，最后再读一次 thread_state；首尾不一致就重试，避免读到转换中的半态。</text>
+  <text x="58" y="571" font-size="11.9" fill="#33424F" text-anchor="start">• safepoint_id 不是本次 counter 的旧值可忽略（旧 safepoint 残留）；只有等于本次 counter 或 Inactive(0) 时才看状态。</text>
+  <text x="58" y="598" font-size="11.9" fill="#33424F" text-anchor="start">• 在 _thread_blocked 上要特别处理“上一轮 WaitBarrier 返回瞬间”的窗口：状态和 id 分两次写，重读两次 blocked 且 id=0 才认定为正常阻塞。</text>
+  <text x="58" y="625" font-size="11.9" fill="#33424F" text-anchor="start">• handshake_safe 对 terminated 直接放行；全局 safepoint 仍看线程列表中的 state，native 或 blocked 才记 safe。</text>
+  <text x="58" y="652" font-size="11.9" fill="#33424F" text-anchor="start">• JNI critical 线程照常记 safe，但 in_critical() 会计入 _current_jni_active_count，并暴露给 JFR 与 GC locker。</text>
+  <rect x="36" y="698" width="1048" height="128" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="729" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">③ 线程状态在 transition 宏里的三个检查口</text>
+  <rect x="58" y="738" width="310" height="68" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="213.0" y="751.968" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">blocked → in_vm</text>
+  <text x="213.0" y="771.968" font-size="11.0" fill="#33424F" text-anchor="middle">set_thread_state_fence(_thread_in_vm)</text>
+  <text x="213.0" y="787.968" font-size="11.0" fill="#33424F" text-anchor="middle">should_process 命中则 process_if_requested</text>
+  <text x="213.0" y="803.968" font-size="11.0" fill="#33424F" text-anchor="middle">ThreadBlockInVM / ThreadInVMfromNative</text>
+  <rect x="386" y="738" width="310" height="68" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="541.0" y="751.968" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">native → java</text>
+  <text x="541.0" y="771.968" font-size="11.0" fill="#33424F" text-anchor="middle">transition_from_native 先落 _thread_in_vm</text>
+  <text x="541.0" y="787.968" font-size="11.0" fill="#33424F" text-anchor="middle">process_if_requested_with_exit_check</text>
+  <text x="541.0" y="803.968" font-size="11.0" fill="#33424F" text-anchor="middle">再置 _thread_in_Java</text>
+  <rect x="714" y="738" width="346" height="68" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="887.0" y="751.936" font-size="12.3" fill="#16232E" text-anchor="middle" font-weight="600">vm → java / 离开返回</text>
+  <text x="887.0" y="771.936" font-size="11.0" fill="#33424F" text-anchor="middle">process_if_requested_with_exit_check</text>
+  <text x="887.0" y="787.936" font-size="11.0" fill="#33424F" text-anchor="middle">若有 special runtime exit condition</text>
+  <text x="887.0" y="803.936" font-size="11.0" fill="#33424F" text-anchor="middle">再处理异步异常/挂起/栈水位</text>
+  <text x="34" y="884" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

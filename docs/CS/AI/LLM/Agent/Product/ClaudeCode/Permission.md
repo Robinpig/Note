@@ -253,7 +253,7 @@ Claude Code 的沙箱基于开源包 **`@anthropic-ai/sandbox-runtime`**（secco
 - [ClaudeCode 主枢纽](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md)
 - [Permission 理论篇](/docs/CS/AI/LLM/Agent/Theory/Permission.md)
 - [Hooks](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/Hooks.md)
-- [Codex 审批与沙箱](/docs/CS/AI/LLM/Agent/Product/Codex/Approval.md)
+- [Codex 审批与沙箱](/docs/CS/AI/Codex/Approval.md)
 
 ## References
 

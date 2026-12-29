@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1000" viewBox="0 0 1120 1000" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="309" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="1000" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.8" fill="#16232E" text-anchor="start" font-weight="700">JavaCalls 栈布局：C++ 调用者、call_stub entry frame 与 Java 被调帧如何串起来</text>
+  <text x="34" y="74" font-size="12.2" fill="#33424F" text-anchor="start">以 x86_64 SysV 为例；高地址在上、低地址在下。CallStub 参数槽布局随 ABI 不同，但 entry frame 语义一致</text>
+  <rect x="36" y="96" width="1048" height="610" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="126" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 从高地址到低地址：一次 call_stub 调用期间的真实栈布局</text>
+  <rect x="58" y="138" width="650" height="58" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="383.0" y="163.27599999999998" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">C++ 调用者栈帧（call_helper）</text>
+  <text x="383.0" y="182.27599999999998" font-size="10.0" fill="#33424F" text-anchor="middle">局部变量：JavaValue result、result_val_address、parameter_address；还有一个 JavaCallWrapper link（StackObj）</text>
+  <rect x="58" y="206" width="650" height="58" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="383.0" y="231.27599999999998" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">call_stub 保存区</text>
+  <text x="383.0" y="250.27599999999998" font-size="10.0" fill="#33424F" text-anchor="middle">rbp 返回链 / 返回地址；保存 rbx、r12-r15（Win64 另存 rdi/rsi/xmm）；Linux 另存 mxcsr</text>
+  <path d="M 80 202 L 80 209" stroke="#2B3A47" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="274" width="650" height="58" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="383.0" y="291.776" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">CallStub 参数槽（x86_64: rbp 偏移）</text>
+  <text x="383.0" y="310.776" font-size="10.0" fill="#33424F" text-anchor="middle">call_wrapper(=link 指针) · result 指针 · result_type · method</text>
+  <text x="383.0" y="325.776" font-size="10.0" fill="#33424F" text-anchor="middle">entry_point · parameters · parameter_size · thread</text>
+  <path d="M 80 270 L 80 277" stroke="#2B3A47" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="342" width="650" height="58" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="383.0" y="367.276" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">Java 实参区（由 parameters 数组逐个 push）</text>
+  <text x="383.0" y="386.276" font-size="10.0" fill="#33424F" text-anchor="middle">intptr_t* parameters 指向的参数向量；长/双字参数占两槽；sender_sp 记录到 r13，供适配器计算参数位置</text>
+  <path d="M 80 338 L 80 345" stroke="#2B3A47" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="410" width="650" height="58" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="383.0" y="435.276" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">call entry_point 的返回地址 + entry frame 边界</text>
+  <text x="383.0" y="454.276" font-size="10.0" fill="#33424F" text-anchor="middle">call 指令压入返回地址；frame::entry_frame_call_wrapper_offset() 从 rbp 找回 JavaCallWrapper 指针</text>
+  <path d="M 80 406 L 80 413" stroke="#2B3A47" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="478" width="650" height="58" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="383.0" y="503.276" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">Java 被调方法栈帧</text>
+  <text x="383.0" y="522.2760000000001" font-size="10.0" fill="#33424F" text-anchor="middle">解释器帧：locals + operand stack + monitor；或编译帧：按 nmethod 的栈图布局；参数从 sender_sp 处读取</text>
+  <path d="M 80 474 L 80 481" stroke="#2B3A47" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="546" width="650" height="58" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="383.0" y="571.2760000000001" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">更深的 Java / JNI 帧</text>
+  <text x="383.0" y="590.2760000000001" font-size="10.0" fill="#33424F" text-anchor="middle">Java 内部再调用、native wrapper、Java→VM 运行时桩……栈向下增长</text>
+  <path d="M 80 542 L 80 549" stroke="#2B3A47" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <rect x="736" y="140" width="322" height="100" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="897.0" y="171.04" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">JavaCallWrapper* 从哪来</text>
+  <text x="897.0" y="190.04" font-size="10.2" fill="#33424F" text-anchor="middle">call_helper 在 C++ 栈上构造 link</text>
+  <text x="897.0" y="205.23999999999998" font-size="10.2" fill="#33424F" text-anchor="middle">call_stub 只保存它的地址</text>
+  <text x="897.0" y="220.44" font-size="10.2" fill="#33424F" text-anchor="middle">entry frame 用偏移取回并交给 GC/JVMTI</text>
+  <rect x="736" y="274" width="322" height="116" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="897.0" y="305.44" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">GC 扫描 entry frame 时</text>
+  <text x="897.0" y="324.44" font-size="10.2" fill="#33424F" text-anchor="middle">JavaCallWrapper::oops_do：</text>
+  <text x="897.0" y="339.64" font-size="10.2" fill="#33424F" text-anchor="middle">_receiver + 旧的句柄块 H0</text>
+  <text x="897.0" y="354.84" font-size="10.2" fill="#33424F" text-anchor="middle">当前 active_handles 是新块 H1，</text>
+  <text x="897.0" y="370.03999999999996" font-size="10.2" fill="#33424F" text-anchor="middle">由 JavaThread 的根遍历另行扫描</text>
+  <rect x="736" y="410" width="322" height="104" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="897.0" y="435.44" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">返回时 call_stub 做什么</text>
+  <text x="897.0" y="454.44" font-size="10.2" fill="#33424F" text-anchor="middle">按 result_type 存结果到 result 指针：</text>
+  <text x="897.0" y="469.64" font-size="10.2" fill="#33424F" text-anchor="middle">T_OBJECT/T_LONG -&gt; rax 64 位</text>
+  <text x="897.0" y="484.84" font-size="10.2" fill="#33424F" text-anchor="middle">T_FLOAT/T_DOUBLE -&gt; xmm0</text>
+  <text x="897.0" y="500.03999999999996" font-size="10.2" fill="#33424F" text-anchor="middle">其它 -&gt; eax；然后恢复寄存器与 rsp</text>
+  <rect x="736" y="546" width="322" height="104" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="897.0" y="571.44" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">为什么 call_stub 要自己存参</text>
+  <text x="897.0" y="590.44" font-size="10.2" fill="#33424F" text-anchor="middle">C++ 调用约定与 Java 调用约定不同：</text>
+  <text x="897.0" y="605.6400000000001" font-size="10.2" fill="#33424F" text-anchor="middle">SysV 用寄存器传参，Java 被调帧按</text>
+  <text x="897.0" y="620.84" font-size="10.2" fill="#33424F" text-anchor="middle">栈槽读取实参；call_stub 逐字 push</text>
+  <text x="897.0" y="636.0400000000001" font-size="10.2" fill="#33424F" text-anchor="middle">构造 Java 参数区后再 call entry</text>
+  <text x="58" y="676" font-size="11.3" fill="#33424F" text-anchor="start">关键边界：call_stub 的 rbp 处是一个特殊的 entry frame，既不属于普通 Java 帧，也不能按 C++ 帧扫描；GC 通过其中的 link 槽找到 JavaCallWrapper。</text>
+  <text x="58" y="696" font-size="11.3" fill="#33424F" text-anchor="start">frame 的 sender 链经过 entry frame 后返回到 C++ 调用者的 native 帧；Java 栈回溯（jstack/JVMTI）会在 entry frame 处停止，转由 VM 帧继续。</text>
+  <rect x="36" y="720" width="1048" height="240" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="750" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 两个方向的“参数”长什么样：别把 JavaCallArguments 与 Java 实参区混为一谈</text>
+  <rect x="58" y="764" width="472" height="112" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="294.0" y="793.408" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">C++ 侧：JavaCallArguments 的逻辑向量</text>
+  <text x="294.0" y="812.408" font-size="10.2" fill="#33424F" text-anchor="middle">默认 _value_buffer[9]（下标 1 开始，0 留给 receiver）</text>
+  <text x="294.0" y="827.6080000000001" font-size="10.2" fill="#33424F" text-anchor="middle">push_oop(Handle) 先保存 Handle 地址，state=handle</text>
+  <text x="294.0" y="842.808" font-size="10.2" fill="#33424F" text-anchor="middle">push_jobject 保存 jobject，state=jobject</text>
+  <text x="294.0" y="858.008" font-size="10.2" fill="#33424F" text-anchor="middle">parameters() 遍历状态，把句柄解析成 oop，返回 intptr_t*</text>
+  <rect x="554" y="764" width="514" height="112" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="811.0" y="793.408" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">Java 侧：callee 看到的参数槽</text>
+  <text x="811.0" y="812.408" font-size="10.2" fill="#33424F" text-anchor="middle">接收者/参数按 JVM 调用约定排在 sender_sp 之后</text>
+  <text x="811.0" y="827.6080000000001" font-size="10.2" fill="#33424F" text-anchor="middle">每个槽一个 word，long/double 占两槽</text>
+  <text x="811.0" y="842.808" font-size="10.2" fill="#33424F" text-anchor="middle">method-&gt;size_of_parameters() 来自 ConstMethod</text>
+  <text x="811.0" y="858.008" font-size="10.2" fill="#33424F" text-anchor="middle">校验器只允许 StackMapTable/签名描述的布局</text>
+  <text x="58" y="916" font-size="11.4" fill="#33424F" text-anchor="start">因此 call_helper 必须先把 Handle/jobject 解析成真实 oop 地址：Java 代码不能直接解引用 C++ 的 Handle 槽，GC 也只认识 raw oop。</text>
+  <text x="58" y="940" font-size="11.4" fill="#33424F" text-anchor="start">若 Java 方法被编译为 i2c 入口，adapter 会把解释器式 incoming 参数（sender_sp 布局）搬到编译代码期望的寄存器/栈槽，再跳 verified entry。</text>
+  <text x="34" y="984" font-size="11.6" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

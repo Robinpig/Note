@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="201" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.0" fill="#16232E" text-anchor="start" font-weight="700">一个线程的三张面孔：内核 pthread、HotSpot C++ 对象与 Java 层 Thread 对象</text>
+  <text x="34" y="74" font-size="13.0" fill="#33424F" text-anchor="start">JavaThread 同时是执行体、GC 根持有者、安全点参与者与句柄区主人；三者不是同一个对象，而是互相指向</text>
+  <rect x="36" y="96" width="1048" height="372" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① 三层表示与双向指针：谁拥有谁，谁指向谁</text>
+  <rect x="58" y="146" width="220" height="124" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="168.0" y="179.488" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">OS 内核线程</text>
+  <text x="168.0" y="199.488" font-size="11.4" fill="#33424F" text-anchor="middle">pthread（Linux）</text>
+  <text x="168.0" y="215.888" font-size="11.4" fill="#33424F" text-anchor="middle">内核 tid、调度实体</text>
+  <text x="168.0" y="232.288" font-size="11.4" fill="#33424F" text-anchor="middle">睡眠/唤醒由内核决定</text>
+  <text x="168.0" y="248.688" font-size="11.4" fill="#33424F" text-anchor="middle">入口：thread_native_entry</text>
+  <rect x="316" y="146" width="216" height="124" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="424.0" y="179.488" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">OSThread</text>
+  <text x="424.0" y="199.488" font-size="11.4" fill="#33424F" text-anchor="middle">C++ 侧平台句柄</text>
+  <text x="424.0" y="215.888" font-size="11.4" fill="#33424F" text-anchor="middle">_thread_id / _pthread_id</text>
+  <text x="424.0" y="232.288" font-size="11.4" fill="#33424F" text-anchor="middle">startThread_lock</text>
+  <text x="424.0" y="248.688" font-size="11.4" fill="#33424F" text-anchor="middle">_state（只是平台提示）</text>
+  <rect x="570" y="146" width="246" height="124" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="693.0" y="179.488" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">Thread / JavaThread</text>
+  <text x="693.0" y="199.488" font-size="11.4" fill="#33424F" text-anchor="middle">C++ 对象（CHeapObj）</text>
+  <text x="693.0" y="215.888" font-size="11.4" fill="#33424F" text-anchor="middle">TLS: _thr_current</text>
+  <text x="693.0" y="232.288" font-size="11.4" fill="#33424F" text-anchor="middle">_poll_data / _anchor</text>
+  <text x="693.0" y="248.688" font-size="11.4" fill="#33424F" text-anchor="middle">_threadObj / _thread_state</text>
+  <rect x="854" y="146" width="208" height="124" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="958.0" y="179.488" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">Java Thread oop</text>
+  <text x="958.0" y="199.488" font-size="11.4" fill="#33424F" text-anchor="middle">java.lang.Thread 实例</text>
+  <text x="958.0" y="215.888" font-size="11.4" fill="#33424F" text-anchor="middle">eetop -&gt; JavaThread*</text>
+  <text x="958.0" y="232.288" font-size="11.4" fill="#33424F" text-anchor="middle">name / daemon / tid</text>
+  <text x="958.0" y="248.688" font-size="11.4" fill="#33424F" text-anchor="middle">threadStatus（Java 视图）</text>
+  <path d="M 280 208 L 310 208" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <path d="M 534 208 L 564 208" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <path d="M 818 208 L 848 208" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <text x="295" y="196" font-size="11.2" fill="#4E5D69" text-anchor="middle">osthread()</text>
+  <text x="549" y="196" font-size="11.2" fill="#4E5D69" text-anchor="middle">持有指针</text>
+  <text x="833" y="196" font-size="11.2" fill="#4E5D69" text-anchor="middle">eetop</text>
+  <rect x="58" y="304" width="322" height="72" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="219.0" y="327.73199999999997" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">当前线程的两条入口</text>
+  <text x="219.0" y="347.73199999999997" font-size="11.3" fill="#33424F" text-anchor="middle">Thread::current() -&gt; TLS _thr_current</text>
+  <text x="219.0" y="364.032" font-size="11.3" fill="#33424F" text-anchor="middle">current_or_null_safe() -&gt; ThreadLocalStorage</text>
+  <rect x="414" y="304" width="322" height="72" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="575.0" y="327.868" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">Java 对象强根</text>
+  <text x="575.0" y="347.868" font-size="11.1" fill="#33424F" text-anchor="middle">JavaThread::_threadOopStorage</text>
+  <text x="575.0" y="363.968" font-size="11.1" fill="#33424F" text-anchor="middle">_threadObj/_vthread/_jvmti_vthread 统一 OopHandle</text>
+  <rect x="770" y="304" width="292" height="72" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="916.0" y="327.9" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">全局可见性</text>
+  <text x="916.0" y="347.9" font-size="11.1" fill="#33424F" text-anchor="middle">Threads::add/remove 维护</text>
+  <text x="916.0" y="364.0" font-size="11.1" fill="#33424F" text-anchor="middle">不可变 ThreadsList 快照 + SMR 延迟删除</text>
+  <text x="58" y="414" font-size="12.0" fill="#33424F" text-anchor="start">HotSpot 约定：Thread 是所有线程对象的抽象，只允许两条直接分支——JavaThread（能执行 Java）与 NonJavaThread（纯 VM 线程）；JavaThread 再按 entry_point 细分。</text>
+  <text x="58" y="440" font-size="12.0" fill="#33424F" text-anchor="start">虚拟线程不是新增的 Thread 子类：它是堆上的 java.lang.VirtualThread，挂载到某个 JavaThread（carrier）上执行；carrier 用 _vthread 指向它。</text>
+  <rect x="36" y="492" width="1048" height="320" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="523" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② JavaThread 字段按职责分组：读源码时先找到对应的那一组</text>
+  <rect x="58" y="538" width="238" height="118" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="177.0" y="569.2" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">线程身份</text>
+  <text x="177.0" y="589.2" font-size="10.9" fill="#33424F" text-anchor="middle">_threadObj：j.l.Thread 对象</text>
+  <text x="177.0" y="605.1" font-size="10.9" fill="#33424F" text-anchor="middle">_vthread：当前挂载的虚拟线程</text>
+  <text x="177.0" y="621.0" font-size="10.9" fill="#33424F" text-anchor="middle">_threadOopStorage：强根句柄</text>
+  <text x="177.0" y="636.9000000000001" font-size="10.9" fill="#33424F" text-anchor="middle">_on_thread_list / _thread_state</text>
+  <rect x="310" y="538" width="238" height="118" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="429.0" y="569.2" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">栈与执行</text>
+  <text x="429.0" y="589.2" font-size="10.9" fill="#33424F" text-anchor="middle">_anchor：最后一个 Java 帧锚点</text>
+  <text x="429.0" y="605.1" font-size="10.9" fill="#33424F" text-anchor="middle">_stack_base / _stack_size</text>
+  <text x="429.0" y="621.0" font-size="10.9" fill="#33424F" text-anchor="middle">_entry_point：线程入口函数</text>
+  <text x="429.0" y="636.9000000000001" font-size="10.9" fill="#33424F" text-anchor="middle">_cont_entry：continuation 链</text>
+  <rect x="562" y="538" width="238" height="118" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="681.0" y="569.2" font-size="12.5" fill="#16232E" text-anchor="middle" font-weight="600">安全点与同步</text>
+  <text x="681.0" y="589.2" font-size="10.9" fill="#33424F" text-anchor="middle">_poll_data：word / page</text>
+  <text x="681.0" y="605.1" font-size="10.9" fill="#33424F" text-anchor="middle">_safepoint_state（TSS）</text>
+  <text x="681.0" y="621.0" font-size="10.9" fill="#33424F" text-anchor="middle">_handshake：线程本地操作队列</text>
+  <text x="681.0" y="636.9000000000001" font-size="10.9" fill="#33424F" text-anchor="middle">_stack_watermarks：栈屏障</text>
+  <rect x="814" y="538" width="248" height="118" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="938.0" y="569.568" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">阻塞与资源</text>
+  <text x="938.0" y="589.568" font-size="10.7" fill="#33424F" text-anchor="middle">_parker / _SleepEvent</text>
+  <text x="938.0" y="605.268" font-size="10.7" fill="#33424F" text-anchor="middle">_ParkEvent（继承自 Thread）</text>
+  <text x="938.0" y="620.968" font-size="10.7" fill="#33424F" text-anchor="middle">_active_handles / _free_handle_block</text>
+  <text x="938.0" y="636.668" font-size="10.7" fill="#33424F" text-anchor="middle">_om_cache / _monitor_owner_id</text>
+  <text x="58" y="694" font-size="12.0" fill="#33424F" text-anchor="start">Thread 基类负责所有线程共有部分：TLS、poll_data、GC 局部数据、hazard pointer、handle/resource area、TLAB、ParkEvent、JFR/统计字段。</text>
+  <text x="58" y="720" font-size="12.0" fill="#33424F" text-anchor="start">JavaThread 才额外拥有 Java 帧锚点、JNIEnv、活动句柄块、挂起/去优化/虚拟线程字段与 Java 线程状态机。</text>
+  <text x="58" y="768" font-size="11.8" fill="#4E5D69" text-anchor="start">提示：_ParkEvent 在析构时会原子置空，作为信号处理器判断线程已终止的标记；这是为什么它 volatile 且不能随便提前释放。</text>
+  <text x="34" y="844" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

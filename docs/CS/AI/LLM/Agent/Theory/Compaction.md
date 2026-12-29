@@ -6,6 +6,14 @@ Agent 上下文压缩（context compaction）指长会话逼近上下文窗口�
 
 本文所有行为细节均以官方文档与源码为准（核实日期 2026-10-05）。各家术语差异很大，但收敛成同一套骨架：**触发阈值 / 保留策略 / 摘要生成方式 / 可恢复性 / 失败处理 / 缓存交互**。
 
+<div style="text-align: center;">
+
+![上下文压缩流程](./img/compaction-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 上下文压缩流程：窗口逼近阈值时选一段可折叠历史、生成摘要并回灌；压缩拿原文可见性换继续工作的窗口，必须同时考虑保留策略、失败处理与缓存前缀。</p>
+
 ## General Mechanism
 
 ### Trigger Threshold: Absolute, Percentage or Dual-Watermark
@@ -280,7 +288,9 @@ const model = agent.model
 
 - [Agent 目录](/docs/CS/AI/LLM/Agent/README.md)
 - [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md) / [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md)
-- [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) / [Pi](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md) / [DSH](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md) / [OpenCode](/docs/CS/AI/LLM/Agent/Product/OpenCode/OpenCode.md)
+- [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [Codex](/docs/CS/AI/Codex/Codex.md) / [Pi](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md) / [DSH](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md) / [OpenCode](/docs/CS/AI/LLM/Agent/Product/OpenCode/OpenCode.md)
+
+- [Verification Notes：核实记录与未确认项](/docs/CS/AI/LLM/Agent/Theory/Verification.md)
 
 ## References
 
@@ -314,18 +324,3 @@ const model = agent.model
 28. [anomalyco/opencode — Agent docs](https://opencode.ai/docs/agents)
 29. [google-gemini/gemini-cli — PR #5721（chatCompression.contextPercentageThreshold）](https://github.com/google-gemini/gemini-cli/pull/5721)
 30. [aider.chat — In-chat commands](https://aider.chat/docs/usage/commands.html)
-
-## Items Not Found
-
-以下内容在本次核实中**未能从官方源确认**，正文中未据此下结论：
-
-- **Claude Code 自动压缩的精确算法**：官方只说「当对话达到 auto-compact window 时压缩」「先清旧工具输出再摘要对话」，**未公开**折叠区间的选择算法、保留多少最近轮次、以及摘要请求的具体构造（除「同 system prompt + tools + history + 尾部指令」外）。Claude Code 为闭源产物，无源码可查。
-- **Claude Code 的 `reserved` / `retainTokens` 类配置项是否存在**：官方只暴露 `CLAUDE_CODE_AUTO_COMPACT_WINDOW`、`/autocompact`、`CLAUDE_CODE_DISABLE_1M_CONTEXT`、`CLAUDE_CODE_MAX_CONTEXT_TOKENS`。是否存在等价的「保留 token 预算」配置项**未查到**。
-- **OpenCode 的 `/compact` 是否真为 `/summarize` 别名**：源码中确认了 `compaction` / `title` / `summary` 三个隐藏 agent 与 `compaction.{auto,prune,tail_turns,preserve_recent_tokens,reserved}` 配置，但**未找到** `/summarize` 别名的定义（可能在 TUI 层，未检索到）。`opencode.ai/docs/compaction` 返回 404，站点 TLS 在本机握手失败（curl exit 60），`small_model` 是否被 compaction 实际调用**未能从运行时确认**（只确认了 `getSmallModel` 的存在与「用于 title generation 之类任务」的描述、以及压缩的模型解析不经过它）。
-- **Pi 的 `headroom` 扩展**：**未查到官方来源**。`pi.dev/docs/latest/extensions` 全文**零次**出现 `headroom` 或 `vcc`；GitHub 仅有 0–1 star 的第三方仓库（`irfansofyana/pi-headroom-ext`、`alex77g/headroom-pi-learn` 等），其中 `pi-headroom-ext` **无 README**。本库记录的「`headroom`（本地代理压缩，断连自动直通）」**无法核实**，建议删除或标注待考。`pi-vcc` 则已完整核实（见正文）。
-- **「两级水位」的官方定义**：DSH 官方文档与 Agent Notes 中**均未出现**该术语。源码中对应的是 `CompactionTrigger` 的两个入口（`pressure` / `context-overflow`），本库笔记的「改进方向」表述**已过时**——该改进已落地为双入口，但形态是「前瞻 + 兜底」而非双水位线。
-- **Codex 各模型的 `auto_compact_token_limit` 默认具体数值**：官方配置参考只说「unset uses model defaults」，**未给出per-model 的默认数值表**。`model_auto_compact_token_limit = 64000` 出现在 Sample Configuration 的**注释示例**中，不能确认是任何模型的真实默认值。
-- **各家压缩的定量能力损失评测**：除 `pi-vcc` 自带基准（1,884 会话、97.6% 中位缩减）外，**未查到**任何厂商发布的、有公开方法学的「压缩前后任务成功率」对照评测。Codex 与 Claude Code 仅有定性警告。
-- **Claude Code 的 microcompact**：在 `code.claude.com/docs` 全文（含 skills、how-claude-code-works、troubleshooting、commands、context-window）**零次**出现 `microcompact`。可能已改名、移除或仅存在于实验特性，**未查到**。
-- **Codex 的 `remote` 压缩细节**：`compact_remote_v2*.rs` 存在但本轮GitHub API 触发速率限制，未读取实现细节，故正文只列出「存在 local/remote 两种实现」而不描述其行为。
-- **DSH `minimal` preset 不加载 compaction**：本库 DSH 笔记有此记录，我**未在本次核实中确认**该preset 定义（`agent.minimal.yml` 未读取）。

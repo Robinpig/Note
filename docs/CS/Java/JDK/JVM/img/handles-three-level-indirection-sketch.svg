@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="800" viewBox="0 0 1120 800" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="91" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="800" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.5" fill="#16232E" text-anchor="start" font-weight="700">Handle 的三层间接：GC 移动对象，为什么 C++ 栈上的句柄仍然有效</text>
+  <text x="34" y="74" font-size="13.6" fill="#33424F" text-anchor="start">Handle 存的是 cell 地址，不是对象地址；GC 只改 cell 里的 oop，Handle 自身与 cell 地址都不动</text>
+  <rect x="36" y="96" width="1048" height="390" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① GC 前 vs GC 后：同一个 Handle、同一个 cell、不同的 oop 地址</text>
+  <text x="58" y="146" font-size="13.0" fill="#2F5F8A" text-anchor="start" font-weight="700">GC 前</text>
+  <rect x="58" y="158" width="210" height="84" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="163.0" y="187.616" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">C++ 栈上的 Handle h</text>
+  <text x="163.0" y="207.616" font-size="11.8" fill="#33424F" text-anchor="middle">_handle = 0x7000</text>
+  <text x="163.0" y="224.41600000000003" font-size="11.8" fill="#33424F" text-anchor="middle">（值语义，栈上只存一个指针）</text>
+  <path d="M 270 200 L 328 200" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="299" y="190" font-size="11.6" fill="#4E5D69" text-anchor="middle">第 1 层</text>
+  <rect x="334" y="158" width="270" height="84" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="469.0" y="187.616" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">HandleArea chunk 里的 cell</text>
+  <text x="469.0" y="207.616" font-size="11.8" fill="#33424F" text-anchor="middle">地址 0x7000 固定</text>
+  <text x="469.0" y="224.41600000000003" font-size="11.8" fill="#33424F" text-anchor="middle">*_handle = 0xABC0</text>
+  <path d="M 606 200 L 662 200" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="634" y="190" font-size="11.6" fill="#4E5D69" text-anchor="middle">第 2 层</text>
+  <rect x="668" y="158" width="210" height="84" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="773.0" y="187.616" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">Java 堆对象 oopDesc</text>
+  <text x="773.0" y="207.616" font-size="11.8" fill="#33424F" text-anchor="middle">GC 前地址 0xABC0</text>
+  <text x="773.0" y="224.41600000000003" font-size="11.8" fill="#33424F" text-anchor="middle">对象字段 …</text>
+  <rect x="894" y="158" width="168" height="84" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="978.0" y="187.62400000000002" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">裸 oop 局部变量</text>
+  <text x="978.0" y="207.62400000000002" font-size="11.6" fill="#33424F" text-anchor="middle">oop obj = 0xABC0</text>
+  <text x="978.0" y="224.22400000000002" font-size="11.6" fill="#33424F" text-anchor="middle">GC 不知道它在这里</text>
+  <path d="M 58 270 L 1042 270" stroke="#AAB4BB" stroke-width="1.2" stroke-dasharray="6 5"/>
+  <text x="58" y="300" font-size="13.0" fill="#2F6B4F" text-anchor="start" font-weight="700">GC 后</text>
+  <text x="172" y="300" font-size="12.8" fill="#2F6B4F" text-anchor="start">GC 搬运对象，并按根表把 cell 从 0xABC0 改写为 0x1234（Thread::oops_do → HandleArea::oops_do）</text>
+  <rect x="58" y="314" width="210" height="84" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="163.0" y="343.616" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">同一个 Handle h</text>
+  <text x="163.0" y="363.616" font-size="11.8" fill="#33424F" text-anchor="middle">_handle 仍是 0x7000</text>
+  <text x="163.0" y="380.416" font-size="11.8" fill="#33424F" text-anchor="middle">栈上的值没变</text>
+  <path d="M 270 356 L 328 356" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="334" y="314" width="270" height="84" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="469.0" y="343.616" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">同一个 cell（地址未变）</text>
+  <text x="469.0" y="363.616" font-size="11.8" fill="#33424F" text-anchor="middle">地址 0x7000</text>
+  <text x="469.0" y="380.416" font-size="11.8" fill="#33424F" text-anchor="middle">*_handle = 0x1234（被 GC 更新）</text>
+  <path d="M 606 356 L 662 356" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="668" y="314" width="210" height="84" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="773.0" y="343.616" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">搬移后的同一个对象</text>
+  <text x="773.0" y="363.616" font-size="11.8" fill="#33424F" text-anchor="middle">GC 后地址 0x1234</text>
+  <text x="773.0" y="380.416" font-size="11.8" fill="#33424F" text-anchor="middle">对象身份不变，只是搬家</text>
+  <rect x="894" y="314" width="168" height="84" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="978.0" y="343.624" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">裸 oop 仍指向 0xABC0</text>
+  <text x="978.0" y="363.624" font-size="11.6" fill="#33424F" text-anchor="middle">地址已失效 / 被复用</text>
+  <text x="978.0" y="380.22400000000005" font-size="11.6" fill="#33424F" text-anchor="middle">继续解引用就出错</text>
+  <text x="58" y="432" font-size="12.6" fill="#33424F" text-anchor="start">所以 Handle 的间接层不是为了抽象，而是为了让 GC 有一个稳定、可枚举、可更新的根槽位；Handle 自身可以不随 GC 改写。</text>
+  <text x="58" y="458" font-size="12.6" fill="#33424F" text-anchor="start">代价是每次解引用多一次内存访问；换来的是 C++ 局部变量在任意 safepoint / GC 之后依然指向“同一个对象”。</text>
+  <rect x="36" y="502" width="1048" height="242" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="533" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② Handle 的四个语义：值语义的外壳，共享 cell 的里子</text>
+  <rect x="58" y="546" width="236" height="92" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="176.0" y="579.484" font-size="13.7" fill="#16232E" text-anchor="middle" font-weight="600">穿透语义</text>
+  <text x="176.0" y="599.484" font-size="11.9" fill="#33424F" text-anchor="middle">h() 与 h-&gt; 都解引用 cell</text>
+  <text x="176.0" y="616.384" font-size="11.9" fill="#33424F" text-anchor="middle">GC 只改 *cell，不改 _handle</text>
+  <rect x="312" y="546" width="236" height="92" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="430.0" y="571.784" font-size="13.7" fill="#16232E" text-anchor="middle" font-weight="600">null 特例</text>
+  <text x="430.0" y="591.784" font-size="11.4" fill="#33424F" text-anchor="middle">Handle(t, nullptr) 不分配 cell</text>
+  <text x="430.0" y="608.184" font-size="11.4" fill="#33424F" text-anchor="middle">_handle = nullptr</text>
+  <text x="430.0" y="624.584" font-size="11.4" fill="#33424F" text-anchor="middle">is_null() 看 cell 是否存在</text>
+  <rect x="566" y="546" width="236" height="92" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="684.0" y="579.6840000000001" font-size="13.7" fill="#16232E" text-anchor="middle" font-weight="600">拷贝共享同一个 cell</text>
+  <text x="684.0" y="599.6840000000001" font-size="11.7" fill="#33424F" text-anchor="middle">默认拷贝赋值只复制 _handle</text>
+  <text x="684.0" y="616.3840000000001" font-size="11.7" fill="#33424F" text-anchor="middle">h2 = h1；h2.replace(x) 同时改掉 h1</text>
+  <rect x="820" y="546" width="236" height="92" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="938.0" y="571.784" font-size="13.7" fill="#16232E" text-anchor="middle" font-weight="600">派生与旁路接口</text>
+  <text x="938.0" y="591.784" font-size="11.4" fill="#33424F" text-anchor="middle">xxxHandle 构造时</text>
+  <text x="938.0" y="608.184" font-size="11.4" fill="#33424F" text-anchor="middle">assert 具体 oop 类型</text>
+  <text x="938.0" y="624.584" font-size="11.4" fill="#33424F" text-anchor="middle">raw_value() 供特殊场景</text>
+  <text x="58" y="664" font-size="12.2" fill="#33424F" text-anchor="start">replace 直接写 *_handle，不走写屏障：HandleArea 是线程私有的，只在 safepoint 下由 Thread::oops_do 遍历，不存在并发读取者；</text>
+  <text x="58" y="688" font-size="12.2" fill="#33424F" text-anchor="start">这与 OopHandle 必须走 NativeAccess 形成对照。</text>
+  <text x="58" y="714" font-size="12.2" fill="#33424F" text-anchor="start">raw_value() 暴露 cell 指针，副本仅在原 Handle 存活期内有效；典型用户是 JavaCalls 的快速转换与静态结构初始化。</text>
+  <text x="34" y="784" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

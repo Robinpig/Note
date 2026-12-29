@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="632" viewBox="0 0 940 632" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-weight="500">
+  <title>云端 Agent：三个平面与两阶段运行时</title>
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="127" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="34" y="35" font-size="22.5" font-weight="600" fill="#111827">云端 Agent：三个平面与两阶段运行时</text>
+  <text x="34" y="60" font-size="12.6" font-weight="500" fill="#374151">托管把执行面搬到厂商或组织的基础设施；模型可能没变，但环境、凭据、产物通道与失败语义全变了</text>
+  <rect x="36" y="86" width="272" height="214" rx="12" fill="#e8f0fe" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="54" y="118" font-size="15.6" font-weight="600" fill="#111827" text-anchor="start">① 控制面 Control</text>
+  <text x="54" y="152" font-size="12.1" fill="#1f2937" text-anchor="start">会话 API / 任务队列 / 认证与配额</text>
+  <text x="54" y="176" font-size="12.1" fill="#1f2937" text-anchor="start">调度与路由 / 计费与审计</text>
+  <rect x="52" y="226" width="240" height="54" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="64" y="250" font-size="11.8" fill="#44515E" text-anchor="start">会话生命周期与客户端解耦</text>
+  <rect x="334" y="86" width="272" height="214" rx="12" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="352" y="118" font-size="15.6" font-weight="600" fill="#111827" text-anchor="start">② 推理面 Reasoning</text>
+  <text x="352" y="152" font-size="12.1" fill="#1f2937" text-anchor="start">模型调用 / 上下文编排</text>
+  <text x="352" y="176" font-size="12.1" fill="#1f2937" text-anchor="start">Harness 循环 / 工具调度 / 摘要</text>
+  <rect x="350" y="226" width="240" height="54" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="362" y="250" font-size="11.8" fill="#44515E" text-anchor="start">可在云端，也可留在客户端</text>
+  <rect x="632" y="86" width="272" height="214" rx="12" fill="#e6f4e8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="650" y="118" font-size="15.6" font-weight="600" fill="#111827" text-anchor="start">③ 执行面 Execution</text>
+  <text x="650" y="152" font-size="12.1" fill="#1f2937" text-anchor="start">沙箱 / 容器 / VM / 仓库快照</text>
+  <text x="650" y="176" font-size="12.1" fill="#1f2937" text-anchor="start">网络策略 / 凭据 broker / 产物</text>
+  <rect x="648" y="226" width="240" height="54" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="660" y="250" font-size="11.8" fill="#44515E" text-anchor="start">真正执行命令的 CPU 在这里</text>
+  <rect x="36" y="320" width="868" height="64" rx="12" fill="#f5f5f2" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="54" y="348" font-size="13.0" font-weight="600" fill="#111827" text-anchor="start">一次 loop 跨三个平面：</text>
+  <text x="54" y="370" font-size="12.1" fill="#1f2937" text-anchor="start">控制面创建并调度会话 → 推理面选择下一步行动 → 执行面运行命令、改文件或访问网络，再把观测回传给下一轮。</text>
+  <text x="36" y="426" font-size="15.4" font-weight="600" fill="#111827" text-anchor="start">两阶段运行时：准备在线，Agent 离线 / 隔离</text>
+  <rect x="36" y="444" width="382" height="108" rx="12" fill="#e8f0fe" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="52" y="473" font-size="14.8" font-weight="600" fill="#111827" text-anchor="start">Setup（在线）</text>
+  <text x="52" y="500" font-size="12.1" fill="#1f2937" text-anchor="start">拉仓库、装依赖、起服务、准备缓存</text>
+  <text x="52" y="522" font-size="12.1" fill="#1f2937" text-anchor="start">生成可复现的环境快照 / 镜像</text>
+  <line x1="424" y1="498" x2="462" y2="498" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#ah)"/>
+  <text x="443" y="484" font-size="11.8" fill="#374151" text-anchor="middle">快照</text>
+  <rect x="468" y="444" width="436" height="108" rx="12" fill="#e6f4e8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="484" y="473" font-size="14.8" font-weight="600" fill="#111827" text-anchor="start">Agent Run（隔离 / 离线）</text>
+  <text x="484" y="500" font-size="12.1" fill="#1f2937" text-anchor="start">从快照启动，在沙箱中读文件、跑命令、调模型</text>
+  <text x="484" y="522" font-size="12.1" fill="#1f2937" text-anchor="start">产出提交 / PR / 文件 / 消息；完成后回收环境</text>
+  <rect x="36" y="568" width="868" height="48" rx="12" fill="#f5f5f2" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="54" y="588" font-size="12.0" fill="#111827" text-anchor="start">关键推论：网络策略代替人工审批（默认无网络、域名白名单）；凭据不直接注入环境；产物 pull 回传（PR / 文件）；会话可重连与孤儿回收。</text>
+  <text x="54" y="608" font-size="11.8" fill="#374151" text-anchor="start">判定是否「托管」：关掉本机还能跑完吗？执行命令的 CPU 是谁的？两者都指向「别人」才是托管；云端派活、本机执行属于远控。</text>
+</svg>

@@ -1,10 +1,16 @@
-# Agent Permission Control and Sandbox (Permission & Sandbox)
+## Introduction
+
+沙箱回答「能不能动」，权限回答「该不该动」；两者是正交的两层：**沙箱是 OS 强制边界**（Seatbelt / bubblewrap / Landlock + seccomp 等），**权限是进程内判定**（deny → ask → allow 等策略），失败必须 fail closed。本页拆解沙箱的技术形态、跨厂商权限模型、常见坑与设计结论；对各实现的核实日期、纠错记录与未确认项集中在 [Verification Notes](/docs/CS/AI/LLM/Agent/Theory/Verification.md)。
 
 > 核实日期：2026-10-05。所有行为细节以官方文档 / 官方仓库源码为准。
-> 本机可访问源：`code.claude.com`、`github.com`（HTML + git clone）、`opencode.ai`、`google-gemini.github.io`、`aider.chat`、`docs.cline.bot`、`openai.com/index`、`learn.chatgpt.com`（部分）。
-> 不可访问：`docs.claude.com`（区域重定向）、`ai.google.dev`、`huggingface.co/api`、GitHub REST API（未认证即 403 限流，本次改用稀疏 clone 读源码）、`developers.openai.com` 与 `learn.chatgpt.com` 部分页面对 WebFetch 返回 Forbidden（改用 WebSearch 取官方页快照）。
 
----
+<div style="text-align: center;">
+
+![权限判定链路](./img/permission-decision-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 权限判定链路：权限层按 deny → ask → allow 决定「该不该」，执行层用沙箱、网络与凭据边界限制「能到哪」；两层正交，失败必须 fail-closed。</p>
 
 ## General Mechanism
 
@@ -362,63 +368,14 @@ Claude Code 官方文档自己列了 12 条限制，挑最该记住的：
 
 ---
 
-## Conflicts with Existing Material in This Repository (Must Be Fixed)
-
-| # | 本库记录 | 官方实为 | 严重度 |
-| --- | --- | --- | --- |
-| 1 | Claude Code managed settings Windows 路径 `C:\ProgramData\ClaudeCode\managed-settings.json` | **`C:\Program Files\ClaudeCode\managed-settings.json`**。官方文档明确写旧路径 `C:\ProgramData\...` **不会被读取** | **高**（企业策略静默失效） |
-| 2 | DSH 基础配置 78 个插件条目 | **94 个**（`packages/bundle/base/cordis.patch.yml`，4 空格缩进 `- id:` 计数）。仓库 pushed 2026-10-03 | 中（计数过期） |
-| 3 | DSH `minimal` preset 私有 realm 提供裸 `fs-local`（非 `fs-sandbox`） | **`minimal.patch.yml` 里已完全没有 fs 相关插件**（只有 `persona` + persistent shell/terminal group）。同时 **base 配置已改用 `fs-sandbox`**（`base/cordis.patch.yml:518`），不再是 `fs-local` | **高**（整条结论已失效） |
-| 4 | Linux Agent 沙箱主流做法是 Landlock + seccomp | **当前主流是 bubblewrap**。Codex 默认 `bwrap + seccomp`，Landlock 是 `use_legacy_landlock` legacy 回退；Claude Code 文档完全不提 Landlock；DSH 是 `bwrap/Landlock` 并列 | 中 |
-| 5 | Codex 等待审批期间「连接断开」默认 Abort | 源码支持「**超时 → 拒绝**」「用户 Abort → TurnAborted」「`ReviewDecision::default() == Denied`」；**「连接断开」未查到官方对应表述** | 中（机制描述需精确化） |
-| 6 | Claude Code 权限模式四选一 | 实为**六个**：`default` / `acceptEdits` / `bypassPermissions` / `plan` / **`auto`**（后台分类器审查）/ **`dontAsk`**（自动拒绝）。后两个是本库未收录的新增模式 | 中 |
-| 7 | Codex `approval_policy` 含 `untrusted` | 官方 config-reference 标注 **`on-failure` is deprecated**；HIPAA 文档写 "Don't set `approval_policy = "untrusted"` directly; Codex and ChatGPT Work no longer support that setting"，但 `untrusted` 仍在 enum 与 `allowed_approval_policies` 中。**文档内部存在不一致** | 低（官方自身矛盾，需注明） |
-
----
-
-## Items Not Found
-
-1. ~~**Codex `features.use_legacy_landlock` 的官方页面原文**。~~ **已解决（2026-10-05 补）**：官方 `codex-rs/core/config.schema.json` 中存在 `$.features.use_legacy_landlock`（`{"type": "boolean"}`），紧邻的还有 `$.features.use_linux_sandbox_bwrap`。两条路径均在 `[features]` 表下。源码链路：`core/src/tools/sandboxing.rs:418` → `config().use_legacy_landlock()`（`thread_manager_tests.rs:1374` 可见调用点）→ `tools/runtimes/{unix_escalation,apply_patch}.rs`。此前列为未查到的原因是只搜了 `config.md` / `config-reference` 的网页快照，**没查仓库内的生成 schema**——教训：官方仓库里的机器可读 schema 比文档页更权威。
-2. **Codex「审批等待期间连接断开」的 fail-closed 官方表述**。源码只证实超时与 Abort 路径。
-3. **Codex `codex sandbox landlock` 别名的官方文档原文**。仅见于 WebSearch 快照的一句括注「the platform helpers have aliases (for example `codex sandbox seatbelt` and `codex sandbox landlock`)」，未取到独立章节。
-4. **Claude Code 审批等待期间 SSH/网络断开的 fail-closed 表述**。文档只覆盖 `dontAsk`、`failIfUnavailable`、选 `No` 停 turn 三种。
-5. **Claude Code 各沙箱/权限设置键的精确类型与默认值**。`settings-reference.md` 正文在 `modelSettings` 条目处截断，`Permission settings` 与 `Sandbox settings` 详细分节未取到。已确认存在的键名 38 个沙箱键 + 15 个权限键，但**默认值逐项未证实**（例外：`autoAllowBashIfSandboxed` 默认 `true` 已从 sandboxing.md 确认）。
-6. **DSH 企业级 managed/强制策略层**。仅有 Bundle/Profile/home patch/CLI 四层 patch，未查到独立的组织级强制下发机制。
-7. **OpenCode 的企业管控层**与 fail-closed 显式机制。
-8. **Cursor 官方权限/沙箱文档**。未查到专页。
-9. **Muse Glimmer / Siren AgentDojo 的 Meta 官方模型卡原文**。28.4% 数字在 4 个独立二手源一致复现且标注 self-reported，但 `huggingface.co/api` 与 Meta 一手页面本机不可访问，未能取到一手确认。
-10. **`permissions.disableAutoMode` 与顶层 `disableAutoMode` 的确切层级**。`settings-reference` 索引中两者同时出现（顶层 `disableAutoMode` 与 `permissions.disableBypassPermissionsMode`），而 `managed-settings` 的「只能由受管来源设置」表中又出现顶层 `allowManagedPermissionRulesOnly`。层级归属未能完全确定。
-11. **Codex `untrusted` approval policy 的当前状态**。官方 config-reference 的 enum 含它、HIPAA 文档说「不再支持」，**官方两处表述冲突**，未找到解释性变更说明。
-
-### Blocks Bypassed via Alternative Paths (for Later Review)
-
-| 目标 | 封锁情况 | 实际使用 |
-| --- | --- | --- |
-| `code.claude.com/docs/en/sandbox` | 404（正确路径是 `sandboxing.md`） | 正确路径直取成功 |
-| `docs.claude.com` | 区域重定向拦截 | 全程改用 `code.claude.com` |
-| `developers.openai.com/codex/*` | WebFetch 返回 Forbidden | WebSearch 官方页快照，取到 security / sandbox / config-reference / managed-configuration / rules / config-advanced / permissions 全文 |
-| `learn.chatgpt.com/docs/*` | WebFetch 部分 fetch failed | WebSearch 快照兜底 |
-| `raw.githubusercontent.com` | 本机不可达（HTTP 000） | GitHub REST API → 限流 → **稀疏 clone**（`--depth 1 --filter=blob:none --sparse`）直读源码，此路径最可靠 |
-| GitHub REST API | 未认证 403 限流 | 同上 |
-
-**一条方法论教训**：Codex 的 `use_legacy_landlock` 一开始在「未查到项」里，因为只搜了 `config.md` 与 config-reference 的**网页快照**。后来在克隆下来的仓库里找到 `codex-rs/core/config.schema.json`，里面是机器可读的完整配置 schema，`$.features.*` 全部键名与类型一应俱全。**官方仓库里的生成 schema 比文档页更权威**——文档页会截断、会滞后，schema 不会。下次核实配置项应优先找 schema 文件。
-
-## Incidental Verification (for [Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md) cross-reference)
-
-[Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md) 的未查到项里有一条「DSH `minimal` preset 不加载 compaction」，本轮克隆源码时可确认：
-
-- `packages/bundle/web-app/presets/minimal.patch.yml` 中 `compaction` 出现 **0 次**，只含 `persona` + persistent shell/terminal group；
-- `standard.patch.yml` 中出现 5 次，其中 `compaction-basic`、`command-compact`、`tool-result-pruner` 被包在一个 `isolate: { compaction: true, toolResultPruner: true }` 的 `cordis:group` 里（各自独立 realm），`tool-result-pruner` 带 `thresholdChars: 8192` / `headChars: 4096`；
-- `base/cordis.patch.yml` 里有 `compaction-basic`（L341）、`compaction-tool-result-pruner`（L419）、`compaction-image-offload`（L428）三个条目。
-
-**结论：`minimal` 确实不加载 compaction，该条记录成立**，可从 Compaction 的未查到项中移出。
-
 ## Links
+
 
 - [Agent 目录](/docs/CS/AI/LLM/Agent/README.md) / [Security](/docs/CS/AI/LLM/Agent/Theory/Security.md) — 威胁模型与架构级防线
 - [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md) / [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md) / [Paradigm](/docs/CS/AI/LLM/Agent/Theory/Paradigm.md) / [Skill](/docs/CS/AI/LLM/Agent/Theory/Skill.md)
-- [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) / [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md) / [DSH](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md) / [OpenCode](/docs/CS/AI/LLM/Agent/Product/OpenCode/OpenCode.md)
+- [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [Codex](/docs/CS/AI/Codex/Codex.md) / [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md) / [DSH](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md) / [OpenCode](/docs/CS/AI/LLM/Agent/Product/OpenCode/OpenCode.md)
 - [MCP](/docs/CS/AI/LLM/Protocol/MCP.md) / [Tools](/docs/CS/AI/LLM/Protocol/Tools.md)
+- [Verification Notes：核实记录与未确认项](/docs/CS/AI/LLM/Agent/Theory/Verification.md)
 
 ## References
 

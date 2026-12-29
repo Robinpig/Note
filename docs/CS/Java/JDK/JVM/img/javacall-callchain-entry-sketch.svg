@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1010" viewBox="0 0 1120 1010" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="305" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="1010" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.8" fill="#16232E" text-anchor="start" font-weight="700">JavaCalls 调用链：从解析方法、打包参数到选择 i2i / i2c 入口</text>
+  <text x="34" y="74" font-size="12.5" fill="#33424F" text-anchor="start">上层 API 只负责解析 Method 与整理参数；call_helper 才是统一的“VM 进 Java”收口点</text>
+  <rect x="36" y="96" width="1048" height="280" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="126" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 上层入口与统一调用链</text>
+  <rect x="58" y="142" width="252" height="114" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="184.0" y="172.568" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">JavaCalls 语义 API</text>
+  <text x="184.0" y="191.568" font-size="10.2" fill="#33424F" text-anchor="middle">call_virtual -&gt; resolve_virtual_call</text>
+  <text x="184.0" y="206.768" font-size="10.2" fill="#33424F" text-anchor="middle">call_special -&gt; resolve_special_call</text>
+  <text x="184.0" y="221.96800000000002" font-size="10.2" fill="#33424F" text-anchor="middle">call_static -&gt; resolve_static_call</text>
+  <text x="184.0" y="237.168" font-size="10.2" fill="#33424F" text-anchor="middle">construct_new_instance：分配 + &lt;init&gt;</text>
+  <path d="M 310 198 L 342 198" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="348" y="142" width="250" height="114" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="473.0" y="172.536" font-size="12.3" fill="#16232E" text-anchor="middle" font-weight="600">JavaCallArguments</text>
+  <text x="473.0" y="191.536" font-size="10.2" fill="#33424F" text-anchor="middle">push_oop(Handle) / push_jobject</text>
+  <text x="473.0" y="206.736" font-size="10.2" fill="#33424F" text-anchor="middle">push_int / push_long / push_double ...</text>
+  <text x="473.0" y="221.936" font-size="10.2" fill="#33424F" text-anchor="middle">默认 8 槽 + 预留 receiver 槽</text>
+  <text x="473.0" y="237.136" font-size="10.2" fill="#33424F" text-anchor="middle">parameters() 解析为 raw oop 数组</text>
+  <path d="M 598 198 L 630 198" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="636" y="142" width="190" height="114" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="731.0" y="172.304" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">JavaValue</text>
+  <text x="731.0" y="191.304" font-size="10.3" fill="#33424F" text-anchor="middle">结果值 + 返回类型</text>
+  <text x="731.0" y="206.604" font-size="10.3" fill="#33424F" text-anchor="middle">get_oop / get_jlong ...</text>
+  <text x="731.0" y="221.904" font-size="10.3" fill="#33424F" text-anchor="middle">runtime_type_from 映射</text>
+  <text x="731.0" y="237.204" font-size="10.3" fill="#33424F" text-anchor="middle">T_OBJECT/T_LONG/...</text>
+  <path d="M 826 198 L 858 198" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="864" y="142" width="198" height="114" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="963.0" y="172.304" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">JavaCalls::call</text>
+  <text x="963.0" y="191.304" font-size="10.3" fill="#33424F" text-anchor="middle">os::os_exception_wrapper</text>
+  <text x="963.0" y="206.604" font-size="10.3" fill="#33424F" text-anchor="middle">(call_helper, ...)</text>
+  <text x="963.0" y="221.904" font-size="10.3" fill="#33424F" text-anchor="middle">平台异常处理包装</text>
+  <text x="963.0" y="237.204" font-size="10.3" fill="#33424F" text-anchor="middle">随后进入 call_helper</text>
+  <text x="58" y="288" font-size="11.4" fill="#33424F" text-anchor="start">参数打包：Handle 与 JNI jobject 先只存“间接引用”并记录 value_state；到 parameters() 才统一 resolve 成 oop 地址。</text>
+  <text x="58" y="312" font-size="11.4" fill="#33424F" text-anchor="start">异常语义：若 resolve 阶段抛异常，methodHandle 为空直接 CHECK 返回；若 Java 代码抛异常，结果由 pending exception 传递，JavaValue 内容无效。</text>
+  <text x="58" y="338" font-size="11.4" fill="#33424F" text-anchor="start">result 类型与返回值槽：JavaValue 区分 T_BOOLEAN/T_CHAR/T_BYTE/T_SHORT/T_INT 等逻辑类型；call_stub 只关心机器槽宽度与寄存器类别。</text>
+  <rect x="36" y="392" width="1048" height="420" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="422" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② call_helper 的固定动作：顺序本身就是契约</text>
+  <rect x="58" y="438" width="322" height="126" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="219.0" y="481.91" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">1 校验与短路</text>
+  <text x="219.0" y="500.91" font-size="10.5" fill="#33424F" text-anchor="middle">method 非空、不在 safepoint、无活动 HandleMark</text>
+  <text x="219.0" y="516.4100000000001" font-size="10.5" fill="#33424F" text-anchor="middle">CheckJNICalls 时 verify 参数</text>
+  <text x="219.0" y="531.9100000000001" font-size="10.5" fill="#33424F" text-anchor="middle">空方法直接 return</text>
+  <rect x="400" y="438" width="322" height="126" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="561.0" y="481.91" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">2 编译策略</text>
+  <text x="561.0" y="500.91" font-size="10.5" fill="#33424F" text-anchor="middle">CompilationPolicy::compile_if_required</text>
+  <text x="561.0" y="516.4100000000001" font-size="10.5" fill="#33424F" text-anchor="middle">只在 -Xcomp 等 must_be_compiled 条件强制编译</text>
+  <text x="561.0" y="531.9100000000001" font-size="10.5" fill="#33424F" text-anchor="middle">普通模式不阻塞等编译</text>
+  <rect x="742" y="438" width="322" height="126" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="903.0" y="481.91" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">3 栈准备</text>
+  <text x="903.0" y="500.91" font-size="10.5" fill="#33424F" text-anchor="middle">reguard_stack_if_needed</text>
+  <text x="903.0" y="516.4100000000001" font-size="10.5" fill="#33424F" text-anchor="middle">stack_shadow_pages_available 检查栈溢出</text>
+  <text x="903.0" y="531.9100000000001" font-size="10.5" fill="#33424F" text-anchor="middle">map_stack_shadow_pages 预触页</text>
+  <rect x="58" y="586" width="322" height="126" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="219.0" y="629.91" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">4 JavaCallWrapper</text>
+  <text x="219.0" y="648.91" font-size="10.5" fill="#33424F" text-anchor="middle">分配新 JNIHandleBlock、清 pending exception</text>
+  <text x="219.0" y="664.41" font-size="10.5" fill="#33424F" text-anchor="middle">vm -&gt; Java、保存旧句柄块与锚点</text>
+  <text x="219.0" y="679.91" font-size="10.5" fill="#33424F" text-anchor="middle">安装新 active_handles</text>
+  <rect x="400" y="586" width="322" height="126" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="561.0" y="629.91" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">5 选 entry_point</text>
+  <text x="561.0" y="648.91" font-size="10.5" fill="#33424F" text-anchor="middle">JVMTI interp_only 用 interpreter_entry()</text>
+  <text x="561.0" y="664.41" font-size="10.5" fill="#33424F" text-anchor="middle">否则 from_interpreted_entry()</text>
+  <text x="561.0" y="679.91" font-size="10.5" fill="#33424F" text-anchor="middle">JVMCI 可改走 adapter 的 i2c</text>
+  <rect x="742" y="586" width="322" height="126" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="903.0" y="629.91" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">6 调 call_stub</text>
+  <text x="903.0" y="648.91" font-size="10.5" fill="#33424F" text-anchor="middle">传 link/result/result_type/method/</text>
+  <text x="903.0" y="664.41" font-size="10.5" fill="#33424F" text-anchor="middle">entry_point/parameters/size/thread</text>
+  <text x="903.0" y="679.91" font-size="10.5" fill="#33424F" text-anchor="middle">返回后 oop 结果先存 vm_result_oop</text>
+  <path d="M 380 501 L 396 501" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 722 501 L 738 501" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 240 566 L 240 582" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 561 566 L 561 582" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 903 566 L 903 582" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="58" y="748" font-size="11.3" fill="#33424F" text-anchor="start">注意：call_stub 调用点之前处于 JavaCallWrapper 作用域内，此时线程已经是 _thread_in_Java，句柄块 H1 已安装；</text>
+  <text x="58" y="772" font-size="11.3" fill="#33424F" text-anchor="start">JVMCI 备用目标在切换状态之后才解引用 HotSpotNmethod 的 entryPoint，避免 nmethod 被并发 sweep 时悬空。</text>
+  <rect x="36" y="828" width="1048" height="126" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="858" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">③ 入口选择：call_helper 交给 call_stub 的 entry_point 不一定是解释器入口</text>
+  <rect x="58" y="868" width="298" height="66" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="207.0" y="889.576" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">JVMTI interp_only 模式</text>
+  <text x="207.0" y="908.576" font-size="10.2" fill="#33424F" text-anchor="middle">method-&gt;interpreter_entry() = _i2i_entry</text>
+  <text x="207.0" y="923.7760000000001" font-size="10.2" fill="#33424F" text-anchor="middle">强制解释执行，便于 JVMTI 插入事件</text>
+  <rect x="378" y="868" width="330" height="66" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="543.0" y="889.576" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">普通模式（核心）</text>
+  <text x="543.0" y="908.576" font-size="10.2" fill="#33424F" text-anchor="middle">method-&gt;from_interpreted_entry()</text>
+  <text x="543.0" y="923.7760000000001" font-size="10.2" fill="#33424F" text-anchor="middle">未编译 = _i2i_entry；已编译 = adapter 的 i2c_entry</text>
+  <rect x="730" y="868" width="334" height="66" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="897.0" y="889.676" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">JVMCI alternative target</text>
+  <text x="897.0" y="908.676" font-size="10.1" fill="#33424F" text-anchor="middle">set_jvmci_alternate_call_target(verified_entry)</text>
+  <text x="897.0" y="923.7760000000001" font-size="10.1" fill="#33424F" text-anchor="middle">entry_point 指向 adapter()-&gt;get_i2c_entry()</text>
+  <text x="34" y="994" font-size="11.6" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

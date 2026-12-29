@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="880" viewBox="0 0 1120 880" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="79" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="880" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="23.5" fill="#16232E" text-anchor="start" font-weight="700">vframeArray 重建：从一份只读调试信息，到一叠可执行解释帧</text>
+  <text x="34" y="74" font-size="13.6" fill="#33424F" text-anchor="start">一个物理编译帧可能包含多层内联；每个 ScopeDesc 对应一个未来的解释帧，数组下标 0 是最年轻帧</text>
+  <rect x="36" y="96" width="366" height="590" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">① 编译帧里的只读账本</text>
+  <rect x="58" y="140" width="322" height="76" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="219.0" y="165.616" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">nmethod 当前 pc</text>
+  <text x="219.0" y="185.616" font-size="11.8" fill="#33424F" text-anchor="middle">PcDesc：pc_offset / scope_decode_offset</text>
+  <text x="219.0" y="202.41600000000003" font-size="11.8" fill="#33424F" text-anchor="middle">/ obj_decode_offset / flags</text>
+  <path d="M 219 218 L 219 238" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="244" width="322" height="112" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="219.0" y="279.066" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">ScopeDesc 链（内联展开）</text>
+  <text x="219.0" y="299.066" font-size="11.9" fill="#33424F" text-anchor="middle">C.m @ bci 17（最年轻，数组 0）</text>
+  <text x="219.0" y="315.96599999999995" font-size="11.9" fill="#33424F" text-anchor="middle">→ B.m @ bci 42</text>
+  <text x="219.0" y="332.866" font-size="11.9" fill="#33424F" text-anchor="middle">→ A.m @ bci 5（最外，数组尾部）</text>
+  <path d="M 219 358 L 219 378" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="384" width="322" height="110" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="219.0" y="418.066" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">每个 ScopeDesc 的调试信息</text>
+  <text x="219.0" y="438.066" font-size="11.9" fill="#33424F" text-anchor="middle">locals / expressions / monitors / objects</text>
+  <text x="219.0" y="454.96599999999995" font-size="11.9" fill="#33424F" text-anchor="middle">should_reexecute / rethrow_exception</text>
+  <text x="219.0" y="471.866" font-size="11.9" fill="#33424F" text-anchor="middle">Source-level 位置由 bci 映射</text>
+  <path d="M 219 496 L 219 516" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="522" width="322" height="140" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="219.0" y="563.0160000000001" font-size="13.8" fill="#16232E" text-anchor="middle" font-weight="600">ScopeValue 的几种形态</text>
+  <text x="219.0" y="583.0160000000001" font-size="11.7" fill="#33424F" text-anchor="middle">LocationValue：在寄存器或栈槽里</text>
+  <text x="219.0" y="599.7160000000001" font-size="11.7" fill="#33424F" text-anchor="middle">ConstantIntValue / ConstantOopReadValue：常量</text>
+  <text x="219.0" y="616.416" font-size="11.7" fill="#33424F" text-anchor="middle">ObjectValue：标量替换对象，字段可递归</text>
+  <text x="219.0" y="633.1160000000001" font-size="11.7" fill="#33424F" text-anchor="middle">VirtualObject / AutoBox 等特化值</text>
+  <rect x="412" y="96" width="314" height="590" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="430" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">② fetch_unroll_info 搬运</text>
+  <rect x="430" y="142" width="278" height="94" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="569.0" y="168.62400000000002" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">1. 准备栈与寄存器</text>
+  <text x="569.0" y="188.62400000000002" font-size="11.4" fill="#33424F" text-anchor="middle">StackWatermarkSet::before_unwind</text>
+  <text x="569.0" y="205.02400000000003" font-size="11.4" fill="#33424F" text-anchor="middle">捕获 deoptee 与 RegisterMap</text>
+  <text x="569.0" y="221.42400000000004" font-size="11.4" fill="#33424F" text-anchor="middle">new_vframe → compiledVFrame 链</text>
+  <path d="M 569 236 L 569 250" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="430" y="250" width="278" height="94" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="569.0" y="276.624" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">2. 物化对象</text>
+  <text x="569.0" y="296.624" font-size="11.4" fill="#33424F" text-anchor="middle">rematerialize_objects</text>
+  <text x="569.0" y="313.024" font-size="11.4" fill="#33424F" text-anchor="middle">realloc_objects + reassign_fields</text>
+  <text x="569.0" y="329.42400000000004" font-size="11.4" fill="#33424F" text-anchor="middle">保存 oop 返回值，允许 GC</text>
+  <path d="M 569 344 L 569 358" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="430" y="358" width="278" height="94" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="569.0" y="384.624" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">3. 恢复锁</text>
+  <text x="569.0" y="404.624" font-size="11.4" fill="#33424F" text-anchor="middle">restore_eliminated_locks</text>
+  <text x="569.0" y="421.024" font-size="11.4" fill="#33424F" text-anchor="middle">relock_objects（按嵌套顺序）</text>
+  <text x="569.0" y="437.42400000000004" font-size="11.4" fill="#33424F" text-anchor="middle">EscapeBarrier 防重复处理</text>
+  <path d="M 569 452 L 569 466" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="430" y="466" width="278" height="94" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="569.0" y="492.624" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">4. 打包 vframeArray</text>
+  <text x="569.0" y="512.624" font-size="11.4" fill="#33424F" text-anchor="middle">vframeArray::allocate</text>
+  <text x="569.0" y="529.024" font-size="11.4" fill="#33424F" text-anchor="middle">fill_in：locals / expressions</text>
+  <text x="569.0" y="545.424" font-size="11.4" fill="#33424F" text-anchor="middle">monitors → MonitorChunk</text>
+  <path d="M 569 560 L 569 574" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="430" y="574" width="278" height="94" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="569.0" y="600.6239999999999" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">5. 生成 UnrollBlock</text>
+  <text x="569.0" y="620.6239999999999" font-size="11.4" fill="#33424F" text-anchor="middle">frame_sizes / frame_pcs</text>
+  <text x="569.0" y="637.0239999999999" font-size="11.4" fill="#33424F" text-anchor="middle">元素 0 最年轻，数组反向排</text>
+  <text x="569.0" y="653.4239999999999" font-size="11.4" fill="#33424F" text-anchor="middle">清理 JVMTI deferred updates</text>
+  <rect x="736" y="96" width="348" height="590" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="754" y="127" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">③ vframeArray → 解释帧</text>
+  <rect x="756" y="140" width="308" height="122" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="910.0" y="172.088" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">vframeArray（C 堆，mtCompiler）</text>
+  <text x="910.0" y="192.088" font-size="11.6" fill="#33424F" text-anchor="middle">固定头：_original / _sender</text>
+  <text x="910.0" y="208.688" font-size="11.6" fill="#33424F" text-anchor="middle">_unroll_block / _frames / _owner_thread</text>
+  <text x="910.0" y="225.288" font-size="11.6" fill="#33424F" text-anchor="middle">_callee_registers[]</text>
+  <text x="910.0" y="241.888" font-size="11.6" fill="#33424F" text-anchor="middle">变长区：vframeArrayElement[]</text>
+  <rect x="756" y="280" width="308" height="116" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="910.0" y="309.088" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">vframeArrayElement（数组 0 最年轻）</text>
+  <text x="910.0" y="329.088" font-size="11.6" fill="#33424F" text-anchor="middle">_frame / _bci / _reexecute / _method</text>
+  <text x="910.0" y="345.68800000000005" font-size="11.6" fill="#33424F" text-anchor="middle">_monitors / _locals / _expressions</text>
+  <text x="910.0" y="362.288" font-size="11.6" fill="#33424F" text-anchor="middle">locals 与 expressions 是离栈的</text>
+  <text x="910.0" y="378.88800000000003" font-size="11.6" fill="#33424F" text-anchor="middle">StackValueCollection（原始字）</text>
+  <path d="M 910 398 L 910 420" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="756" y="424" width="308" height="140" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="910.0" y="465.088" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">unpack_to_stack（自底向上）</text>
+  <text x="910.0" y="485.088" font-size="11.6" fill="#33424F" text-anchor="middle">先造最老的帧，再填年轻帧</text>
+  <text x="910.0" y="501.68800000000005" font-size="11.6" fill="#33424F" text-anchor="middle">layout_activation 分配解释帧空间</text>
+  <text x="910.0" y="518.288" font-size="11.6" fill="#33424F" text-anchor="middle">搬入 locals / expressions / monitors</text>
+  <text x="910.0" y="534.888" font-size="11.6" fill="#33424F" text-anchor="middle">patch pc 与 bcp / mdp</text>
+  <rect x="756" y="584" width="308" height="82" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="910.0" y="604.4739999999999" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">顶层帧的 pc 取决于 exec_mode</text>
+  <text x="910.0" y="624.4739999999999" font-size="11.5" fill="#33424F" text-anchor="middle">Unpack_deopt：按 bci 续执行</text>
+  <text x="910.0" y="640.9739999999999" font-size="11.5" fill="#33424F" text-anchor="middle">uncommon_trap / reexecute：重执字节码</text>
+  <text x="910.0" y="657.4739999999999" font-size="11.5" fill="#33424F" text-anchor="middle">exception：查找异常 handler</text>
+  <rect x="36" y="702" width="1048" height="150" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="733" font-size="16.0" fill="#16232E" text-anchor="start" font-weight="700">④ 三个容易漏掉的细节</text>
+  <text x="58" y="740" font-size="12.2" fill="#33424F" text-anchor="start">• 重分配失败：记录要弹出的帧数并从内到外释放 monitor；随后以 Unpack_exception 进入解释器，由异常路径逐帧弹出，不会带着半个标量对象继续跑。</text>
+  <text x="58" y="768" font-size="12.2" fill="#33424F" text-anchor="start">• 同步方法入口：SynchronizationEntryBCI 会映射到 bci 0，并从 deopt_entry 继续；它和普通 bci 的“续执行 / 重执”判定不是同一套逻辑。</text>
+  <text x="58" y="796" font-size="12.2" fill="#33424F" text-anchor="start">• 寄存器与 MethodHandle：unwind_callee_save_values 当前是空占位；若反优化点为 MethodHandle 调用点，unpack_sp 改用 unextended_sp。</text>
+  <text x="58" y="824" font-size="12.2" fill="#33424F" text-anchor="start">• 生命周期：当前 vframeArray 在 cleanup 后挪到 vframe_array_last 供调试/校验，下一次 cleanup 或线程退出时才释放；它不参与 GC 与正常执行。</text>
+  <text x="34" y="864" font-size="11.8" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25（jdk-25.0.5-ga）为准。</text>
+</svg>

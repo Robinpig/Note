@@ -100,7 +100,7 @@ otherwise).
 与同族产品对照，Hermes 的差异化是 **local-first、model-agnostic、跨会话持久进化**：
 
 - 对比 **[OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)**：两者都走本地优先的个人助手网关，Hermes 在记忆/Skill 自进化与多模型广度上走得更远，并显式提供 `hermes claw migrate` 迁移路径。
-- 对比 **[Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md)**：后两者绑定单一模型厂商、重在工具闭环与执行安全；Hermes 不绑厂商，重在跨会话的记忆与 Skill 沉淀，且以「可靠设计」为卖点，让 30B 级本地模型也能开箱即用。
+- 对比 **[Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [Codex](/docs/CS/AI/Codex/Codex.md)**：后两者绑定单一模型厂商、重在工具闭环与执行安全；Hermes 不绑厂商，重在跨会话的记忆与 Skill 沉淀，且以「可靠设计」为卖点，让 30B 级本地模型也能开箱即用。
 - 对比 **[DSH](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)**：DSH 哲学最激进（一切皆插件、无特权内核）；Hermes 则是「窄腰核心 + 边缘插件」，core 刻意小、扩展走插件/Skill/MCP。
 
 它属于 [Self-Evolving](/docs/CS/AI/LLM/Agent/Practice/Self-Evolving.md) 的「上下文 / 记忆进化 + Harness 级轻量结构进化」完整落地：Skill 创建与 patch 是 Harness 层轻量结构进化，**不更新权重，不属于参数进化**。可靠 Evolve Loop 仍需治理（成功率/成本/人工反馈/回归测试），见 Practice 篇。

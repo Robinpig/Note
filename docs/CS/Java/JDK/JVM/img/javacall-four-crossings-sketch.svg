@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="301" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.6" fill="#16232E" text-anchor="start" font-weight="700">四条跨边界通道：Java、VM C++ 与 Native C/C++ 之间到底谁在调用谁</text>
+  <text x="34" y="74" font-size="12.4" fill="#33424F" text-anchor="start">方向决定入口代码与线程状态切换：不要把 Java→VM 的运行时调用、VM→Java 的 JavaCalls、JNI 下行混成一条路</text>
+  <rect x="36" y="96" width="1048" height="190" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="126" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">A. Java → VM：Java 代码调用 JVM 运行时（异常、分配、同步、monitorenter 等）</text>
+  <rect x="58" y="142" width="230" height="62" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="173.0" y="161.504" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">Java 帧</text>
+  <text x="173.0" y="180.504" font-size="10.4" fill="#33424F" text-anchor="middle">解释器 / 编译代码</text>
+  <text x="173.0" y="195.904" font-size="10.4" fill="#33424F" text-anchor="middle">_thread_in_Java</text>
+  <path d="M 290 173 L 370 173" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="330" y="160" font-size="10.2" fill="#4E5D69" text-anchor="middle">runtime call</text>
+  <rect x="376" y="142" width="305" height="62" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="528.5" y="161.54" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">运行时入口桩 / JRT_ENTRY</text>
+  <text x="528.5" y="180.54" font-size="10.3" fill="#33424F" text-anchor="middle">保存 last_Java_frame</text>
+  <text x="528.5" y="195.84" font-size="10.3" fill="#33424F" text-anchor="middle">ThreadInVMfromJava: in_Java -&gt; in_vm</text>
+  <path d="M 683 173 L 755 173" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="760" y="142" width="302" height="62" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="911.0" y="161.54" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">VM 运行时 C++</text>
+  <text x="911.0" y="180.54" font-size="10.3" fill="#33424F" text-anchor="middle">分配 / 同步 / 解释器运行时</text>
+  <text x="911.0" y="195.84" font-size="10.3" fill="#33424F" text-anchor="middle">返回时 ThreadInVMfromJava 析构检查请求</text>
+  <text x="58" y="230" font-size="11.4" fill="#33424F" text-anchor="start">返回 Java 前必须处理挂起 safepoint/handshake/异步异常，再置回 _thread_in_Java；这条路径不经过 JavaCalls，也不会创建 entry frame。</text>
+  <rect x="36" y="300" width="1048" height="190" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="330" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">B. Java → Native：JNI 下行（Java 调 native 方法）</text>
+  <rect x="58" y="346" width="230" height="62" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="173.0" y="365.60400000000004" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">Java 帧</text>
+  <text x="173.0" y="384.60400000000004" font-size="10.3" fill="#33424F" text-anchor="middle">invoke static/interface 绑定到</text>
+  <text x="173.0" y="399.90400000000005" font-size="10.3" fill="#33424F" text-anchor="middle">native method 的入口</text>
+  <path d="M 290 377 L 370 377" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="330" y="364" font-size="9.8" fill="#4E5D69" text-anchor="middle">Compiler wrapper</text>
+  <rect x="376" y="346" width="305" height="62" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="528.5" y="365.608" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">native wrapper</text>
+  <text x="528.5" y="384.608" font-size="10.2" fill="#33424F" text-anchor="middle">由 c2i/i2c 适配器生成</text>
+  <text x="528.5" y="399.808" font-size="10.2" fill="#33424F" text-anchor="middle">切到 _thread_in_native，保存锚点</text>
+  <path d="M 683 377 L 755 377" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="760" y="346" width="302" height="62" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="911.0" y="365.53999999999996" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">JNI C 函数</text>
+  <text x="911.0" y="384.53999999999996" font-size="10.3" fill="#33424F" text-anchor="middle">C/C++ native 栈帧</text>
+  <text x="911.0" y="399.84" font-size="10.3" fill="#33424F" text-anchor="middle">返回时 native wrapper 切回 Java</text>
+  <text x="58" y="435" font-size="11.4" fill="#33424F" text-anchor="start">native 代码内部可以再通过 JNI_ENTRY 回到 VM（如调用 CallStaticVoidMethod）：那就是 next-native → vm → JavaCalls 的组合路径。</text>
+  <rect x="36" y="504" width="1048" height="190" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="534" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">C. VM → Java：JavaCalls 上行（JVM 主动调 Java）</text>
+  <rect x="58" y="546" width="230" height="72" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="173.0" y="563.008" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">C++ 调用者</text>
+  <text x="173.0" y="582.008" font-size="10.2" fill="#33424F" text-anchor="middle">启动 main / Thread.run / &lt;clinit&gt;</text>
+  <text x="173.0" y="597.2080000000001" font-size="10.2" fill="#33424F" text-anchor="middle">反射 / ClassLoader / JVMTI 回调</text>
+  <text x="173.0" y="612.408" font-size="10.2" fill="#33424F" text-anchor="middle">当前 _thread_in_vm</text>
+  <path d="M 290 581 L 370 581" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="330" y="568" font-size="9.8" fill="#4E5D69" text-anchor="middle">JavaCalls::call</text>
+  <rect x="376" y="546" width="305" height="72" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="528.5" y="570.576" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">JavaCallWrapper + call_stub</text>
+  <text x="528.5" y="589.576" font-size="10.2" fill="#33424F" text-anchor="middle">分配/切换句柄块，vm -&gt; Java</text>
+  <text x="528.5" y="604.7760000000001" font-size="10.2" fill="#33424F" text-anchor="middle">汇编 call_stub 建 entry frame</text>
+  <path d="M 683 581 L 755 581" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="760" y="546" width="302" height="72" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="911.0" y="570.6080000000001" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">entry_point → Java 帧</text>
+  <text x="911.0" y="589.6080000000001" font-size="10.2" fill="#33424F" text-anchor="middle">i2i（未编译）或 i2c（已编译）</text>
+  <text x="911.0" y="604.8080000000001" font-size="10.2" fill="#33424F" text-anchor="middle">执行 Java 方法并返回</text>
+  <text x="58" y="642" font-size="11.5" fill="#33424F" text-anchor="start">所有 VM→Java 调用必须经过 JavaCalls：只有它会建立 entry frame、安装新句柄块、正确维护 last_Java_frame 与 GC 根。</text>
+  <rect x="36" y="708" width="1048" height="76" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="58" y="737" font-size="12.0" fill="#16232E" text-anchor="start" font-weight="600">D. Native → Java：JNI 的 Call*Method / NewObject 入口先由 JNI_ENTRY 把当前线程从 native 切到 vm，再走 JavaCalls。</text>
+  <text x="58" y="763" font-size="11.2" fill="#33424F" text-anchor="start">调用返回时，jni_invoke_* 把 oop 结果包成局部引用（JNIHandles::make_local）；如果 Java 抛异常，JNI 层返回后线程保留 pending exception，供下一层校验。</text>
+  <text x="34" y="804" font-size="11.6" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>
