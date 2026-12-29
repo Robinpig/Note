@@ -390,6 +390,157 @@ ECMP 哈希字段由 sysctl 控制：
 - **rp_filter 丢包**：`nstat -az IpInDiscards`、`/proc/net/snmp` 的 `InAddrErrors`/`InDiscards` 结合 `trace` 或 `dropwatch` 看 `IP_RPFILTER`；按接口调整而不是全局关闭。
 - **IPv6**：IPv6 使用独立的 `fib6` 表与 `fib6_lookup`，默认规则同样是 local/main/default 思路，但地址更长、NDP 取代 ARP、PMTU 例外挂在 `rt6_info` 上；排障命令是 `ip -6 route get`、`ip -6 rule`。
 
+
+## Source Walk: Source Validation, Multipath and Nexthop Objects
+
+### fib_validate_source: rp_filter and Martian Sources
+
+输入路径在把包交给转发/本地之前会调用 `fib_validate_source()`：
+
+```c
+int fib_validate_source(struct sk_buff *skb, __be32 src, __be32 dst,
+			dscp_t dscp, int oif, struct net_device *dev,
+			struct in_device *idev, u32 *itag)
+{
+	int r = secpath_exists(skb) ? 0 : IN_DEV_RPFILTER(idev);
+	struct net *net = dev_net(dev);
+
+	if (!r && !fib_num_tclassid_users(net) &&
+	    (dev->ifindex != oif || !IN_DEV_TX_REDIRECTS(idev))) {
+		if (IN_DEV_ACCEPT_LOCAL(idev))
+			goto ok;
+		/* with custom local routes in place, checking local addresses
+		 * only will be too optimistic, with custom rules, checking
+		 * local addresses only can be too strict, e.g. due to vrf
+		 */
+		if (net->ipv4.fib_has_custom_local_routes ||
+		    fib4_has_custom_rules(net))
+			goto full_check;
+		/* Within the same container, it is regarded as a martian source,
+		 * and the same host but different containers are not.
+		 */
+		if (inet_lookup_ifaddr_rcu(net, src))
+			return -SKB_DROP_REASON_IP_LOCAL_SOURCE;
+
+ok:
+		*itag = 0;
+		return 0;
+	}
+
+full_check:
+	return __fib_validate_source(skb, src, dst, dscp, oif, dev, r, idev,
+				     itag);
+}
+
+static inline __be32 sk_extract_addr(struct sockaddr *addr)
+{
+	return ((struct sockaddr_in *) addr)->sin_addr.s_addr;
+```
+
+读法：
+
+- `r = secpath_exists(skb) ? 0 : IN_DEV_RPFILTER(idev)`：**带 IPsec/XFRM 状态（`secpath_exists`）的包不受 rp_filter 约束**，因为解密后的包源地址可能不属于入接口；`rp_filter` 只有在入接口开了才启用；
+- 快速路径：没有 rp_filter、没有 tclassid 用户、不是 `dev != oif` 的重定向场景时，只检查源地址是不是本机地址（`inet_lookup_ifaddr_rcu` 命中则 `IP_LOCAL_SOURCE` 丢弃）；`accept_local=1` 可放行；
+- 慢路径 `full_check`：因为存在自定义 local 路由（`fib_has_custom_local_routes`）或自定义 rules（`fib4_has_custom_rules`），必须完整查 FIB；VRF 场景也走这里；
+- `__fib_validate_source()`（`fib_frontend.c`）用 `fl4.daddr = src, fl4.saddr = dst` 反向查 FIB：查不到走 `last_resort`（按 rp_filter 严格模式决定是否丢弃）；查到但对端路由不是 `RTN_UNICAST` 或不是 `RTN_LOCAL` 时拒绝；最后比较反向路由的出口设备与入接口 `dev_match`，不匹配时按 rp_filter 模式（0 关闭 / 1 严格 / 2 松散）判定。`rp_filter=1`（严格）要求反向路径出口正好是入接口，`rp_filter=2`（松散）允许任意非黑洞出口；容器 `hostNetwork` 与多默认路由场景最容易踩 `IP_RPFILTER` 丢弃。
+
+### fib_select_multipath: Hash Policy and Neighbor Health
+
+ECMP 的选路在 `fib_select_multipath()`：
+
+```c
+void fib_select_multipath(struct fib_result *res, int hash,
+			  const struct flowi4 *fl4)
+{
+	struct fib_info *fi = res->fi;
+	struct net *net = fi->fib_net;
+	bool use_neigh;
+	int score = -1;
+	__be32 saddr;
+
+	if (unlikely(res->fi->nh)) {
+		nexthop_path_fib_result(res, hash);
+		return;
+	}
+
+	use_neigh = READ_ONCE(net->ipv4.sysctl_fib_multipath_use_neigh);
+	saddr = fl4 ? fl4->saddr : 0;
+
+	change_nexthops(fi) {
+		int nh_upper_bound, nh_score = 0;
+
+		/* Nexthops without a carrier are assigned an upper bound of
+		 * minus one when "ignore_routes_with_linkdown" is set.
+		 */
+		nh_upper_bound = atomic_read(&nexthop_nh->fib_nh_upper_bound);
+		if (nh_upper_bound == -1 ||
+		    (use_neigh && !fib_good_nh(nexthop_nh)))
+			continue;
+```
+
+要点：
+
+- 若 `res->fi->nh` 存在（路由指向独立的 nexthop 对象），直接调用 `nexthop_path_fib_result()`，走 nexthop 子系统的 group 选择逻辑（支持 hash-threshold/resilient hash 策略）；
+- 否则遍历 `fib_info` 上内联的多个 nexthop；`sysctl net.ipv4.fib_multipath_use_neigh` 打开时，`fib_good_nh()` 为假（邻居不可达/失败）的下一跳直接跳过，避免把包扔给已断链的网关；
+- `fib_nh_upper_bound` 来自权重（`weight` 或 `fib_multipath_hash_policy` 计算出的区间），`hash <= nh_upper_bound` 决定落入哪条；若某个下一跳的 `upper_bound == -1`（`ignore_routes_with_linkdown` 且 carrier down），直接 `continue`；
+- `saddr` 偏好：源地址与该下一跳的 `nh_saddr` 相同会加权，尽量保持源地址稳定；全部候选都不满足时保留首个可用。
+- 哈希输入由 `fib_multipath_hash()` 按 `net.ipv4.fib_multipath_hash_policy` 决定：0 按 L3（源/目的 IP + 可选协议/端口），1 按 L4（五元组），2 按 L3 加内层（tunnel）；同一 flow 的选路应保持稳定，但不同策略下“单流是否走满多路径”差异很大，排查 ECMP 不均先看该 sysctl。
+
+### Nexthop Objects: Routes Reuse Group Logic
+
+`Nexthop` 对象（`struct nexthop`，`include/net/nexthop.h`）把“下一跳”从路由条目独立出来：
+
+```c
+struct nexthop {
+	struct rb_node		rb_node;    /* entry on netns rbtree */
+	struct list_head	fi_list;    /* v4 entries using nh */
+	struct list_head	f6i_list;   /* v6 entries using nh */
+	struct list_head        fdb_list;   /* fdb entries using this nh */
+	struct list_head	grp_list;   /* nh group entries using this nh */
+	struct net		*net;
+
+	u32			id;
+
+	u8			protocol;   /* app managing this nh */
+	u8			nh_flags;
+	bool			is_group;
+	bool			dead;
+	spinlock_t		lock;       /* protect dead and f6i_list */
+
+	refcount_t		refcnt;
+	struct rcu_head		rcu;
+
+	union {
+		struct nh_info	__rcu *nh_info;
+		struct nh_group __rcu *nh_grp;
+	};
+};
+```
+
+- `is_group` 与联合体 `nh_grp`：一个 nexthop group 包含多个成员 nexthop（每个有 weight），路由的 `fib_info.nh` 只需指向这个 group；
+- `fi_list`/`f6i_list`/`fdb_list`/`grp_list`：反向索引，分别记录 IPv4 路由、IPv6 路由、FDB 与上层 group 对该 nexthop 的引用；删除 nexthop 前要检查这些引用，`dead` 标志 + RCU 保证在 reader 还在用时不立即释放；
+- `id` 与 rbtree (`rb_node`)：按 netns 管理，必须全局唯一（`ip nexthop add id N ...`）；路由用 `nexthop id N` 引用；
+- group 的 hash 策略由 `ip nexthop add group id ... type resilient|hash-threshold` 决定；resilient hash 在成员增删时尽量少扰动已有 flow，hash-threshold 用区间表（`nh_res_table_upkeep()` 维护 bucket 分配）；
+- 这条路的好处是**多张路由共享同一个 group**，修改下一跳集合（例如摘除故障网关）只需更新 nexthop 对象，所有引用它的路由同时生效，不用逐条替换路由；代价是多了两个子系统的引用计数与 RCU 生命周期，排障要看 `ip nexthop show`/`ip nexthop bucket show`。
+
+## VRF and L3 Master: l3mdev in Lookup
+
+VRF（Virtual Routing and Forwarding）不是 netns，它是在同一 netns 内用“L3 master device”把路由表与接口分组：
+
+- VRF 设备（`ip link add vrf-blue type vrf table 10`）通过 `l3mdev_ops` 提供 `l3mdev_fib_table()` 返回其路由表 ID（即 `table 10`）；
+- 从 VRF 成员口（master 指向 VRF 设备）进入的包，FIB 查找时 `flowi4_l3mdev = l3mdev_master_ifindex_rcu(dev)` 设置为 VRF 设备的 ifindex/table，规则与路由查询被限制在该 VRF 的表里；
+- 本地生成的包若 `bind` 到 VRF 成员口的源地址，`l3mdev_master_ifindex()` 同样把查找限定到该 VRF；`ip vrf exec` / `SO_BINDTODEVICE` 可以把进程 socket 强制绑定到 VRF；
+- `fib_validate_source()` 里 `flowi4_l3mdev` 也带上 master ifindex，所以 VRF 内的源验证不会串表；`fib_select_multipath()` 后的 `l3mdev_master_dev_rcu()` 用于确认出口属于同一 VRF；
+- 与 netns 的区别：VRF 共享同一 netns 的邻居表、conntrack、socket 空间，但路由表隔离；容器场景需要“同一 netns 内多租户路由隔离”才选 VRF，完全隔离选 netns（veth 对端 + 独立 netns）；
+- 排障：`ip vrf show`、`ip route show vrf blue`、`ip route get vrf blue <dst>`、`ip rule show`（VRF 会安装 `l3mdev` 规则，优先级通常较低但依赖 `l3mdev` lookup 生效）。
+
+## PMTU Exceptions and ICMP Handling
+
+- **PMTU 异常表**：IPv4 用 `struct rt_exception`（`fnhe`/`rtable` 的 exception）挂在 `dst` 上，记录 `flags`（`RTAX_MTU`/`RTAX_LOCK`/`RTAX_ADVMSS` 等）与 `expires`；当收到 ICMP Fragmentation Needed，`ipv4_sk_update_pmtu()`/`__ip_rt_update_pmtu()` 更新对应路由的 PMTU 并把 `dst_mtu` 通知上层；TCP 据此调整 MSS。
+- **锁定 MTU**：路由加 `mtu lock 1400` 或 `ip route ... mtu lock` 后，ICMP 的 PMTU 更新不会生效；隧道/VPN 场景若设置 `mtu lock`，所有 inside 流会被强制截到固定值，排障要先看 `ip route get` 是否带 `mtu lock`。
+- **ICMP 被过滤**：`iptables -A INPUT -p icmp --icmp-type fragmentation-needed -j DROP` 是经典的 PMTU 黑洞来源；表现为小包通、大包卡在 `DF` 标志转发失败；检查 `nstat -az IpInNoRoutes IpOutNoRoutes`、`ss -tin` 里的 `pmtu` 字段，抓包看 ICMP type 3 code 4 是否丢弃。
+- **IPv6**：`rt6_info` 的 PMTU 由 ICMPv6 Packet Too Big 更新，最小 MTU 为 1280；IPv6 路由器不转发 DF=0 分片，PMTU 黑洞更常见；`ip -6 route get` 看 `mtu` 与 `expires`。
+
 ## Links
 
 - [网络知识地图](/docs/CS/OS/Linux/net/README.md)

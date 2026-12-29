@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="0 0 1200 850" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="983" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="994" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="850" fill="#FCFBF6"/>
+  <rect width="1200" height="850" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">收包查表：一个四元组怎样找到正确的 sock</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜tcp_v4_rcv() 的第一件事不是跑状态机，而是把包分给正确的控制块</text>
+  <rect x="386" y="84" width="428" height="60" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="394" y="84" width="412" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="396" y="102" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">tcp_v4_rcv()：校验 TCP 头与长度</text>
+  <text x="397" y="118" font-size="7.2" fill="#33414F" text-anchor="start">调 __inet_lookup_skb(skb, doff, sport, dport, sdif, &amp;refcounted)</text>
+  <rect x="52" y="172" width="312" height="90" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="172" width="296" height="3" rx="2" fill="#2B7A78"/>
+  <text x="62" y="190" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">① early demux：inet_steal_sock()</text>
+  <text x="63" y="206" font-size="6.9" fill="#33414F" text-anchor="start">看 skb-&gt;sk 是否已由更早路径预取（例如 early demux）</text>
+  <text x="63" y="219.1" font-size="6.9" fill="#33414F" text-anchor="start">命中且不是 LISTEN / 不需要 reuseport 重选：直接复用</text>
+  <text x="63" y="232.2" font-size="6.9" fill="#33414F" text-anchor="start">prefetched 的 LISTEN 命中：还要再走一次 reuseport 选择</text>
+  <path d="M430 144 L356 186" fill="none" stroke="#2B7A78" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="362" y="160" font-size="7" fill="#2B7A78" text-anchor="start">先试</text>
+  <rect x="424" y="172" width="352" height="90" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="432" y="172" width="336" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="434" y="190" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">② __inet_lookup()：先全身份，后监听</text>
+  <text x="435" y="206" font-size="6.9" fill="#33414F" text-anchor="start">第一步 __inet_lookup_established()</text>
+  <text x="435" y="219.1" font-size="6.9" fill="#33414F" text-anchor="start">记住 *refcounted = true（命中时返回的是带引用的 sock）</text>
+  <text x="435" y="232.2" font-size="6.9" fill="#33414F" text-anchor="start">未命中的话 *refcounted = false，转 __inet_lookup_listener()</text>
+  <path d="M600 144 L600 172" fill="none" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <rect x="52" y="296" width="520" height="168" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="296" width="504" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="315" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">ehash 精确匹配：五步读路径</text>
+  <text x="63" y="338" font-size="6.9" fill="#33414F" text-anchor="start">1. hash = inet_ehashfn(net, daddr, hnum, saddr, sport)，slot = hash &amp; ehash_mask</text>
+  <text x="63" y="353" font-size="6.9" fill="#33414F" text-anchor="start">2. sk_nulls_for_each_rcu 遍历桶链：先看 sk-&gt;sk_hash != hash 就跳过</text>
+  <text x="63" y="368" font-size="6.9" fill="#33414F" text-anchor="start">3. inet_match()：net_eq、sk_portpair、sk_addrpair、bound_dev_if 全部对上</text>
+  <text x="63" y="383" font-size="6.9" fill="#33414F" text-anchor="start">4. refcount_inc_not_zero() 成功后再复查一次 inet_match()；没有引用就跳过</text>
+  <text x="63" y="398" font-size="6.9" fill="#33414F" text-anchor="start">5. 走到链尾时若 get_nulls_value(node) != slot，说明遍历期间桶被移动，goto begin</text>
+  <path d="M560 262 L400 296" fill="none" stroke="#4B5B6B" stroke-width="1.7" marker-end="url(#ar)"/>
+  <text x="430" y="276" font-size="7.1" fill="#6C7A88" text-anchor="start">同一张 ehash 里也放 TIME_WAIT / NEW_SYN_RECV</text>
+  <rect x="610" y="296" width="538" height="168" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="618" y="296" width="522" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="620" y="315" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">命中之后：返回的是什么对象？</text>
+  <text x="621" y="338" font-size="6.9" fill="#33414F" text-anchor="start">普通 ESTABLISHED / 中间态：完整 tcp_sock，refcounted = true</text>
+  <text x="621" y="353" font-size="6.9" fill="#33414F" text-anchor="start">TCP_TIME_WAIT：inet_timewait_sock，tcp_v4_rcv 转 tcp_timewait_state_process()</text>
+  <text x="621" y="368" font-size="6.9" fill="#33414F" text-anchor="start">TCP_NEW_SYN_RECV：request_sock，转 req-&gt;rsk_listener 再走 tcp_check_req()</text>
+  <text x="621" y="383" font-size="6.9" fill="#33414F" text-anchor="start">LISTEN：从 lhash2 找到，refcounted = false；调用者不能无条件 sock_put()</text>
+  <text x="621" y="398" font-size="6.9" fill="#33414F" text-anchor="start">sock_gen_put() 按 sk_state 区分释放 timewait / request / 普通 sock</text>
+  <text x="621" y="413" font-size="6.9" fill="#33414F" text-anchor="start">所以一个 __inet_lookup_skb() 结果，可能指向三种完全不同的控制块</text>
+  <path d="M400 464 L610 410" fill="none" stroke="#4B5B6B" stroke-width="1.7" marker-end="url(#ar)"/>
+  <text x="466" y="446" font-size="7.2" fill="#2E7D5B" text-anchor="start">命中</text>
+  <rect x="52" y="502" width="520" height="222" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="502" width="504" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="62" y="521" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">lhash2 监听查找：精确地址桶 → 通配桶 → 打分</text>
+  <text x="63" y="544" font-size="6.9" fill="#33414F" text-anchor="start">先算 hash2 = ipv4_portaddr_hash(net, 报文 daddr, hnum)，查精确本地地址桶</text>
+  <text x="63" y="559" font-size="6.9" fill="#33414F" text-anchor="start">inet_lhash2_lookup() 在桶里遍历：compute_score() 必须非负，才参与最高分竞争</text>
+  <text x="63" y="574" font-size="6.9" fill="#33414F" text-anchor="start">compute_score()：net_eq、sk_num == hnum、非 ipv6_only、sk_rcv_saddr == daddr、bound_dev 匹配</text>
+  <text x="63" y="589" font-size="6.9" fill="#33414F" text-anchor="start">打分：sk_bound_dev_if 存在 +2，否则 +1；PF_INET +1；sk_incoming_cpu == 当前 CPU +1</text>
+  <text x="63" y="604" font-size="6.9" fill="#33414F" text-anchor="start">精确桶没有结果，再用 INADDR_ANY 作为 daddr 查通配桶；仍未命中返回 NULL</text>
+  <text x="63" y="619" font-size="6.9" fill="#33414F" text-anchor="start">启用 BPF sk_lookup 时，先跑 inet_lookup_run_sk_lookup()，命中就直接返回</text>
+  <text x="63" y="634" font-size="6.9" fill="#33414F" text-anchor="start">SO_REUSEPORT 组：在胜出的候选上调用 inet_lookup_reuseport()，按 flow hash 选一个</text>
+  <path d="M300 464 L300 502" fill="none" stroke="#4B5B6B" stroke-width="1.7" marker-end="url(#ar)"/>
+  <text x="308" y="486" font-size="7.1" fill="#6C7A88" text-anchor="start">ehash 未命中 → 找监听者</text>
+  <rect x="610" y="502" width="538" height="222" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="618" y="502" width="522" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="620" y="521" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">SO_REUSEPORT 组内选择：为什么同一 SYN 总落到同一 worker</text>
+  <text x="621" y="544" font-size="6.9" fill="#33414F" text-anchor="start">phash = inet_ehashfn(net, daddr, hnum, saddr, sport)（UDP 用 udp_ehashfn）</text>
+  <text x="621" y="559" font-size="6.9" fill="#33414F" text-anchor="start">有 BPF 程序：先跑 SK_REUSEPORT 程序（返回 sk）或 cBPF（返回数组下标）</text>
+  <text x="621" y="574" font-size="6.9" fill="#33414F" text-anchor="start">无 BPF / 程序未选中：reuseport_select_sock_by_hash() 用 reciprocal_scale(hash, num_socks)</text>
+  <text x="621" y="589" font-size="6.9" fill="#33414F" text-anchor="start">起点 i 由 hash 决定，循环时跳过不可用项；带 sk_incoming_cpu 的组优先同 CPU 成员</text>
+  <text x="621" y="604" font-size="6.9" fill="#33414F" text-anchor="start">选择发生在 SYN 到达时，而不是 accept() 时；之后该连接的所有包都落到同一 listener</text>
+  <text x="621" y="619" font-size="6.9" fill="#33414F" text-anchor="start">所以 SO_REUSEPORT 既做负载分摊，也做 CPU 亲和；改变组内成员会改变映射</text>
+  <path d="M660 464 L740 502" fill="none" stroke="#2E7D5B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="52" y="742" width="1096" height="70" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="68" y="766" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">最终结果：ehash 命中 → 对应控制块；lhash2 命中 → 新 SYN 进监听者；都没有 → 校验和通过则 tcp_v4_send_reset()</text>
+  <text x="68" y="788" font-size="7.2" fill="#33414F" text-anchor="start">注意 refcounted 语义：ehash 命中带引用，listener 命中不带引用；tcp_v4_rcv() 结尾按这个布尔值决定要不要 sock_put()。</text>
+</svg>

@@ -38,11 +38,11 @@
 
 <div style="text-align: center;">
 
-![TCP 连接生命周期与对象替换](../img/linux-net-tcp-lifecycle.svg)
+![TCP 连接生命周期与对象替换](../../img/linux-net-tcp-lifecycle.svg)
 
 </div>
 
-<p style="text-align: center;">图 1. TCP 连接的一生：上半部分是 TCP 状态迁移，中间是握手期、数据期、收尾期三种内核控制块的替换关系，下半部分是六个子页的阅读地图。</p>
+<p style="text-align: center;">图 1. TCP 连接的一生：上半部分是 TCP 状态迁移，中间是握手期、数据期、收尾期三种内核控制块的替换关系，下半部分是十类子页的阅读地图。</p>
 
 理解这张图的关键：**`sk_state` 只是标签，真正决定资源开销与代码路径的是当前由哪种控制块承载连接**。
 
@@ -86,11 +86,28 @@
 
 这也是为什么线上看到大量 `TIME_WAIT` 不要第一反应当成“泄漏”：短连接场景下它是正确性成本。更该关注的是连接复用、端口范围、主动关闭方是不是业务本身，以及是否把 `tcp_fin_timeout` 调得过短导致对端半关闭连接被过早清理。v7.2.7 已经没有 `tcp_tw_recycle` 这类旧开关。
 
+## Demux and Dispatch: Two Questions Before the State Machine
+
+在“四本账 + 五类事件”之前，收包路径还有两个更前置的问题，分别由 [Lookup](/docs/CS/OS/Linux/net/TCP/Lookup.md) 和 [State](/docs/CS/OS/Linux/net/TCP/State.md) 回答：
+
+1. **这个包归谁？** `tcp_v4_rcv()` 先按四元组查 `ehash`；未命中再查 `lhash2` 找监听者。`ehash` 里不只有 `tcp_sock`，还可能放着 `inet_timewait_sock`（`TCP_TIME_WAIT`）与 `request_sock`（`TCP_NEW_SYN_RECV`）。三类对象的查找键相同，释放方式与后续处理完全不同。
+2. **拿到对象后走哪条路？** 状态不是只存在一个 `switch` 里：`ESTABLISHED` 进头部预测快慢路径，`TIME_WAIT` 走轻量状态函数，`NEW_SYN_RECV` 回到 listener 再 `tcp_check_req()` 建 child，`LISTEN` 收 SYN 建半连接，其余状态统一进 `tcp_rcv_state_process()`。
+
+| 问题 | 核心表 / 入口 | 最容易混淆的点 |
+| --- | --- | --- |
+| 四元组分流 | `ehash` + `lhash2` | `refcounted` 布尔值：ehash 命中带引用，listener 命中是 RCU 借用 |
+| 监听者选择 | 精确地址桶 → `INADDR_ANY` 桶 → `compute_score()` | 同分先到先得；`SO_REUSEPORT` 在胜出候选上再按 flow hash 选组员 |
+| 源端口选择 | `bhash` / `bhash2` → `__inet_hash_connect()` | 端口扫描按奇偶两轮、随机步长；`tcp_tw_reuse` 只在 `tcp_twsk_unique()` 条件满足时复用 |
+| 状态推进 | `tcp_v4_do_rcv()` → `tcp_rcv_established()` / `tcp_rcv_state_process()` | 服务端第三 ACK 由 `NEW_SYN_RECV` 命中 request_sock，再创建 child 走 `SYN_RECV → ESTABLISHED` |
+| 异常入包 | `tcp_validate_incoming()` | PAWS 先于序号；RST 必须落在 `rcv_nxt` 或 `tcp_reset_check()` 认可的边界，否则只回 challenge ACK |
+
+这两页是读后面收发与关闭的前置：不知道 `sk` 是哪种对象、不知道当前状态由谁推进，就容易把 `TIME_WAIT` 的轻量块当成 `tcp_sock`，或把 `SYN_RECV` 的收尾误归到 listener 自己。
+
 ## Data Path: Send and Receive Are Two Producer-Consumer Loops
 
 <div style="text-align: center;">
 
-![TCP 控制回路](../img/linux-net-tcp-control-loop.svg)
+![TCP 控制回路](../../img/linux-net-tcp-control-loop.svg)
 
 </div>
 
@@ -261,8 +278,12 @@ nstat -az | grep -E '^Tcp'
 | 子页 | 只回答一类问题 | 先读什么 |
 | --- | --- | --- |
 | [Connection_Setup](/docs/CS/OS/Linux/net/TCP/Connection_Setup.md) | 三次握手在客户端和服务端分别落到哪些函数？半连接 / 全连接队列与 SYN flood 怎么处理？ | 本页图 1、`request_sock` 对象替换 |
-| [TCP](/docs/CS/OS/Linux/net/TCP/TCP.md) | 发送窗口、接收路径、关闭与状态机的源码级展开；CUBIC 与接口摘录 | 本页图 1、图 2 |
+| [Lookup](/docs/CS/OS/Linux/net/TCP/Lookup.md) | 四元组怎么查 ehash / lhash2？bhash / bhash2 如何判定绑定冲突？`SO_REUSEPORT` 与端口复用怎么选？ | 本页图 1、Demux and Dispatch 一节 |
+| [State](/docs/CS/OS/Linux/net/TCP/State.md) | 收包按 `sk_state` 怎样分流？`tcp_rcv_state_process()` 每步做什么？FIN/RST/SYN challenge 如何改状态？ | 本页图 1、Demux and Dispatch 一节 |
+| [Options](/docs/CS/OS/Linux/net/TCP/Options.md) | 40 字节选项区如何解析与协商？MSS/Window Scale/SACK/Timestamp/Fast Open/MD5/AO/AccECN 分别在哪个阶段生效？ | 本页图 1、Connection_Setup 之后 |
+| [TCP](/docs/CS/OS/Linux/net/TCP/TCP.md) | 数据面主干：`tcp_sendmsg_locked()` 到 `tcp_write_xmit()`、接收快慢路径、`recvmsg`、窗口选择与关闭语义 | 本页图 2、Data Path 一节 |
 | [Retransmission](/docs/CS/OS/Linux/net/TCP/Retransmission.md) | RTT/RTO 怎么算？SACK、RACK、TLP 如何分工？什么时候放弃连接？ | 本页 Timers 一节 |
+| [Timers](/docs/CS/OS/Linux/net/TCP/Timers.md) | `icsk_pending` 四类事件怎么共用一个写侧槽位？`sock_owned_by_user` 时为何延迟？延迟 ACK / keepalive / TIME_WAIT / TSQ / pacing 各挂哪个 timer？ | 本页图 1、图 2、Retransmission |
 | [Congestion](/docs/CS/OS/Linux/net/TCP/Congestion.md) | `tcp_congestion_ops` 框架、五态、PRR、undo 与 app-limited | 本页 Congestion Control 一节 |
 | [BBR](/docs/CS/OS/Linux/net/TCP/BBR.md) | BtlBw/RTprop 建模、packet-timed round、pacing 与 cwnd 增益、八相循环 | 本页 Congestion Control 一节 |
 | [Buffer](/docs/CS/OS/Linux/net/TCP/Buffer.md) | `tcp_mem`/memcg、`sk_forward_alloc`、`scaling_ratio`、DRS 与 sndbuf 自动调优 | 本页 Windows and Memory 一节 |
@@ -275,6 +296,7 @@ nstat -az | grep -E '^Tcp'
 - [Qdisc](/docs/CS/OS/Linux/net/Qdisc.md) — pacing 的落点与队列反压
 - [Linux](/docs/CS/OS/Linux/Linux.md)
 - [nginx](/docs/CS/CN/nginx/nginx.md) — 监听队列 / backlog 的工程侧，四层 TCP 转发见 [stream](/docs/CS/CN/nginx/stream.md)
+- [Timers](/docs/CS/OS/Linux/net/TCP/Timers.md) — 写侧定时器分派、延迟执行与延迟 ACK / keepalive
 - [性能排查：Network](/docs/CS/OS/Linux/Performance/Network.md) — 窗口、重传、TIME_WAIT 与端口耗尽案例
 
 ## References

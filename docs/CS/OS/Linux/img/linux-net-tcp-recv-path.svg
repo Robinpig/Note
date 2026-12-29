@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="860" viewBox="0 0 1200 860" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1033" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1044" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="860" fill="#FCFBF6"/>
+  <rect width="1200" height="860" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">TCP 接收路径：从网卡到 recv()，数据在哪里被分流</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜收包先查 sock，再按状态进快/慢路径；乱序进红黑树，按序进接收队列，最后由 recvmsg() 拷走并更新窗口</text>
+  <rect x="36" y="84" width="350" height="96" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="84" width="334" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="46" y="102" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">① tcp_v4_rcv()：先找 sock</text>
+  <text x="47" y="121" font-size="6.8" fill="#33414F" text-anchor="start">校验 TCP 头长度、初始化校验和</text>
+  <text x="47" y="135.2" font-size="6.8" fill="#33414F" text-anchor="start">__inet_lookup_skb() 按四元组查 ehash / lhash2</text>
+  <text x="47" y="149.4" font-size="6.8" fill="#33414F" text-anchor="start">TIME_WAIT / NEW_SYN_RECV 在这里直接分支</text>
+  <text x="47" y="163.6" font-size="6.8" fill="#33414F" text-anchor="start">无 socket 且校验和通过：回 RST</text>
+  <rect x="425" y="84" width="350" height="96" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="433" y="84" width="334" height="3" rx="2" fill="#C08A2E"/>
+  <text x="435" y="102" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">② 锁竞争：backlog 还是直接处理</text>
+  <text x="436" y="121" font-size="6.8" fill="#33414F" text-anchor="start">LISTEN 不拿 socket 锁，直接 tcp_v4_do_rcv()</text>
+  <text x="436" y="135.2" font-size="6.8" fill="#33414F" text-anchor="start">其他状态先 bh_lock_sock_nested()</text>
+  <text x="436" y="149.4" font-size="6.8" fill="#33414F" text-anchor="start">sock_owned_by_user() → tcp_add_backlog() 排队</text>
+  <text x="436" y="163.6" font-size="6.8" fill="#33414F" text-anchor="start">release_sock() 时再处理 backlog，避免软中断抢锁</text>
+  <rect x="814" y="84" width="350" height="96" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="822" y="84" width="334" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="824" y="102" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">③ tcp_v4_do_rcv()：按状态分流</text>
+  <text x="825" y="121" font-size="6.8" fill="#33414F" text-anchor="start">ESTABLISHED → tcp_rcv_established()</text>
+  <text x="825" y="135.2" font-size="6.8" fill="#33414F" text-anchor="start">其余 → tcp_rcv_state_process()</text>
+  <text x="825" y="149.4" font-size="6.8" fill="#33414F" text-anchor="start">LISTEN → 先 cookie check 再 conn_request</text>
+  <text x="825" y="163.6" font-size="6.8" fill="#33414F" text-anchor="start">返回非 0 错误 → tcp_v4_send_reset()</text>
+  <path d="M386 132 L425 132" fill="none" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M775 132 L814 132" fill="none" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="36" y="204" width="552" height="172" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="204" width="536" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="46" y="224" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">④ 快路径：头部预测（pred_flags）</text>
+  <text x="47" y="246" font-size="6.9" fill="#33414F" text-anchor="start">条件：flag_word 匹配 pred_flags、seq == rcv_nxt、ack_seq 不越过 snd_nxt</text>
+  <text x="47" y="261.6" font-size="6.9" fill="#33414F" text-anchor="start">纯 ACK：直接 tcp_ack()，释放 skb，tcp_data_snd_check() 继续发</text>
+  <text x="47" y="277.2" font-size="6.9" fill="#33414F" text-anchor="start">有数据：校验和、窗口检查通过后 tcp_queue_rcv() 直接进 sk_receive_queue</text>
+  <text x="47" y="292.8" font-size="6.9" fill="#33414F" text-anchor="start">时间戳：tcp_parse_aligned_timestamp() 校验；PAWS 失败转慢路径</text>
+  <text x="47" y="308.4" font-size="6.9" fill="#33414F" text-anchor="start">末尾 __tcp_ack_snd_check()：按需立即 ACK 或安排延迟 ACK</text>
+  <rect x="612" y="204" width="552" height="172" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="620" y="204" width="536" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="622" y="224" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">⑤ 慢路径：校验 + 入队 + 乱序整理</text>
+  <text x="623" y="246" font-size="6.9" fill="#33414F" text-anchor="start">tcp_validate_incoming()：PAWS、序号窗口、RST、SYN challenge</text>
+  <text x="623" y="261.6" font-size="6.9" fill="#33414F" text-anchor="start">tcp_ack() 处理 ACK / SACK / 拥塞；tcp_urg() 处理紧急数据</text>
+  <text x="623" y="277.2" font-size="6.9" fill="#33414F" text-anchor="start">tcp_data_queue()：按序且窗口内 → tcp_queue_rcv；FIN → tcp_fin()</text>
+  <text x="623" y="292.8" font-size="6.9" fill="#33414F" text-anchor="start">乱序 → tcp_data_queue_ofo() 挂 out_of_order_queue 红黑树，记 SACK</text>
+  <text x="623" y="308.4" font-size="6.9" fill="#33414F" text-anchor="start">重复/窗口外 → DSACK + quickack，并丢弃；缺口补齐后 tcp_ofo_queue()</text>
+  <rect x="36" y="396" width="360" height="200" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="396" width="344" height="3" rx="2" fill="#2B7A78"/>
+  <text x="46" y="416" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">⑥ 交付：tcp_data_ready()</text>
+  <text x="47" y="438" font-size="6.9" fill="#33414F" text-anchor="start">tcp_epollin_ready()：avail = rcv_nxt - copied_seq</text>
+  <text x="47" y="453.6" font-size="6.9" fill="#33414F" text-anchor="start">avail &gt;= target（SO_RCVLOWAT）才唤醒</text>
+  <text x="47" y="469.2" font-size="6.9" fill="#33414F" text-anchor="start">或内存压力、或接收窗口 &lt;= rcv_mss 也唤醒</text>
+  <text x="47" y="484.8" font-size="6.9" fill="#33414F" text-anchor="start">SOCK_DONE（收到 FIN）时同样唤醒</text>
+  <text x="47" y="500.4" font-size="6.9" fill="#33414F" text-anchor="start">满足则调用 sk_data_ready()，唤醒 epoll/阻塞 recv</text>
+  <text x="47" y="516" font-size="6.9" fill="#33414F" text-anchor="start">注意：不是每个包都唤醒，避免频繁调度</text>
+  <rect x="424" y="396" width="360" height="200" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="432" y="396" width="344" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="434" y="416" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">⑦ recv()：tcp_recvmsg_locked()</text>
+  <text x="435" y="438" font-size="6.9" fill="#33414F" text-anchor="start">遍历 sk_receive_queue，按 copied_seq - skb-&gt;seq 算偏移</text>
+  <text x="435" y="453.6" font-size="6.9" fill="#33414F" text-anchor="start">skb_copy_datagram_msg() 拷到用户态；MSG_TRUNC 只推进不拷</text>
+  <text x="435" y="469.2" font-size="6.9" fill="#33414F" text-anchor="start">MSG_PEEK 用 peek_seq，不推进 copied_seq</text>
+  <text x="435" y="484.8" font-size="6.9" fill="#33414F" text-anchor="start">读走数据后 tcp_eat_recv_skb() 释放 skb</text>
+  <text x="435" y="500.4" font-size="6.9" fill="#33414F" text-anchor="start">tcp_rcv_space_adjust() 按 RTT 内消费字节做 DRS 扩窗</text>
+  <text x="435" y="516" font-size="6.9" fill="#33414F" text-anchor="start">最后 tcp_cleanup_rbuf() 判断是否补发窗口更新 ACK</text>
+  <rect x="812" y="396" width="352" height="200" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="820" y="396" width="336" height="3" rx="2" fill="#B03A2E"/>
+  <text x="822" y="416" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">⑧ 两个容易踩的窗口问题</text>
+  <text x="823" y="438" font-size="6.9" fill="#33414F" text-anchor="start">应用不读：sk_rmem_alloc 涨、可用空间降</text>
+  <text x="823" y="453.6" font-size="6.9" fill="#33414F" text-anchor="start">→ 通告窗口变小，最终 0；对端进零窗口探测</text>
+  <text x="823" y="469.2" font-size="6.9" fill="#33414F" text-anchor="start">应用读得慢：DRS 目标由实际消费速度反推</text>
+  <text x="823" y="484.8" font-size="6.9" fill="#33414F" text-anchor="start">只调大 SO_RCVBUF 但应用不读，窗口仍会缩</text>
+  <text x="823" y="500.4" font-size="6.9" fill="#33414F" text-anchor="start">窗口更新 ACK：读空缓冲或窗口翻倍才发</text>
+  <text x="823" y="516" font-size="6.9" fill="#33414F" text-anchor="start">否则对端可能一直等不到窗口打开</text>
+  <rect x="36" y="620" width="1128" height="104" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="646" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">把接收想成两条队列 + 一棵树：sk_receive_queue 存按序可交付的数据，out_of_order_queue 存乱序等待补洞的数据。</text>
+  <text x="54" y="670" font-size="7.3" fill="#33414F" text-anchor="start">FIN 不是单独路径：它作为序列空间里的一个字节随数据入队，在 tcp_data_queue() 里调用 tcp_fin() 完成 CLOSE_WAIT / CLOSING / TIME_WAIT 的迁移。</text>
+  <text x="54" y="692" font-size="7.3" fill="#33414F" text-anchor="start">ACK 也不是只在收包时发：应用读走数据后 tcp_cleanup_rbuf() 可能补发窗口更新；延迟 ACK 由 icsk_delack_timer 兜底。</text>
+  <text x="54" y="712" font-size="7.3" fill="#33414F" text-anchor="start">排障入口：ss -ti 看 rcv_space / rcv_rtt / rwnd_limited；nstat 看 TcpExtTCPRcvQDrop、TcpExtTCPZeroWindowDrop、TcpExtTCPOFODrop。</text>
+</svg>

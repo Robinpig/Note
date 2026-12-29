@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1013" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1024" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="760" fill="#FCFBF6"/>
+  <rect width="1200" height="760" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">conntrack 的共享与隔离：全局一张哈希表，per-netns 计数与 zone key</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜nf_conntrack_hash 全局共享；page/table 上限 nf_conntrack_max 也是全局，zone 进匹配键</text>
+  <rect x="36" y="82" width="1128" height="238" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① 全局对象：一张哈希表 + 每桶 hlist_nulls</text>
+  <rect x="52" y="120" width="1094" height="58" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="70" y="130" width="110" height="38" rx="5" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="125" y="153" font-size="7.4" fill="#6C7A88" text-anchor="middle">bucket[0]</text>
+  <rect x="200" y="130" width="110" height="38" rx="5" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="255" y="153" font-size="7.4" fill="#6C7A88" text-anchor="middle">bucket[1]</text>
+  <rect x="330" y="130" width="110" height="38" rx="5" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="385" y="153" font-size="7.4" fill="#6C7A88" text-anchor="middle">bucket[2]</text>
+  <rect x="460" y="130" width="110" height="38" rx="5" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="515" y="153" font-size="7.4" fill="#6C7A88" text-anchor="middle">bucket[3]</text>
+  <rect x="590" y="130" width="110" height="38" rx="5" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="645" y="153" font-size="7.4" fill="#6C7A88" text-anchor="middle">bucket[4]</text>
+  <rect x="720" y="130" width="110" height="38" rx="5" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="775" y="153" font-size="7.4" fill="#6C7A88" text-anchor="middle">bucket[5]</text>
+  <rect x="850" y="130" width="110" height="38" rx="5" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="905" y="153" font-size="7.4" fill="#6C7A88" text-anchor="middle">bucket[6]</text>
+  <rect x="980" y="130" width="110" height="38" rx="5" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1" filter="url(#soft)"/>
+  <text x="1035" y="153" font-size="7.4" fill="#6C7A88" text-anchor="middle">bucket[7]</text>
+  <text x="52" y="204" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">key = tuple + zone + netns；value = nf_conn 的 tuplehash[ORIGINAL/REPLY] 节点</text>
+  <text x="52" y="230" font-size="7.5" fill="#33414F" text-anchor="start">同一 nf_conn 出现在两个桶：original tuple 所在桶 + reply tuple 所在桶；查找任一侧都能命中</text>
+  <text x="52" y="254" font-size="7.5" fill="#33414F" text-anchor="start">哈希计算：hash_conntrack_raw(tuple, zone_id, net) -&gt; __nf_conntrack_find_get()</text>
+  <text x="52" y="278" font-size="7.5" fill="#33414F" text-anchor="start">并发插入：double_lock 两个桶 -&gt; 冲突检查 -&gt; hash_insert -&gt; barrier -&gt; set CONFIRMED</text>
+  <rect x="36" y="336" width="552" height="330" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="358" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② 三个隔离维度</text>
+  <rect x="52" y="372" width="520" height="276" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="372" width="504" height="3" rx="2" fill="#2B7A78"/>
+  <text x="62" y="390" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">tuple / zone / netns 如何叠加</text>
+  <text x="63" y="406" font-size="7.3" fill="#33414F" text-anchor="start">netns：struct net 的 pointer，nf_conn.ct_net 保存归属</text>
+  <text x="63" y="425" font-size="7.3" fill="#33414F" text-anchor="start">  net1 与 net2 可有相同四元组，不互相命中</text>
+  <text x="63" y="444" font-size="7.3" fill="#33414F" text-anchor="start">zone：nf_conntrack_zone 扩展，id + dir 参与匹配</text>
+  <text x="63" y="463" font-size="7.3" fill="#33414F" text-anchor="start">  同 netns 内多租户 / VRF / 透明代理可用 zone 隔开</text>
+  <text x="63" y="482" font-size="7.3" fill="#33414F" text-anchor="start">dir：ORIGINAL 与 REPLY 各算一个 hash 桶</text>
+  <text x="63" y="501" font-size="7.3" fill="#33414F" text-anchor="start">查找：先 original zone_id 桶，再 reply zone_id 桶</text>
+  <text x="63" y="520" font-size="7.3" fill="#33414F" text-anchor="start">统计：per-netns count 只算本 netns 归属对象</text>
+  <rect x="612" y="336" width="552" height="330" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="628" y="358" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ 共享上限与容器易错点</text>
+  <rect x="628" y="372" width="520" height="276" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="636" y="372" width="504" height="3" rx="2" fill="#B03A2E"/>
+  <text x="638" y="390" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">哪些是全局，哪些是 per-netns</text>
+  <text x="639" y="406" font-size="7.3" fill="#33414F" text-anchor="start">nf_conntrack_hash：全局一张（SLAB_TYPESAFE_BY_RCU）</text>
+  <text x="639" y="425" font-size="7.3" fill="#33414F" text-anchor="start">nf_conntrack_max / buckets：全局模块参数上限</text>
+  <text x="639" y="444" font-size="7.3" fill="#33414F" text-anchor="start">nf_conntrack_net.count：per-netns 当前连接数</text>
+  <text x="639" y="463" font-size="7.3" fill="#33414F" text-anchor="start">nf_conntrack_count sysctl：当前 netns 视角</text>
+  <text x="639" y="482" font-size="7.3" fill="#33414F" text-anchor="start">hostNetwork / 共享 netns：直接计入宿主 count</text>
+  <text x="639" y="501" font-size="7.3" fill="#33414F" text-anchor="start">表满 -&gt; 新首包 NF_DROP（dmesg table full）</text>
+  <text x="639" y="520" font-size="7.3" fill="#33414F" text-anchor="start">early_drop：按 bucket 压力优先丢未 assured 项</text>
+  <rect x="36" y="684" width="1128" height="56" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="708" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">观测顺序：conntrack -S（各 CPU drop/insert_failed/early_drop/error）-&gt; per-netns count -&gt; 超时 sysctl -&gt; bucket/max</text>
+</svg>

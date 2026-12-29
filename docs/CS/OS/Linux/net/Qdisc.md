@@ -603,9 +603,542 @@ ethtool -S eth0 | grep -Ei 'drop|busy|xoff|tx_'
 - **在容器内改 `eth0` qdisc**：实际改的是容器 veth 的发送 qdisc，宿主机 veth 对端和物理口还有各自的 qdisc；要逐跳 `tc -s qdisc` 看，别只看一端；
 - **忽略硬件队列/驱动**：netdev 多队列时 `mq` 之上每个队列独立；全局带宽要靠 HTB（挂在 mq 子队列或 IFB）或交换机/云厂商限速配合，单挂一个 root 可能只作用于一个队列。
 
+
+## Classifier Internals: Flower, U32 and BPF
+
+前面把 qdisc 当选排队列看，真正决定“这个包去哪个 class / 是否 drop / 是否 redirect”的是挂在 qdisc 或 `clsact` 上的 **classifier + action**。tc 的过滤链按 `tcf_proto` 的 `prio` 升序排列，每个 proto 有一个类型（flower/u32/bpf/route/matchall 等）；`tcf_classify()` 依次调用 `tp->classify()`，命中且 action 返回 `TC_ACT_UNSPEC` 时继续下一个 proto，返回其他 `TC_ACT_*` 或 classid 时终止。
+
+```text
+skb -> qdisc enqueue / sch_clsact
+        -> tcf_classify(prio 1: flower) -> match -> actions (ok/pipe/reclassify/drop)
+                         | no match
+                         v
+                  tcf_classify(prio 2: u32) -> ...
+                         |
+                         v
+                  tcf_classify(prio n: bpf direct-action) -> TC_ACT_SHOT / REDIRECT
+```
+
+### Flower：mask + key 的哈希分类器
+
+`cls_flower` 的核心是 `fl_flow_mask` 与 `fl_flow_key`：安装时把用户给的字段（netlink 属性）解析成 flow keys，并生成“哪些字段参与匹配”的 mask；运行时 `fl_classify()` 用 `skb_flow_dissect()` 从包中提取同一组字段，应用 mask 后到每个 mask 对应的哈希表查条目。
+
+```c
+// net/sched/cls_flower.c
+TC_INDIRECT_SCOPE int fl_classify(struct sk_buff *skb,
+				  const struct tcf_proto *tp,
+				  struct tcf_result *res)
+{
+	struct cls_fl_head *head = rcu_dereference_bh(tp->root);
+	bool post_ct = qdisc_skb_cb(skb)->post_ct;
+	u16 zone = tc_skb_cb(skb)->zone;
+	struct fl_flow_key skb_key;
+	struct fl_flow_mask *mask;
+	struct cls_fl_filter *f;
+
+	list_for_each_entry_rcu(mask, &head->masks, list) {
+		flow_dissector_init_keys(&skb_key.control, &skb_key.basic);
+		fl_clear_masked_range(&skb_key, mask);
+
+		skb_flow_dissect_meta(skb, &mask->dissector, &skb_key);
+		/* skb_flow_dissect() does not set n_proto in case an unknown
+		 * protocol, so do it rather here.
+		 */
+		skb_key.basic.n_proto = skb_protocol(skb, false);
+		skb_flow_dissect_tunnel_info(skb, &mask->dissector, &skb_key);
+		skb_flow_dissect_ct(skb, &mask->dissector, &skb_key,
+				    fl_ct_info_to_flower_map,
+				    ARRAY_SIZE(fl_ct_info_to_flower_map),
+				    post_ct, zone);
+		skb_flow_dissect_hash(skb, &mask->dissector, &skb_key);
+		skb_flow_dissect(skb, &mask->dissector, &skb_key,
+				 FLOW_DISSECTOR_F_STOP_BEFORE_ENCAP);
+
+		f = fl_mask_lookup(mask, &skb_key);
+		if (f && !tc_skip_sw(f->flags)) {
+			*res = f->res;
+			return tcf_exts_exec(skb, &f->exts, res);
+		}
+	}
+	return -1;
+}
+```
+
+读源码要抓住几个设计点：
+
+- **mask 而不是逐条遍历**：同一个 mask 的 filter 共享一个 rhashtable；不同 mask 按 `masks` 链表依次尝试，所以 filter 的字段组合越分散，每个包要做的 dissect 次数越多。生产上把常匹配的字段组合收敛（如统一 `ip_proto + dst_port + src_ip`），能让热路径只命中一个 mask；
+- **`FLOW_DISSECTOR_F_STOP_BEFORE_ENCAP`**：外层匹配（VXLAN 外层 UDP）在此停止，不继续解内层；要匹配隧道内层需要设置 `TCA_FLOWER_KEY_ENC_*` 字段并让 dissector 解析 `skb_tunnel_info`/encap 头，`encap` 与 `encap_eth` 是不同层；
+- **conntrack 与 meta**：`skb_flow_dissect_ct()` 读 conntrack 状态/zone（需要 `ct_state`/`ct_zone`），`skb_flow_dissect_meta()` 读 `skb->mark` 等 tc 元数据；所以同一个 flower 规则在 ingress（未 conntrack）与 post-conntrack 位置效果不同；
+- **`tc_skip_sw()`**：`skip_sw` 条目只在硬件 offload 时生效，软件路径直接跳过；`skip_hw` 相反；`hw` 允许两者，但应检查 `tc -s filter` 的 `offload` 标记；
+- **匹配字段覆盖范围**：L2（dst/src MAC、eth_type、vlan_id）、L3（ip/ipv6 地址、tos、ttl）、L4（tcp/udp/sctp/icmp 端口、flags）、封装（enc_*）、隧道（tun_id）、meta（mark、priority、skb hash、ct state），以及 MPLS/ARP 等；不是所有字段组合都支持硬件，写完先 `tc filter get` 看 `in_hw`。
+
+### U32：选择器与哈希链表
+
+`cls_u32` 是经典的多层选择器：每条规则用 `tc_u32_sel` 描述若干 `tc_u32_key`（32 位 mask/value，配合 `offshift`/`offmask` 定位到 skb 的某个偏移），匹配到后用 `ht_down` 进入子哈希表，或用 `flowid`/action 结束。内核为每个 `(prio, handle)` 维护 `tc_u_hnode` 哈希桶：
+
+```c
+// net/sched/cls_u32.c
+struct tc_u_hnode {
+	struct tc_u_hnode __rcu	*next;
+	u32			handle;
+	u32			prio;
+	struct tc_u_common	*tp_c;
+	int			refcnt;
+	unsigned int		divisor;
+	unsigned int		flags;
+	/* The 'ht' field MUST be the last field in structure to allow for
+	 * more entries allocated at end of structure.
+	 */
+	struct tc_u_knode __rcu	*ht[];
+};
+
+struct tc_u_common {
+	struct tc_u_hnode __rcu	*hlist;
+	void			*ptr;
+	refcount_t		refcnt;
+	struct idr		handle_idr;
+	struct hlist_node	hnode;
+	long			knodes;
+};
+```
+
+`u32_classify()` 先算 `skb_network_offset(skb)`，从 `ht->ht[sel]` 取桶；每个 knode 用 `n->sel.keys[i].mask` 对 skb 对应偏移做 `(value & mask) == key` 比较；匹配后若 `knode->ht_down` 非空则把下层选择器压栈继续，最多 `TC_U32_MAXDEPTH` 层，溢出直接丢包或返回未命中。`u32` 的优点是偏移灵活（甚至匹配 TCP flags、DNS payload），缺点是规则多了会线性扫描同一桶，且手写偏移易错。示例：
+
+```bash
+tc qdisc add dev eth0 root handle 1: htb default 30
+tc class add dev eth0 parent 1: classid 1:10 htb rate 100mbit ceil 200mbit
+tc filter add dev eth0 protocol ip parent 1: prio 1 u32 \
+  match ip protocol 6 0xff match ip dport 443 0xffff flowid 1:10
+tc filter add dev eth0 parent 1: prio 2 u32 \
+  match u16 0x0800 0xffff at 12 match u8 0x06 0xff at 23 flowid 1:10
+```
+
+`at 12` 是相对网络层偏移的 eth_type 位置（偏移计算由 `skb_network_offset()` 加 `node->sel.offshift` 得到），写复杂规则前先用 `tc filter add ... action ok` + `tc -s filter` 确认命中数，不要一上来就挂丢包 action。
+
+### BPF Classifier and Action
+
+`cls_bpf` 把 BPF 程序当作 classifier，分两种模式：
+
+- **classid 模式（`exts_integrated=false`）**：程序返回 0 表示不匹配、返回 classid 表示选择 class，或返回 `-1` 使用 `prog->res`（tc 命令行指定 `flowid`）；适合传统 `htb` 分类；
+- **direct-action 模式（`exts_integrated=true`，`tc ... bpf ... direct-action` / `da`）**：程序返回 `TC_ACT_*` 操作码，qdisc 直接执行 action，不再需要单独的 `action` 块。此时 `cls_bpf_classify()` 把 `skb` 交给 `tcf_exts` 前已经解释 opcode。
+
+```c
+// net/sched/cls_bpf.c
+TC_INDIRECT_SCOPE int cls_bpf_classify(struct sk_buff *skb,
+				       const struct tcf_proto *tp,
+				       struct tcf_result *res)
+{
+	struct cls_bpf_head *head = rcu_dereference_bh(tp->root);
+	bool at_ingress = skb_at_tc_ingress(skb);
+	struct cls_bpf_prog *prog;
+	int ret = -1;
+
+	list_for_each_entry_rcu(prog, &head->plist, link) {
+		int filter_res;
+
+		qdisc_skb_cb(skb)->tc_classid = prog->res.classid;
+
+		if (tc_skip_sw(prog->gen_flags)) {
+			filter_res = prog->exts_integrated ? TC_ACT_UNSPEC : 0;
+		} else if (at_ingress) {
+			/* It is safe to push/pull even if skb_shared() */
+			__skb_push(skb, skb->mac_len);
+			filter_res = bpf_prog_run_data_pointers(prog->filter, skb);
+			__skb_pull(skb, skb->mac_len);
+		} else {
+			filter_res = bpf_prog_run_data_pointers(prog->filter, skb);
+		}
+		if (unlikely(!skb->tstamp && skb->tstamp_type))
+			skb->tstamp_type = SKB_CLOCK_REALTIME;
+
+		if (prog->exts_integrated) {
+			res->class   = 0;
+			res->classid = TC_H_MAJ(prog->res.classid) |
+				       qdisc_skb_cb(skb)->tc_classid;
+
+			ret = cls_bpf_exec_opcode(filter_res);
+			if (ret == TC_ACT_UNSPEC)
+				continue;
+			break;
+		}
+
+		if (filter_res == 0)
+			continue;
+		if (filter_res != -1) {
+			res->class   = 0;
+			res->classid = filter_res;
+		} else {
+			*res = prog->res;
+		}
+
+		ret = tcf_exts_exec(skb, &prog->exts, res);
+		if (ret < 0)
+			continue;
+
+		break;
+	}
+
+	return ret;
+}
+```
+
+`cls_bpf` 的几点语义：
+
+- **ingress 位置会 push/pop `skb->mac_len`**，让 BPF 程序看到从以太网头开始的完整帧；egress 位置看到的是网络层起始（`skb->data` 已在 IP 头），所以同一程序在 `clsact ingress` 与 `htb` egress 解析偏移不同；
+- **`exts_integrated` 下 `classid = prog->res.classid` 的主句柄 + `tc_classid` 的次句柄**：direct-action 程序可以通过写 `__sk_buff->tc_classid` 影响次句柄，同时返回 `TC_ACT_*` 决定最终动作；返回 `TC_ACT_UNSPEC` 继续下一条 prog，`TC_ACT_OK/PIPE/RECLASSIFY/REDIRECT` 交给 action 链，`TC_ACT_SHOT` 丢包；
+- **`act_bpf`**（`tc actions add action bpf ...`）是纯 action 版本，不承担分类，只作为 `action bpf` 挂在 filter 后：
+
+```c
+// net/sched/act_bpf.c
+	switch (filter_res) {
+	case TC_ACT_PIPE:
+	case TC_ACT_RECLASSIFY:
+	case TC_ACT_OK:
+	case TC_ACT_REDIRECT:
+		action = filter_res;
+		break;
+	case TC_ACT_SHOT:
+		action = filter_res;
+		qstats_cpu_drop_inc(prog->common.cpu_qstats);
+		break;
+	case TC_ACT_UNSPEC:
+		action = prog->tcf_action;
+		break;
+	default:
+		action = TC_ACT_UNSPEC;
+		break;
+	}
+```
+
+注意它把未知返回值映射为 `TC_ACT_UNSPEC`，并由 `prog->tcf_action` 决定默认动作；所以 BPF 程序只应返回 `TC_ACT_*` 常量，不要用自定义负值，否则会被吞成 UNSPEC。
+
+三种分类器怎么选：
+
+| 维度 | flower | u32 | cls_bpf / act_bpf |
+| --- | --- | --- | --- |
+| 主要用途 | 标准五元组/隧道/ct 五元组匹配 | 任意偏移的固定字段匹配 | 需要状态、map、封装解析的自定义逻辑 |
+| 硬件 offload | 支持最广（switchdev/网卡） | 部分支持 | 通常不支持（取决于厂商） |
+| 规则数量 | 哈希查找，适合大量流 | 同桶线性，适合少量精确规则 | 程序内可查 map，扩展性取决于设计 |
+| 调试 | `tc -s filter` 命中/字节数 | 同左 + 偏移易错 | `bpftool prog trace`、perf、程序计数器 |
+| 注意 | mask 爆炸、encap 层次 | 偏移硬编码、深度上限 | 返回值语义、ingress/egress 数据指针差异 |
+
+<div style="text-align: center;">
+
+![Qdisc P2：分类器链、CAKE、netem 与 EDT/BQL](../img/linux-net-qdisc-p2.svg)
+
+</div>
+
+<p style="text-align: center;">图 3. Qdisc P2 深化：tcf_proto 链上的 flower/u32/BPF 分类与 action 裁决，CAKE 的 tin/flow/COBALT，netem 的延迟/丢失/乱序模型，以及 ETF/EDT 与 BQL 在发送队列上的时间与字节双重约束。</p>
+
+## CAKE: Shaping, Diffserv and COBALT
+
+CAKE 是“一个 qdisc 取代 fq_codel + tbf + 分类器”的一体化方案：发送侧按 **tin（优先级/业务）→ flow（流）→ COBALT 队列管理** 分层，内置整形器 paced by `time_next_packet`，可以在没有交换机/网卡队列管理的情况下同时做公平队列、AQM 和带宽整形。
+
+```c
+// net/sched/sch_cake.c
+enum {
+	CAKE_FLAG_OVERHEAD	   = BIT(0),
+	CAKE_FLAG_AUTORATE_INGRESS = BIT(1),
+	CAKE_FLAG_INGRESS	   = BIT(2),
+	CAKE_FLAG_WASH		   = BIT(3),
+	CAKE_FLAG_SPLIT_GSO	   = BIT(4)
+};
+```
+
+`cake_sched_data` 的核心字段对应三个维度：
+
+| 字段 | 作用 | 调参入口 |
+| --- | --- | --- |
+| `tins` / `tin_cnt` | diffserv tin 数组；`diffserv3`/`diffserv4`/`diffserv8`/`besteffort` 决定从 DSCP 到 tin 的映射 | `diffserv4`、`diffserv3`、`besteffort` |
+| `buffer_used` / `buffer_max` / `buffer_limit` | 全局字节预算；每 tin/flow 占用同一池，背压从 `overflow_heap` 淘汰 | `memory_limit`、`memlimit` |
+| `time_next_packet` / `rate_ns` / `rate_shft` | 整形器的下一个可发送时间与速率定点表示 | `bandwidth`、`besteffort`、`autorate_ingress` |
+| `avg_peak_bandwidth` / `avg_packet_interval` | 空闲期探测可用带宽，自动调整 `bandwidth`（autorate） | `autorate_ingress`、`ingress` |
+| `overflow_heap` | 内存预算超限时按最久/最大队列回收的内部堆 | 无需调参，由 `memory_limit` 间接控制 |
+| `watchdog` | 按整形时间重新调度 qdisc | 自动 |
+
+CAKE 的三个关键机制：
+
+1. **COBALT 而不是纯 CoDel**：每 flow 的 `cobalt_vars` 同时跑 CoDel（基于 sojourn time 的 drop/mark）与 BLUE（基于丢包/队列变化的随机标记）；`cobalt_control()` 用 `interval / sqrt(count)` 计算 next drop，源码用 `rec_inv_sqrt` 缓存避免 `sqrt()`；`cobalt_ecn` 时用 ECN 标记代替丢包，减少重传；
+2. **flow 隔离与 hash 输入**：flow 默认按五元组哈希（可加 `nat` 做 dual-srchost/dual-dsthost 以支持内网多主机公平）；`ack-filter` 需要识别 TCP ACK（`tcp_ack_filter`），对 ACK 做压缩，改善下行 ACK 瓶颈；`nat` 的 dual-srchost/dual-dsthost 让内网多主机经过 NAT 后仍按原始主机公平；
+3. **整形与队列联动**：`cake_dequeue()` 按 `tin_order` 轮转 tin，在每个 tin 里按 flow 轮转；若到 `time_next_packet` 还早则返回 NULL 并武装 `qdisc_watchdog`，而不是靠软件 sleep；这使 CAKE 可以作为 root qdisc 直接限速，不再叠加 tbf/htb。
+
+常用配置与排障：
+
+```bash
+# 1Gbps 出口，按 DSCP 分 4 档，开启 ECN，ACK 过滤，overhead 修正
+tc qdisc replace dev eth0 root cake bandwidth 1gbit diffserv4 no-split-gso \
+   overhead 14 mpu 84 ack-filter nat dual-srchost
+tc -s qdisc show dev eth0
+# 关注：backlog、memory_used、drops、ecn_marks、tin 统计、avg_peak_bandwidth
+# 仅做 bufferbloat 控制不强制限速：besteffort + memory_limit
+tc qdisc replace dev eth0 root cake besteffort memory_limit 32mb
+```
+
+常见坑：**带宽填得比实际链路高** 会让 CAKE 自认无拥塞、队列不排队，拖影依旧；**GSO 不拆**（`no-split-gso`）时单个 GSO skb 按最大包计时，整形粒度变粗，需要更精确的 pacing 时去掉该选项；**ingress mode** 只能做入口整形且依赖 `ifb` 重定向，别在 root egress 误用 `ingress`；`overhead` 必须包含以太网 FCS/前导码/VLAN/隧道头，否则小包场景实际速率偏低。
+
+## Netem: Delay, Loss and Reorder
+
+netem 是网络损伤模拟与延迟注入的标准工具。它的核心不在“sleep”，而是 **时间戳队列**：入队时计算每个 skb 的 `time_to_send`，按时间顺序组织，出队时只放行到期包；`watchdog` 在最早到期时间唤醒 qdisc。
+
+```c
+// net/sched/sch_netem.c
+static int netem_enqueue(struct sk_buff *skb, struct Qdisc *sch,
+			 struct sk_buff **to_free)
+{
+	struct netem_sched_data *q = qdisc_priv(sch);
+	/* We don't fill cb now as skb_unshare() may invalidate it */
+	struct netem_skb_cb *cb;
+	struct sk_buff *skb2 = NULL;
+	struct sk_buff *segs = NULL;
+	unsigned int prev_len = qdisc_pkt_len(skb);
+	int count = 1;
+
+	/* Do not fool qdisc_drop_all() */
+	skb->prev = NULL;
+
+	/* Random duplication */
+	if (q->duplicate && skb->tc_depth == 0 &&
+	    q->duplicate >= get_crandom(&q->dup_cor, &q->prng)) {
+		++count;
+		WRITE_ONCE(q->duplicated, q->duplicated + 1);
+	}
+
+	/* Drop packet? */
+	if (loss_event(q)) {
+		if (q->ecn && INET_ECN_set_ce(skb)) {
+			WRITE_ONCE(q->ecn_marked, q->ecn_marked + 1);
+		} else {
+			WRITE_ONCE(q->dropped, q->dropped + 1);
+			--count;
+		}
+	}
+```
+
+`netem_sched_data` 里几组字段对应不同功能：
+
+| 功能 | 字段/模型 | 行为 |
+| --- | --- | --- |
+| 固定/随机延迟 | `latency`、`jitter`、`delay_cor`、`delay_dist` | `tabledist()` 查分布表（`delay_dist`）或按 `jitter` 均匀随机；`delay_cor` 做相邻包相关 |
+| 丢失 | `loss`、`loss_cor`、`loss_model` | `CLG_RANDOM` 独立随机、`CLG_4_STATES` 四状态（好/坏 × 突发/间隔）模拟突发丢包、`CLG_GILB_ELL` 两状态 Gilbert-Elliot；`loss 10% 25%` 的第二个数是相关/突发概率 |
+| 重复 | `duplicate`、`dup_cor` | 克隆 skb 重新从 root qdisc 入队，`tc_depth` 防止递归重复 |
+| 损坏 | `corrupt`、`corrupt_cor` | 先线性化/校验和软件化，再随机翻转 1 bit；GSO 包先分段 |
+| 乱序 | `reorder`、`reorder_cor`、`gap` | 以 `gap` 个包为周期，按概率把包插入“延迟队列”而非顺序队列；`gap=0` 时不乱序，`gap` 是每隔多少个包制造一次乱序机会 |
+| 限速 | `rate`、`packet_overhead`、`cell_size`、`cell_overhead`、`slot` | 用 TBF 风格的时间记账；`slot` 按包数/字节数把多个包聚合为一个发送窗口，便于模拟无线帧聚合 |
+| 队列上限 | `sch->limit`（`limit` 参数） | 超过直接 `NET_XMIT_DROP`；`qdisc_qstats_backlog_inc` 与 `dropped` 统计 |
+
+注意几处源码与用户态参数的对应：
+
+- `loss 30% 25%`：`loss` 是基础丢包率，`loss_cor` 是相邻包相关概率（`get_crandom()` 生成相关随机数），4 状态模型还用 `a1..a4` 四个转移概率，参数更多时需显式 `loss state`（或 `loss gemodel`）；不要用独立丢包的直觉解释 `tc -s` 中的突发 drop 分布；
+- `delay 100ms 10ms 25%`：`latency=100ms`、`jitter=10ms`、`delay_cor=25%`；`distribution` 文件给 `disttable` 时 `tabledist()` 用表查，表项会归一化，`jitter` 仍作为缩放尺度；
+- `reorder 25% 50%`：`reorder=25%`、`reorder_cor=50%`、`gap` 由 `gap` 参数指定（默认 0 时不乱序），`tc` 命令的 `reorder` 与 `gap` 必须同时理解；
+- `corrupt` 对 GSO 大包会先调用 `netem_segment()` 拆段，避免校验和/线性化只作用在大包头上；这也是 netem 模拟损坏时吞吐会突然下降的原因；
+- **offload 开启时 netem 不能放在硬件队列之后**：netem 是软件 qdisc，若网卡有硬件队列，包在 netem 之后仍会被合并/直发；做准确延迟测试时要确认 `tc qdisc show` 看得到 netem 且在 root/egress，必要时关 GSO/GRO 或使用 `veth`/`tbf` 组合。
+
+排障命令直接看统计：
+
+```bash
+tc qdisc add dev eth0 root handle 1: netem delay 50ms 10ms loss 1% duplicate 0.5% corrupt 0.1% reorder 25% 50% limit 1000
+tc qdisc show dev eth0
+tc -s qdisc show dev eth0               # dropped/overlimits/requeues/backlog
+tc -s -d qdisc show dev eth0            # 展开 netem 详细统计（取决于 iproute2）
+ping -n 100 192.0.2.10 | tail -3        # 看延迟分布与丢包是否与配置一致
+```
+
+## EDT, ETF and Pacing
+
+**EDT（Earliest Departure Time）** 不是某个 qdisc 的私有机制，而是内核统一的发送时间语义：skb 上的 `skb->tstamp` 可以是“期望最早发送时间”，应用通过 `SO_TXTIME` + `SCM_TXTIME` 或 `sendmsg()` 设置，TCP 则通过 `sk_pacing_rate` 由内核为每个 skb 分配 pacing 时间。支持它的 qdisc 有 `fq`（pacing）、`etf`（按时间排序的严格调度）和 `taprio`（时间感知整形）。
+
+`sch_etf` 实现最简单的 EDT 调度：所有 skb 按 `skb->tstamp` 插入红黑树 `head`，出队时取最早节点；如果当前时间早于 txtime，用 `watchdog` 等到期；如果已过期（miss deadline），按 `skip_sock_check` 与统计决定是否丢弃/放行。核心数据与校验：
+
+```c
+// net/sched/sch_etf.c
+struct etf_sched_data {
+	bool skip_sock_check;
+	int clockid;
+	int queue;
+	s32 delta; /* in ns */
+	ktime_t last; /* The txtime of the last skb sent to the netdevice. */
+	struct rb_root_cached head;
+	struct qdisc_watchdog watchdog;
+	ktime_t (*get_time)(void);
+};
+```
+
+```c
+// net/sched/sch_etf.c
+	if (qopt->clockid < 0) {
+		NL_SET_ERR_MSG(extack, "Dynamic clockids are not supported");
+		return -ENOTSUPP;
+	}
+
+	if (qopt->clockid != CLOCK_TAI) {
+		NL_SET_ERR_MSG(extack, "Invalid clockid. CLOCK_TAI must be used");
+		return -EINVAL;
+	}
+
+	if (qopt->delta < 0) {
+		NL_SET_ERR_MSG(extack, "Delta must be positive");
+		return -EINVAL;
+	}
+```
+
+EDT/ETF 的关键点：
+
+- **时钟必须是 `CLOCK_TAI`**（不是 `CLOCK_REALTIME`/`CLOCK_MONOTONIC`），因为硬件 TX 时间戳/PHC 通常对齐 TAI；`delta` 是提前量：驱动需要 prep 时间，应用把 txtime 设得比实际发送时间早不足 `delta` 时 ETF 会调整或视为过期；
+- **`skip_sock_check`**：默认 ETF 要求 skb 有 `sk`、`sock_flag(sk, SOCK_TXTIME)` 且 `sk->sk_clockid == q->clockid`，否则丢包；打开 `skip_sock_check` 后跳过此校验，适合转发/容器内没有本地 socket 的流量，但要自行保证 txtime 合法；
+- **etf 与 fq 的分工**：`fq` 按 `sk_pacing_rate` 做平滑 pacing，允许一定并发（`maxrate`/`horizon`）；`etf` 不做速率整形，只做严格时间排序，适合 TSN/工业控制/多队列时间同步，通常 `taprio` 管门控、`etf` 管每队列顺序、`fq` 管最佳努力流 pacing；
+- **TCP pacing**：`tcp_pacing` 由拥塞窗口与 RTT 计算 `sk_pacing_rate`，在 `tcp_transmit_skb()` 时为 skb 打上 txtime，经 `fq`/`etf` 后自然分散；若 qdisc 不支持 EDT，skb 的 `tstamp` 仍可能有值但不会被调度，应用会看到突发；
+- **观测**：`tc -s qdisc show dev eth0` 的 `etf` 段看 `gt_ovr`（过期）、`bytes`/`packets`；`strace -e setsockopt` 确认 `SO_TXTIME` 成功；`ethtool -T eth0` 看硬件 TX 时间戳能力。
+
+## BQL and Dynamic Queue Limits
+
+**BQL（Byte Queue Limits）** 解决的是“驱动发送环里塞了太多包，导致 qdisc 失去调度能力”的问题：如果 NIC 驱动把几百 KB 的包都塞进 TX ring/descriptor，qdisc 的 fq_codel/pacing 根本看不到队列，队列延迟转移到硬件里。BQL 让驱动在 `ndo_start_xmit` 路径上报“已提交字节”和“已完成字节”，内核据此自动计算 `limit`，当 in-flight 超过 `limit` 时调用 `netif_tx_stop_queue()` 让 qdisc 停发，等 completion 再唤醒。
+
+驱动通常这样配对调用：
+
+```c
+// include/linux/netdevice.h
+static inline bool __netdev_tx_sent_queue(struct netdev_queue *dev_queue,
+					  unsigned int bytes,
+					  bool xmit_more)
+{
+	if (xmit_more) {
+#ifdef CONFIG_BQL
+		dql_queued(&dev_queue->dql, bytes);
+#endif
+		return netif_tx_queue_stopped(dev_queue);
+	}
+	netdev_tx_sent_queue(dev_queue, bytes);
+	return true;
+}
+```
+
+`netdev_tx_sent_queue()` 在提交字节后比较 `dql->num_queued - dql->num_completed` 与 `dql->limit`，超限时 `netif_tx_stop_queue()`；`xmit_more=true` 时先只记账，等最后一个包 `xmit_more=false` 时统一判断，避免同一 batch 内反复 stop/wake。`netdev_tx_completed_queue()` 在 TX completion 中断里调 `dql_completed()`：
+
+```c
+// lib/dynamic_queue_limits.c
+void dql_completed(struct dql *dql, unsigned int count)
+{
+	unsigned int inprogress, prev_inprogress, limit;
+	unsigned int ovlimit, completed, num_queued;
+	unsigned short stall_thrs;
+	bool all_prev_completed;
+
+	num_queued = READ_ONCE(dql->num_queued);
+	/* Read stall_thrs in advance since it belongs to the same (first)
+	 * cache line as ->num_queued. This way, dql_check_stall() does not
+	 * need to touch the first cache line again later, reducing the window
+	 * of possible false sharing.
+	 */
+	stall_thrs = READ_ONCE(dql->stall_thrs);
+
+	/* Can't complete more than what's in queue */
+	BUG_ON(count > num_queued - dql->num_completed);
+
+	completed = dql->num_completed + count;
+	limit = dql->limit;
+	ovlimit = POSDIFF(num_queued - dql->num_completed, limit);
+	inprogress = num_queued - completed;
+	prev_inprogress = dql->prev_num_queued - dql->num_completed;
+	all_prev_completed = AFTER_EQ(completed, dql->prev_num_queued);
+
+	if ((ovlimit && !inprogress) ||
+	    (dql->prev_ovlimit && all_prev_completed)) {
+		/*
+		 * Queue considered starved if:
+		 *   - The queue was over-limit in the last interval,
+		 *     and there is no more data in the queue.
+		 *  OR
+		 *   - The queue was over-limit in the previous interval and
+		 *     when enqueuing it was possible that all queued data
+		 *     had been consumed.  This covers the case when queue
+		 *     may have becomes starved between completion processing
+		 *     running and next time enqueue was scheduled.
+		 *
+		 *     When queue is starved increase the limit by the amount
+		 *     of bytes both sent and completed in the last interval,
+		 *     plus any previous over-limit.
+		 */
+		limit += POSDIFF(completed, dql->prev_num_queued) +
+		     dql->prev_ovlimit;
+		dql->slack_start_time = jiffies;
+		dql->lowest_slack = UINT_MAX;
+	} else if (inprogress && prev_inprogress && !all_prev_completed) {
+		/*
+		 * Queue was not starved, check if the limit can be decreased.
+		 * A decrease is only considered if the queue has been busy in
+		 * the whole interval (the check above).
+		 *
+		 * If there is slack, the amount of excess data queued above
+		 * the amount needed to prevent starvation, the queue limit
+		 * can be decreased.  To avoid hysteresis we consider the
+		 * minimum amount of slack found over several iterations of the
+		 * completion routine.
+		 */
+		unsigned int slack, slack_last_objs;
+
+		/*
+		 * Slack is the maximum of
+		 *   - The queue limit plus previous over-limit minus twice
+		 *     the number of objects completed.  Note that two times
+		 *     number of completed bytes is a basis for an upper bound
+		 *     of the limit.
+		 *   - Portion of objects in the last queuing operation that
+		 *     was not part of non-zero previous over-limit.  That is
+		 *     "round down" by non-overlimit portion of the last
+		 *     queueing operation.
+		 */
+		slack = POSDIFF(limit + dql->prev_ovlimit,
+		    2 * (completed - dql->num_completed));
+		slack_last_objs = dql->prev_ovlimit ?
+		    POSDIFF(dql->prev_last_obj_cnt, dql->prev_ovlimit) : 0;
+
+		slack = max(slack, slack_last_objs);
+
+		if (slack < dql->lowest_slack)
+			dql->lowest_slack = slack;
+
+		if (time_after(jiffies,
+			       dql->slack_start_time + dql->slack_hold_time)) {
+			limit = POSDIFF(limit, dql->lowest_slack);
+			dql->slack_start_time = jiffies;
+			dql->lowest_slack = UINT_MAX;
+		}
+	}
+
+	/* Enforce bounds on limit */
+	limit = clamp(limit, dql->min_limit, dql->max_limit);
+
+	if (limit != dql->limit) {
+		dql->limit = limit;
+		ovlimit = 0;
+	}
+```
+
+BQL 的自适应逻辑可以概括为：
+
+- **`limit` 初始值**由驱动按 `min_limit`/`max_limit` 与 `dql->limit` 配置，并在每次 completion 时调整：如果上一轮队列曾经 over-limit 且完成时空了（starved），说明限得太死，**增大 limit**；如果队列一直有 in-progress、没有饥饿，且存在 slack（超过维持流水线所需的多余字节），**减小 limit**；
+- **`slack_hold_time` 与 `lowest_slack`** 构成迟滞窗口，避免每个 completion 抖动改 limit；
+- **`adj_limit = limit + completed`** 允许驱动用“调整后的阈值”判断，不会因为完成计数回绕或并发读写产生竞争；`dql->num_queued`/`num_completed` 只增不减（u32 回绕由差值宏处理）；
+- **BQL 只限制 in-flight 字节，不丢弃包**：队列停住后包留在 qdisc（fq_codel 等），由 qdisc 做 AQM；如果驱动没有调用 `netdev_tx_sent_queue()`/`completed_queue()`，BQL 完全不生效（`ethtool -S` 里常看到没有 queue stop 统计）。
+
+观测接口在 sysfs：
+
+```bash
+for f in /sys/class/net/eth0/queues/tx-0/byte_queue_limits/{limit,inflight,min,max,hold_time}; do echo -n "$f: "; cat $f; done
+ethtool -S eth0 | grep -Ei 'busy|stop|wake|restart|tx-queue'
+tc -s qdisc show dev eth0     # 看 qdisc 是否因 netif_tx_stop 积累 backlog
+```
+
+如果 `tc -s qdisc` 显示 `requeues` 高且 `ethtool -S` 的 `tx_busy`/`queue_stop` 持续增长，说明 BQL 或 ring 太小把驱动喂不饱：先看 `inflight` 是否长期贴住 `limit`，再决定增大 ring（`ethtool -G`）、提高 `txqueuelen` 或调整 `byte_queue_limits/limit`（需要驱动支持 sysfs 写）。BQL 调小能降低延迟但可能降低小包吞吐，调大则相反；生产上先用默认自适应，只在确认 NIC completion 延迟或虚拟化 vCPU 抢占导致饥饿时再介入。
+
+
 ## Links
 
 - [网络知识地图](/docs/CS/OS/Linux/net/README.md)
+- [Offload](/docs/CS/OS/Linux/net/Offload.md) — GSO/GRO 与校验和卸载
+- [Device](/docs/CS/OS/Linux/net/Device.md) — queue stop/wakeup 与驱动发送路径
+- [UDP](/docs/CS/OS/Linux/net/UDP.md) — UDP GSO/GRO
 - [路由子系统：FIB、规则与 PMTU](/docs/CS/OS/Linux/net/Route.md)
 - [邻居子系统与 ARP/NDP](/docs/CS/OS/Linux/net/Neighbor.md)
 - [虚拟网络设备：veth、bridge、ifb、tun](/docs/CS/OS/Linux/net/Virtual.md)

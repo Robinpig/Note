@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1112" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1123" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="780" fill="#FCFBF6"/>
+  <rect width="1200" height="780" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">发送侧 offload 决策链：features 求交集，能卸则卸，不能则软件兜底</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜TSO 是硬件分段，GSO 是统一框架与软件兜底；CHECKSUM_PARTIAL 同理</text>
+  <rect x="36" y="82" width="1128" height="300" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① validate_xmit_skb() 的两个分叉</text>
+  <rect x="52" y="118" width="230" height="92" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="118" width="214" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">netif_skb_features</text>
+  <text x="63" y="152" font-size="7" fill="#33414F" text-anchor="start">dev-&gt;features 起点</text>
+  <text x="63" y="165" font-size="7" fill="#33414F" text-anchor="start">encap -&gt; hw_enc_features</text>
+  <text x="63" y="178" font-size="7" fill="#33414F" text-anchor="start">vlan -&gt; vlan_features</text>
+  <text x="63" y="191" font-size="7" fill="#33414F" text-anchor="start">ndo_features_check 再裁剪</text>
+  <rect x="310" y="118" width="290" height="118" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="318" y="118" width="274" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="320" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">netif_needs_gso(skb, features)?</text>
+  <text x="321" y="152" font-size="6.9" fill="#33414F" text-anchor="start">是：设备做不了这个 GSO 类型</text>
+  <text x="321" y="166" font-size="6.9" fill="#33414F" text-anchor="start">  -&gt; skb_gso_segment() 软件切分</text>
+  <text x="321" y="180" font-size="6.9" fill="#33414F" text-anchor="start">否：检查是否要线性化 / 补校验和</text>
+  <text x="321" y="194" font-size="6.9" fill="#33414F" text-anchor="start">  支持则保留 GSO 交给驱动</text>
+  <rect x="628" y="118" width="270" height="118" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="636" y="118" width="254" height="3" rx="2" fill="#C08A2E"/>
+  <text x="638" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">skb_needs_linearize?</text>
+  <text x="639" y="152" font-size="6.9" fill="#33414F" text-anchor="start">SG 不支持且 skb 非线性</text>
+  <text x="639" y="166" font-size="6.9" fill="#33414F" text-anchor="start">  -&gt; __skb_linearize()</text>
+  <text x="639" y="180" font-size="6.9" fill="#33414F" text-anchor="start">大包 + GRO skb 时拷贝代价高</text>
+  <text x="639" y="194" font-size="6.9" fill="#33414F" text-anchor="start">先查 ethtool -k 的 sg 位</text>
+  <rect x="926" y="118" width="218" height="118" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="934" y="118" width="202" height="3" rx="2" fill="#B03A2E"/>
+  <text x="936" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">CHECKSUM_PARTIAL?</text>
+  <text x="937" y="152" font-size="6.9" fill="#33414F" text-anchor="start">设备不支持该协议 csum</text>
+  <text x="937" y="166" font-size="6.9" fill="#33414F" text-anchor="start">  -&gt; skb_checksum_help()</text>
+  <text x="937" y="180" font-size="6.9" fill="#33414F" text-anchor="start">共享 frag 先线性化</text>
+  <text x="937" y="194" font-size="6.9" fill="#33414F" text-anchor="start">GSO skb 走到这里会 warn</text>
+  <path d="M282 164 L310 164" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M600 164 L628 164" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M898 164 L926 164" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <rect x="52" y="258" width="300" height="104" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="258" width="284" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="62" y="277" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">成功路径 -&gt; 驱动</text>
+  <text x="63" y="292" font-size="6.9" fill="#33414F" text-anchor="start">NDO: ndo_start_xmit()</text>
+  <text x="63" y="305.5" font-size="6.9" fill="#33414F" text-anchor="start">GSO 元数据：gso_size / gso_type</text>
+  <text x="63" y="319" font-size="6.9" fill="#33414F" text-anchor="start">csum：ip_summed=CHECKSUM_PARTIAL</text>
+  <text x="63" y="332.5" font-size="6.9" fill="#33414F" text-anchor="start">csum_start / csum_offset</text>
+  <rect x="382" y="258" width="360" height="104" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="390" y="258" width="344" height="3" rx="2" fill="#B03A2E"/>
+  <text x="392" y="277" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">失败/兜底路径</text>
+  <text x="393" y="292" font-size="6.9" fill="#33414F" text-anchor="start">分段后的 skb 链走 dev_hard_start_xmit</text>
+  <text x="393" y="305.5" font-size="6.9" fill="#33414F" text-anchor="start">linearize 后 head 线性，frags 被复制</text>
+  <text x="393" y="319" font-size="6.9" fill="#33414F" text-anchor="start">checksum_help 算完置 CHECKSUM_NONE</text>
+  <text x="393" y="332.5" font-size="6.9" fill="#33414F" text-anchor="start">驱动仍可做 SG 或 csum</text>
+  <rect x="772" y="258" width="372" height="104" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="780" y="258" width="356" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="782" y="277" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">虚拟设备注意点</text>
+  <text x="783" y="292" font-size="6.9" fill="#33414F" text-anchor="start">veth/bridge/bond/tun 的 features 是子集</text>
+  <text x="783" y="305.5" font-size="6.9" fill="#33414F" text-anchor="start">跨 veth 可能触发软件 GSO/linearize</text>
+  <text x="783" y="319" font-size="6.9" fill="#33414F" text-anchor="start">容器吞吐排查要逐跳 ethtool -k</text>
+  <text x="783" y="332.5" font-size="6.9" fill="#33414F" text-anchor="start">不要只盯物理网卡</text>
+  <rect x="36" y="402" width="1128" height="220" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="424" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② 接收侧：GRO/RXCSUM 与 steering 分工</text>
+  <rect x="52" y="438" width="310" height="166" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="438" width="294" height="3" rx="2" fill="#2B7A78"/>
+  <text x="62" y="457" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">RX：napi_gro_receive</text>
+  <text x="63" y="472" font-size="7" fill="#33414F" text-anchor="start">同 flow 连续段合并进 frags</text>
+  <text x="63" y="487" font-size="7" fill="#33414F" text-anchor="start">gso_size 记录合并后段大小</text>
+  <text x="63" y="502" font-size="7" fill="#33414F" text-anchor="start">RXCSUM：UNNECESSARY 或 COMPLETE</text>
+  <text x="63" y="517" font-size="7" fill="#33414F" text-anchor="start">不合并则 napi_gro_complete 送栈</text>
+  <rect x="386" y="438" width="310" height="166" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="394" y="438" width="294" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="396" y="457" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">RX steering</text>
+  <text x="397" y="472" font-size="7" fill="#33414F" text-anchor="start">RSS：网卡 Toeplitz hash 选 queue</text>
+  <text x="397" y="487" font-size="7" fill="#33414F" text-anchor="start">RPS：软件按 flow hash 投递 CPU</text>
+  <text x="397" y="502" font-size="7" fill="#33414F" text-anchor="start">RFS：按 socket 所属 CPU 选</text>
+  <text x="397" y="517" font-size="7" fill="#33414F" text-anchor="start">aRFS：把 RFS 写进硬件 flow 表</text>
+  <rect x="720" y="438" width="424" height="166" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="728" y="438" width="408" height="3" rx="2" fill="#C08A2E"/>
+  <text x="730" y="457" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">TX 选择与排障</text>
+  <text x="731" y="472" font-size="7" fill="#33414F" text-anchor="start">XPS：按发送 CPU 选 tx queue</text>
+  <text x="731" y="487" font-size="7" fill="#33414F" text-anchor="start">mq / fq 按 skb hash 选队列</text>
+  <text x="731" y="502" font-size="7" fill="#33414F" text-anchor="start">ethtool -X/-N/-L/-G/-C 调 RSS/flow/queue</text>
+  <text x="731" y="517" font-size="7" fill="#33414F" text-anchor="start">ethtool -S 看 tso/gro/csum 计数</text>
+  <rect x="36" y="642" width="1128" height="100" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="664" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ LRO 与 GRO 的核心差别</text>
+  <text x="52" y="692" font-size="7.7" fill="#33414F" text-anchor="start">GRO 在软件层合并，保留 gso_size，可再切分，转发相对安全；LRO 多为硬件/驱动合并，语义接近大包，桥接/路由转发时容易超 MTU 或破坏 TCP 语义。</text>
+  <text x="52" y="718" font-size="7.7" fill="#33414F" text-anchor="start">排查顺序：ethtool -k 看能力 -&gt; ethtool -S 看是否走硬件 -&gt; nstat/softnet_stat 看丢包点 -&gt; 检查虚拟设备路径的 features 交集。</text>
+</svg>

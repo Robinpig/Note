@@ -271,6 +271,174 @@ ip -6 neigh show                       # NDP 条目
 - **IPv6 特殊项**：`ip -6 neigh` 里大量 `INCOMPLETE`/`FAILED` 常与 RA 前缀、链路本地地址、DAD、MLD 或交换机对 ICMPv6 过滤有关；`ndisc` 的 proxy 使用 `proxy_ndp` 与 `pneigh` 表；
 - **per-netns**：邻居表属于 network namespace，容器里看到的是自己的表；宿主与容器 veth 对端、bridge FDB、VXLAN 源学习是不同机制，不要只用 `ip neigh` 推断整条路径。
 
+
+## Source Walk: Output, Event Send and ARP Filtering
+
+### neigh_resolve_output: The Last L2 Step Before qdisc
+
+路由把包交给邻居的 `output` 回调（多数情况是 `neigh_resolve_output()`），它在 v7.2.7 里做三件事：
+
+```c
+int neigh_resolve_output(struct neighbour *neigh, struct sk_buff *skb)
+{
+	int rc = 0;
+
+	if (!neigh_event_send(neigh, skb)) {
+		int err;
+		struct net_device *dev = neigh->dev;
+		unsigned int seq;
+
+		if (dev->header_ops->cache && !READ_ONCE(neigh->hh.hh_len))
+			neigh_hh_init(neigh);
+
+		do {
+			__skb_pull(skb, skb_network_offset(skb));
+			seq = read_seqbegin(&neigh->ha_lock);
+			err = dev_hard_header(skb, dev, ntohs(skb->protocol),
+					      neigh->ha, NULL, skb->len);
+		} while (read_seqretry(&neigh->ha_lock, seq));
+
+		if (err >= 0)
+			rc = dev_queue_xmit(skb);
+		else
+			goto out_kfree_skb;
+	}
+out:
+	return rc;
+out_kfree_skb:
+	rc = -EINVAL;
+	kfree_skb_reason(skb, SKB_DROP_REASON_NEIGH_HH_FILLFAIL);
+	goto out;
+}
+EXPORT_SYMBOL(neigh_resolve_output);
+
+/* As fast as possible without hh cache */
+
+int neigh_connected_output(struct neighbour *neigh, struct sk_buff *skb)
+{
+```
+
+读法：
+
+1. **先 `neigh_event_send()`**：如果邻居是 `NUD_INCOMPLETE`/`NUD_PROBE` 等未就绪状态，这一步会触发 ARP/ND 请求，并把 skb 挂到邻居的 `arp_queue` 上（若队列满则丢弃并记 `unres_discards`）；返回值非 0 表示“包已被缓存，不继续发送”；
+2. **填链路层头**：如果设备支持 `header_ops->cache`（以太网），第一次会调 `neigh_hh_init()` 预填 `hh_cache`；随后 `__skb_pull(skb, skb_network_offset(skb))` 把网络层头也放在 `data` 前面，调 `dev_hard_header()` 写 MAC 头；
+3. **`dev_queue_xmit()`**：进入 qdisc/驱动；`dev_hard_header()` 失败则 `kfree_skb_reason(SKB_DROP_REASON_NEIGH_HH_FILLFAIL)`，所以看到这个 drop reason 时应查设备 MTU/header_ops/邻居 ha 长度，而不是查 ARP 超时。
+
+`neigh_connected_output()` 是 `NUD_NOARP`/静态邻居的快捷路径：不查 `hh_cache`，直接读 `neigh->ha` 填头；`neigh_direct_output()` 给无需 L2 头的隧道/点对点设备直接 `dev_queue_xmit()`。
+
+### arp_ignore and arp_filter: Which Interface Answers ARP
+
+多网卡/负载均衡/VRRP 主机经常遇到“SYN 到达了 eth0，但回包从 eth0 发不出去”，根源是 ARP 请求被错误接口应答。v7.2.7 的判断集中在 `arp_ignore()` 和 `arp_filter()`：
+
+```c
+static int arp_ignore(struct in_device *in_dev, __be32 sip, __be32 tip)
+{
+	struct net *net = dev_net(in_dev->dev);
+	int scope;
+
+	switch (IN_DEV_ARP_IGNORE(in_dev)) {
+	case 0:	/* Reply, the tip is already validated */
+		return 0;
+	case 1:	/* Reply only if tip is configured on the incoming interface */
+		sip = 0;
+		scope = RT_SCOPE_HOST;
+		break;
+	case 2:	/*
+		 * Reply only if tip is configured on the incoming interface
+		 * and is in same subnet as sip
+		 */
+		scope = RT_SCOPE_HOST;
+		break;
+	case 3:	/* Do not reply for scope host addresses */
+		sip = 0;
+		scope = RT_SCOPE_LINK;
+		in_dev = NULL;
+		break;
+	case 4:	/* Reserved */
+	case 5:
+	case 6:
+	case 7:
+		return 0;
+	case 8:	/* Do not reply */
+		return 1;
+	default:
+		return 0;
+	}
+	return !inet_confirm_addr(net, in_dev, sip, tip, scope);
+}
+```
+
+`arp_ignore` 的语义（`IN_DEV_ARP_IGNORE` 为接口 sysctl）：
+
+| 值 | 含义 |
+| :-- | :-- |
+| 0 | 任何本机有该 target IP 的接口都应答（默认） |
+| 1 | 只有 target IP 配置在**收到请求的接口**上才应答 |
+| 2 | 仅当 target IP 在入接口上且请求方 IP 与 target 同网段才应答 |
+| 3 | 不回答 scope host 的 ARP（如环回地址） |
+| 8 | 永不回答 ARP |
+
+`arp_filter` 则进一步看**路由**：
+
+```c
+static int arp_filter(__be32 sip, __be32 tip, struct net_device *dev)
+{
+	struct rtable *rt;
+	int flag = 0;
+	/*unsigned long now; */
+	struct net *net = dev_net(dev);
+
+	rt = ip_route_output(net, sip, tip, 0, l3mdev_master_ifindex_rcu(dev),
+			     RT_SCOPE_UNIVERSE);
+	if (IS_ERR(rt))
+		return 1;
+	if (rt->dst.dev != dev) {
+		__NET_INC_STATS(net, LINUX_MIB_ARPFILTER);
+		flag = 1;
+	}
+	ip_rt_put(rt);
+	return flag;
+}
+
+```
+
+`arp_filter=1` 时，对 `sip -> tip` 反向查路由，若出口不是收到请求的 dev，就不应答（并累加 `LINUX_MIB_ARPFILTER`）；它比 `arp_ignore=1` 更严格，适合“多网卡同网段、需要按源地址路由”的服务器。`arp_announce`（0/1/2）控制**本机发 ARP 请求时源 IP 填哪个**：0 用包源地址，1 避开异网段源地址，2 优先选出口网段的源地址；与 `arp_ignore` 对称，一个管“应答”，一个管“请求”。
+
+### arp_filter 的边界：proxy ARP、GARP 与 notify
+
+- **proxy ARP (`arp_fwd_proxy`)**：当目标 IP 路由不是本机、但出口与入接口关系满足代理条件时，内核代答 ARP，把包引到本机再转发；`proxy_arp=1` 打开，`proxy_arp_pvlan` 是“同端口间隔离”的 PVLAN 代理变体；代理应答走 `pneigh_lookup()` 表项，不占普通 `neigh_table`。
+- **GARP (`arp_is_garp`)**：判断 `sip == tip` 的 gratuitous ARP；接收端 `arp_process()` 对 GARP 默认只更新已有邻居表项，未知是否新建由 `arp_accept` 控制；发送端 `arp_notify=1` 时设备 up/MAC 变化会主动发 GARP；VIP 漂移应同时配置 `arp_notify` 与 `ndisc` 的 `nd_*` 通知。
+- **`neigh->ha_lock` 的 seqlock**：`neigh_resolve_output()` 与 `neigh_connected_output()` 用 `read_seqbegin/retry` 读 `neigh->ha`，写侧 `neigh_update()` 用 `write_seqlock`；这是无锁读路径，不适合在驱动里直接改 `ha`。
+
+## GC, Timers and Per-Namespace Limits
+
+- **`neigh_periodic_work()`** 按 `gc_interval` 周期运行，遍历 `neigh_table->hash_buckets` 与 `phash_buckets`（proxy 表）：把 `NUD_REACHABLE` 且超过 `gc_stale_time` 的条目降为 `NUD_STALE`；`NUD_FAILED`/`NUD_INCOMPLETE` 释放；`neigh->used` 与 `refcnt` 决定是否能回收。
+- **forced GC** 在新建邻居时表项超过 `gc_thresh2`/`gc_thresh3` 触发；`gc_thresh1` 以下不回收；默认阈值与系统内存、CPU 数相关，容器高并发短连接场景应及时看 `table_fulls`（`/proc/net/stat/arp_cache`、`ip -s neigh`）。
+- **per-netns**：`neigh_table` 属于 `struct net`（IPv4 的 `arp_tbl`、IPv6 的 `nd_tbl`），但每个 netns 的 `gc_thresh*` 是 sysctl；容器 `veth` 上的邻居表与宿主 bridge 的 FDB 是两套东西，`bridge fdb show` 才能看二层转发表。
+- **`NEIGH_UPDATE_F_*` 标志**：`neigh_update()` 的 `flags` 控制是否允许覆盖 static/permanent、是否 notify、是否 override 等；用户态 `ip neigh replace` 对应 `NLM_F_REPLACE`/`NLM_F_CREATE`，误用 `change` 可能改不动 `NUD_NOARP` 条目。
+
+## Observing Resolution in Action
+
+```bash
+# 查看邻居统计与表项（含失败计数）
+ip -s neigh show dev eth0
+ip -s neigh show nud all dev eth0
+cat /proc/net/stat/arp_cache
+
+# 跟踪 ARP/ND 事件（需要 root 与 tracefs）
+echo 1 > /sys/kernel/debug/tracing/events/napi/napi_gro_receive_entry/enable 2>/dev/null || true
+# 更直接：neigh 事件在 tracepoint neigh:neigh_update / neigh:neigh_create
+cat /sys/kernel/debug/tracing/events/neigh/ 2>/dev/null
+
+# 调试一个目标卡在 INCOMPLETE
+ip neigh get 10.0.0.5 dev eth0
+tcpdump -i eth0 -nn arp or icmp6 -c 20
+```
+
+- `ip neigh get` 比 `ip neigh show` 更直接，按目标/设备查表项状态；
+- `neigh:neigh_update` tracepoint 的 `old`/`new`/`flags` 能看清是谁把条目改了（内核 ARP/ND、用户态 `ip neigh`、还是驱动）；
+- 若 `ip -s neigh` 显示 `unres_discards` 增长快，不是 ARP 包没发出去，而是 `arp_queue` 满（`unres_qlen`/`unres_qlen_bytes`），先解决二层可达性或调大队列只治标。
+
 ## Links
 
 - [网络知识地图](/docs/CS/OS/Linux/net/README.md)

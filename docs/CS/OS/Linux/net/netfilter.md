@@ -118,6 +118,8 @@ return 1;
 
 ## Connection Tracking conntrack
 
+> 本节的定位是 netfilter 视角的入口总览；`nf_conn` 对象、哈希表与 zone/netns 隔离、确认/冲突合并、GC 与 early_drop 的源码级细节单列在 [Conntrack](/docs/CS/OS/Linux/net/Conntrack.md)（图 1、图 2）。
+
 conntrack 为每条“流”维护一个 `nf_conn`，用**双向 tuple** 标识：原始方向 `tuplehash[IP_CT_DIR_ORIGINAL]` 与应答方向 `tuplehash[IP_CT_DIR_REPLY]` 各占一个哈希桶节点，查表时两个方向都能命中同一条连接。tuple 包含三层协议、源/目的 IP、四层协议号、源/目的端口（ICMP 用 type/code/id 编码），再叠加 network namespace 与 conntrack zone。
 
 <div style="text-align: center;">
@@ -168,6 +170,8 @@ conntrack 为每条“流”维护一个 `nf_conn`，用**双向 tuple** 标识�
 因此“表满”不一定是 `max` 太小，也可能是短连接 churn 太快、超时过长，或大量流量根本不需要跟踪。
 
 ## NAT
+
+> 本节的定位是 netfilter 挂点视角的总览；`nf_nat_setup_info()`、`nf_nat_packet()` 按 status bit 改写、routing/socket fixup 与各 NAT 变体的源码级细节单列在 [NAT](/docs/CS/OS/Linux/net/NAT.md)（图 1、图 2）。
 
 NAT 完全依赖 conntrack：它在**连接首包**上决定映射，把结果写进 `nf_conn`，后续同流包和应答方向不再重新匹配 NAT 规则，而是直接套用记录好的反向映射。
 
@@ -244,6 +248,8 @@ netfilter 只提供内核机制，规则如何表达由前端决定：
 - [Qdisc](/docs/CS/OS/Linux/net/Qdisc.md)
 - [虚拟网络设备](/docs/CS/OS/Linux/net/Virtual.md) — bridge netfilter 与 VXLAN
 - [Linux](/docs/CS/OS/Linux/Linux.md)
+- [Conntrack](/docs/CS/OS/Linux/net/Conntrack.md) — 连接跟踪对象、生命周期与淘汰
+- [NAT](/docs/CS/OS/Linux/net/NAT.md) — 映射建立、包头改写与 fixup
 - [性能排查：Network](/docs/CS/OS/Linux/Performance/Network.md) — conntrack 表满与 NAT 性能案例
 - [性能案例集：NAT 网关丢包](/docs/CS/OS/Linux/Performance/Cases.md)
 

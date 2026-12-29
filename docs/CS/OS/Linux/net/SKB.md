@@ -347,6 +347,216 @@ exit:
 - **`ethtool -S`**：`rx_alloc_failed`、`tx_busy`、`rx_dropped` 等驱动计数，区分“协议栈丢”和“驱动/ring 丢”。
 - **`bpftrace` 示例**：`kprobe:__alloc_skb { @[comm] = count(); }` 可看谁在疯狂分配 skb；`kprobe:kfree_skb_reason { @[arg2] = count(); }` 看丢弃原因分布（实际参数以 v7.2.7 原型为准，先 `bpftool btf dump` 确认）。
 
+
+## Page Pool, build_skb and napi_alloc_skb
+
+### Two Allocation Strategies on RX
+
+驱动收包时构造 SKB 有两条常见路线，选择直接决定内存分配器压力与页面复用率：
+
+1. **`build_skb()` / `napi_build_skb()`**：把一块已经存在的页/帧缓冲包装成 SKB，不再单独分配 `skb->head` 数据区；最典型来源是 **page pool**（`net/core/page_pool.c`）或驱动自己维护的环形页池。v7.2.7：
+
+```c
+struct sk_buff *build_skb(void *data, unsigned int frag_size)
+{
+	struct sk_buff *skb = __build_skb(data, frag_size);
+
+	if (likely(skb && frag_size)) {
+		skb->head_frag = 1;
+		skb_propagate_pfmemalloc(virt_to_head_page(data), skb);
+	}
+	return skb;
+}
+EXPORT_SYMBOL(build_skb);
+
+/**
+ * build_skb_around - build a network buffer around provided skb
+ * @skb: sk_buff provide by caller, must be memset cleared
+ * @data: data buffer provided by caller
+ * @frag_size: size of data
+```
+
+`frag_size` 是数据缓冲大小，`__build_skb()` 在其上构造 `skb_shared_info`（放在末尾对齐处）；`skb->head_frag = 1` 表示 head 本身是 page frag，释放时会走 `put_page()` 而不是 `kfree()`；`skb_propagate_pfmemalloc()` 把页的 `pfmemalloc` 标记传给 `skb->pfmemalloc`，确保内存回收压力下该页被优先回收。page pool 的价值在于**页的 DMA 映射在多次收发之间复用**，避免每包 `dma_map_single/unmap` 的开销；XDP 的 `XDP_REDIRECT` 也依赖 page pool 的页可以在设备间直接传递。
+
+2. **`napi_alloc_skb()`**：驱动自己没有现成页缓存时的 NAPI 分配入口：
+
+```c
+struct sk_buff *napi_alloc_skb(struct napi_struct *napi, unsigned int len)
+{
+	gfp_t gfp_mask = GFP_ATOMIC | __GFP_NOWARN;
+	struct napi_alloc_cache *nc;
+	struct sk_buff *skb;
+	bool pfmemalloc;
+	void *data;
+
+	DEBUG_NET_WARN_ON_ONCE(!in_softirq());
+	len += NET_SKB_PAD + NET_IP_ALIGN;
+
+	/* If requested length is either too small or too big,
+	 * we use kmalloc() for skb->head allocation.
+	 */
+	if (len <= SKB_WITH_OVERHEAD(SKB_SMALL_HEAD_CACHE_SIZE) ||
+	    len > SKB_WITH_OVERHEAD(PAGE_SIZE) ||
+	    (gfp_mask & (__GFP_DIRECT_RECLAIM | GFP_DMA))) {
+		skb = __alloc_skb(len, gfp_mask, SKB_ALLOC_RX | SKB_ALLOC_NAPI,
+				  NUMA_NO_NODE);
+		if (!skb)
+			goto skb_fail;
+		goto skb_success;
+	}
+
+	len = SKB_HEAD_ALIGN(len);
+
+	if (sk_memalloc_socks())
+		gfp_mask |= __GFP_MEMALLOC;
+
+	local_lock_nested_bh(&napi_alloc_cache.bh_lock);
+	nc = this_cpu_ptr(&napi_alloc_cache);
+
+	data = page_frag_alloc(&nc->page, len, gfp_mask);
+	pfmemalloc = page_frag_cache_is_pfmemalloc(&nc->page);
+	local_unlock_nested_bh(&napi_alloc_cache.bh_lock);
+
+	if (unlikely(!data))
+		return NULL;
+
+	skb = __napi_build_skb(data, len);
+	if (unlikely(!skb)) {
+		skb_free_frag(data);
+		return NULL;
+```
+
+要点：
+
+- `len += NET_SKB_PAD + NET_IP_ALIGN` 预留头部空间；太小的包会走 `__alloc_skb()` 的 kmalloc 头部，太大的包（超过一页可容纳）退回 kmalloc；中间尺寸走 **per-CPU `page_frag_cache`**（`page_frag_alloc()`），从当前 CPU 的碎片页里切一块，减少 `alloc_pages()` 频率；
+- 只能在 softirq 上下文调用（`DEBUG_NET_WARN_ON_ONCE(!in_softirq())`）；`GFP_ATOMIC | __GFP_NOWARN` 表示不会睡眠、失败也不打 OOM 警告；
+- 与 `alloc_skb()` 的区别：`napi_alloc_skb` 明确是 RX/NAPI 专用（带 `SKB_ALLOC_RX | SKB_ALLOC_NAPI` 标记，使用 per-CPU NAPI skb cache），进程上下文发送路径不能拿它当通用分配器。
+
+**页池 vs page_frag 的选择**：小包高 PPS + 驱动支持 page pool → page pool + `build_skb`（零分配、DMA 复用）；不支持 page pool 或包大小跨度大 → `napi_alloc_skb` + page_frag；大包（jumbo）常用 `napi_alloc_frag` + `build_skb` 或页池的大 chunk。两者共同的目标都是让 `skb->head` 来自可复用的页，而不是每包一次 `kmalloc-2k/4k`。
+
+## skb_ext: Sidecar Metadata Without Growing sk_buff
+
+`struct sk_buff` 本身已经很紧凑，但现代协议需要挂很多可选扩展：IPsec `sec_path`、MPTCP 元数据、MCTP flow、bridge 信息等。v7.2.7 用 **`skb_ext`** 统一做 sidecar：
+
+```c
+struct skb_ext {
+	refcount_t refcnt;
+	u8 offset[SKB_EXT_NUM]; /* in chunks of 8 bytes */
+	u8 chunks;		/* same */
+	char data[] __aligned(8);
+};
+```
+
+- `refcnt`：扩展块本身引用计数，`skb_clone()` 时递增；`skb->active_extensions` 是位图，标识当前启用了哪些扩展；
+- `offset[SKB_EXT_NUM]`：每个扩展类型在 `data[]` 里的偏移（按 8 字节 chunk 计）；`chunks` 是总占用 chunk 数；
+- `skb_ext_add(skb, id)` 按需分配/扩容，返回该扩展结构指针；`skb_ext_find()` 只查不建；`__skb_ext_put()` 在 `skb_release_data()` 里释放；
+- 因为 `skb_ext` 是一整块带头部的内存，**clone 时只增加 `refcnt`，修改时需 copy-on-write**（`skb_ext_set`/`__skb_ext_set` 的调用方要处理 unclone）；不理解这个语义直接改 clone 后的扩展会污染原 skb；
+- 排障时 `/proc/slabinfo` 的 `skbuff_ext_cache` 增长可反映扩展分配；若发现某扩展泄漏，追 `skb_ext_add()` 的调用路径而不是 `kfree_skb()`。
+
+## Drop Reasons: Why kfree_skb_reason Matters
+
+`kfree_skb_reason(skb, reason)` 的 `enum skb_drop_reason` 定义在 `include/net/dropreason-core.h`，覆盖从驱动到 socket 的常见丢弃点：
+
+```c
+enum skb_drop_reason {
+	/**
+	 * @SKB_NOT_DROPPED_YET: skb is not dropped yet (used for no-drop case)
+	 */
+	SKB_NOT_DROPPED_YET = 0,
+	/** @SKB_CONSUMED: packet has been consumed */
+	SKB_CONSUMED,
+	/** @SKB_DROP_REASON_NOT_SPECIFIED: drop reason is not specified */
+	SKB_DROP_REASON_NOT_SPECIFIED,
+	/**
+	 * @SKB_DROP_REASON_NO_SOCKET: no valid socket that can be used.
+	 * Reason could be one of three cases:
+	 * 1) no established/listening socket found during lookup process
+	 * 2) no valid request socket during 3WHS process
+	 * 3) no valid child socket during 3WHS process
+	 */
+	SKB_DROP_REASON_NO_SOCKET,
+	/** @SKB_DROP_REASON_SOCKET_CLOSE: socket is close()d */
+	SKB_DROP_REASON_SOCKET_CLOSE,
+	/** @SKB_DROP_REASON_SOCKET_FILTER: dropped by socket filter */
+	SKB_DROP_REASON_SOCKET_FILTER,
+	/** @SKB_DROP_REASON_SOCKET_RCVBUFF: socket receive buff is full */
+	SKB_DROP_REASON_SOCKET_RCVBUFF,
+	/**
+	 * @SKB_DROP_REASON_UNIX_DISCONNECT: recv queue is purged when SOCK_DGRAM
+	 * or SOCK_SEQPACKET socket re-connect()s to another socket or notices
+	 * during send() that the peer has been close()d.
+	 */
+```
+
+- 每个 drop 点都应带**最具体**的 reason（如 `SKB_DROP_REASON_NO_SOCKET` vs `SKB_DROP_REASON_SOCKET_RCVBUFF`），`skb:kfree_skb` tracepoint 与 `dropwatch`/`perf` 统计按 reason 聚合；
+- 上层看到的“丢包”要结合位置区分：驱动 ring 满丢（`ethtool -S`、`rx_dropped`）→ 协议栈丢（`softnet_stat`、`nstat`）→ socket 层丢（`SKB_DROP_REASON_SOCKET_RCVBUFF`/`TCPRcvQDrop`）；
+- 新增 drop 点时优先复用已有枚举，避免自定义一个笼统字符串导致观测不可聚合；用户态 `dropwatch`/BPF 程序读取的是 `arg2`（reason 枚举值），需要对照 v7.2.7 的 `dropreason-core.h` 解码。
+
+## SG, GSO and Checksum Control Block
+
+SKB 的 `skb_shared_info` 同时承载两套“卸载控制块”：
+
+- **GSO/分段**：`gso_size`、`gso_segs`、`gso_type`、`gso_partial_features`（`skb_shinfo()->gso_partial_features` 与 features 位图）；发送路径据此决定是否 `skb_gso_segment()`，详见 [Offload](/docs/CS/OS/Linux/net/Offload.md)；
+- **校验和**：`ip_summed`（`CHECKSUM_NONE`/`UNNECESSARY`/`COMPLETE`/`PARTIAL`）、`csum_start`/`csum_offset`（`CHECKSUM_PARTIAL` 有效）、`csum_level`（嵌套封装层数）、`csum_not_inet`（CRCs 等非 inet 校验和）；`skb->encapsulation` 表示外层/内层头位置不同，`skb_set_inner_transport_header()` 与 `skb_reset_inner_headers()` 用于 tunnel 场景；
+- **frags 与 ubuf**：`skb_shinfo()->frags[]` 是 page frags，`nr_frags` 受 `MAX_SKB_FRAGS` 限制；`skb_copy_ubufs()` 是 zerocopy 发送（MSG_ZEROCOPY）与转发场景的兜底：
+
+```c
+int skb_copy_ubufs(struct sk_buff *skb, gfp_t gfp_mask)
+{
+	int num_frags = skb_shinfo(skb)->nr_frags;
+	struct page *page, *head = NULL;
+	int i, order, psize, new_frags;
+	u32 d_off;
+
+	if (!skb_frags_readable(skb))
+		return -EFAULT;
+
+	if (skb_shared(skb) || skb_unclone(skb, gfp_mask))
+		return -EINVAL;
+
+	if (!num_frags)
+		goto release;
+
+	/* We might have to allocate high order pages, so compute what minimum
+	 * page order is needed.
+	 */
+	order = 0;
+	while ((PAGE_SIZE << order) * MAX_SKB_FRAGS < __skb_pagelen(skb))
+		order++;
+	psize = (PAGE_SIZE << order);
+
+	new_frags = (__skb_pagelen(skb) + psize - 1) >> (PAGE_SHIFT + order);
+	for (i = 0; i < new_frags; i++) {
+		page = alloc_pages(gfp_mask | __GFP_COMP, order);
+		if (!page) {
+			while (head) {
+				struct page *next = (struct page *)page_private(head);
+				put_page(head);
+				head = next;
+			}
+			return -ENOMEM;
+		}
+		set_page_private(page, (unsigned long)head);
+		head = page;
+	}
+
+	page = head;
+	d_off = 0;
+```
+
+`skb_copy_ubufs()` 把用户页（`ubuf_info` 引用的用户内存页）复制成内核普通页 frags，原因是某些路径（如转发到另一个 netns/设备、某些驱动的线性化要求）不能继续引用用户页；函数会拒绝 `skb_shared()` 或 `skb_unclone()` 失败的 skb，并可能分配高阶聚合页（`get_order` 计算 `order`）来容纳所有 frags。看到 `skb_copy_ubufs()` 被频繁调用，通常意味着 zerocopy 发送在某个中间设备/协议层被迫退化成拷贝，需要检查路径上是否经过 veth/tun/不支持 SG 的设备。
+
+## Quick Reference: Where Each Field Matters
+
+| 场景 | 关键字段/函数 | 说明 |
+| :-- | :-- | :-- |
+| RX 驱动收包 | `build_skb`/`napi_build_skb`/`napi_alloc_skb` | 选择 page pool 或 page_frag，决定 head 是否 `head_frag` |
+| 克隆/转发 | `skb_clone`、`skb_shared_info.dataref` | 只增引用；改头部/数据前 `skb_unclone`/`pskb_expand_head` |
+| GSO 发送 | `skb_is_gso`、`gso_type`、`gso_size` | 不满足设备能力时 `skb_gso_segment` 软件分段 |
+| 校验和 | `ip_summed`、`csum_start`、`checksum_help` | `CHECKSUM_PARTIAL` 出错时软件补齐并 `skb_warn_bad_offload` |
+| 协议扩展 | `skb_ext_add`/`skb_ext_find`/`active_extensions` | IPsec/MPTCP/MCTP 等 sidecar，clone 走引用计数 |
+| 丢包定位 | `kfree_skb_reason` + `skb_drop_reason` | `skb:kfree_skb` trace 与 dropwatch 聚合 |
+
 ## Links
 
 - [网络知识地图](/docs/CS/OS/Linux/net/README.md)

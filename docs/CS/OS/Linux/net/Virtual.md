@@ -284,9 +284,440 @@ tcpdump -i any -e -nn              # 带以太网头，观察 VLAN tag/封装
 
 虚拟设备的计数分散在 netns、bridge、bond、qdisc、vxlan 和物理口多处；排障要沿“发送端 netns → veth 对端 → bridge/VLAN → VXLAN → bond → 物理口”逐跳对齐，不要只看一个 `ip -s link`。
 
+
+## Bridge VLAN Filtering
+
+前面只把 VLAN 当作“打 tag / 剥 tag”。真正的 VLAN-aware bridge 是一套**入口过滤、出口过滤、PVID、untagged/tagged 成员关系与 FDB 键**组成的二层隔离模型，关闭 `vlan_filtering` 时所有帧按默认 VLAN 放行，开启后每个端口都必须显式加入 VLAN 才能收发。
+
+入口入口在 `br_handle_frame_finish()` 之前调用 `br_allowed_ingress()`：
+
+```c
+// net/bridge/br_vlan.c
+bool br_allowed_ingress(const struct net_bridge *br,
+			struct net_bridge_vlan_group *vg, struct sk_buff *skb,
+			u16 *vid, u8 *state,
+			struct net_bridge_vlan **vlan)
+{
+	/* If VLAN filtering is disabled on the bridge, all packets are
+	 * permitted.
+	 */
+	*vlan = NULL;
+	if (!br_opt_get(br, BROPT_VLAN_ENABLED)) {
+		BR_INPUT_SKB_CB(skb)->vlan_filtered = false;
+		return true;
+	}
+
+	return __allowed_ingress(br, vg, skb, vid, state, vlan);
+}
+```
+
+`__allowed_ingress()` 的处理顺序是：先从帧头或 `skb->vlan_tci` 取 VID；无 tag 或 VID=0 时用端口 PVID 补齐；若端口没有 PVID 则丢；再在端口 VLAN 组里查 VID，要求该 VLAN 的 `state` 允许入口（port state 与 VLAN state 取状态交集）；同时检查 `br_vlan_should_use()`，避免已过期/仅用于隧道元数据的空条目。这一步通过后，`vlan_filtered=true` 会让后续 FDB 查找键从“MAC”变成 **(MAC, VID)**：
+
+- 同一个 MAC 在 VLAN 10 和 VLAN 20 下是两个独立 FDB 条目，MAC 漂移不会被错误当成同一广播域的事；
+- 学习、泛洪、转发都只在对应 VLAN 的成员口集合内进行；`isolated` 端口再叠加端口隔离，防止同 VLAN 内横向访问；
+- 默认 PVID=1、VLAN 1 全端口 untagged，这也是很多“只开了 `vlan_filtering=1` 就把管理口踢下线”的原因：管理口自身没有加入对应 VLAN 的 egress 列表。
+
+出口侧由 `br_handle_vlan()` 决定“带 tag 还是剥 tag”：
+
+```c
+// net/bridge/br_vlan.c
+	/* At this point, we know that the frame was filtered and contains
+	 * a valid vlan id.  If the vlan id has untagged flag set,
+	 * send untagged; otherwise, send tagged.
+	 */
+	br_vlan_get_tag(skb, &vid);
+	v = br_vlan_find(vg, vid);
+	/* Vlan entry must be configured at this point.  The
+	 * only exception is the bridge is set in promisc mode and the
+	 * packet is destined for the bridge device.  In this case
+	 * pass the packet as is.
+	 */
+	if (!v || !br_vlan_should_use(v)) {
+		if ((br->dev->flags & IFF_PROMISC) && skb->dev == br->dev) {
+			goto out;
+		} else {
+			kfree_skb(skb);
+			return NULL;
+		}
+	}
+```
+
+其后的关键逻辑是：条目带 `BRIDGE_VLAN_INFO_UNTAGGED` 且不走 switchdev 转发 offload 时，`__vlan_hwaccel_clear_tag(skb)` 剥掉 tag；否则保留 tag 交给端口/硬件。若端口带 `BR_VLAN_TUNNEL`，则调用 `br_handle_egress_vlan_tunnel()` 把 VID 写进隧道元数据（VXLAN 多租户桥常用）。
+
+配置与排障要逐项对齐：
+
+```bash
+ip link set br0 type bridge vlan_filtering 1
+bridge vlan add dev eth0 vid 10 pvid untagged
+bridge vlan add dev eth1 vid 10 untagged
+bridge vlan add dev vxlan0 vid 10
+bridge vlan show                      # 每端口 PVID/untagged/tagged 与 flags
+bridge -c vlan show                   # 压缩输出，只显示配置
+bridge fdb show vlan 10               # 按 VLAN 看 FDB
+bridge vlan tunnel                    # 查看 tunnel metadata 映射
+```
+
+常见坑：
+
+- **只加 tagged 不加 untagged**：来自终端/容器的无 tag 帧入端口时能按 PVID 分类，但从该端口发回去时不剥 tag，终端网卡可能直接丢弃；
+- **VLAN 1 没删干净**：`bridge vlan del dev eth0 vid 1` 才能让端口真正只属于指定 VLAN，否则 untagged 帧默认进 1；
+- **双路径**：既有 `eth0.10` 子接口又让 `eth0` 作为 VLAN-aware bridge 端口，tag 会被处理两次，最好二选一；
+- **FDB 刷不掉**：`bridge fdb del` 要带 `vlan` 与 `self/master` 区分是桥表项还是设备表项；VXLAN 远端条目需要 `bridge fdb del <mac> dev vxlan0 dst <vtep> vni <vni>`；
+- **硬件卸载**：有 switchdev 的网卡把 FDB/VLAN 下到硬件后，`bridge fdb show` 看 `offload` 标志；改软件配置前先确认硬件表项同步。
+
+## Bonding and Team Modes
+
+bonding 与 team 都是把多成员口聚合成一个 `net_device`，但定位不同：bonding 历史久、模式多、内核内实现完整；team 把策略搬到用户态 `teamd`，内核只保留轻量快速路径，适合需要动态策略/健康检查的部署。
+
+### Bonding Mode Matrix
+
+| mode | 名称 | 发送选路 | 接收/说明 | 交换机要求 |
+| --- | --- | --- | --- | --- |
+| 0 | balance-rr | 逐包轮询 | 接收端可能出现乱序；大流会拆散 | 静态聚合或每口独立 |
+| 1 | active-backup | 只有 primary 发 | 备口不参与收发，故障切换；可 `fail_over_mac` | 无需交换机聚合 |
+| 2 | balance-xor | 按 `xmit_hash_policy` 哈希选口 | 同一流固定走同一口，保序 | 静态聚合/LACP 均可配合 |
+| 3 | broadcast | 所有口复制发送 | 对端会收到重复帧，容错演示用 | 任意 |
+| 4 | 802.3ad | L2/L3/L4 哈希选口 | LACP 协商聚合器，链路状态联动 | 必须 LACP（active） |
+| 5 | balance-tlb | 发送按成员负载分流 | 接收靠当前 primary；需 `ethtool -K` 支持 | 无需聚合，对端按源 MAC 回 |
+| 6 | balance-alb | 发送负载均衡 + 接收 ARP 协商分流 | 需要驱动支持修改接收过滤；无需交换机配置 | 无需聚合，但需对端 ARP 行为配合 |
+
+`xmit_hash_policy` 只在 mode 2/4 等哈希选路模式生效。v7.2.7 的默认 `layer2` 只用源/目的 MAC；`layer2+3` 混合 IP，`layer3+4` 叠加端口，`encap2+3`/`encap3+4` 解析内层隧道字段，`vlan+srcmac` 用 VLAN 加源 MAC。选路的本质是把流拆成哈希：
+
+```c
+// drivers/net/bonding/bond_main.c
+static u32 __bond_xmit_hash(struct bonding *bond, struct sk_buff *skb, const void *data,
+			    __be16 l2_proto, int mhoff, int nhoff, int hlen)
+{
+	struct flow_keys flow;
+	u32 hash;
+
+	if (bond->params.xmit_policy == BOND_XMIT_POLICY_VLAN_SRCMAC)
+		return bond_vlan_srcmac_hash(skb, data, mhoff, hlen);
+
+	if (bond->params.xmit_policy == BOND_XMIT_POLICY_LAYER2 ||
+	    !bond_flow_dissect(bond, skb, data, l2_proto, nhoff, hlen, &flow))
+		return bond_eth_hash(skb, data, mhoff, hlen);
+
+	if (bond->params.xmit_policy == BOND_XMIT_POLICY_LAYER23 ||
+	    bond->params.xmit_policy == BOND_XMIT_POLICY_ENCAP23) {
+		hash = bond_eth_hash(skb, data, mhoff, hlen);
+	} else {
+		if (flow.icmp.id)
+			memcpy(&hash, &flow.icmp, sizeof(hash));
+		else
+			memcpy(&hash, &flow.ports.ports, sizeof(hash));
+	}
+
+	return bond_ip_hash(hash, &flow, bond->params.xmit_policy);
+}
+```
+
+这段解释了两个常见现象：**单条 TCP 流永远只走一条成员口**（除非开 mode 0/3），所谓“聚合翻倍”只对多流有效；**ICMP 用 id 而不是端口参与哈希**，所以 `ping` 也按 flow 固定，不会乱跳。LACP（802.3ad）除了哈希，还要求成员口协商到同一个 aggregator（`actor/partner` 状态），LACP 未起来的成员口不会进入 active 集合；交换机两端必须同为 active LACP，不能一端 static 一端 active。
+
+排障先看 bond 状态文件，再对照交换机：
+
+```bash
+cat /proc/net/bonding/bond0           # 模式、MII、LACP、成员状态、hash policy
+ip -d link show bond0                 # bond mode、xmit_hash_policy、min_links
+ethtool -S bond0 | head               # bond 与成员统计（不同驱动字段不同）
+cat /sys/class/net/bond0/bonding/slaves
+echo +eth2 > /sys/class/net/bond0/bonding/slaves   # 在线加成员
+```
+
+### Team Modes and Difference
+
+team 的模式以 `struct team_mode` 注册，当前内核内置五种：`roundrobin`、`activebackup`、`broadcast`、`random`、`loadbalance`。它们的 `transmit()` 回调决定选哪个口，`lag_tx_type` 告诉上层 LAG 语义（如 `NETDEV_LAG_TX_TYPE_ACTIVEBACKUP`、`NETDEV_LAG_TX_TYPE_HASH`）：
+
+```c
+// drivers/net/team/team_mode_roundrobin.c
+static const struct team_mode rr_mode = {
+	.kind		= "roundrobin",
+	.owner		= THIS_MODULE,
+	.priv_size	= sizeof(struct rr_priv),
+	.ops		= &rr_mode_ops,
+	.lag_tx_type	= NETDEV_LAG_TX_TYPE_ROUNDROBIN,
+};
+```
+
+`loadbalance` 模式把选口策略（哈希、BPF/L3/L4 字段、每端口队列映射）交给用户态 `teamd` 下发；`activebackup` 支持 `prio`、`sticky`、`send_arp` 等选项由 `teamd` 配置。与 bonding 相比：
+
+- bonding 所有模式在内核，故障检测用 MII/ARPMON/NSNA（`miimon`、`arp_interval`），语义固定；
+- team 的 Netlink 接口是通用属性/选项模型，`teamd` 可自定义 link watch、runner、队列映射，内核不绑死模式逻辑；
+- 两者都通过 `rx_handler` 把成员收到的帧改 `skb->dev` 为聚合口向上交付；发包都在 `ndo_start_xmit` 选成员口；
+- 现代部署中 LACP 优先用 bonding 802.3ad（成熟、可预测），需要 LACP 以外的动态健康检查或精细分流再考虑 team。
+
+## Generic Tunnels: IPIP, GRE, Geneve
+
+除了 VXLAN，内核还有三类常见三层/二层隧道，它们共享“外层 tunnel device + 内层 skb + 外层路由查询”的骨架，差异在封装头与是否带状态。
+
+| 隧道 | 内层载荷 | 外层协议/端口 | 关键字段 | 典型用途 |
+| --- | --- | --- | --- | --- |
+| IPIP | IPv4/IPv6 | IPv4 proto 4（外层 IPv6 时 proto 41 的反向） | 无额外头，仅 IP 头 | 简单 L3 overlay、`ipip0` |
+| GRE | IPv4/IPv6/二层帧（gretap） | IP proto 47 | flags、proto、key、seq、csum | 点对点隧道、EVPN VXLAN 外层的 GRE 备选 |
+| Geneve | 二层/三层 | UDP 6081 | 8 字节基本头 + TLV options | OVS/云网络，需要携带元数据 |
+| SIT | IPv6 in IPv4 | IPv4 proto 41 | 无额外头 | 6rd/ISATAP 过渡 |
+
+它们的通用配置入口是 `ip_tunnel`（IPv4）与 `ip6_tnl`（IPv6），每个 tunnel device 保存对端地址、TTL、TOS/DS、DF、`collect_md`（外部元数据提供目标）等。
+
+```c
+// net/ipv4/ip_tunnel.c
+void ip_tunnel_xmit(struct sk_buff *skb, struct net_device *dev,
+		    const struct iphdr *tnl_params, u8 protocol)
+{
+	struct ip_tunnel *tunnel = netdev_priv(dev);
+	struct ip_tunnel_info *tun_info = NULL;
+	const struct iphdr *inner_iph;
+	unsigned int max_headroom;	/* The extra header space needed */
+	struct rtable *rt = NULL;		/* Route to the other host */
+	__be16 payload_protocol;
+	bool use_cache = false;
+	struct flowi4 fl4;
+	bool md = false;
+	bool connected;
+	int err_count;
+	u8 tos, ttl;
+	__be32 dst;
+	__be16 df;
+
+	inner_iph = (const struct iphdr *)skb_inner_network_header(skb);
+	connected = (tunnel->parms.iph.daddr != 0);
+	payload_protocol = skb_protocol(skb, true);
+
+	memset(&(IPCB(skb)->opt), 0, sizeof(IPCB(skb)->opt));
+
+	dst = tnl_params->daddr;
+	if (dst == 0) {
+		/* NBMA tunnel */
+```
+
+读这段需要理解 **connected 与 NBMA 两个分支**：配置了固定对端（`connected=true`）时可缓存外层路由；对端为 0（NBMA，如 GRE 多端点或 `collect_md`）时，每次从 skb 的 `skb_tunnel_info()`（tc/OVS/eBPF 写入 `IP_TUNNEL_INFO_TX` 元数据）或内部 IP 头解析目的地址，无法缓存路由，开销更大。`max_headroom` 用于给内层 skb 预留外层 IP+隧道头空间，不够时调用 `pskb_expand_head()` 复制 headroom；这是大包隧道性能差的主要原因之一。
+
+`collect_md`（metadata mode）是 Geneve/OVS 的关键：单一 `geneve` 设备不绑定固定 VNI/远端，每个包由 `skb_tunnel_info()` 携带 VNI、option、目的 IP、dst_cache，出向查路由后封装：
+
+```c
+// drivers/net/geneve.c
+static int geneve_xmit_skb(struct sk_buff *skb, struct net_device *dev,
+			   struct geneve_dev *geneve,
+			   const struct ip_tunnel_info *info)
+{
+	struct geneve_sock *gs4 = rcu_dereference(geneve->sock4);
+	const struct ip_tunnel_key *key = &info->key;
+	struct rtable *rt;
+	bool use_cache;
+	__u8 tos, ttl;
+	__be16 df = 0;
+	__be32 saddr;
+	__be16 sport;
+	int err;
+
+	if (skb_vlan_inet_prepare(skb, geneve->cfg.inner_proto_inherit))
+		return -EINVAL;
+
+	if (!gs4)
+		return -EIO;
+
+	use_cache = ip_tunnel_dst_cache_usable(skb, info);
+	tos = geneve_get_dsfield(skb, dev, info, &use_cache);
+	sport = udp_flow_src_port(geneve->net, skb,
+				  geneve->cfg.port_min,
+				  geneve->cfg.port_max, true);
+
+	rt = udp_tunnel_dst_lookup(skb, dev, geneve->net, 0, &saddr,
+				   &info->key,
+				   sport, geneve->cfg.info.key.tp_dst, tos,
+				   use_cache ?
+				   (struct dst_cache *)&info->dst_cache : NULL);
+	if (IS_ERR(rt))
+		return PTR_ERR(rt);
+```
+
+注意 `udp_flow_src_port()` 给 Geneve 外层 UDP 源端口做随机化（按 flow hash 在 port range 内），提升 ECMP 分散度；接收侧通过 UDP encap socket 的 `encap_rcv` 回调进入 `geneve_rx()`，按 VNI 查 `geneve_dev` 后剥离外层，再用 `gro_cells_receive()` 注入协议栈。GRE 没有 UDP 端口，内核用协议号 47 注册 `gre_demux` 分发到具体 tunnel device（`net_id` + 可选 key 匹配），所以 GRE 的 NAT 穿越不如 UDP 封装友好。排障时看 `ip -d link show` 的 `geneve id/remote/port`、`ip tunnel show` 的 `ttl/tos/remote`、`tcpdump -ni any 'udp port 6081'` 与 `ethtool -S` 的 `tx_errors`、MTU/分片计数。
+
+## VXLAN FDB and Data Plane Details
+
+VXLAN 的“MAC 学习”不是被动听流量，而是 **FDB 表项 + remote 列表 + nexthop** 的数据结构，配合学习开关与用户态/控制面写入。
+
+```c
+// drivers/net/vxlan/vxlan_private.h
+/* Forwarding table entry */
+struct vxlan_fdb {
+	struct rhash_head rhnode;
+	struct rcu_head	  rcu;
+	unsigned long	  updated;	/* jiffies */
+	unsigned long	  used;
+	struct list_head  remotes;
+	struct vxlan_fdb_key key;
+	u16		  state;	/* see ndm_state */
+	u16		  flags;	/* see ndm_flags and below */
+	struct list_head  nh_list;
+	struct hlist_node fdb_node;
+	struct nexthop __rcu *nh;
+	struct vxlan_dev  __rcu *vdev;
+};
+```
+
+`vxlan_fdb_key` 是 `{eth_addr[6], vni}`，所以 FDB 是 **(MAC, VNI)** 维度；`remotes` 支持单播多目的地（组播/anycast/多 VTEP 泛洪），`nh` 允许把一个 FDB 条目指向 nexthop group，实现 ECMP/主备。查找函数 `vxlan_find_mac_tx()` 只是在 rhashtable 里查 `(mac, vni)` 并刷新 `used` 时间：
+
+```c
+// drivers/net/vxlan/vxlan_core.c
+static struct vxlan_fdb *vxlan_find_mac_tx(struct vxlan_dev *vxlan,
+					   const u8 *mac, __be32 vni)
+{
+	struct vxlan_fdb *f;
+
+	f = vxlan_find_mac_rcu(vxlan, mac, vni);
+	if (f) {
+		unsigned long now = jiffies;
+
+		if (READ_ONCE(f->used) != now)
+			WRITE_ONCE(f->used, now);
+	}
+
+	return f;
+}
+```
+
+写入统一走 `vxlan_fdb_update()`：
+
+```c
+// drivers/net/vxlan/vxlan_core.c
+int vxlan_fdb_update(struct vxlan_dev *vxlan,
+		     const u8 *mac, union vxlan_addr *ip,
+		     __u16 state, __u16 flags,
+		     __be16 port, __be32 src_vni, __be32 vni,
+		     __u32 ifindex, __u16 ndm_flags, u32 nhid,
+		     bool swdev_notify,
+		     struct netlink_ext_ack *extack)
+{
+	struct vxlan_fdb *f;
+
+	f = vxlan_find_mac(vxlan, mac, src_vni);
+	if (f) {
+		if (flags & NLM_F_EXCL) {
+			netdev_dbg(vxlan->dev,
+				   "lost race to create %pM\n", mac);
+			return -EEXIST;
+		}
+
+		return vxlan_fdb_update_existing(vxlan, ip, state, flags, port,
+						 vni, ifindex, ndm_flags, f,
+						 nhid, swdev_notify, extack);
+	} else {
+		if (!(flags & NLM_F_CREATE))
+			return -ENOENT;
+
+		return vxlan_fdb_update_create(vxlan, mac, ip, state, flags,
+					       port, src_vni, vni, ifindex,
+					       ndm_flags, nhid, swdev_notify,
+					       extack);
+	}
+}
+```
+
+几个必须分清的标志：
+
+- **state**：静态/永久条目用 `NUD_PERMANENT` 或 `NUD_NOARP`；动态学习条目为 `NUD_REACHABLE` 等，按老化时间淘汰；
+- **flags（`ndm_flags`）**：`NTF_SELF` 表示该条目属于 VXLAN 设备自己的 FDB（用户态 `bridge fdb add ... self`）；`NTF_MASTER` 是 bridge 主表项；`NTF_STICKY` 禁止 MAC 迁移覆盖；`NTF_ROUTER` 表示远端是路由器（用于对称 IRB/路由场景）；`NTF_EXT_LEARNED` 来自外部控制面（EVPN 等），内核不会用数据面学习覆盖用户态添加的条目（`NTF_VXLAN_ADDED_BY_USER` 检查）；
+- **src_vni 与 vni**：`src_vni` 用于对称 IRB 的源 VNI 查找键，普通 L2 overlay 两者相同；EVPN 多租户要分清楚；
+- **nexthop**：带 `nhid` 的条目不能动态学习（`vxlan_fdb_update_existing()` 明确拒绝把 nexthop FDB 改为 dynamic），且 `NLM_F_APPEND` 对 nexthop 条目无效。
+
+数据面发送 `vxlan_xmit()` 先查 `(内层目的 MAC, VNI)`，未命中查全零 MAC 的泛洪项；泛洪项可以配组播地址，也可以配多个远端 IP 列表或 nexthop group。远端 `struct vxlan_rdst` 包含 `remote_ip`、`remote_port`、`remote_vni`、`remote_ifindex` 和 `dst_cache`；每次封装前 `vxlan_xmit_one()` 查/用 `dst_cache` 的外层路由，缓存按 remote IP + 出口设备 + mark 维度失效。接收侧 `vxlan_rcv()` 在外层 UDP encap 回调里查 `(ifindex, VNI)` 得到 `vxlan_dev`，验证保留位，剥 VXLAN/GPE 头，按配置做 ECN 解封装与 `vxlan_snoop()` 源学习；`VXLAN_F_LEARN` 关闭时数据面不写 FDB，完全依赖控制面（EVPN 常见）。`VXLAN_F_LOCALBYPASS` 允许同主机同 VNI 的 vxlan 端口直接通过本地 FDB 短路，减少外层回环；`REMCSUM` 把内层校验和补偿下沉到接收端，适合内层校验和可延迟的场景。
+
+排障 VXLAN 不要只看 `ip neigh`；应按“FDB → 远端 → underlay 路由 → 外层封装/MTU”顺序：
+
+```bash
+bridge fdb show dev vxlan0 | grep -v permanent   # 学习/静态远端条目
+bridge fdb show dev vxlan0 dst 192.0.2.10         # 按 VTEP 过滤
+ip -d link show vxlan0                            # vni、local、port、learning、dstport
+ip route get 192.0.2.10                           # underlay 路由与出口 MTU
+ip link show vxlan0                               # mtu / qdisc / state
+```
+
+## netkit: The Modern veth
+
+netkit 是 v7.2.7 中较新的虚拟以太网设备（`drivers/net/netkit.c`），定位是 **veth 的现代替代品**：成对或单设备模式、支持 BPF `tc`/XDP 多程序挂载、L2/L3 模式、XDP/AF_XDP 支持与更可控的 headroom。它与 veth 最大区别是：**可配置 `NETKIT_L3` 模式**（默认），在设备层直接按三层语义转发，省去每包以太网头与二层校验开销；`NETKIT_L2` 才保留以太网帧语义（需要配置 MAC 地址）。
+
+```c
+// drivers/net/netkit.c
+static netdev_tx_t netkit_xmit(struct sk_buff *skb, struct net_device *dev)
+{
+	struct bpf_net_context __bpf_net_ctx, *bpf_net_ctx;
+	struct netkit *nk = netkit_priv(dev);
+	enum netkit_action ret = READ_ONCE(nk->policy);
+	netdev_tx_t ret_dev = NET_XMIT_SUCCESS;
+	const struct bpf_mprog_entry *entry;
+	struct net_device *peer;
+	int len = skb->len;
+
+	bpf_net_ctx = bpf_net_ctx_set(&__bpf_net_ctx);
+	rcu_read_lock();
+	peer = rcu_dereference(nk->peer);
+	if (unlikely(!peer || !(peer->flags & IFF_UP) ||
+		     !pskb_may_pull(skb, ETH_HLEN) ||
+		     skb_orphan_frags(skb, GFP_ATOMIC)))
+		goto drop;
+	netkit_prep_forward(skb, !net_eq(dev_net(dev), dev_net(peer)),
+			    nk->scrub);
+	eth_skb_pkt_type(skb, peer);
+	skb->dev = peer;
+	entry = rcu_dereference(nk->active);
+	if (entry)
+		ret = netkit_run(entry, skb, ret);
+	switch (ret) {
+	case NETKIT_NEXT:
+	case NETKIT_PASS:
+		eth_skb_pull_mac(skb);
+		skb_postpull_rcsum(skb, eth_hdr(skb), ETH_HLEN);
+		if (likely(__netif_rx(skb) == NET_RX_SUCCESS)) {
+			dev_sw_netstats_tx_add(dev, 1, len);
+			dev_sw_netstats_rx_add(peer, len);
+		} else {
+			goto drop_stats;
+		}
+		break;
+	case NETKIT_REDIRECT:
+		dev_sw_netstats_tx_add(dev, 1, len);
+		skb_do_redirect(skb);
+		break;
+	case NETKIT_DROP:
+	default:
+drop:
+		kfree_skb(skb);
+drop_stats:
+		dev_core_stats_tx_dropped_inc(dev);
+		ret_dev = NET_XMIT_DROP;
+		break;
+	}
+	rcu_read_unlock();
+	bpf_net_ctx_clear(&bpf_net_ctx);
+	return ret_dev;
+}
+```
+
+关键行为：
+
+- `peer` 是设备创建时绑定的对端（pair 模式）或 NULL（single 模式）；发包前检查 peer up，不同 netns 时 `netkit_prep_forward(..., true, scrub)` 会清理元数据/scrub 防止跨 namespace 信息泄漏；
+- `active` 是 BPF `mprog` 链，返回 `NETKIT_PASS/NEXT/REDIRECT/DROP/DEFAULT`，等价于在虚拟设备入口挂了一组 tc/XDP 程序，但不需要单独 `tc filter`；`NETKIT_NEXT` 与 `NETKIT_PASS` 在这个收包路径语义一致；
+- `eth_skb_pull_mac()` 后直接 `__netif_rx()` 注入对端协议栈，走 NAPI/GRO；没有物理 DMI/DMA，纯软件；
+- XDP/AF_XDP：`netkit_xsk()` 与 `netkit_xsk_wakeup()` 把 XSK pool 绑到 peer 的物理设备侧（pair 模式下 primary/peer 限制），支持把 XDP 程序挂到 netkit 并把 Zero-copy 队列暴露给 AF_XDP——这是 netkit 相对 veth 的主要卖点；
+- 创建命令（iproute2 支持 `type netkit`）：`ip link add nk0 type netkit peer name nk1 mode l3`，`ip link set nk1 netns <pid>`；`ip -d link show` 看 `mode l3/l2`、`primary` 与 `scrub`。
+
+与 veth 对比：veth 始终有以太网头、支持 `NETIF_F_GSO_*` 但 XDP 通常只能 generic（除非驱动/内核支持 veth XDP），每对 veth 默认 1 个队列且创建后队列数固定；netkit 默认 L3、可选 L2、可多队列 `numrxqueues`、可挂 BPF mprog、AF_XDP zero-copy、并支持 headroom 配置。容器 CNI 或 KubeVirt 场景若以三层转发为主，netkit 能减少每包 L2 处理与部分校验；需要 L2 广播/ARP 语义时仍选 veth。
+
+<div style="text-align: center;">
+
+![虚拟网络设备 P2：VLAN、bond、隧道与 netkit](../img/linux-net-virtual-p2.svg)
+
+</div>
+
+<p style="text-align: center;">图 3. 虚拟网络 P2 深化：bridge 入口/出口 VLAN 过滤、bonding 哈希选路、隧道封装（IPIP/GRE/Geneve/VXLAN）与 netkit 的 BPF mprog 收发路径。</p>
+
+
 ## Links
 
 - [netfilter](/docs/CS/OS/Linux/net/netfilter.md) — bridge netfilter 与 NAT
+- [Offload](/docs/CS/OS/Linux/net/Offload.md) — GSO/GRO 与虚拟设备 features 求交
+- [UDP](/docs/CS/OS/Linux/net/UDP.md) — VXLAN/Geneve 的 UDP 封装与 GRO
 - [Qdisc](/docs/CS/OS/Linux/net/Qdisc.md)
 - [socket](/docs/CS/OS/Linux/net/socket.md)
 - [namespace](/docs/CS/OS/Linux/namespace.md)

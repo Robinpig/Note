@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1134" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1145" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="760" fill="#FCFBF6"/>
+  <rect width="1200" height="760" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">MPTCP：一个 meta socket，多条 TCP 子流，DSN 统一排序</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜应用看到 inet_connection_sock；元层管 DSN/重传/调度，子流各自拥塞窗口</text>
+  <rect x="36" y="82" width="1128" height="250" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① 发送侧：元 socket 调度到子流</text>
+  <rect x="52" y="118" width="182" height="116" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="118" width="166" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="137" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">应用 send()</text>
+  <text x="63" y="152" font-size="6.8" fill="#33414F" text-anchor="start">写入数据</text>
+  <text x="63" y="165.5" font-size="6.8" fill="#33414F" text-anchor="start">meta socket</text>
+  <text x="63" y="179" font-size="6.8" fill="#33414F" text-anchor="start">DSN 连续分配</text>
+  <rect x="258" y="118" width="242" height="116" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="266" y="118" width="226" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="268" y="137" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">mptcp_sock</text>
+  <text x="269" y="152" font-size="6.8" fill="#33414F" text-anchor="start">inet_connection_sock sk</text>
+  <text x="269" y="165.5" font-size="6.8" fill="#33414F" text-anchor="start">write_seq / snd_nxt</text>
+  <text x="269" y="179" font-size="6.8" fill="#33414F" text-anchor="start">recovery 重传队列</text>
+  <text x="269" y="192.5" font-size="6.8" fill="#33414F" text-anchor="start">local_key/token</text>
+  <rect x="524" y="118" width="250" height="116" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="532" y="118" width="234" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="534" y="137" font-size="7.9" fill="#22303C" text-anchor="start" font-weight="700">mptcp_subflow_get_send</text>
+  <text x="535" y="152" font-size="6.7" fill="#33414F" text-anchor="start">遍历 active 子流</text>
+  <text x="535" y="165" font-size="6.7" fill="#33414F" text-anchor="start">linger = wmem/pacing_rate</text>
+  <text x="535" y="178" font-size="6.7" fill="#33414F" text-anchor="start">选排空时间最短</text>
+  <text x="535" y="191" font-size="6.7" fill="#33414F" text-anchor="start">无 active 才退回 backup</text>
+  <rect x="798" y="118" width="170" height="116" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="806" y="118" width="154" height="3" rx="2" fill="#2B7A78"/>
+  <text x="808" y="137" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">subflow 1</text>
+  <text x="809" y="152" font-size="6.8" fill="#33414F" text-anchor="start">普通 TCP sock</text>
+  <text x="809" y="165.5" font-size="6.8" fill="#33414F" text-anchor="start">独立四元组/窗口</text>
+  <text x="809" y="179" font-size="6.8" fill="#33414F" text-anchor="start">MP_JOIN 建立</text>
+  <rect x="980" y="118" width="164" height="116" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="988" y="118" width="148" height="3" rx="2" fill="#C08A2E"/>
+  <text x="990" y="137" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">subflow 2</text>
+  <text x="991" y="152" font-size="6.8" fill="#33414F" text-anchor="start">backup 或另一路径</text>
+  <text x="991" y="165.5" font-size="6.8" fill="#33414F" text-anchor="start">独立拥塞控制</text>
+  <text x="991" y="179" font-size="6.8" fill="#33414F" text-anchor="start">共享 sk_wmem_queued</text>
+  <path d="M234 176 L258 176" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M500 176 L524 176" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M774 176 L798 176" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M968 176 L980 176" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="52" y="270" font-size="7.5" fill="#33414F" text-anchor="start">子流窗口不足时不丢数据：mptcp_data_frag 留在元层队列，稍后重调度；某子流故障可由 recovery 重注入。</text>
+  <text x="52" y="296" font-size="7.5" fill="#33414F" text-anchor="start">调度不是平均分摊：快路径 linger 更小优先选，慢路径只在 backlog 足够大时参与，避免拖住快链路（BLEST 思路）。</text>
+  <rect x="36" y="348" width="560" height="226" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="370" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② 连接与选项</text>
+  <rect x="52" y="384" width="528" height="174" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="384" width="512" height="3" rx="2" fill="#2B7A78"/>
+  <text x="62" y="403" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">四个阶段</text>
+  <text x="63" y="418" font-size="7.2" fill="#33414F" text-anchor="start">MP_CAPABLE 三次握手交换 key；对端不支持则 fallback</text>
+  <text x="63" y="438" font-size="7.2" fill="#33414F" text-anchor="start">MP_JOIN 建子流：token 找到 meta socket + HMAC</text>
+  <text x="63" y="458" font-size="7.2" fill="#33414F" text-anchor="start">数据阶段 DSS 携带 DSN / ACK / 接收窗口</text>
+  <text x="63" y="478" font-size="7.2" fill="#33414F" text-anchor="start">ADD_ADDR / MP_PRIO / MP_FAIL / MP_FASTCLOSE</text>
+  <text x="63" y="498" font-size="7.2" fill="#33414F" text-anchor="start">限流：ip mptcp limits set subflows N add_addr_accepted M</text>
+  <rect x="612" y="348" width="552" height="226" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="628" y="370" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ 路径管理与观测</text>
+  <rect x="628" y="384" width="520" height="174" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="636" y="384" width="504" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="638" y="403" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">endpoint 与工具</text>
+  <text x="639" y="418" font-size="7.2" fill="#33414F" text-anchor="start">signal：ADD_ADDR 通告本端地址</text>
+  <text x="639" y="438" font-size="7.2" fill="#33414F" text-anchor="start">subflow：允许建子流；backup：备份路径</text>
+  <text x="639" y="458" font-size="7.2" fill="#33414F" text-anchor="start">fullmesh / implicit 控制自动建流</text>
+  <text x="639" y="478" font-size="7.2" fill="#33414F" text-anchor="start">ip mptcp endpoint show / limits show</text>
+  <text x="639" y="498" font-size="7.2" fill="#33414F" text-anchor="start">ss -Mani 看子流状态与窗口；nstat MPTcp*</text>
+  <rect x="36" y="590" width="1128" height="130" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="612" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">④ 误区</text>
+  <text x="52" y="640" font-size="7.6" fill="#33414F" text-anchor="start">MPTCP 不等带宽翻倍：需多条独立路径；共享瓶颈或同网卡多地址通常不聚合。它也不解决单 TCP 四元组被 ECMP 哈希到不同路径造成的乱序。</text>
+  <text x="52" y="668" font-size="7.6" fill="#33414F" text-anchor="start">默认内核 PM 不会为所有地址建子流：必须 ip mptcp endpoint add 且 route 可达；ss 只有一条子流时先查 endpoint 与 limits。</text>
+  <text x="52" y="696" font-size="7.6" fill="#33414F" text-anchor="start">fallback：对端未开/中间盒剥离 TCP option 时退回普通 TCP，应用无感知但也没有多路径收益。</text>
+</svg>

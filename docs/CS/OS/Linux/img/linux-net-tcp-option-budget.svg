@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="790" viewBox="0 0 1200 790" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="993" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1004" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="790" fill="#FCFBF6"/>
+  <rect width="1200" height="790" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">TCP 选项的 40 字节预算：先到先得，装不下就静默跳过</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜SYN 先放协商项，ESTABLISHED 先放每包必带项；tcp_options_write() 用 NOP 残位拼齐 4 字节</text>
+  <rect x="36" y="82" width="1128" height="178" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9.2" fill="#22303C" text-anchor="start" font-weight="700">① 40 字节怎么分：典型组合与优先级</text>
+  <text x="52" y="133" font-size="7.6" fill="#22303C" text-anchor="start" font-weight="700">SYN（典型）</text>
+  <rect x="150" y="116" width="86" height="26" rx="4" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.1" filter="url(#soft)"/>
+  <text x="193" y="133" font-size="6.7" fill="#22303C" text-anchor="middle">MSS 4</text>
+  <rect x="236" y="116" width="258" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.1" filter="url(#soft)"/>
+  <text x="365" y="133" font-size="6.7" fill="#22303C" text-anchor="middle">TS 12</text>
+  <rect x="494" y="116" width="86" height="26" rx="4" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.1" filter="url(#soft)"/>
+  <text x="537" y="133" font-size="6.7" fill="#22303C" text-anchor="middle">WS 4</text>
+  <rect x="580" y="116" width="430" height="26" rx="4" fill="#F1EEE6" stroke="#D9D2C3" stroke-width="0.9"/>
+  <text x="795" y="133" font-size="6.6" fill="#6C7A88" text-anchor="middle">剩余空间（未用）</text>
+  <text x="150" y="158" font-size="6.8" fill="#6C7A88" text-anchor="start">MSS 必带；TS 12 B；WS 4 B；有 TS 时 SACK_PERM 与 TS 共用同一个 32 位字（不额外占字节）</text>
+  <text x="52" y="189" font-size="7.6" fill="#22303C" text-anchor="start" font-weight="700">SYN + MD5</text>
+  <rect x="150" y="172" width="430" height="26" rx="4" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.1" filter="url(#soft)"/>
+  <text x="365" y="189" font-size="6.7" fill="#22303C" text-anchor="middle">MD5 20（对齐）</text>
+  <rect x="580" y="172" width="86" height="26" rx="4" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.1" filter="url(#soft)"/>
+  <text x="623" y="189" font-size="6.7" fill="#22303C" text-anchor="middle">MSS 4</text>
+  <rect x="666" y="172" width="86" height="26" rx="4" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.1" filter="url(#soft)"/>
+  <text x="709" y="189" font-size="6.7" fill="#22303C" text-anchor="middle">WS 4</text>
+  <rect x="752" y="172" width="86" height="26" rx="4" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.1" filter="url(#soft)"/>
+  <text x="795" y="189" font-size="6.7" fill="#22303C" text-anchor="middle">SACK_PERM 4</text>
+  <rect x="838" y="172" width="172" height="26" rx="4" fill="#F1EEE6" stroke="#D9D2C3" stroke-width="0.9"/>
+  <text x="924" y="189" font-size="6.6" fill="#6C7A88" text-anchor="middle">剩余空间（未用）</text>
+  <text x="150" y="214" font-size="6.8" fill="#6C7A88" text-anchor="start">先扣 20 B 对齐 MD5；MD5 分支令 timestamps=false，避免挤爆 40 B</text>
+  <text x="52" y="243" font-size="7.6" fill="#22303C" text-anchor="start" font-weight="700">EST + SACK×2</text>
+  <rect x="150" y="226" width="258" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.1" filter="url(#soft)"/>
+  <text x="279" y="243" font-size="6.7" fill="#22303C" text-anchor="middle">TS 12</text>
+  <rect x="408" y="226" width="430" height="26" rx="4" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.1" filter="url(#soft)"/>
+  <text x="623" y="243" font-size="6.7" fill="#22303C" text-anchor="middle">SACK 20 B（2+8×2 对齐）</text>
+  <rect x="838" y="226" width="172" height="26" rx="4" fill="#F1EEE6" stroke="#D9D2C3" stroke-width="0.9"/>
+  <text x="924" y="243" font-size="6.6" fill="#6C7A88" text-anchor="middle">剩余空间（未用）</text>
+  <text x="150" y="268" font-size="6.8" fill="#6C7A88" text-anchor="start">TS 先占 12 B；余 28 B 能放 (28-4)/8=3 个块，图中放 2 块；空间不足时一个 SACK 都不放</text>
+  <rect x="36" y="276" width="552" height="246" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="298" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② SYN / SYNACK 的预算顺序</text>
+  <rect x="52" y="312" width="520" height="192" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="312" width="504" height="3" rx="2" fill="#C08A2E"/>
+  <text x="62" y="331" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">tcp_syn_options() / tcp_synack_options()</text>
+  <text x="63" y="350" font-size="7.2" fill="#33414F" text-anchor="start">1. MD5 或 AO：必带，先扣；MD5 关闭 TS</text>
+  <text x="63" y="365" font-size="7.2" fill="#33414F" text-anchor="start">2. MSS 4 B：总是发送</text>
+  <text x="63" y="380" font-size="7.2" fill="#33414F" text-anchor="start">3. Timestamp 12 B：系统开关开启就放</text>
+  <text x="63" y="395" font-size="7.2" fill="#33414F" text-anchor="start">4. Window Scale 4 B：系统开关开启就放</text>
+  <text x="63" y="410" font-size="7.2" fill="#33414F" text-anchor="start">5. SACK Permitted：有 TS 时合写，无 TS 占 4 B</text>
+  <text x="63" y="425" font-size="7.2" fill="#33414F" text-anchor="start">6. Fast Open / SMC / MPTCP：看 remaining</text>
+  <text x="63" y="440" font-size="7.2" fill="#33414F" text-anchor="start">7. AccECN / BPF 首部选项：最后尝试</text>
+  <rect x="612" y="276" width="552" height="246" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="628" y="298" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ ESTABLISHED 的预算顺序</text>
+  <rect x="628" y="312" width="520" height="192" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="636" y="312" width="504" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="638" y="331" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">tcp_established_options()</text>
+  <text x="639" y="350" font-size="7.2" fill="#33414F" text-anchor="start">1. MD5 / AO：若启用，先扣</text>
+  <text x="639" y="365" font-size="7.2" fill="#33414F" text-anchor="start">2. Timestamp 12 B：已协商就每包都带</text>
+  <text x="639" y="380" font-size="7.2" fill="#33414F" text-anchor="start">3. MPTCP：优先于 SACK（缺了要退化）</text>
+  <text x="639" y="395" font-size="7.2" fill="#33414F" text-anchor="start">4. SACK 块：min(块数, (remaining-4)/8)</text>
+  <text x="639" y="410" font-size="7.2" fill="#33414F" text-anchor="start">5. AccECN：按计数与协商状态占 2–... B</text>
+  <text x="639" y="425" font-size="7.2" fill="#33414F" text-anchor="start">6. BPF header options：用剩余空间</text>
+  <text x="639" y="440" font-size="7.2" fill="#33414F" text-anchor="start">没空间 -&gt; num_sack_blocks = 0，先保必带项</text>
+  <rect x="36" y="538" width="1128" height="226" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="560" font-size="9.2" fill="#22303C" text-anchor="start" font-weight="700">④ 从「算出长度」到「写到线上」：tcp_options_write() 的指针与残位</text>
+  <rect x="52" y="574" width="344" height="172" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="574" width="328" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="593" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">选项写入是就地串行打包</text>
+  <text x="63" y="609" font-size="7" fill="#33414F" text-anchor="start">ptr 是 __be32 *，每次 *ptr++ = 前进 4 B</text>
+  <text x="63" y="623.4" font-size="7" fill="#33414F" text-anchor="start">TS 通常写 NOP NOP TS 10 + TSval + TSecr</text>
+  <text x="63" y="637.8" font-size="7" fill="#33414F" text-anchor="start">SACK = type/len(4 B) + n × 8 B</text>
+  <text x="63" y="652.2" font-size="7" fill="#33414F" text-anchor="start">WS / MSS / FO / AccECN 按协议顺序写入</text>
+  <text x="63" y="666.6" font-size="7" fill="#33414F" text-anchor="start">th-&gt;doff 由调用方按总头长设置，不在这里改</text>
+  <rect x="420" y="574" width="348" height="172" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="428" y="574" width="332" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="430" y="593" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">leftover NOP 残位：不浪费对齐字节</text>
+  <text x="431" y="609" font-size="7" fill="#33414F" text-anchor="start">leftover_highbyte / leftover_lowbyte 缓存空位</text>
+  <text x="431" y="623.4" font-size="7" fill="#33414F" text-anchor="start">AccECN 字段不足 4 B 时塞入残位</text>
+  <text x="431" y="637.8" font-size="7" fill="#33414F" text-anchor="start">后续 SACK_PERM / WS 尝试并入同一 32 位字</text>
+  <text x="431" y="652.2" font-size="7" fill="#33414F" text-anchor="start">最后仍有残位 -&gt; 补 NOP NOP 对齐字</text>
+  <text x="431" y="666.6" font-size="7" fill="#33414F" text-anchor="start">options 是可变副本，写完清位不改总长度</text>
+  <rect x="792" y="574" width="354" height="172" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="800" y="574" width="338" height="3" rx="2" fill="#2B7A78"/>
+  <text x="802" y="593" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">对其它子系统的影响</text>
+  <text x="803" y="609" font-size="7" fill="#33414F" text-anchor="start">头长增加 -&gt; tcp_header_len 变大，MSS 变小</text>
+  <text x="803" y="623.4" font-size="7" fill="#33414F" text-anchor="start">SACK 块越多 -&gt; 接收端反馈越细，但载荷越少</text>
+  <text x="803" y="637.8" font-size="7" fill="#33414F" text-anchor="start">时间戳 12 B -&gt; 换来 PAWS 与 RTTM</text>
+  <text x="803" y="652.2" font-size="7" fill="#33414F" text-anchor="start">MD5/AO -&gt; 认证更强，可能挤掉 TS / SACK</text>
+  <text x="803" y="666.6" font-size="7" fill="#33414F" text-anchor="start">观察：ss -ti 看 mss / wscale / ts / sack</text>
+  <path d="M396 660 L420 660" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M768 660 L792 660" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)"/>
+</svg>

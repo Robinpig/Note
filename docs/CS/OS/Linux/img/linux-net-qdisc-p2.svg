@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="830" viewBox="0 0 1200 830" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2134" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2145" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="830" fill="#FCFBF6"/>
+  <rect width="1200" height="830" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">Qdisc P2：分类器链、CAKE/netem、EDT 与 BQL</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜tcf_proto 按 prio 依次匹配；action 返回 TC_ACT_*；EDT 管时间，BQL 管 in-flight 字节</text>
+  <rect x="36" y="82" width="1128" height="236" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① 分类器 + action：先匹配，后裁决</text>
+  <rect x="52" y="118" width="196" height="174" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="118" width="180" height="3" rx="2" fill="#6C7A88"/>
+  <text x="62" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">tcf_classify</text>
+  <text x="63" y="152" font-size="6.8" fill="#33414F" text-anchor="start">按 prio 遍历 tcf_proto</text>
+  <text x="63" y="173" font-size="6.8" fill="#33414F" text-anchor="start">每个 tp-&gt;classify()</text>
+  <text x="63" y="194" font-size="6.8" fill="#33414F" text-anchor="start">返回 UNSPEC 继续</text>
+  <text x="63" y="215" font-size="6.8" fill="#33414F" text-anchor="start">命中 classid/action 结束</text>
+  <rect x="272" y="118" width="288" height="174" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="280" y="118" width="272" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="282" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">cls_flower</text>
+  <text x="283" y="152" font-size="6.8" fill="#33414F" text-anchor="start">mask 列表 -&gt; 每个 mask 哈希表</text>
+  <text x="283" y="173" font-size="6.8" fill="#33414F" text-anchor="start">skb_flow_dissect 提取 keys</text>
+  <text x="283" y="194" font-size="6.8" fill="#33414F" text-anchor="start">meta/tunnel/ct/hash 字段</text>
+  <text x="283" y="215" font-size="6.8" fill="#33414F" text-anchor="start">FLOW_DISSECTOR_F_STOP_BEFORE_ENCAP</text>
+  <text x="283" y="236" font-size="6.8" fill="#33414F" text-anchor="start">skip_sw 仅硬件 / offload 标记</text>
+  <rect x="584" y="118" width="250" height="174" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="592" y="118" width="234" height="3" rx="2" fill="#C08A2E"/>
+  <text x="594" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">cls_u32</text>
+  <text x="595" y="152" font-size="6.8" fill="#33414F" text-anchor="start">tc_u_hnode 哈希桶</text>
+  <text x="595" y="173" font-size="6.8" fill="#33414F" text-anchor="start">sel keys: mask/value/offshift</text>
+  <text x="595" y="194" font-size="6.8" fill="#33414F" text-anchor="start">匹配 -&gt; ht_down 子表/flowid</text>
+  <text x="595" y="215" font-size="6.8" fill="#33414F" text-anchor="start">TC_U32_MAXDEPTH 栈深度</text>
+  <text x="595" y="236" font-size="6.8" fill="#33414F" text-anchor="start">偏移硬编码，适合少量精确规则</text>
+  <rect x="858" y="118" width="290" height="174" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="866" y="118" width="274" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="868" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">cls_bpf / act_bpf</text>
+  <text x="869" y="152" font-size="6.8" fill="#33414F" text-anchor="start">classid 模式: 返回 classid</text>
+  <text x="869" y="173" font-size="6.8" fill="#33414F" text-anchor="start">direct-action: 返回 TC_ACT_*</text>
+  <text x="869" y="194" font-size="6.8" fill="#33414F" text-anchor="start">ingress push/pop mac_len</text>
+  <text x="869" y="215" font-size="6.8" fill="#33414F" text-anchor="start">act_bpf 未知返回 -&gt; UNSPEC</text>
+  <text x="869" y="236" font-size="6.8" fill="#33414F" text-anchor="start">SHOT 计 drop / REDIRECT 转包</text>
+  <path d="M248 204 L272 204" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M560 204 L584 204" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M834 204 L858 204" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="52" y="310" font-size="7.2" fill="#33414F" text-anchor="start">action 链：ok/pipe 继续，reclassify 回链首，shot 丢包并计 qstats，redirect/mirred 走 dev_queue_xmit/dev_if。</text>
+  <rect x="36" y="344" width="1128" height="214" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="366" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② 三个调度器关注点不同：公平、损伤、时间</text>
+  <rect x="52" y="380" width="350" height="160" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="380" width="334" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="62" y="399" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">CAKE：tin -&gt; flow -&gt; COBALT</text>
+  <text x="63" y="414" font-size="6.8" fill="#33414F" text-anchor="start">diffserv3/4/8 或 besteffort</text>
+  <text x="63" y="433" font-size="6.8" fill="#33414F" text-anchor="start">每 flow COBALT: sojourn + BLUE</text>
+  <text x="63" y="452" font-size="6.8" fill="#33414F" text-anchor="start">ECN / ack-filter / nat dual-*</text>
+  <text x="63" y="471" font-size="6.8" fill="#33414F" text-anchor="start">rate 定点整形 time_next_packet</text>
+  <text x="63" y="490" font-size="6.8" fill="#33414F" text-anchor="start">block 超预算从 overflow_heap 回收</text>
+  <rect x="430" y="380" width="360" height="160" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="438" y="380" width="344" height="3" rx="2" fill="#B03A2E"/>
+  <text x="440" y="399" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">netem：时间戳队列 + 损伤模型</text>
+  <text x="441" y="414" font-size="6.8" fill="#33414F" text-anchor="start">delay/jitter correlation/分布表</text>
+  <text x="441" y="433" font-size="6.8" fill="#33414F" text-anchor="start">loss random/4-state/gemodel</text>
+  <text x="441" y="452" font-size="6.8" fill="#33414F" text-anchor="start">duplicate / corrupt / reorder(gap)</text>
+  <text x="441" y="471" font-size="6.8" fill="#33414F" text-anchor="start">rate + slot 模拟无线帧聚合</text>
+  <text x="441" y="490" font-size="6.8" fill="#33414F" text-anchor="start">GSO 损坏先分段，软件 qdisc</text>
+  <rect x="818" y="380" width="330" height="160" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="826" y="380" width="314" height="3" rx="2" fill="#C08A2E"/>
+  <text x="828" y="399" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">EDT / ETF / FQ</text>
+  <text x="829" y="414" font-size="6.8" fill="#33414F" text-anchor="start">skb-&gt;tstamp = txtime</text>
+  <text x="829" y="433" font-size="6.8" fill="#33414F" text-anchor="start">SO_TXTIME + SCM_TXTIME</text>
+  <text x="829" y="452" font-size="6.8" fill="#33414F" text-anchor="start">CLOCK_TAI；delta 预留 prep 时间</text>
+  <text x="829" y="471" font-size="6.8" fill="#33414F" text-anchor="start">ETF 红黑树按 txtime 排序</text>
+  <text x="829" y="490" font-size="6.8" fill="#33414F" text-anchor="start">FQ 按 sk_pacing_rate 平滑</text>
+  <rect x="36" y="584" width="1128" height="224" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="606" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ BQL：把 in-flight 字节关在驱动门槛内</text>
+  <rect x="52" y="620" width="270" height="172" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="620" width="254" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="639" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">提交侧</text>
+  <text x="63" y="654" font-size="6.8" fill="#33414F" text-anchor="start">ndo_start_xmit</text>
+  <text x="63" y="675" font-size="6.8" fill="#33414F" text-anchor="start">netdev_tx_sent_queue(bytes)</text>
+  <text x="63" y="696" font-size="6.8" fill="#33414F" text-anchor="start">xmit_more -&gt; 只 dql_queued</text>
+  <text x="63" y="717" font-size="6.8" fill="#33414F" text-anchor="start">batch 末再判是否超 limit</text>
+  <text x="63" y="738" font-size="6.8" fill="#33414F" text-anchor="start">超限 -&gt; netif_tx_stop_queue</text>
+  <rect x="350" y="620" width="320" height="172" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="358" y="620" width="304" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="360" y="639" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">dql（每 netdev_queue）</text>
+  <text x="361" y="654" font-size="6.8" fill="#33414F" text-anchor="start">num_queued / num_completed</text>
+  <text x="361" y="675" font-size="6.8" fill="#33414F" text-anchor="start">limit / adj_limit</text>
+  <text x="361" y="696" font-size="6.8" fill="#33414F" text-anchor="start">min_limit / max_limit</text>
+  <text x="361" y="717" font-size="6.8" fill="#33414F" text-anchor="start">slack_hold_time / lowest_slack</text>
+  <text x="361" y="738" font-size="6.8" fill="#33414F" text-anchor="start">inflight = queued-completed</text>
+  <rect x="698" y="620" width="450" height="172" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="706" y="620" width="434" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="708" y="639" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">completion 侧：dql_completed</text>
+  <text x="709" y="654" font-size="6.8" fill="#33414F" text-anchor="start">starved（上一轮 over 且全完成）-&gt; 增大 limit</text>
+  <text x="709" y="675" font-size="6.8" fill="#33414F" text-anchor="start">busy 且有 slack -&gt; 按 lowest_slack 减小</text>
+  <text x="709" y="696" font-size="6.8" fill="#33414F" text-anchor="start">clamp(min_limit, max_limit)</text>
+  <text x="709" y="717" font-size="6.8" fill="#33414F" text-anchor="start">adj_limit = limit + completed</text>
+  <text x="709" y="738" font-size="6.8" fill="#33414F" text-anchor="start">队列空 -&gt; 由 completion/wake 再唤醒 qdisc</text>
+  <text x="709" y="759" font-size="6.8" fill="#33414F" text-anchor="start">观测：sysfs byte_queue_limits/*</text>
+</svg>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1035" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1046" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="760" fill="#FCFBF6"/>
+  <rect width="1200" height="760" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">NAT 的 tuple 视角：SNAT 改源，DNAT 改目的，回包自动反向匹配</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜原始 tuple 永远保留首包五元组；nat 改的是 reply tuple；status 位决定每个方向是否改写</text>
+  <rect x="36" y="82" width="1128" height="236" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① 原始连接与 SNAT 之后的 nf_conn.tuplehash[2]</text>
+  <rect x="52" y="118" width="500" height="184" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="118" width="484" height="3" rx="2" fill="#6C7A88"/>
+  <text x="62" y="136" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">SNAT 前</text>
+  <text x="63" y="152" font-size="7.4" fill="#33414F" text-anchor="start">ORIGINAL：10.0.0.2:34567 -&gt; 198.51.100.1:443</text>
+  <text x="63" y="170" font-size="7.4" fill="#33414F" text-anchor="start">REPLY  ：198.51.100.1:443 -&gt; 10.0.0.2:34567</text>
+  <text x="63" y="188" font-size="7.4" fill="#33414F" text-anchor="start">status：无 IPS_SRC_NAT</text>
+  <text x="63" y="206" font-size="7.4" fill="#33414F" text-anchor="start">首包 POSTROUTING 走 SNAT 规则（-j SNAT --to 203.0.113.5）</text>
+  <rect x="600" y="118" width="546" height="184" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="608" y="118" width="530" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="610" y="136" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">SNAT 后（nat_bysource 绑定外部源端口）</text>
+  <text x="611" y="152" font-size="7.4" fill="#33414F" text-anchor="start">ORIGINAL：10.0.0.2:34567 -&gt; 198.51.100.1:443（保持）</text>
+  <text x="611" y="170" font-size="7.4" fill="#33414F" text-anchor="start">REPLY  ：198.51.100.1:443 -&gt; 203.0.113.5:40000（改）</text>
+  <text x="611" y="188" font-size="7.4" fill="#33414F" text-anchor="start">status：IPS_SRC_NAT | IPS_SRC_NAT_DONE</text>
+  <text x="611" y="206" font-size="7.4" fill="#33414F" text-anchor="start">发出包 src 改为 203.0.113.5:40000；回包 dst 反向改回</text>
+  <text x="52" y="328" font-size="7.4" fill="#33414F" text-anchor="start">SNAT 只改 reply tuple 的 dst 侧；后续回包 198.51.100.1:443 -&gt; 203.0.113.5:40000 命中 REPLY 后，</text>
+  <text x="52" y="339" font-size="7.4" fill="#33414F" text-anchor="start">nf_nat_packet 按 IPS_DST_NAT（翻转后）改写回内网</text>
+  <rect x="36" y="350" width="552" height="346" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="372" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② 回包方向为什么看另一个 status 位</text>
+  <rect x="52" y="386" width="520" height="294" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="386" width="504" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="62" y="404" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">nf_nat_packet(ct, ctinfo, hooknum, skb)</text>
+  <text x="63" y="420" font-size="7.2" fill="#33414F" text-anchor="start">mtype = HOOK2MANIP(hooknum)：PRE/LOCAL_OUT 为 DST</text>
+  <text x="63" y="437.2" font-size="7.2" fill="#33414F" text-anchor="start">                         POST/LOCAL_IN 为 SRC</text>
+  <text x="63" y="454.4" font-size="7.2" fill="#33414F" text-anchor="start">statusbit = (mtype == SRC) ? IPS_SRC_NAT : IPS_DST_NAT</text>
+  <text x="63" y="471.6" font-size="7.2" fill="#33414F" text-anchor="start">if (dir == REPLY) statusbit ^= IPS_NAT_MASK</text>
+  <text x="63" y="488.8" font-size="7.2" fill="#33414F" text-anchor="start">if (!(ct-&gt;status &amp; statusbit)) return ACCEPT;</text>
+  <text x="63" y="506" font-size="7.2" fill="#33414F" text-anchor="start">nf_nat_manip_pkt(skb, ct, mtype, dir):</text>
+  <text x="63" y="523.2" font-size="7.2" fill="#33414F" text-anchor="start">  target = invert(tuplehash[!dir].tuple)</text>
+  <text x="63" y="540.4" font-size="7.2" fill="#33414F" text-anchor="start">  IPv4: 改 saddr/daddr + csum_replace4 + l4 端口/校验和</text>
+  <text x="63" y="557.6" font-size="7.2" fill="#33414F" text-anchor="start">  skb_ensure_writable 先保证可写（可能 unshare）</text>
+  <rect x="612" y="350" width="552" height="346" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="628" y="372" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ 为什么必须依赖 conntrack</text>
+  <rect x="628" y="386" width="520" height="294" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="636" y="386" width="504" height="3" rx="2" fill="#2B7A78"/>
+  <text x="638" y="404" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">NAT 与 conntrack 的强绑定</text>
+  <text x="639" y="420" font-size="7.2" fill="#33414F" text-anchor="start">setup 只允许未确认 ct（nf_ct_is_confirmed 检查）</text>
+  <text x="639" y="437.2" font-size="7.2" fill="#33414F" text-anchor="start">映射存在 nf_conn，不存规则表达式的每次执行结果</text>
+  <text x="639" y="454.4" font-size="7.2" fill="#33414F" text-anchor="start">conntrack -F 等价清 NAT 状态，长连接会断</text>
+  <text x="639" y="471.6" font-size="7.2" fill="#33414F" text-anchor="start">flowtable：首包过 NAT 后，后续流可走 offload</text>
+  <text x="639" y="488.8" font-size="7.2" fill="#33414F" text-anchor="start">notrack（skip conntrack）不能做普通 NAT</text>
+  <text x="639" y="506" font-size="7.2" fill="#33414F" text-anchor="start">helper 改 payload 时要 nfct_seqadj 修正序列号</text>
+  <text x="639" y="523.2" font-size="7.2" fill="#33414F" text-anchor="start">观测：conntrack -L -n 看两行 tuple；</text>
+  <text x="639" y="540.4" font-size="7.2" fill="#33414F" text-anchor="start">      conntrack -S 看 insert_failed/drop/early_drop</text>
+  <rect x="36" y="706" width="1128" height="36" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="729" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">排障先问：这是首包还是已确认连接？出口设备是否变化？DNAT 后是否重路由？</text>
+</svg>

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="880" viewBox="0 0 1200 880" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="997" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1008" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="880" fill="#FCFBF6"/>
+  <rect width="1200" height="880" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">收包状态分派：同一张 tcp_sock，按 sk_state 走进不同的门</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜ESTABLISHED 有快路径，TIME_WAIT 有轻量对象，LISTEN 走半连接；其余状态共用一个 RFC 793 处理器</text>
+  <rect x="370" y="82" width="460" height="36" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="600" y="105" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">命中 sock 后：先按控制块类型/状态分流（tcp_v4_rcv）</text>
+  <rect x="36" y="146" width="270" height="126" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="146" width="254" height="3" rx="2" fill="#B03A2E"/>
+  <text x="46" y="165" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">TCP_TIME_WAIT → 轻量快路径</text>
+  <text x="47" y="181" font-size="6.7" fill="#33414F" text-anchor="start">没有 tcp_sock，只有 inet_timewait_sock</text>
+  <text x="47" y="195" font-size="6.7" fill="#33414F" text-anchor="start">tcp_timewait_state_process()：</text>
+  <text x="47" y="209" font-size="6.7" fill="#33414F" text-anchor="start">  FIN / ACK / RST / 新 SYN 快速裁决</text>
+  <text x="47" y="223" font-size="6.7" fill="#33414F" text-anchor="start">返回 TCP_TW_SYN 时重查 listener 并复用</text>
+  <text x="47" y="237" font-size="6.7" fill="#33414F" text-anchor="start">返回 ACK/RST 则回包，不动完整状态机</text>
+  <path d="M460 118 L170 146" fill="none" stroke="#B03A2E" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="320" y="146" width="285" height="126" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="328" y="146" width="269" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="330" y="165" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">TCP_NEW_SYN_RECV → 半连接转正</text>
+  <text x="331" y="181" font-size="6.7" fill="#33414F" text-anchor="start">命中 request_sock；先切回 req-&gt;rsk_listener</text>
+  <text x="331" y="195" font-size="6.7" fill="#33414F" text-anchor="start">策略/校验和/filter 后进 tcp_check_req()</text>
+  <text x="331" y="209" font-size="6.7" fill="#33414F" text-anchor="start">创建完整 child（初始 TCP_SYN_RECV）</text>
+  <text x="331" y="223" font-size="6.7" fill="#33414F" text-anchor="start">tcp_child_process() 喂入最后一个 ACK</text>
+  <text x="331" y="237" font-size="6.7" fill="#33414F" text-anchor="start">child 进入 ESTABLISHED，唤醒 accept 队列</text>
+  <path d="M520 118 L462 146" fill="none" stroke="#7A5AA6" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="619" y="146" width="262" height="126" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="627" y="146" width="246" height="3" rx="2" fill="#2B7A78"/>
+  <text x="629" y="165" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">TCP_LISTEN → 收 SYN 建请求</text>
+  <text x="630" y="181" font-size="6.7" fill="#33414F" text-anchor="start">tcp_v4_cookie_check()：非 SYN 先试 SYN cookie</text>
+  <text x="630" y="195" font-size="6.7" fill="#33414F" text-anchor="start">否则 tcp_rcv_state_process() 的 LISTEN 分支</text>
+  <text x="630" y="209" font-size="6.7" fill="#33414F" text-anchor="start">只接受无 ACK 的 SYN（拒绝 RST / 带 FIN）</text>
+  <text x="630" y="223" font-size="6.7" fill="#33414F" text-anchor="start">调 icsk_af_ops-&gt;conn_request()（tcp_conn_request）</text>
+  <text x="630" y="237" font-size="6.7" fill="#33414F" text-anchor="start">分配 request_sock，挂半连接队列并回 SYNACK</text>
+  <path d="M680 118 L750 146" fill="none" stroke="#2B7A78" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="895" y="146" width="269" height="126" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="903" y="146" width="253" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="905" y="165" font-size="8.1" fill="#22303C" text-anchor="start" font-weight="700">TCP_ESTABLISHED → 快慢路径</text>
+  <text x="906" y="181" font-size="6.7" fill="#33414F" text-anchor="start">tcp_v4_do_rcv() 直接进 tcp_rcv_established()</text>
+  <text x="906" y="195" font-size="6.7" fill="#33414F" text-anchor="start">pred_flags + seq == rcv_nxt：头部预测快路径</text>
+  <text x="906" y="209" font-size="6.7" fill="#33414F" text-anchor="start">纯 ACK 直接 tcp_ack()；数据直接 tcp_queue_rcv()</text>
+  <text x="906" y="223" font-size="6.7" fill="#33414F" text-anchor="start">乱序/窗口变化/PAWS/URG 退慢路径校验</text>
+  <text x="906" y="237" font-size="6.7" fill="#33414F" text-anchor="start">慢路径最终仍走 tcp_validate_incoming + 入队</text>
+  <path d="M840 118 L1000 146" fill="none" stroke="#2E7D5B" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="320" y="304" width="560" height="58" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="328" y="304" width="544" height="3" rx="2" fill="#C08A2E"/>
+  <text x="330" y="322" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">其余状态（SYN_SENT / FIN_WAIT1/2 / CLOSE_WAIT / CLOSING / LAST_ACK）</text>
+  <text x="331" y="338" font-size="7" fill="#33414F" text-anchor="start">tcp_v4_do_rcv() → tcp_rcv_state_process()：统一跑 RFC 793 的输入处理步骤</text>
+  <path d="M600 272 L600 304" fill="none" stroke="#C08A2E" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="608" y="294" font-size="6.9" fill="#6C7A88" text-anchor="start">非 ESTABLISHED</text>
+  <rect x="36" y="394" width="700" height="334" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="394" width="684" height="3" rx="2" fill="#C08A2E"/>
+  <text x="46" y="416" font-size="8.3" fill="#22303C" text-anchor="start" font-weight="700">tcp_rcv_state_process()：先分流，再校验，再按状态推进</text>
+  <text x="47" y="442" font-size="6.9" fill="#33414F" text-anchor="start">① 早分流：CLOSE 直接丢；LISTEN 只收 SYN → conn_request；SYN_SENT → tcp_rcv_synsent_state_process</text>
+  <text x="47" y="460.2" font-size="6.9" fill="#33414F" text-anchor="start">② SYN_SENT 同时打开：无 ACK 的 SYN 把状态置 TCP_SYN_RECV，回 SYNACK；带 ACK 的 SYN 才走完成连接</text>
+  <text x="47" y="478.4" font-size="6.9" fill="#33414F" text-anchor="start">③ 校验：tcp_validate_incoming() 做 PAWS、序号窗口、RST 合法性（RFC 5961）、SYN challenge ACK</text>
+  <text x="47" y="496.6" font-size="6.9" fill="#33414F" text-anchor="start">④ ACK：tcp_ack() 处理确认、SACK、拥塞；SYN_RECV 的无效 ACK 直接回 RST，关闭态旧 ACK 可容忍</text>
+  <text x="47" y="514.8" font-size="6.9" fill="#33414F" text-anchor="start">⑤ 状态推进 switch：SYN_RECV → ESTABLISHED；FIN_WAIT1 → FIN_WAIT2；CLOSING → TIME_WAIT；LAST_ACK → CLOSED</text>
+  <text x="47" y="533" font-size="6.9" fill="#33414F" text-anchor="start">⑥ 数据阶段：调用 tcp_data_queue() 入队；FIN 在 tcp_data_queue() 里触发 tcp_fin() 做状态迁移</text>
+  <text x="47" y="551.2" font-size="6.9" fill="#33414F" text-anchor="start">⑦ 收尾：tcp_data_snd_check() 顺带推发送；tcp_ack_snd_check() 按延迟 ACK 规则回 ACK</text>
+  <text x="47" y="569.4" font-size="6.9" fill="#33414F" text-anchor="start">返回值不是 0 时，tcp_v4_do_rcv() 会转成 RST 发送（例如非法 ACK / 状态不允许）</text>
+  <rect x="760" y="394" width="404" height="334" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="768" y="394" width="388" height="3" rx="2" fill="#B03A2E"/>
+  <text x="770" y="416" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">校验与拒绝：为什么不是“收到就信”</text>
+  <text x="771" y="442" font-size="6.9" fill="#33414F" text-anchor="start">PAWS：时间戳旧于 ts_recent 的包按 RFC 7323 丢弃</text>
+  <text x="771" y="458.2" font-size="6.9" fill="#33414F" text-anchor="start">序号：完全在窗口外的段不进入状态机，只回 dup ACK</text>
+  <text x="771" y="474.4" font-size="6.9" fill="#33414F" text-anchor="start">RST：只有 seq == rcv_nxt，或 FIN 后 rcv_nxt-1、</text>
+  <text x="771" y="490.6" font-size="6.9" fill="#33414F" text-anchor="start">     SACK 右沿等 tcp_reset_check() 认可的位置才接受</text>
+  <text x="771" y="506.8" font-size="6.9" fill="#33414F" text-anchor="start">其他 RST 一律回 challenge ACK（防盲重置攻击）</text>
+  <text x="771" y="523" font-size="6.9" fill="#33414F" text-anchor="start">已同步状态收到 SYN：回 challenge ACK 并丢弃</text>
+  <text x="771" y="539.2" font-size="6.9" fill="#33414F" text-anchor="start">LISTEN 收到 ACK / RST / 带 FIN 的 SYN：直接丢弃</text>
+  <text x="771" y="555.4" font-size="6.9" fill="#33414F" text-anchor="start">所有丢弃都带 skb drop reason，便于观测计数</text>
+  <text x="40" y="758" font-size="7.2" fill="#6C7A88" text-anchor="start">注意：tcp_rcv_state_process() 的注释写明“处理除 ESTABLISHED 和 TIME_WAIT 外的所有状态”；LISTEN 与 SYN_SENT 也是从这里提前分支出去。</text>
+  <text x="40" y="780" font-size="7.2" fill="#6C7A88" text-anchor="start">正常服务端第三个 ACK：查到 NEW_SYN_RECV → tcp_check_req() 建 child（SYN_RECV）→ tcp_child_process() 喂给 child → child 进 ESTABLISHED。</text>
+  <rect x="36" y="800" width="1128" height="54" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="823" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">一句话：分流靠状态，推进靠事件；ESTABLISHED 追求快，TIME_WAIT 追求省，NEW_SYN_RECV 追求把半连接安全地变成完整连接。</text>
+  <text x="54" y="842" font-size="7.1" fill="#33414F" text-anchor="start">排障对应：ss -tan 的 state 列就是 sk_state；inet_sock_set_state tracepoint / tcp_set_state() 是状态变化的观测点。</text>
+</svg>

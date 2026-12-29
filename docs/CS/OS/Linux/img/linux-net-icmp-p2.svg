@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2101" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2112" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="780" fill="#FCFBF6"/>
+  <rect width="1200" height="780" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">ICMP P2：限速闸门、错误队列、Redirect 与 PMTU 黑洞</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜能发不代表能收到；PMTU 故障先查回程 ICMP 是否被限速/过滤/未生成</text>
+  <rect x="36" y="82" width="1128" height="212" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① 发送闸门：全局桶 -&gt; 每目标桶</text>
+  <rect x="52" y="118" width="182" height="132" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="118" width="166" height="3" rx="2" fill="#6C7A88"/>
+  <text x="62" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">__icmp_send()</text>
+  <text x="63" y="152" font-size="6.8" fill="#33414F" text-anchor="start">触发：差错/重定向</text>
+  <text x="63" y="168" font-size="6.8" fill="#33414F" text-anchor="start">内层 IP+L4</text>
+  <text x="63" y="184" font-size="6.8" fill="#33414F" text-anchor="start">查路由选源地址</text>
+  <rect x="258" y="118" width="250" height="132" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="266" y="118" width="234" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="268" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">icmpv4_global_allow</text>
+  <text x="269" y="152" font-size="6.8" fill="#33414F" text-anchor="start">ratemask 豁免 -&gt; true</text>
+  <text x="269" y="168" font-size="6.8" fill="#33414F" text-anchor="start">否则 icmp_global_allow</text>
+  <text x="269" y="184" font-size="6.8" fill="#33414F" text-anchor="start">令牌桶 icmp_msgs_per_sec</text>
+  <text x="269" y="200" font-size="6.8" fill="#33414F" text-anchor="start">失败 -&gt; RatelimitGlobal</text>
+  <rect x="532" y="118" width="290" height="132" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="540" y="118" width="274" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="542" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">icmpv4_xrlim_allow</text>
+  <text x="543" y="152" font-size="6.8" fill="#33414F" text-anchor="start">apply_ratelimit=false 放行</text>
+  <text x="543" y="167" font-size="6.8" fill="#33414F" text-anchor="start">lo 接口跳过</text>
+  <text x="543" y="182" font-size="6.8" fill="#33414F" text-anchor="start">inet_peer_xrlim_allow</text>
+  <text x="543" y="197" font-size="6.8" fill="#33414F" text-anchor="start">peer 超时 icmp_ratelimit</text>
+  <text x="543" y="212" font-size="6.8" fill="#33414F" text-anchor="start">失败 -&gt; RatelimitHost</text>
+  <rect x="846" y="118" width="302" height="132" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="854" y="118" width="286" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="856" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">放行后</text>
+  <text x="857" y="152" font-size="6.8" fill="#33414F" text-anchor="start">icmp_push_reply 回包</text>
+  <text x="857" y="168" font-size="6.8" fill="#33414F" text-anchor="start">icmp_global_consume 扣令牌</text>
+  <text x="857" y="184" font-size="6.8" fill="#33414F" text-anchor="start">IcmpOut* 计数 +1</text>
+  <text x="857" y="200" font-size="6.8" fill="#33414F" text-anchor="start">失败不占全局桶</text>
+  <path d="M234 184 L258 184" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M508 184 L532 184" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M822 184 L846 184" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="52" y="276" font-size="7.3" fill="#33414F" text-anchor="start">豁免类型：ratemask 中未置位的 type/code 直通（PMTU 相关 type 3 code 4 要保留）；loopback 无限速，容器本机测试会误判。</text>
+  <rect x="36" y="316" width="1128" height="236" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="338" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② 收到后：投递与错误队列</text>
+  <rect x="52" y="352" width="188" height="104" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="352" width="172" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="371" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">icmp_socket_deliver</text>
+  <text x="63" y="386" font-size="6.8" fill="#33414F" text-anchor="start">内层 protocol</text>
+  <text x="63" y="402" font-size="6.8" fill="#33414F" text-anchor="start">校验 ihl*4+8</text>
+  <text x="63" y="418" font-size="6.8" fill="#33414F" text-anchor="start">raw 复制一份</text>
+  <rect x="264" y="352" width="204" height="104" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="272" y="352" width="188" height="3" rx="2" fill="#2B7A78"/>
+  <text x="274" y="371" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">err_handler</text>
+  <text x="275" y="386" font-size="6.8" fill="#33414F" text-anchor="start">tcp_v4_err</text>
+  <text x="275" y="402" font-size="6.8" fill="#33414F" text-anchor="start">udp_err</text>
+  <text x="275" y="418" font-size="6.8" fill="#33414F" text-anchor="start">raw</text>
+  <rect x="492" y="352" width="260" height="104" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="500" y="352" width="244" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="502" y="371" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">IP_RECVERR ?</text>
+  <text x="503" y="386" font-size="6.8" fill="#33414F" text-anchor="start">是 -&gt; ip_icmp_error</text>
+  <text x="503" y="402" font-size="6.8" fill="#33414F" text-anchor="start">   克隆 skb 入错误队列</text>
+  <text x="503" y="418" font-size="6.8" fill="#33414F" text-anchor="start">   ee_type/code/info</text>
+  <text x="503" y="434" font-size="6.8" fill="#33414F" text-anchor="start">否 -&gt; 写 sk_err / 丢弃</text>
+  <rect x="776" y="352" width="372" height="104" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="784" y="352" width="356" height="3" rx="2" fill="#C08A2E"/>
+  <text x="786" y="371" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">应用消费与分叉</text>
+  <text x="787" y="386" font-size="6.8" fill="#33414F" text-anchor="start">recvmsg(MSG_ERRQUEUE) 取 EE</text>
+  <text x="787" y="402" font-size="6.8" fill="#33414F" text-anchor="start">UDP: 隧道无 sk -&gt; encap_err_rcv</text>
+  <text x="787" y="418" font-size="6.8" fill="#33414F" text-anchor="start">Redirect -&gt; ipv4_sk_redirect</text>
+  <text x="787" y="434" font-size="6.8" fill="#33414F" text-anchor="start">ICMP_FRAG_NEEDED -&gt; 更新 PMTU</text>
+  <path d="M240 404 L264 404" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M468 404 L492 404" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M752 404 L776 404" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="52" y="486" font-size="7.3" fill="#33414F" text-anchor="start">错误队列满时 sock_queue_err_skb 失败只释放克隆，不阻塞发包；没开 IP_RECVERR 时 connected UDP 只有 hard error 才写 sk_err。</text>
+  <text x="52" y="514" font-size="7.3" fill="#33414F" text-anchor="start">Redirect 仅做最小校验后走同一 icmp_socket_deliver；是否接受在路由/传输层（accept/secure/shared_media），现代主机建议关。</text>
+  <rect x="36" y="566" width="1128" height="184" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="588" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ PMTU 黑洞最小案例</text>
+  <text x="52" y="616" font-size="7.3" fill="#33414F" text-anchor="start">现象：握手成功，大包（TLS/HTTP 响应）重传超时；小包 ping 正常。路径 MTU 1500-&gt;1400，中间设备丢大包并回 PTB/Frag Needed。</text>
+  <text x="52" y="642" font-size="7.3" fill="#33414F" text-anchor="start">若防火墙全禁 ICMP：发送方持续按 1500 重传 -&gt; 黑洞。抓包看 tcp retrans；nstat 看 IcmpOutFragNeeded/InDestUnreach。</text>
+  <text x="52" y="668" font-size="7.3" fill="#33414F" text-anchor="start">修复：放行 IPv4 type 3 code 4 / ICMPv6 type 2；隧道接口扣外层 MTU；MSS clamp；TCP 可开 tcp_mtu_probing=1（救不了 UDP/QUIC）。</text>
+  <text x="52" y="694" font-size="7.3" fill="#33414F" text-anchor="start">复现/验证：ping -M do -s 1400；tracepath；tcpdump 'icmp or icmp6'；ip route get 看 mtu；ss -tin 看 retrans/rto。</text>
+  <text x="52" y="720" font-size="7.3" fill="#33414F" text-anchor="start">关键区别：ICMPv6 PTB 必须带内层扩展头偏移，ipv6_skip_exthdr 解析失败会被丢；IPv6 最小 MTU 1280，PTB 低于它通常忽略。</text>
+</svg>

@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1009" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1020" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="760" fill="#FCFBF6"/>
+  <rect width="1200" height="760" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">关闭路径：close() 不只是发一个 FIN</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜tcp_close_state() 查转移表；有未读数据或 SO_LINGER=0 会直接 RST；FIN_WAIT2 可降级成 timewait 块</text>
+  <rect x="36" y="84" width="556" height="246" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="108" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① 主动关闭：tcp_close() / tcp_shutdown(SHUT_WR)</text>
+  <rect x="70" y="126" width="132" height="38" rx="7" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="136" y="148" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700">ESTABLISHED</text>
+  <rect x="270" y="126" width="132" height="38" rx="7" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="336" y="148" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700">FIN_WAIT1</text>
+  <rect x="270" y="190" width="132" height="38" rx="7" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="336" y="212" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700">FIN_WAIT2</text>
+  <rect x="270" y="258" width="132" height="38" rx="7" fill="#FFF8F6" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="336" y="280" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700">TIME_WAIT</text>
+  <path d="M202 145 L270 145" fill="none" stroke="#4B5B6B" stroke-width="1.7" marker-end="url(#ar)"/>
+  <text x="204" y="136" font-size="6.9" fill="#6C7A88" text-anchor="start">close / FIN</text>
+  <path d="M336 164 L336 190" fill="none" stroke="#4B5B6B" stroke-width="1.7" marker-end="url(#ar)"/>
+  <text x="344" y="181" font-size="6.9" fill="#6C7A88" text-anchor="start">收 ACK</text>
+  <path d="M336 228 L336 258" fill="none" stroke="#4B5B6B" stroke-width="1.7" marker-end="url(#ar)"/>
+  <text x="344" y="247" font-size="6.9" fill="#6C7A88" text-anchor="start">收 FIN / 回 ACK</text>
+  <rect x="470" y="258" width="104" height="38" rx="7" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="522" y="280" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700">CLOSING</text>
+  <path d="M402 145 C 470 145, 515 205, 522 258" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="430" y="172" font-size="6.8" fill="#6C7A88" text-anchor="start">同时收 FIN</text>
+  <path d="M470 277 L402 277" fill="none" stroke="#4B5B6B" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="420" y="270" font-size="6.7" fill="#6C7A88" text-anchor="start">收 ACK</text>
+  <rect x="612" y="84" width="552" height="246" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="630" y="108" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② 被动关闭：收 FIN → CLOSE_WAIT，等应用 close()</text>
+  <rect x="650" y="126" width="132" height="38" rx="7" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="716" y="148" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700">ESTABLISHED</text>
+  <rect x="850" y="126" width="132" height="38" rx="7" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="916" y="148" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700">CLOSE_WAIT</text>
+  <rect x="850" y="196" width="132" height="38" rx="7" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="916" y="218" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700">LAST_ACK</text>
+  <rect x="650" y="258" width="132" height="38" rx="7" fill="#F8F5EE" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="716" y="280" font-size="8" fill="#22303C" text-anchor="middle" font-weight="700">CLOSED</text>
+  <path d="M782 145 L850 145" fill="none" stroke="#4B5B6B" stroke-width="1.7" marker-end="url(#ar)"/>
+  <text x="786" y="136" font-size="6.9" fill="#6C7A88" text-anchor="start">收 FIN / 回 ACK</text>
+  <path d="M916 164 L916 196" fill="none" stroke="#4B5B6B" stroke-width="1.7" marker-end="url(#ar)"/>
+  <text x="924" y="185" font-size="6.9" fill="#6C7A88" text-anchor="start">应用 close / FIN</text>
+  <path d="M850 215 C 790 215, 790 250, 782 258" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="684" y="240" font-size="6.9" fill="#6C7A88" text-anchor="start">收 ACK</text>
+  <rect x="36" y="350" width="540" height="210" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="350" width="524" height="3" rx="2" fill="#C08A2E"/>
+  <text x="46" y="370" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">tcp_close_state()：查表决定“切到哪”和“要不要发 FIN”</text>
+  <text x="47" y="394" font-size="7" fill="#33414F" text-anchor="start">new_state[] 每项 = 新状态 | TCP_ACTION_FIN</text>
+  <text x="47" y="409.8" font-size="7" fill="#33414F" text-anchor="start">ESTABLISHED → FIN_WAIT1 | FIN</text>
+  <text x="47" y="425.6" font-size="7" fill="#33414F" text-anchor="start">SYN_RECV    → FIN_WAIT1 | FIN（握手中关闭也发 FIN）</text>
+  <text x="47" y="441.4" font-size="7" fill="#33414F" text-anchor="start">CLOSE_WAIT  → LAST_ACK  | FIN</text>
+  <text x="47" y="457.2" font-size="7" fill="#33414F" text-anchor="start">SYN_SENT    → CLOSE（取消未完成连接）</text>
+  <text x="47" y="473" font-size="7" fill="#33414F" text-anchor="start">TIME_WAIT / LISTEN / CLOSED → CLOSE（不再发 FIN）</text>
+  <text x="47" y="488.8" font-size="7" fill="#33414F" text-anchor="start">FIN_WAIT1 / FIN_WAIT2 / CLOSING / LAST_ACK 保持不变</text>
+  <rect x="622" y="350" width="542" height="210" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="630" y="350" width="526" height="3" rx="2" fill="#B03A2E"/>
+  <text x="632" y="370" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">close() 的三条捷径：什么时候不发 FIN 而发 RST</text>
+  <text x="633" y="394" font-size="7" fill="#33414F" text-anchor="start">接收队列还有应用没读走的数据：tcp_close() 记 data_was_unread，</text>
+  <text x="633" y="409.8" font-size="7" fill="#33414F" text-anchor="start">直接 tcp_set_state(CLOSE) + tcp_send_active_reset()，避免丢数据后假装正常关闭</text>
+  <text x="633" y="425.6" font-size="7" fill="#33414F" text-anchor="start">SO_LINGER 且 l_linger == 0：tcp_disconnect()，立即 RST，不等待缓冲数据</text>
+  <text x="633" y="441.4" font-size="7" fill="#33414F" text-anchor="start">已经处于 TCP_CLOSE（例如被 reset 过）：跳过 FIN，直接进销毁流程</text>
+  <text x="633" y="457.2" font-size="7" fill="#33414F" text-anchor="start">否则正常路径：tcp_send_fin() 把 FIN 贴在写队列尾部 skb 上，或单独分配一个带 FIN 的空 skb</text>
+  <rect x="36" y="580" width="1128" height="146" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="44" y="580" width="1112" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="46" y="600" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">关闭之后：为什么进程退出了连接还在</text>
+  <text x="47" y="624" font-size="6.9" fill="#33414F" text-anchor="start">tcp_close() 发送 FIN 后调用 sock_orphan()：socket 与 fd 解绑，成为孤儿；close() 默认不阻塞到挥手结束（除非 SO_LINGER 正等待）</text>
+  <text x="47" y="641" font-size="6.9" fill="#33414F" text-anchor="start">FIN_WAIT2：若 tcp_fin_time() 不大于 TCP_TIMEWAIT_LEN（60 秒），tcp_time_wait(sk, TCP_FIN_WAIT2, tmo) 把 tcp_sock 降级成轻量 tcp_timewait_sock；收到 FIN 后把 tw_substate 改成 TIME_WAIT 并重设 60 秒</text>
+  <text x="47" y="658" font-size="6.9" fill="#33414F" text-anchor="start">FIN_WAIT2 若 linger2 &lt; 0：直接 RST 结束；若 tcp_fin_time() 大于 60 秒：保留完整 sock 并用 keepalive timer 等到期；超过 tcp_max_orphans / 内存压力时也会被 RST 提前清理</text>
+  <text x="47" y="675" font-size="6.9" fill="#33414F" text-anchor="start">TIME_WAIT：固定 TCP_TIMEWAIT_LEN（60 秒），保留四元组在 ehash 中，收重复 FIN 回 ACK，收新 SYN 可按序号/时间戳返回 TCP_TW_SYN 复用；tcp_tw_reuse 可让主动建连复用 TIME_WAIT（条件在 tcp_twsk_unique()）</text>
+  <text x="47" y="692" font-size="6.9" fill="#33414F" text-anchor="start">SO_LINGER 与 close()：l_onoff=0 默认后台挥手；l_onoff=1, l_linger&gt;0 阻塞等发送完/超时；l_onoff=1, l_linger=0 立即 RST</text>
+  <text x="40" y="742" font-size="7.1" fill="#6C7A88" text-anchor="start">读法：左侧看正常挥手，右侧看被动方；中间是状态转移表，底部是关闭后对象还在干什么。</text>
+</svg>

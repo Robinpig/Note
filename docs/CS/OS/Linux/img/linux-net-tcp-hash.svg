@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="810" viewBox="0 0 1200 810" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="971" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="982" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="810" fill="#FCFBF6"/>
+  <rect width="1200" height="810" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">TCP 的四张表：一张全身份表、两张绑定表、一张监听表</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜收包要按四元组找连接，发包要判断端口能否绑定；两类问题由不同的表回答</text>
+  <rect x="42" y="84" width="548" height="252" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="50" y="84" width="532" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="52" y="106" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">① ehash：全身份连接表（收包第一站）</text>
+  <text x="53" y="130" font-size="7" fill="#33414F" text-anchor="start">键：net + 本地 addr/port + 对端 addr/port + bound_dev_if</text>
+  <text x="53" y="146" font-size="7" fill="#33414F" text-anchor="start">对象：ESTABLISHED / SYN_SENT / FIN_WAIT* 等全身份 sock</text>
+  <text x="53" y="162" font-size="7" fill="#33414F" text-anchor="start">也放 TIME_WAIT 与 NEW_SYN_RECV：收尾对象、半连接对象都按四元组命中</text>
+  <text x="53" y="178" font-size="7" fill="#33414F" text-anchor="start">哈希：inet_ehashfn() = 本地端口 + __inet_ehashfn(laddr, faddr, fport, secret + net_mix)</text>
+  <text x="53" y="194" font-size="7" fill="#33414F" text-anchor="start">结构：inet_ehash_bucket 的 hlist_nulls 链 + 每桶 spinlock；读者 RCU 无锁遍历</text>
+  <text x="53" y="210" font-size="7" fill="#33414F" text-anchor="start">读侧先比 sk-&gt;sk_hash，再 inet_match()；refcount_inc_not_zero 后再复查一次</text>
+  <text x="53" y="226" font-size="7" fill="#33414F" text-anchor="start">删改可并发：nulls 尾标记记录桶号，发现槽位被挪走就从头重查</text>
+  <rect x="610" y="84" width="548" height="252" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="618" y="84" width="532" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="620" y="106" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">② lhash2：监听表（只看本地地址与端口）</text>
+  <text x="621" y="130" font-size="7" fill="#33414F" text-anchor="start">键：net + 本地绑定地址 + 本地端口（ipv4_portaddr_hash）</text>
+  <text x="621" y="146" font-size="7" fill="#33414F" text-anchor="start">对象：TCP_LISTEN 的 sock；监听者从不指定对端，所以表里没有对端字段</text>
+  <text x="621" y="162" font-size="7" fill="#33414F" text-anchor="start">查找顺序：先用报文目的地址查精确桶，再用 INADDR_ANY 通配桶查一次</text>
+  <text x="621" y="178" font-size="7" fill="#33414F" text-anchor="start">桶内用 compute_score() 打分：绑定设备 +2、PF_INET +1、incoming_cpu 命中 +1</text>
+  <text x="621" y="194" font-size="7" fill="#33414F" text-anchor="start">同分时先到先得；SO_REUSEPORT 组在胜出候选上再做一次组内选择</text>
+  <text x="621" y="210" font-size="7" fill="#33414F" text-anchor="start">BPF sk_lookup 程序可以在查表之前重定向到别的监听者</text>
+  <text x="621" y="226" font-size="7" fill="#33414F" text-anchor="start">只有本地端口 + 地址，才能同时容纳 0.0.0.0:80 与 10.0.0.1:80 两个监听</text>
+  <rect x="42" y="356" width="548" height="244" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="50" y="356" width="532" height="3" rx="2" fill="#2B7A78"/>
+  <text x="52" y="378" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">③ bhash：按本地端口管的绑定表（发包前用）</text>
+  <text x="53" y="402" font-size="7" fill="#33414F" text-anchor="start">键：net + 本地端口 + l3mdev；对象是 inet_bind_bucket</text>
+  <text x="53" y="417.6" font-size="7" fill="#33414F" text-anchor="start">每个桶记录「哪些 socket 绑了这个本地端口」，以及 fastreuse / fastreuseport 标记</text>
+  <text x="53" y="433.2" font-size="7" fill="#33414F" text-anchor="start">bind()/connect() 先在这里判断端口冲突；显式 bind 会同时看地址是否冲突</text>
+  <text x="53" y="448.8" font-size="7" fill="#33414F" text-anchor="start">自动选源端口时，fastreuse 让端口可以快速被多个 socket 共享，避免每次扫全链</text>
+  <text x="53" y="464.4" font-size="7" fill="#33414F" text-anchor="start">只按端口聚合，所以不能单独回答「这个地址 + 端口是否已被占用」</text>
+  <text x="53" y="480" font-size="7" fill="#33414F" text-anchor="start">与 ehash 不同，bhash 管的是“身份还没定”的绑定阶段，连接建立后仍需进 ehash</text>
+  <rect x="610" y="356" width="548" height="244" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="618" y="356" width="532" height="3" rx="2" fill="#C08A2E"/>
+  <text x="620" y="378" font-size="8.4" fill="#22303C" text-anchor="start" font-weight="700">④ bhash2：按本地地址 + 端口兜底（精确冲突）</text>
+  <text x="621" y="402" font-size="7" fill="#33414F" text-anchor="start">键：net + 本地端口 + 本地地址（sk_rcv_saddr）+ l3mdev；对象是 inet_bind2_bucket</text>
+  <text x="621" y="417.6" font-size="7" fill="#33414F" text-anchor="start">作用：在 bhash 的端口粒度之外补一层地址粒度，让 bind 冲突判定变精确</text>
+  <text x="621" y="433.2" font-size="7" fill="#33414F" text-anchor="start">__inet_hash_connect() 选完端口后，会创建/找到对应 bind2 桶并把 socket 挂进去</text>
+  <text x="621" y="448.8" font-size="7" fill="#33414F" text-anchor="start">bhash 负责快速判断“端口能不能复用”，bhash2 负责“地址 + 端口是否冲突”</text>
+  <text x="621" y="464.4" font-size="7" fill="#33414F" text-anchor="start">高并发短连接场景里，端口扫描与冲突检查都绕不开这两张表</text>
+  <text x="621" y="480" font-size="7" fill="#33414F" text-anchor="start">sysctl_ip_local_port_step_width 让扫描步长在端口空间内随机跳，降低热点碰撞</text>
+  <rect x="42" y="622" width="1116" height="158" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="58" y="646" font-size="9.2" fill="#22303C" text-anchor="start" font-weight="700">把四张表放回路径里：收包查 ehash → lhash2；发包查 bhash / bhash2 → 写 ehash</text>
+  <rect x="64" y="672" width="190" height="56" rx="7" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="159" y="694" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">收到 TCP 包</text>
+  <text x="159" y="712" font-size="6.9" fill="#6C7A88" text-anchor="middle">四元组在 skb 中</text>
+  <rect x="326" y="672" width="200" height="56" rx="7" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="426" y="694" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">查 ehash</text>
+  <text x="426" y="712" font-size="6.9" fill="#6C7A88" text-anchor="middle">全身份连接命中</text>
+  <rect x="598" y="672" width="210" height="56" rx="7" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="703" y="694" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">查 lhash2</text>
+  <text x="703" y="712" font-size="6.9" fill="#6C7A88" text-anchor="middle">未命中才找 listener</text>
+  <rect x="880" y="672" width="220" height="56" rx="7" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="990" y="694" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">仍无 socket</text>
+  <text x="990" y="712" font-size="6.9" fill="#6C7A88" text-anchor="middle">校验和通过则回 RST</text>
+  <path d="M254 700 L326 700" fill="none" stroke="#4B5B6B" stroke-width="1.7" marker-end="url(#ar)"/>
+  <path d="M526 700 L598 700" fill="none" stroke="#4B5B6B" stroke-width="1.7" marker-end="url(#ar)"/>
+  <path d="M808 700 L880 700" fill="none" stroke="#4B5B6B" stroke-width="1.7" marker-end="url(#ar)"/>
+  <rect x="64" y="744" width="190" height="26" rx="7" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="159" y="766" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">bind() / connect()</text>
+  <text x="159" y="784" font-size="6.9" fill="#6C7A88" text-anchor="middle"></text>
+  <text x="272" y="761" font-size="7.2" fill="#33414F" text-anchor="start">查 bhash（端口）→ bhash2（地址+端口）→ 选端口 → 写入 bhash/bhash2 与 ehash</text>
+  <path d="M254 757 L272 757" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)"/>
+</svg>

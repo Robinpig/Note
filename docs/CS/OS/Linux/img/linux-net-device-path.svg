@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1101" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1112" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="800" fill="#FCFBF6"/>
+  <rect width="1200" height="800" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">网络设备驱动数据面：发送最后一公里与接收第一公里</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜net_device_ops 把协议栈与 DMA ring 接起来；NAPI 把中断变成有预算的轮询</text>
+  <rect x="36" y="82" width="1128" height="248" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① 发送：qdisc -&gt; dev_hard_start_xmit -&gt; ndo_start_xmit</text>
+  <rect x="52" y="118" width="200" height="92" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="118" width="184" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">协议栈出口</text>
+  <text x="63" y="152" font-size="7" fill="#33414F" text-anchor="start">ip_output / ip6_xmit</text>
+  <text x="63" y="165" font-size="7" fill="#33414F" text-anchor="start">neigh_resolve_output</text>
+  <text x="63" y="178" font-size="7" fill="#33414F" text-anchor="start">dev_queue_xmit()</text>
+  <rect x="276" y="118" width="200" height="92" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="284" y="118" width="184" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="286" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">qdisc</text>
+  <text x="287" y="152" font-size="7" fill="#33414F" text-anchor="start">__dev_queue_xmit</text>
+  <text x="287" y="165" font-size="7" fill="#33414F" text-anchor="start">enqueue / dequeue</text>
+  <text x="287" y="178" font-size="7" fill="#33414F" text-anchor="start">队列停则不再出队</text>
+  <rect x="500" y="118" width="210" height="92" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="508" y="118" width="194" height="3" rx="2" fill="#2B7A78"/>
+  <text x="510" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">dev_hard_start_xmit</text>
+  <text x="511" y="152" font-size="7" fill="#33414F" text-anchor="start">xmit_one()</text>
+  <text x="511" y="165" font-size="7" fill="#33414F" text-anchor="start">dev_queue_xmit_nit</text>
+  <text x="511" y="178" font-size="7" fill="#33414F" text-anchor="start">GSO 不合格先分段</text>
+  <rect x="734" y="118" width="204" height="92" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="742" y="118" width="188" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="744" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">ndo_start_xmit</text>
+  <text x="745" y="152" font-size="7" fill="#33414F" text-anchor="start">SKB 入 TX ring</text>
+  <text x="745" y="165" font-size="7" fill="#33414F" text-anchor="start">DMA map + doorbell</text>
+  <text x="745" y="178" font-size="7" fill="#33414F" text-anchor="start">返回 OK/BUSY</text>
+  <rect x="962" y="118" width="182" height="92" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="970" y="118" width="166" height="3" rx="2" fill="#C08A2E"/>
+  <text x="972" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">TX completion</text>
+  <text x="973" y="152" font-size="7" fill="#33414F" text-anchor="start">中断/NAPI 回收</text>
+  <text x="973" y="165" font-size="7" fill="#33414F" text-anchor="start">skb 释放</text>
+  <text x="973" y="178" font-size="7" fill="#33414F" text-anchor="start">netif_tx_wake_queue</text>
+  <path d="M252 164 L276 164" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M476 164 L500 164" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M710 164 L734 164" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M938 164 L962 164" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="52" y="238" font-size="7.6" fill="#33414F" text-anchor="start">关键约束：ndo_start_xmit() 不可睡眠，必须快速返回；NETDEV_TX_BUSY 由 qdisc 重试，ring 长期满则 netif_tx_stop_queue()</text>
+  <text x="52" y="264" font-size="7.6" fill="#33414F" text-anchor="start">xmit_one() 在成功后调用 dev_queue_xmit_nit() 给 AF_PACKET 抓包；GSO SKB 若设备不支持 TSO，会先 skb_gso_segment()</text>
+  <text x="52" y="290" font-size="7.6" fill="#33414F" text-anchor="start">watchdog：txq-&gt;trans_start 长时间不更新 -&gt; dev_watchdog() -&gt; ndo_tx_timeout() -&gt; 驱动 reset ring 并唤醒队列</text>
+  <rect x="36" y="350" width="1128" height="280" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="372" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② 接收：MSI-X 中断 -&gt; NAPI poll -&gt; 协议栈</text>
+  <rect x="52" y="386" width="204" height="104" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="386" width="188" height="3" rx="2" fill="#B03A2E"/>
+  <text x="62" y="405" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">硬中断</text>
+  <text x="63" y="420" font-size="7" fill="#33414F" text-anchor="start">MSI-X vector</text>
+  <text x="63" y="433" font-size="7" fill="#33414F" text-anchor="start">napi_schedule_prep</text>
+  <text x="63" y="446" font-size="7" fill="#33414F" text-anchor="start">__napi_schedule()</text>
+  <rect x="280" y="386" width="204" height="104" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="288" y="386" width="188" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="290" y="405" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">NET_RX_SOFTIRQ</text>
+  <text x="291" y="420" font-size="7" fill="#33414F" text-anchor="start">net_rx_action</text>
+  <text x="291" y="433" font-size="7" fill="#33414F" text-anchor="start">budget 分配</text>
+  <text x="291" y="446" font-size="7" fill="#33414F" text-anchor="start">time_squeeze 统计</text>
+  <rect x="508" y="386" width="220" height="104" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="516" y="386" width="204" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="518" y="405" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">napi-&gt;poll(budget)</text>
+  <text x="519" y="420" font-size="7" fill="#33414F" text-anchor="start">读 RX ring descriptor</text>
+  <text x="519" y="433" font-size="7" fill="#33414F" text-anchor="start">DMA unmap / page_pool</text>
+  <text x="519" y="446" font-size="7" fill="#33414F" text-anchor="start">build_skb 构造 skb</text>
+  <rect x="752" y="386" width="196" height="104" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="760" y="386" width="180" height="3" rx="2" fill="#2B7A78"/>
+  <text x="762" y="405" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">GRO</text>
+  <text x="763" y="420" font-size="7" fill="#33414F" text-anchor="start">napi_gro_receive</text>
+  <text x="763" y="433" font-size="7" fill="#33414F" text-anchor="start">dev_gro_receive</text>
+  <text x="763" y="446" font-size="7" fill="#33414F" text-anchor="start">同流合并成大 SKB</text>
+  <rect x="972" y="386" width="172" height="104" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="980" y="386" width="156" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="982" y="405" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">协议栈</text>
+  <text x="983" y="420" font-size="7" fill="#33414F" text-anchor="start">netif_receive_skb</text>
+  <text x="983" y="433" font-size="7" fill="#33414F" text-anchor="start">ip_rcv / IPv6</text>
+  <text x="983" y="446" font-size="7" fill="#33414F" text-anchor="start">tcp/udp 输入</text>
+  <path d="M256 438 L280 438" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M484 438 L508 438" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M728 438 L752 438" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M948 438 L972 438" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="52" y="516" font-size="7.6" fill="#33414F" text-anchor="start">poll 处理完预算内包数：无剩余工作 -&gt; napi_complete_done() 重新开中断；仍有包 -&gt; 返回 budget，让 net_rx_action 继续排入 softirq</text>
+  <text x="52" y="542" font-size="7.6" fill="#33414F" text-anchor="start">NAPI 顺序：ndo_open() 里 napi_enable()；ndo_stop() 必须先 napi_disable() 再 free_irq 与释放 ring</text>
+  <text x="52" y="568" font-size="7.6" fill="#33414F" text-anchor="start">poll 中不得睡眠；内存分配必须用 GFP_ATOMIC / napi_alloc_skb / page_pool，不能走可睡眠 GFP_KERNEL 路径</text>
+  <rect x="36" y="650" width="1128" height="124" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="672" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ 三个诊断面</text>
+  <rect x="52" y="686" width="340" height="76" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="686" width="324" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="705" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">ethtool -g/-l/-c/-S</text>
+  <text x="63" y="720" font-size="7" fill="#33414F" text-anchor="start">ring 大小、队列数、中断合并</text>
+  <text x="63" y="733" font-size="7" fill="#33414F" text-anchor="start">驱动私有统计：rx_dropped/tx_busy</text>
+  <text x="63" y="746" font-size="7" fill="#33414F" text-anchor="start">link、固件、reset 计数</text>
+  <rect x="416" y="686" width="352" height="76" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="424" y="686" width="336" height="3" rx="2" fill="#C08A2E"/>
+  <text x="426" y="705" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">/proc/net/softnet_stat</text>
+  <text x="427" y="720" font-size="6.8" fill="#33414F" text-anchor="start">processed / dropped / time_squeeze</text>
+  <text x="427" y="732" font-size="6.8" fill="#33414F" text-anchor="start">dropped 增长 -&gt; backlog 满</text>
+  <text x="427" y="744" font-size="6.8" fill="#33414F" text-anchor="start">time_squeeze -&gt; 预算/调度压力</text>
+  <rect x="792" y="686" width="352" height="76" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="800" y="686" width="336" height="3" rx="2" fill="#B03A2E"/>
+  <text x="802" y="705" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">dmesg + watchdog</text>
+  <text x="803" y="720" font-size="6.8" fill="#33414F" text-anchor="start">NETDEV WATCHDOG</text>
+  <text x="803" y="732" font-size="6.8" fill="#33414F" text-anchor="start">tx_timeout -&gt; ndo_tx_timeout</text>
+  <text x="803" y="744" font-size="6.8" fill="#33414F" text-anchor="start">link up/down 与 reset 记录</text>
+</svg>

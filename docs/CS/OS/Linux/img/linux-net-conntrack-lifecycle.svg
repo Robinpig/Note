@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="790" viewBox="0 0 1200 790" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1001" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1012" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="790" fill="#FCFBF6"/>
+  <rect width="1200" height="790" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">conntrack 的一条连接：创建不发布，确认才入表，超时/GC 才删除</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜nf_conn 有 original/reply 两个 tuple；IPS_CONFIRMED 是查找可见的分界线</text>
+  <rect x="36" y="82" width="1128" height="170" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① 首包：nf_conntrack_in -&gt; resolve_normal_ct -&gt; init_conntrack（未确认）</text>
+  <rect x="52" y="118" width="248" height="116" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="118" width="232" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="136" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">① 查表</text>
+  <text x="63" y="152" font-size="7" fill="#33414F" text-anchor="start">取五元组 tuple</text>
+  <text x="63" y="166" font-size="7" fill="#33414F" text-anchor="start">按 (tuple, zone, net) 查全局哈希</text>
+  <text x="63" y="180" font-size="7" fill="#33414F" text-anchor="start">ORIGINAL / zone reply 两路</text>
+  <text x="63" y="194" font-size="7" fill="#33414F" text-anchor="start">未命中 -&gt; 新建</text>
+  <rect x="324" y="118" width="248" height="116" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="332" y="118" width="232" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="334" y="136" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">② 分配 nf_conn</text>
+  <text x="335" y="152" font-size="7" fill="#33414F" text-anchor="start">nf_ct_invert_tuple 得 reply</text>
+  <text x="335" y="166" font-size="7" fill="#33414F" text-anchor="start">__nf_conntrack_alloc</text>
+  <text x="335" y="180" font-size="7" fill="#33414F" text-anchor="start">refcount = 1，挂到 skb-&gt;_nfct</text>
+  <text x="335" y="194" font-size="7" fill="#33414F" text-anchor="start">对其它 CPU 不可见</text>
+  <rect x="596" y="118" width="248" height="116" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="604" y="118" width="232" height="3" rx="2" fill="#2B7A78"/>
+  <text x="606" y="136" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">③ 协议跟踪</text>
+  <text x="607" y="152" font-size="7" fill="#33414F" text-anchor="start">TCP/UDP/ICMP tracker</text>
+  <text x="607" y="166" font-size="7" fill="#33414F" text-anchor="start">更新状态与 timeout</text>
+  <text x="607" y="180" font-size="7" fill="#33414F" text-anchor="start">返回 -NF_REPEAT 则重建</text>
+  <text x="607" y="194" font-size="7" fill="#33414F" text-anchor="start">NEVER 直接入哈希</text>
+  <rect x="868" y="118" width="278" height="116" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="876" y="118" width="262" height="3" rx="2" fill="#6C7A88"/>
+  <text x="878" y="136" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">④ 失败后的两条路</text>
+  <text x="879" y="152" font-size="7" fill="#33414F" text-anchor="start">包被后续 filter DROP -&gt; 释放</text>
+  <text x="879" y="166" font-size="7" fill="#33414F" text-anchor="start">未确认不留表项</text>
+  <text x="879" y="180" font-size="7" fill="#33414F" text-anchor="start">skb 释放 -&gt; refcount 归零</text>
+  <text x="879" y="194" font-size="7" fill="#33414F" text-anchor="start">对表零污染</text>
+  <path d="M300 176 L324 176" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M572 176 L596 176" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M844 176 L868 176" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="36" y="268" width="1128" height="248" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="290" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② 末端 confirm：从私有对象到全局可见（同一连接只插一次）</text>
+  <rect x="52" y="304" width="250" height="198" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="304" width="234" height="3" rx="2" fill="#C08A2E"/>
+  <text x="62" y="322" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">__nf_conntrack_confirm</text>
+  <text x="63" y="338" font-size="7" fill="#33414F" text-anchor="start">只对 ORIGINAL 方向执行</text>
+  <text x="63" y="353" font-size="7" fill="#33414F" text-anchor="start">nf_conntrack_double_lock()</text>
+  <text x="63" y="368" font-size="7" fill="#33414F" text-anchor="start">  按固定序锁 original/reply 两桶</text>
+  <text x="63" y="383" font-size="7" fill="#33414F" text-anchor="start">冲突检查：同 key 已确认 -&gt; clash</text>
+  <text x="63" y="398" font-size="7" fill="#33414F" text-anchor="start">链过长 &gt; max_chainlen -&gt; chaintoolong</text>
+  <text x="63" y="413" font-size="7" fill="#33414F" text-anchor="start">ct-&gt;timeout += 当前时间基准</text>
+  <rect x="326" y="304" width="250" height="198" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="334" y="304" width="234" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="336" y="322" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">插入与内存序</text>
+  <text x="337" y="338" font-size="7" fill="#33414F" text-anchor="start">__nf_conntrack_hash_insert()</text>
+  <text x="337" y="353" font-size="7" fill="#33414F" text-anchor="start">  original/reply 各进一个桶</text>
+  <text x="337" y="368" font-size="7" fill="#33414F" text-anchor="start">smp_mb__before_atomic()</text>
+  <text x="337" y="383" font-size="7" fill="#33414F" text-anchor="start">set_bit(IPS_CONFIRMED_BIT)</text>
+  <text x="337" y="398" font-size="7" fill="#33414F" text-anchor="start">查找只接受 CONFIRMED 项</text>
+  <text x="337" y="413" font-size="7" fill="#33414F" text-anchor="start">缓存 NEW / RELATED 事件</text>
+  <rect x="600" y="304" width="250" height="198" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="608" y="304" width="234" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="610" y="322" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">后续包：无锁查找</text>
+  <text x="611" y="338" font-size="7" fill="#33414F" text-anchor="start">RCU 读锁遍历 hlist_nulls</text>
+  <text x="611" y="353" font-size="7" fill="#33414F" text-anchor="start">refcount_inc_not_zero()</text>
+  <text x="611" y="368" font-size="7" fill="#33414F" text-anchor="start">IPS_DYING / ref=0 -&gt; 未命中</text>
+  <text x="611" y="383" font-size="7" fill="#33414F" text-anchor="start">更新 SEEN_REPLY / ASSURED / 超时</text>
+  <text x="611" y="398" font-size="7" fill="#33414F" text-anchor="start">协议 tracker 继续用五元组状态</text>
+  <text x="611" y="413" font-size="7" fill="#33414F" text-anchor="start">NAT 等扩展在同一 nf_conn 上工作</text>
+  <rect x="874" y="304" width="272" height="198" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="882" y="304" width="256" height="3" rx="2" fill="#B03A2E"/>
+  <text x="884" y="322" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">结束：三条清理路径</text>
+  <text x="885" y="338" font-size="7" fill="#33414F" text-anchor="start">① 超时：timeout 到期</text>
+  <text x="885" y="353" font-size="7" fill="#33414F" text-anchor="start">② GC：gc_worker 扫桶 + early_drop</text>
+  <text x="885" y="368" font-size="7" fill="#33414F" text-anchor="start">③ 显式：conntrack -D / netns 退出</text>
+  <text x="885" y="383" font-size="7" fill="#33414F" text-anchor="start">nf_ct_delete() 置 IPS_DYING</text>
+  <text x="885" y="398" font-size="7" fill="#33414F" text-anchor="start">从哈希摘除，refcnt--</text>
+  <text x="885" y="413" font-size="7" fill="#33414F" text-anchor="start">归零 -&gt; nf_conntrack_free()</text>
+  <path d="M302 404 L326 404" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M576 404 L600 404" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M850 404 L874 404" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="36" y="526" width="1128" height="234" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="548" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ 两个独立维度：方向 × 状态（不要混成 TCP 状态）</text>
+  <rect x="52" y="562" width="520" height="178" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="562" width="504" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="580" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">tuple 与方向</text>
+  <text x="63" y="596" font-size="7.2" fill="#33414F" text-anchor="start">tuplehash[ORIGINAL]：首包方向  src -&gt; dst</text>
+  <text x="63" y="612" font-size="7.2" fill="#33414F" text-anchor="start">tuplehash[REPLY]：反转后的  dst -&gt; src</text>
+  <text x="63" y="628" font-size="7.2" fill="#33414F" text-anchor="start">查询两个方向都可命中，container_of 反推 nf_conn</text>
+  <text x="63" y="644" font-size="7.2" fill="#33414F" text-anchor="start">NAT 改 reply tuple，让回包自动回到同一条连接</text>
+  <text x="63" y="660" font-size="7.2" fill="#33414F" text-anchor="start">zone / netns 参与 key 匹配：同五元组可并存</text>
+  <rect x="596" y="562" width="550" height="178" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="604" y="562" width="534" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="606" y="580" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">status 位与 ctinfo（不是 TCP 状态）</text>
+  <text x="607" y="596" font-size="7.2" fill="#33414F" text-anchor="start">IPS_CONFIRMED：已入哈希，是查找可见线</text>
+  <text x="607" y="612" font-size="7.2" fill="#33414F" text-anchor="start">IPS_SEEN_REPLY：见过反向包；IPS_ASSURED：双向确认</text>
+  <text x="607" y="628" font-size="7.2" fill="#33414F" text-anchor="start">IPS_EXPECTED：由 expectation 预测（FTP 数据连接）</text>
+  <text x="607" y="644" font-size="7.2" fill="#33414F" text-anchor="start">IPS_SRC_NAT / DST_NAT：NAT 改写方向</text>
+  <text x="607" y="660" font-size="7.2" fill="#33414F" text-anchor="start">ctinfo：NEW / ESTABLISHED / RELATED（可带 _REPLY）</text>
+</svg>

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="770" viewBox="0 0 1200 770" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1024" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1035" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="770" fill="#FCFBF6"/>
+  <rect width="1200" height="770" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">NAT 的四个 hook 与首包/后续包分工：映射只决定一次，改写按状态位每个包做</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜DNAT 在 -100（filter 前），SNAT 在 100（filter 后）；nf_conn 的 tuple 是唯一映射源</text>
+  <rect x="36" y="82" width="1128" height="290" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① 一个转发/Via 上行的包经过的 NAT hook（自左向右）</text>
+  <rect x="52" y="124" width="190" height="90" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="147" y="146" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">PREROUTING</text>
+  <text x="62" y="166" font-size="7" fill="#33414F" text-anchor="start">conntrack(-200)</text>
+  <text x="62" y="179" font-size="7" fill="#33414F" text-anchor="start">DNAT(-100)</text>
+  <text x="62" y="194" font-size="6.4" fill="#6C7A88" text-anchor="start">首包：查/建 ct</text>
+  <text x="62" y="205.5" font-size="6.4" fill="#6C7A88" text-anchor="start">规则命中 -&gt; setup</text>
+  <path d="M244 165 L260 165" fill="none" stroke="#4B5B6B" stroke-width="1.3" marker-end="url(#ar)"/>
+  <rect x="252" y="124" width="150" height="90" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="327" y="146" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">路由决策</text>
+  <text x="262" y="166" font-size="7" fill="#33414F" text-anchor="start">local / forward</text>
+  <text x="262" y="194" font-size="6.4" fill="#6C7A88" text-anchor="start">dst 改变后</text>
+  <text x="262" y="205.5" font-size="6.4" fill="#6C7A88" text-anchor="start">需重新选路</text>
+  <path d="M404 165 L420 165" fill="none" stroke="#4B5B6B" stroke-width="1.3" marker-end="url(#ar)"/>
+  <rect x="412" y="124" width="150" height="90" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="487" y="146" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">FORWARD</text>
+  <text x="422" y="166" font-size="7" fill="#33414F" text-anchor="start">filter(0)</text>
+  <text x="422" y="194" font-size="6.4" fill="#6C7A88" text-anchor="start">按新 tuple 匹配</text>
+  <path d="M564 165 L580 165" fill="none" stroke="#4B5B6B" stroke-width="1.3" marker-end="url(#ar)"/>
+  <rect x="572" y="124" width="190" height="90" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="667" y="146" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">POSTROUTING</text>
+  <text x="582" y="166" font-size="7" fill="#33414F" text-anchor="start">filter(0)</text>
+  <text x="582" y="179" font-size="7" fill="#33414F" text-anchor="start">SNAT(100)</text>
+  <text x="582" y="194" font-size="6.4" fill="#6C7A88" text-anchor="start">首包：nat 规则</text>
+  <text x="582" y="205.5" font-size="6.4" fill="#6C7A88" text-anchor="start">或 masquerade</text>
+  <path d="M764 165 L780 165" fill="none" stroke="#4B5B6B" stroke-width="1.3" marker-end="url(#ar)"/>
+  <rect x="772" y="124" width="150" height="90" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="847" y="146" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">出网卡</text>
+  <text x="782" y="166" font-size="7" fill="#33414F" text-anchor="start">qdisc/driver</text>
+  <path d="M924 165 L940 165" fill="none" stroke="#4B5B6B" stroke-width="1.3" marker-end="url(#ar)"/>
+  <rect x="942" y="124" width="224" height="90" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="1054" y="146" font-size="8.2" fill="#22303C" text-anchor="middle" font-weight="700">LOCAL_OUT</text>
+  <text x="952" y="166" font-size="7" fill="#33414F" text-anchor="start">conntrack</text>
+  <text x="952" y="179" font-size="7" fill="#33414F" text-anchor="start">DNAT(-100)</text>
+  <text x="952" y="194" font-size="6.4" fill="#6C7A88" text-anchor="start">本机发起：</text>
+  <text x="952" y="205.5" font-size="6.4" fill="#6C7A88" text-anchor="start">透明代理重定向</text>
+  <text x="52" y="246" font-size="7.7" fill="#33414F" text-anchor="start">LOCAL_IN 另有 SNAT(100)：本机回程包在交付本地进程前改回源地址；LOCAL_OUT 的 DNAT 后需要 ip_route_me_harder()</text>
+  <text x="52" y="274" font-size="7.7" fill="#33414F" text-anchor="start">PRE_ROUTING DNAT 改 dst 后：nf_nat_ipv4_pre_routing() 调 skb_dst_drop() 迫使重新查路由</text>
+  <text x="52" y="302" font-size="7.7" fill="#33414F" text-anchor="start">LOCAL_IN 早期 demux 若已绑错 socket：nf_nat_ipv4_local_in() 调 skb_orphan() 断开旧 sk</text>
+  <text x="52" y="330" font-size="7.7" fill="#22303C" text-anchor="start" font-weight="700">注意：nat 表规则只在 NEW/未初始化时遍历；ESTABLISHED 包只做 oif_changed 检查 + nf_nat_packet() 改写</text>
+  <rect x="36" y="388" width="552" height="312" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="410" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② 首包 vs 后续包：是否遍历 nat 规则</text>
+  <rect x="52" y="424" width="520" height="258" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="424" width="504" height="3" rx="2" fill="#C08A2E"/>
+  <text x="62" y="442" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">nf_nat_inet_fn()</text>
+  <text x="63" y="458" font-size="7.3" fill="#33414F" text-anchor="start">NEW / RELATED 且未初始化本方向：</text>
+  <text x="63" y="475.5" font-size="7.3" fill="#33414F" text-anchor="start">  遍历 nat hook entries -&gt; nf_nat_setup_info()</text>
+  <text x="63" y="493" font-size="7.3" fill="#33414F" text-anchor="start">  无规则 -&gt; nf_nat_alloc_null_binding()</text>
+  <text x="63" y="510.5" font-size="7.3" fill="#33414F" text-anchor="start">  置 IPS_SRC_NAT / IPS_DST_NAT + _DONE</text>
+  <text x="63" y="528" font-size="7.3" fill="#33414F" text-anchor="start">  改写 nf_conn 的 reply tuple（不改当前包）</text>
+  <text x="63" y="545.5" font-size="7.3" fill="#33414F" text-anchor="start">NEW 且已初始化：只检查 nf_nat_oif_changed()</text>
+  <text x="63" y="563" font-size="7.3" fill="#33414F" text-anchor="start">ESTABLISHED / REPLIED：</text>
+  <text x="63" y="580.5" font-size="7.3" fill="#33414F" text-anchor="start">  检查 oif_changed -&gt; nf_nat_packet() 直接改包</text>
+  <text x="63" y="598" font-size="7.3" fill="#33414F" text-anchor="start">出口设备变了：丢弃并记 oif_changed（常见断流点）</text>
+  <rect x="612" y="388" width="552" height="312" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="628" y="410" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ 四个 hook 的包装函数与额外修复</text>
+  <rect x="628" y="424" width="520" height="258" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="636" y="424" width="504" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="638" y="442" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">nf_nat_proto.c</text>
+  <text x="639" y="458" font-size="7.3" fill="#33414F" text-anchor="start">nf_nat_ipv4_fn(): ICMP error 特殊翻译，其余转发</text>
+  <text x="639" y="475.5" font-size="7.3" fill="#33414F" text-anchor="start">PRE_ROUTING -&gt; nf_nat_ipv4_pre_routing():</text>
+  <text x="639" y="493" font-size="7.3" fill="#33414F" text-anchor="start">  改 dst 后 skb_dst_drop()，强制重选 input 路由</text>
+  <text x="639" y="510.5" font-size="7.3" fill="#33414F" text-anchor="start">LOCAL_OUT -&gt; nf_nat_ipv4_local_fn():</text>
+  <text x="639" y="528" font-size="7.3" fill="#33414F" text-anchor="start">  改 dst 后 ip_route_me_harder() / xfrm_me_harder()</text>
+  <text x="639" y="545.5" font-size="7.3" fill="#33414F" text-anchor="start">LOCAL_IN -&gt; nf_nat_ipv4_local_in():</text>
+  <text x="639" y="563" font-size="7.3" fill="#33414F" text-anchor="start">  改 addr/port 后 skb_orphan() 防 early demux 错坑</text>
+  <text x="639" y="580.5" font-size="7.3" fill="#33414F" text-anchor="start">POST_ROUTING -&gt; nf_nat_ipv4_out():</text>
+  <text x="639" y="598" font-size="7.3" fill="#33414F" text-anchor="start">  XFRM 场景重新查 SA；其余只做改写</text>
+  <rect x="36" y="718" width="1128" height="36" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="741" font-size="8" fill="#22303C" text-anchor="start" font-weight="700">一句话：NAT 的 map 在 conntrack，遍历只在首包，代价小的秘密是后续包直接按 status bit 改。</text>
+</svg>

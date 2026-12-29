@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="840" viewBox="0 0 1200 840" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2145" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2156" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="840" fill="#FCFBF6"/>
+  <rect width="1200" height="840" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">IPv6 P2：扩展头、分片重组、RA、fib6 多路径与隧道</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜扩展头最多 12 个；Fragment 头之后非首片无 L4；RA 受 accept_ra 与 forwarding 联动；隧道 MTU 先扣外层头</text>
+  <rect x="36" y="82" width="1128" height="198" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① 扩展头链：按顺序解析，不做任意跳读</text>
+  <rect x="52" y="118" width="170" height="96" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="118" width="154" height="3" rx="2" fill="#6C7A88"/>
+  <text x="62" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">IPv6 头</text>
+  <text x="63" y="152" font-size="6.8" fill="#33414F" text-anchor="start">next header</text>
+  <text x="63" y="168" font-size="6.8" fill="#33414F" text-anchor="start">payload_len</text>
+  <text x="63" y="184" font-size="6.8" fill="#33414F" text-anchor="start">40B 固定</text>
+  <rect x="246" y="118" width="186" height="96" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="254" y="118" width="170" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="256" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">Hop-by-Hop</text>
+  <text x="257" y="152" font-size="6.8" fill="#33414F" text-anchor="start">仅第一个扩展头</text>
+  <text x="257" y="168" font-size="6.8" fill="#33414F" text-anchor="start">TLV: PAD1/PADN</text>
+  <text x="257" y="184" font-size="6.8" fill="#33414F" text-anchor="start">Router Alert/Jumbo</text>
+  <rect x="456" y="118" width="170" height="96" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="464" y="118" width="154" height="3" rx="2" fill="#2B7A78"/>
+  <text x="466" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">Routing</text>
+  <text x="467" y="152" font-size="6.8" fill="#33414F" text-anchor="start">SRv6 type 4</text>
+  <text x="467" y="168" font-size="6.8" fill="#33414F" text-anchor="start">segments_left</text>
+  <text x="467" y="184" font-size="6.8" fill="#33414F" text-anchor="start">目的地址校验</text>
+  <rect x="650" y="118" width="186" height="96" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="658" y="118" width="170" height="3" rx="2" fill="#C08A2E"/>
+  <text x="660" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">Fragment</text>
+  <text x="661" y="152" font-size="6.8" fill="#33414F" text-anchor="start">offset=0 首片</text>
+  <text x="661" y="168" font-size="6.8" fill="#33414F" text-anchor="start">非首片 -&gt; break</text>
+  <text x="661" y="184" font-size="6.8" fill="#33414F" text-anchor="start">每包最多一个</text>
+  <rect x="860" y="118" width="146" height="96" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="868" y="118" width="130" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="870" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">DestOpt</text>
+  <text x="871" y="152" font-size="6.8" fill="#33414F" text-anchor="start">目的节点才解释</text>
+  <text x="871" y="168" font-size="6.8" fill="#33414F" text-anchor="start">HAO / unknown</text>
+  <rect x="1030" y="118" width="118" height="96" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="1038" y="118" width="102" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="1040" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">L4</text>
+  <text x="1041" y="152" font-size="6.8" fill="#33414F" text-anchor="start">TCP/UDP</text>
+  <text x="1041" y="168" font-size="6.8" fill="#33414F" text-anchor="start">ICMPv6</text>
+  <text x="1041" y="184" font-size="6.8" fill="#33414F" text-anchor="start">ESP 终止</text>
+  <path d="M222 166 L246 166" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M432 166 L456 166" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M626 166 L650 166" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M836 166 L860 166" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M1006 166 L1030 166" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="52" y="240" font-size="6.9" fill="#33414F" text-anchor="start">ipv6_skip_exthdr：NEXTHDR_NONE(59) 返回 -1；exthdr_cnt++ &gt;= 12 返回 -1；AH 按 4B 单位，其他按 8B 单位；ESP 不跳过。</text>
+  <text x="52" y="264" font-size="6.9" fill="#33414F" text-anchor="start">TLV 未知动作：00 跳过；01 丢弃；10 丢弃并回 ParamProb code2；11 非组播回 code2、组播静默丢（防放大）。</text>
+  <rect x="36" y="300" width="1128" height="182" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="322" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② 分片重组：atomic 快路径 vs 真实分片队列</text>
+  <rect x="52" y="336" width="260" height="130" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="336" width="244" height="3" rx="2" fill="#6C7A88"/>
+  <text x="62" y="355" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">ipv6_frag_rcv</text>
+  <text x="63" y="370" font-size="6.8" fill="#33414F" text-anchor="start">IP6SKB_FRAGMENTED -&gt; fail</text>
+  <text x="63" y="388" font-size="6.8" fill="#33414F" text-anchor="start">payload_len==0 拒绝</text>
+  <text x="63" y="406" font-size="6.8" fill="#33414F" text-anchor="start">M=0 且 offset=0 -&gt; atomic</text>
+  <text x="63" y="424" font-size="6.8" fill="#33414F" text-anchor="start">不建队列，仅移 8B 头</text>
+  <rect x="338" y="336" width="300" height="130" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="346" y="336" width="284" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="348" y="355" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">真实分片</text>
+  <text x="349" y="370" font-size="6.8" fill="#33414F" text-anchor="start">首片须含完整 L4 头</text>
+  <text x="349" y="388" font-size="6.8" fill="#33414F" text-anchor="start">否则 ParamProb code3</text>
+  <text x="349" y="406" font-size="6.8" fill="#33414F" text-anchor="start">fq_find(src,dst,id,iif)</text>
+  <text x="349" y="424" font-size="6.8" fill="#33414F" text-anchor="start">ip6_frag_queue 插入 RB 树</text>
+  <rect x="664" y="336" width="220" height="130" rx="8" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="672" y="336" width="204" height="3" rx="2" fill="#B03A2E"/>
+  <text x="674" y="355" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">重叠/冲突</text>
+  <text x="675" y="370" font-size="6.8" fill="#33414F" text-anchor="start">RFC 5722 丢整包</text>
+  <text x="675" y="388" font-size="6.8" fill="#33414F" text-anchor="start">prob_offset 非 0</text>
+  <text x="675" y="406" font-size="6.8" fill="#33414F" text-anchor="start">计 ReasmFails/Overlaps</text>
+  <rect x="910" y="336" width="238" height="130" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="918" y="336" width="222" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="920" y="355" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">ip6_frag_reasm</text>
+  <text x="921" y="370" font-size="6.8" fill="#33414F" text-anchor="start">移除 Fragment 头</text>
+  <text x="921" y="388" font-size="6.8" fill="#33414F" text-anchor="start">恢复 payload_len/ECN</text>
+  <text x="921" y="406" font-size="6.8" fill="#33414F" text-anchor="start">ReasmOKs++</text>
+  <text x="921" y="424" font-size="6.8" fill="#33414F" text-anchor="start">memmove 后继续交付</text>
+  <rect x="36" y="502" width="1128" height="170" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="524" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ RA：源必须 link-local；accept_ra/forwarding 决定是否处理</text>
+  <rect x="52" y="538" width="288" height="118" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="538" width="272" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="557" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">ndisc_router_discovery</text>
+  <text x="63" y="572" font-size="6.8" fill="#33414F" text-anchor="start">源地址非 link-local 丢</text>
+  <text x="63" y="590" font-size="6.8" fill="#33414F" text-anchor="start">accept_ra=0/1(转发时) 跳过</text>
+  <text x="63" y="608" font-size="6.8" fill="#33414F" text-anchor="start">M/O 标志更新 if_flags</text>
+  <text x="63" y="626" font-size="6.8" fill="#33414F" text-anchor="start">默认路由 lifetime=0 撤销</text>
+  <rect x="366" y="538" width="360" height="118" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="374" y="538" width="344" height="3" rx="2" fill="#2B7A78"/>
+  <text x="376" y="557" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">选项处理</text>
+  <text x="377" y="572" font-size="6.8" fill="#33414F" text-anchor="start">PIO -&gt; addrconf_prefix_rcv SLAAC</text>
+  <text x="377" y="590" font-size="6.8" fill="#33414F" text-anchor="start">A/L 标志 + valid/preferred 生命周期</text>
+  <text x="377" y="608" font-size="6.8" fill="#33414F" text-anchor="start">MTU&gt;=1280 才更新；RDNSS 发 nduseropt</text>
+  <text x="377" y="626" font-size="6.8" fill="#33414F" text-anchor="start">Router Lifetime -&gt; fib6_set_expires</text>
+  <rect x="752" y="538" width="396" height="118" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="760" y="538" width="380" height="3" rx="2" fill="#C08A2E"/>
+  <text x="762" y="557" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">accept_ra 取值与坑</text>
+  <text x="763" y="572" font-size="6.8" fill="#33414F" text-anchor="start">0 完全不接 RA；1 默认仅 forwarding=0 生效</text>
+  <text x="763" y="590" font-size="6.8" fill="#33414F" text-anchor="start">forwarding=1 想接 RA 需要 accept_ra=2</text>
+  <text x="763" y="608" font-size="6.8" fill="#33414F" text-anchor="start">accept_ra=2 仍受 autoconf/pinfo/defrtr 约束</text>
+  <text x="763" y="626" font-size="6.8" fill="#33414F" text-anchor="start">节点只收路由常见组合：accept_ra=2 + autoconf=0</text>
+  <rect x="36" y="692" width="1128" height="122" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="714" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">④ fib6 输出 + 隧道 MTU</text>
+  <text x="52" y="742" font-size="6.8" fill="#33414F" text-anchor="start">输出：ip6_route_output_flags -&gt; l3mdev link-scope（组播/LL）-&gt; fib6_rule_lookup -&gt; fib6_table_lookup 最长前缀 -&gt; fib6_select_path 流哈希选 nexthop/sibling。</text>
+  <text x="52" y="766" font-size="6.8" fill="#33414F" text-anchor="start">多路径：fib_nh_upper_bound = weight 累积上界（2^31 尺度）；hash &lt;= bound 命中；rt6_score_route 过滤 DEAD/LINKDOWN 与 oif。</text>
+  <text x="52" y="790" font-size="6.8" fill="#33414F" text-anchor="start">隧道：mtu = dst6_mtu - eth_hlen - (40+encap_hlen) - tun_hlen - (encap_limit&gt;=0 ? 8 : 0)；tdev==dev 报 Local routing loop；collect_md 取 tunnel_info ttl。</text>
+</svg>

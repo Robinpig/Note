@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2112" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2123" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2E7D5B"/>
+    </marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C08A2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="820" fill="#FCFBF6"/>
+  <rect width="1200" height="820" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" text-anchor="start" font-weight="700">虚拟网络 P2：VLAN 过滤、bond/team、隧道封装与 netkit</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88" text-anchor="start">Linux v7.2.7｜bridge 是数据面，FDB 是 (MAC,VID)；隧道共享 ip_tunnel/ip6_tnl 骨架；netkit 用 BPF mprog 取代部分 veth 场景</text>
+  <rect x="36" y="82" width="1128" height="238" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="104" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">① VLAN-aware bridge：先入口过滤，再查 FDB，最后出口决定剥/留 tag</text>
+  <rect x="52" y="118" width="220" height="120" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="118" width="204" height="3" rx="2" fill="#6C7A88"/>
+  <text x="62" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">入口帧</text>
+  <text x="63" y="152" font-size="6.8" fill="#33414F" text-anchor="start">untagged / priority tag</text>
+  <text x="63" y="168" font-size="6.8" fill="#33414F" text-anchor="start">VID=0 用 PVID 补齐</text>
+  <text x="63" y="184" font-size="6.8" fill="#33414F" text-anchor="start">无 PVID -&gt; drop</text>
+  <text x="63" y="200" font-size="6.8" fill="#33414F" text-anchor="start">vlan_filtered=true</text>
+  <rect x="296" y="118" width="256" height="120" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="304" y="118" width="240" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="306" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">__allowed_ingress</text>
+  <text x="307" y="152" font-size="6.8" fill="#33414F" text-anchor="start">tag protocol 校验</text>
+  <text x="307" y="168" font-size="6.8" fill="#33414F" text-anchor="start">查 br_vlan_find(vg,vid)</text>
+  <text x="307" y="184" font-size="6.8" fill="#33414F" text-anchor="start">port state ∩ vlan state</text>
+  <text x="307" y="200" font-size="6.8" fill="#33414F" text-anchor="start">br_vlan_should_use</text>
+  <rect x="576" y="118" width="230" height="120" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="584" y="118" width="214" height="3" rx="2" fill="#2B7A78"/>
+  <text x="586" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">FDB 查找键</text>
+  <text x="587" y="152" font-size="6.8" fill="#33414F" text-anchor="start">(dst MAC, VID)</text>
+  <text x="587" y="168" font-size="6.8" fill="#33414F" text-anchor="start">同 MAC 不同 VLAN 独立</text>
+  <text x="587" y="184" font-size="6.8" fill="#33414F" text-anchor="start">学习/泛洪限定同 VLAN</text>
+  <text x="587" y="200" font-size="6.8" fill="#33414F" text-anchor="start">isolated 端口再隔离</text>
+  <rect x="830" y="118" width="318" height="120" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="838" y="118" width="302" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="840" y="137" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">br_handle_vlan</text>
+  <text x="841" y="152" font-size="6.8" fill="#33414F" text-anchor="start">无 egress 成员 -&gt; drop</text>
+  <text x="841" y="168" font-size="6.8" fill="#33414F" text-anchor="start">UNTAGGED -&gt; clear_tag</text>
+  <text x="841" y="184" font-size="6.8" fill="#33414F" text-anchor="start">否则保留 tag</text>
+  <text x="841" y="200" font-size="6.8" fill="#33414F" text-anchor="start">tunnel 端口写 metadata</text>
+  <path d="M272 178 L296 178" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M552 178 L576 178" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <path d="M806 178 L830 178" fill="none" stroke="#4B5B6B" stroke-width="1.9" marker-end="url(#ar)"/>
+  <text x="52" y="262" font-size="7.2" fill="#33414F" text-anchor="start">默认 PVID=1/VLAN1 全端口：仅开 vlan_filtering=1 会把管理口踢下线；bridge vlan del dev X vid 1 后再逐 VLAN 显式 untagged/tagged。</text>
+  <text x="52" y="288" font-size="7.2" fill="#33414F" text-anchor="start">FDB 键从 MAC 扩成 (MAC,VID)；SVI 上三层路由/ARP 也要桥端口自身加入对应 VLAN，否则 vlan_filtered 下自收包被丢。</text>
+  <rect x="36" y="342" width="1128" height="196" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="364" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">② bond / team：聚合不是带宽翻倍</text>
+  <rect x="52" y="378" width="350" height="130" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="378" width="334" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="62" y="397" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">bonding 模式速记</text>
+  <text x="63" y="412" font-size="6.8" fill="#33414F" text-anchor="start">0 rr 逐包（会乱序） 1 active-backup</text>
+  <text x="63" y="430" font-size="6.8" fill="#33414F" text-anchor="start">2 xor 按 hash  3 broadcast 复制</text>
+  <text x="63" y="448" font-size="6.8" fill="#33414F" text-anchor="start">4 802.3ad(LACP)  5 tlb  6 alb</text>
+  <text x="63" y="466" font-size="6.8" fill="#33414F" text-anchor="start">常用：1 保稳、4 接交换机 LACP</text>
+  <rect x="430" y="378" width="360" height="130" rx="8" fill="#FFFFFF" stroke="#7A5AA6" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="438" y="378" width="344" height="3" rx="2" fill="#7A5AA6"/>
+  <text x="440" y="397" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">xmit_hash_policy</text>
+  <text x="441" y="412" font-size="6.8" fill="#33414F" text-anchor="start">layer2：只看 MAC</text>
+  <text x="441" y="430" font-size="6.8" fill="#33414F" text-anchor="start">layer2+3 / layer3+4：加 IP/端口</text>
+  <text x="441" y="448" font-size="6.8" fill="#33414F" text-anchor="start">encap2+3 / encap3+4：看隧道内层</text>
+  <text x="441" y="466" font-size="6.8" fill="#33414F" text-anchor="start">vlan+srcmac：VLAN+源 MAC</text>
+  <rect x="818" y="378" width="330" height="130" rx="8" fill="#FFFFFF" stroke="#2B7A78" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="826" y="378" width="314" height="3" rx="2" fill="#2B7A78"/>
+  <text x="828" y="397" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">team</text>
+  <text x="829" y="412" font-size="6.8" fill="#33414F" text-anchor="start">roundrobin/activebackup/broadcast</text>
+  <text x="829" y="430" font-size="6.8" fill="#33414F" text-anchor="start">random/loadbalance</text>
+  <text x="829" y="448" font-size="6.8" fill="#33414F" text-anchor="start">策略与健康检查由 teamd 下发</text>
+  <text x="829" y="466" font-size="6.8" fill="#33414F" text-anchor="start">内核只保留 mode ops 快速路径</text>
+  <rect x="36" y="560" width="1128" height="224" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="52" y="582" font-size="9" fill="#22303C" text-anchor="start" font-weight="700">③ 隧道：IPIP / GRE / Geneve / VXLAN</text>
+  <rect x="52" y="596" width="330" height="162" rx="8" fill="#FFFFFF" stroke="#C08A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="60" y="596" width="314" height="3" rx="2" fill="#C08A2E"/>
+  <text x="62" y="615" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">三层 / 通用</text>
+  <text x="63" y="630" font-size="6.8" fill="#33414F" text-anchor="start">IPIP：proto 4，无额外头</text>
+  <text x="63" y="648" font-size="6.8" fill="#33414F" text-anchor="start">GRE：proto 47，key/seq/csum</text>
+  <text x="63" y="666" font-size="6.8" fill="#33414F" text-anchor="start">SIT：IPv4/IPv6 过渡</text>
+  <text x="63" y="684" font-size="6.8" fill="#33414F" text-anchor="start">Geneve：UDP 6081 + TLV</text>
+  <text x="63" y="702" font-size="6.8" fill="#33414F" text-anchor="start">ip_tunnel_xmit：connected 缓存路由</text>
+  <text x="63" y="720" font-size="6.8" fill="#33414F" text-anchor="start">NBMA/collect_md：逐包查 dst</text>
+  <rect x="410" y="596" width="360" height="162" rx="8" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="418" y="596" width="344" height="3" rx="2" fill="#2E7D5B"/>
+  <text x="420" y="615" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">VXLAN 数据面</text>
+  <text x="421" y="630" font-size="6.8" fill="#33414F" text-anchor="start">FDB: (MAC,VNI) + remotes + nh</text>
+  <text x="421" y="648" font-size="6.8" fill="#33414F" text-anchor="start">vxlan_find_mac_tx 查表刷新 used</text>
+  <text x="421" y="666" font-size="6.8" fill="#33414F" text-anchor="start">未命中 -&gt; 全零 MAC 泛洪项</text>
+  <text x="421" y="684" font-size="6.8" fill="#33414F" text-anchor="start">ntf_self / master / sticky / router</text>
+  <text x="421" y="702" font-size="6.8" fill="#33414F" text-anchor="start">ext_learned 不被数据面覆盖</text>
+  <text x="421" y="720" font-size="6.8" fill="#33414F" text-anchor="start">dst_cache 缓存 underlay 路由</text>
+  <rect x="798" y="596" width="350" height="162" rx="8" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <rect x="806" y="596" width="334" height="3" rx="2" fill="#3C6E9F"/>
+  <text x="808" y="615" font-size="8.2" fill="#22303C" text-anchor="start" font-weight="700">netkit：现代 veth 备选</text>
+  <text x="809" y="630" font-size="6.8" fill="#33414F" text-anchor="start">L3 默认 / 可选 L2</text>
+  <text x="809" y="648" font-size="6.8" fill="#33414F" text-anchor="start">pair 或 single；跨 netns scrub</text>
+  <text x="809" y="666" font-size="6.8" fill="#33414F" text-anchor="start">netkit_xmit -&gt; BPF mprog</text>
+  <text x="809" y="684" font-size="6.8" fill="#33414F" text-anchor="start">PASS/NEXT -&gt; __netif_rx(peer)</text>
+  <text x="809" y="702" font-size="6.8" fill="#33414F" text-anchor="start">REDIRECT / DROP / XDP/AF_XDP</text>
+</svg>

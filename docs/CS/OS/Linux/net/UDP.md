@@ -433,6 +433,407 @@ UDP 没有 TCP 的窗口与重传，接收端丢包后**不会反压发送端**�
 - **`SO_RXQ_OVFL` 的 dropcount 是累计值**，不是本次丢包数；应用要自己做差值。
 - **`IP_RECVERR`**：UDP 收到异步 ICMP 错误（端口不可达、Frag Needed 等）时，会把错误放进 socket 错误队列；没开这个选项，错误只体现在全局 `UdpInErrors` 或 `IpIn*` 统计里，应用完全无感。
 
+
+## Encapsulation Sockets: UDP_ENCAP and FOU/GUE
+
+UDP 不只是应用负载协议，还是内核隧道（VXLAN、Geneve、L2TP、IPsec NAT-T）的公共承载层。普通 UDP 收包在 `__udp4_lib_rcv()` 里查 socket → 校验 → 入 `sk_receive_queue`；封装 socket 则多了一条“先交给 `encap_rcv` 回调”的旁路。
+
+```c
+// net/ipv4/udp.c
+	if (static_branch_unlikely(&udp_encap_needed_key) &&
+	    READ_ONCE(up->encap_type)) {
+		int (*encap_rcv)(struct sock *sk, struct sk_buff *skb);
+
+		/*
+		 * This is an encapsulation socket so pass the skb to
+		 * the socket's udp_encap_rcv() hook. Otherwise, just
+		 * fall through and pass this up the UDP socket.
+		 * up->encap_rcv() returns the following value:
+		 * =0 if skb was successfully passed to the encap
+		 *    handler or was discarded by it.
+		 * >0 if skb should be passed on to UDP.
+		 * <0 if skb should be resubmitted as proto -N
+		 */
+
+		/* if we're overly short, let UDP handle it */
+		encap_rcv = READ_ONCE(up->encap_rcv);
+		if (encap_rcv) {
+			int ret;
+
+			/* Verify checksum before giving to encap */
+			if (udp_lib_checksum_complete(skb))
+				goto csum_error;
+
+			ret = encap_rcv(sk, skb);
+			if (ret <= 0) {
+				__UDP_INC_STATS(net, UDP_MIB_INDATAGRAMS);
+				return -ret;
+			}
+		}
+
+		/* FALLTHROUGH -- it's a UDP Packet */
+	}
+```
+
+这段代码是理解所有 UDP 隧道的钥匙：
+
+- **`udp_encap_needed_key` 是静态键**：没有任何封装 socket 时分支直接跳过，普通 UDP 收包零额外开销；注册/注销由 `udp_encap_enable()`/`udp_encap_disable()` 或 `udp_tunnel_encap_enable(sk)` 维护，后者在 `UDP_ENCAP` setsockopt 与 `UDP_GRO` 打开时调用；`udp_encap_needed_key` 是全局计数，socket 关闭时 `udp_tunnel_cleanup_gro()` 与 `udp_encap_disable()` 成对回退；
+- **交付前先校验 UDP 校验和**：外层 UDP 校验和错误直接计 `UDP_MIB_CSUMERRORS` 并丢弃，`encap_rcv` 不会被调用；如果隧道想绕过校验（如某些 L2TP 部署），只能在使能 socket 时设置 `NO_CHECK6`/`SO_NO_CHECK`，由用户承担风险；
+- **返回值三态**：`0` 表示已消费或已丢弃，`>0` 表示不是隧道包、按普通 UDP 继续交付，`<0` 表示把 `skb->data` 重定位到内层协议，`__udp4_lib_rcv()` 返回 `-ret` 让 `ip_local_deliver_finish()` 按协议号 `-ret` 继续分发。VXLAN 的 `encap_rcv` 在 `vxlan_rcv()` 里解封后直接注入 bridge 或协议栈，通常返回 0；
+- **`encap_type` 是一个 u16 数字**：用户态通过 `setsockopt(fd, SOL_UDP, UDP_ENCAP, &type)` 选择 `UDP_ENCAP_ESPINUDP`（0x2）、`UDP_ENCAP_L2TPINUDP`（0x3）等；v7.2.7 的 `udp_lib_setsockopt()` 只接受内核支持的枚举，并设置相应 `encap_rcv`/`encap_destroy`，不是任意数字；自定义内核模块可以注册 `udp_tunnel_sock_cfg` 后填自己的 `encap_rcv`，但用户态无法在无模块时指定任意 type。
+
+**FOU（Foo-over-UDP）与 GUE** 是内核内建的“把任意 IP 协议塞进 UDP”的框架：
+
+```c
+// net/ipv4/fou_core.c
+struct fou {
+	struct sock *sk;
+	u8 protocol;
+	u8 flags;
+	__be16 port;
+	u8 family;
+	u16 type;
+	struct list_head list;
+	struct rcu_head rcu;
+};
+```
+
+`struct fou` 把 **UDP socket、内层 IP 协议号（4=IPIP、41=IPv6）、UDP 端口、地址族、type（FOU/GUE）** 绑在一起。`fou_add()` 通过 generic netlink 或旧 `ip fou add` 创建监听 socket：`port` 是外层 UDP 端口，`protocol` 是内层协议；`fou` 的 `encap_rcv` 把 `skb` 的协议设回 `protocol` 后返回负协议号，触发协议栈重新按内层 IP 解析。GUE（Generic UDP Encapsulation）在 FOU 基础上加了可变长 GUE 头与 TLV 控制消息（`GUE_P_*` 控制/数据标志、`GUE_PFLAG_*`），用于 OVS/轻量隧道携带元数据；它仍走同一个 UDP encap demux，只是 `encap_rcv` 解释头后把 `skb->encapsulation` 与内层协议设好。配置示例：
+
+```bash
+ip fou add port 5555 ipproto 4        # FOU 承载 IPv4/IPIP
+ip fou add port 5555 gue              # GUE（iproute2 支持时）
+ip link add tunl0 type ipip external   # 与 fou port 配套的 collect_md 隧道
+ip -d link show tunl0
+```
+
+常见坑：封装 socket 的 `encap_rcv` 失败时返回 0 会静默吞包，`UDP_MIB_INDATAGRAMS` 会增长但没有内核 drop reason；先用 `ss -uapn 'sport = :5555'` 确认 socket 存在，再核对 `udp_encap_needed_key` 是否因模块卸载变 0。同一 UDP 端口被 VXLAN 和普通应用同时监听时，`__udp4_lib_rcv()` 的查找会因端口冲突选择不同 socket，隧道端口务必独占。
+
+## UDP GRO and UDP GSO
+
+UDP GRO（`UDP_GRO`）与 UDP GSO（`UDP_SEGMENT`）是一对对称机制：发送侧把一个大 UDP 数据报按 `gso_size` 切段交给网卡/软件分段；接收侧把同流同长度的连续 UDP 报文合并成一个带 `gso_size` 的 skb 再交给应用。它们都依赖 `skb_shinfo(skb)->gso_size` 与 UDP 校验和语义。
+
+接收侧合并发生在 GRO 层 `udp_gro_receive()`，核心匹配条件是 `udp_gro_receive_segment()`：
+
+```c
+// net/ipv4/udp_offload.c
+	/* requires non zero csum, for symmetry with GSO */
+	if (!uh->check) {
+		NAPI_GRO_CB(skb)->flush = 1;
+		return NULL;
+	}
+
+	/* Do not deal with padded or malicious packets, sorry ! */
+	ulen = ntohs(uh->len);
+	if (ulen <= sizeof(*uh) || ulen != skb_gro_len(skb)) {
+		NAPI_GRO_CB(skb)->flush = 1;
+		return NULL;
+	}
+	/* pull encapsulating udp header */
+	skb_gro_pull(skb, sizeof(struct udphdr));
+
+	list_for_each_entry(p, head, list) {
+		if (!NAPI_GRO_CB(p)->same_flow)
+			continue;
+
+		uh2 = udp_hdr(p);
+
+		/* Match ports only, as csum is always non zero */
+		if ((*(u32 *)&uh->source != *(u32 *)&uh2->source)) {
+			NAPI_GRO_CB(p)->same_flow = 0;
+			continue;
+		}
+```
+
+要点：
+
+- **校验和必须非零**：UDP 校验和 0 表示“未计算”，GRO 无法验证拼接后是否正确，直接 flush 走普通路径；应用如果开了 `UDP_NO_CHECK6_TX` 或 IPv4 `SO_NO_CHECK`，接收侧不会合并；
+- **同一流只比较四元组**（`uh->source` 与 `uh->dest` 一起按 u32 比较），不比较 payload 内容；`ulen` 相同的包才能合并，`UDP_GRO_CNT_MAX=64` 防止小包洪泛导致 truesize 失控；长度不一致时把前一个包 complete 并返回，让 GRO 链继续；
+- **FOU/VXLAN 内层 GRO 需要每隧道 `gro_receive` 回调**：`udp_gro_receive()` 若发现 `sk->gro_receive` 存在且 `NAPI_GRO_CB(skb)->encap_mark` 未置位，会先走隧道内层 GRO，再把外层标记 `encap_mark`；这也是 VXLAN/Geneve 能对 inner TCP 做 GRO 的原因。若隧道没注册 `gro_receive`，UDP 层只能按外层流合并，应用会收到大 `gso_size` 但无法再拆 inner；
+- **`udp_rcv_segment()`**：应用没开 `UDP_GRO` 或 `skb` 来自隧道且内层需要时，`udp_queue_rcv_skb()` 根据 `skb_is_gso()` 调 `udp_rcv_segment()` 拆成单包入接收队列；拆包时逐段修正长度与校验和，避免把 GSO 元数据泄漏给普通 `recvmsg()`。
+
+发送侧 `UDP_SEGMENT`（`setsockopt(SOL_UDP, UDP_SEGMENT, &gso_size)`）把 `up->gso_size` 写入 socket；`udp_send_skb()` 设置 `skb_shinfo(skb)->gso_size = up->gso_size` 与 `gso_type = SKB_GSO_UDP_L4`，应用每次 `sendmsg()` 的 payload 必须能被 `gso_size` 整除（首包可带 UDP 头），否则返回 `EINVAL`。网卡支持 `NETIF_F_GSO_UDP_L4` 时直接硬件分段；不支持时 `validate_xmit_skb()` → `__udp_gso_segment()` 在软件切分，切分后逐段重算 `uh->len` 与 checksum。排障：
+
+```bash
+ethtool -k eth0 | grep -E 'udp|tx-udp-segmentation|rx-udp-gro-forwarding'
+ss -uapn -m                          # r/w/skmem 与是否 GSO
+nstat -az UdpInDatagrams UdpInErrors UdpRcvbufErrors UdpInCsumErrors
+tcpdump -ni eth0 -v 'udp and port 4789'   # 看外层是否被合并/分段
+```
+
+## Cork and MSG_MORE
+
+`send()` 一次一个 UDP 数据报时，每次都要分配 skb、查路由、构造 IP/UDP 头、调用 `ip_output`。对于应用要分多次写入同一数据报（如头部+多个 payload 片段），内核提供 `UDP_CORK` 与 `MSG_MORE`：把数据挂在 `sk->sk_write_queue`，直到 uncork/最后一次 `send()` 才构造并发出**一个** UDP 数据报。
+
+```c
+// net/ipv4/udp.c
+int udp_sendmsg(struct sock *sk, struct msghdr *msg, size_t len)
+{
+	int corkreq = udp_test_bit(CORK, sk) || msg->msg_flags & MSG_MORE;
+	DEFINE_RAW_FLEX(struct ip_options_rcu, opt_copy, opt.__data,
+			IP_OPTIONS_DATA_FIXED_SIZE);
+	DECLARE_SOCKADDR(struct sockaddr_in *, usin, msg->msg_name);
+	int ulen = len, free = 0, connected = 0;
+	struct inet_sock *inet = inet_sk(sk);
+	struct udp_sock *up = udp_sk(sk);
+	__be32 daddr, faddr, saddr;
+	struct rtable *rt = NULL;
+	struct flowi4 fl4_stack;
+	struct ipcm_cookie ipc;
+	struct sk_buff *skb;
+	struct flowi4 *fl4;
+	__be16 dport;
+	int uc_index;
+	u8 scope;
+	int err;
+
+	if (len > 0xFFFF)
+		return -EMSGSIZE;
+```
+
+`corkreq` 一旦为真，`udp_sendmsg()` 走 `lock_sock()` 后的慢路径，把流键写入 `inet->cork.fl`，置 `up->pending = AF_INET`，然后 `ip_append_data()` 把数据追加到 pending skb：
+
+```c
+// net/ipv4/udp.c
+do_append_data:
+	up->len += ulen;
+	err = ip_append_data(sk, fl4, ip_generic_getfrag, msg, ulen,
+			     sizeof(struct udphdr), &ipc, &rt,
+			     corkreq ? msg->msg_flags|MSG_MORE : msg->msg_flags);
+	if (err)
+		udp_flush_pending_frames(sk);
+	else if (!corkreq)
+		err = udp_push_pending_frames(sk);
+	else if (unlikely(skb_queue_empty(&sk->sk_write_queue)))
+		WRITE_ONCE(up->pending, 0);
+	release_sock(sk);
+```
+
+当 `!corkreq`（最后一次 `MSG_MORE` 未置位或 uncork）时，`udp_push_pending_frames()` 调用 `ip_finish_skb()` 收尾，再 `udp_send_skb()` 发送；否则 `pending` 保持，等待下一次 `send()` 或 `UDP_CORK=0` 触发 `push_pending_frames`：
+
+```c
+// net/ipv4/udp.c
+int udp_push_pending_frames(struct sock *sk)
+{
+	struct udp_sock  *up = udp_sk(sk);
+	struct inet_sock *inet = inet_sk(sk);
+	struct flowi4 *fl4 = &inet->cork.fl.u.ip4;
+	struct sk_buff *skb;
+	int err = 0;
+
+	skb = ip_finish_skb(sk, fl4);
+	if (!skb)
+		goto out;
+
+	err = udp_send_skb(skb, fl4, &inet->cork.base);
+
+out:
+	up->len = 0;
+	WRITE_ONCE(up->pending, 0);
+	return err;
+}
+```
+
+Cork 的代价与边界：
+
+- **不能并发发送**：corked socket 上再调用 `send()` 且 `up->pending` 已置位，会返回 `EINVAL` 并打印 `socket already corked`（同一进程跨线程共用 fd 时常见）；必须序列化写入或改用 `sendmsg` 一次构造；
+- **占用 `sk->sk_write_queue` 的内存账本**：`ip_append_data()` 按页片段挂到 `sk_write_queue`，总长度受 `sk_sndbuf` 限制；未设置 `UDP_CORK` 前若数据超过路径 MTU，会在 `ip_finish_skb()` 时被 IP 层分片，不要以为 cork 能绕过 PMTU；
+- **`MSG_MORE` 是 per-call**：写多个片段时每次都要带 `MSG_MORE`，最后一次不带才会 flush；`UDP_CORK` 是 per-socket 状态，`setsockopt` 为 0 时不管 `MSG_MORE` 都会 flush；
+- **异常路径**：`ip_append_data()` 出错时 `udp_flush_pending_frames()` 清空 pending 并释放已挂 skb，应用看到 `ENOBUFS` 或 `EMSGSIZE`；`MSG_PROBE`（用于路径探测）不会真正发送；
+- **与 GSO 的关系**：`UDP_SEGMENT`（每次 `sendmsg` 必须 ≤ 64KB 且按 gso_size 对齐）与 cork 是两套机制，不要在同一 socket 上同时依赖二者构造大包；GSO 大包走 `ip_make_skb()` 一次构造，而 cork 是多次追加。
+
+## Error Queue and ICMP Delivery
+
+UDP 无连接，收到 ICMP 差错时无法靠重传恢复，内核按“四元组反查 socket → 区分隧道 socket → 按 `IP_RECVERR` 决定是否入错误队列”处理：
+
+```c
+// net/ipv4/udp.c
+int udp_err(struct sk_buff *skb, u32 info)
+{
+	const struct iphdr *iph = (const struct iphdr *)skb->data;
+	const int type = icmp_hdr(skb)->type;
+	const int code = icmp_hdr(skb)->code;
+	struct net *net = dev_net(skb->dev);
+	struct inet_sock *inet;
+	bool tunnel = false;
+	struct udphdr *uh;
+	struct sock *sk;
+	int harderr;
+	int err;
+
+	uh = (struct udphdr *)(skb->data + (iph->ihl << 2));
+	sk = __udp4_lib_lookup(net, iph->daddr, uh->dest,
+			       iph->saddr, uh->source, skb->dev->ifindex,
+			       inet_sdif(skb), NULL);
+
+	if (!sk || READ_ONCE(udp_sk(sk)->encap_type)) {
+		/* No socket for error: try tunnels before discarding */
+		if (static_branch_unlikely(&udp_encap_needed_key)) {
+			sk = __udp4_lib_err_encap(net, iph, uh, sk, skb, info);
+			if (!sk)
+				return 0;
+		} else
+			sk = ERR_PTR(-ENOENT);
+
+		if (IS_ERR(sk)) {
+			__ICMP_INC_STATS(net, ICMP_MIB_INERRORS);
+			return PTR_ERR(sk);
+		}
+
+		tunnel = true;
+	}
+
+	err = 0;
+	harderr = 0;
+	inet = inet_sk(sk);
+
+	switch (type) {
+	default:
+	case ICMP_TIME_EXCEEDED:
+		err = EHOSTUNREACH;
+		break;
+	case ICMP_SOURCE_QUENCH:
+		goto out;
+	case ICMP_PARAMETERPROB:
+		err = EPROTO;
+		harderr = 1;
+		break;
+	case ICMP_DEST_UNREACH:
+		if (code == ICMP_FRAG_NEEDED) { /* Path MTU discovery */
+			ipv4_sk_update_pmtu(skb, sk, info);
+			if (READ_ONCE(inet->pmtudisc) != IP_PMTUDISC_DONT) {
+				err = EMSGSIZE;
+				harderr = 1;
+				break;
+			}
+			goto out;
+		}
+		err = EHOSTUNREACH;
+		if (code <= NR_ICMP_UNREACH) {
+			harderr = icmp_err_convert[code].fatal;
+			err = icmp_err_convert[code].errno;
+		}
+		break;
+	case ICMP_REDIRECT:
+		ipv4_sk_redirect(skb, sk);
+		goto out;
+	}
+
+	/*
+	 *      RFC1122: OK.  Passes ICMP errors back to application, as per
+	 *	4.1.3.3.
+	 */
+	if (tunnel) {
+		/* ...not for tunnels though: we don't have a sending socket */
+		if (udp_sk(sk)->encap_err_rcv)
+			udp_sk(sk)->encap_err_rcv(sk, skb, err, uh->dest, info,
+						  (u8 *)(uh+1));
+		goto out;
+	}
+	if (!inet_test_bit(RECVERR, sk)) {
+		if (!harderr || sk->sk_state != TCP_ESTABLISHED)
+			goto out;
+	} else
+		ip_icmp_error(sk, skb, err, uh->dest, info, (u8 *)(uh+1));
+
+	sk->sk_err = err;
+	sk_error_report(sk);
+out:
+	return 0;
+}
+```
+
+逐段读：
+
+1. **反查键是内层 IP 四元组 + 入接口**，不是 ICMP 外层源地址；NAT/多宿主环境下若内层地址被改写，反查可能失效并落到 `__udp4_lib_err_encap()`，让隧道自己用 `encap_err_rcv` 处理（VXLAN/Geneve 就是这样把 ICMP 差错映射到 inner flow 的）；
+2. **`ICMP_FRAG_NEEDED` 先更新 PMTU**：`ipv4_sk_update_pmtu()` 写路由异常缓存；只有 `IP_PMTUDISC_DONT` 之外才返回 `EMSGSIZE` 且标记 `harderr`；UDP 应用若用 `sendmsg()` + `IP_PMTUDISC_DO`，下一次发送会依据新 MTU 分片或失败，`IP_PMTUDISC_PROBE` 用于探测；
+3. **`IP_RECVERR` 打开才入错误队列**：`ip_icmp_error()` 克隆 skb 写入 `sk_error_queue`，`sk_err` 与 `sk_error_report()` 唤醒 `poll()/epoll` 的 `POLLERR`；没有 `IP_RECVERR` 时，内核对非 hard error 或未连接 socket 直接 `goto out` 返回，连 `sk_err` 都不写；只有 `IP_RECVERR` 打开或 connected UDP 的 hard error 才写 `sk_err` 并唤醒等待者；
+4. **错误队列的消费**：`recvmsg(fd, &msg, MSG_ERRQUEUE)` 返回 `sock_extended_err`（在 `msg_control` 的 `IP_RECVERR` 控制消息里），`ee_origin=SO_EE_ORIGIN_ICMP`、`ee_type/code`、`ee_info`（PMTU 时是 MTU）、`ee_data`；每个错误消息还带原始 payload 前缀，应用不必再 `recv()` 数据；
+5. **`UDP_NO_CHECK6_RX/TX` 与 `IPV6_RECVERR`**：IPv6 错误队列由 `ipv6_recv_error()` 构造，origin 是 `SO_EE_ORIGIN_ICMP6`；IPv6 没有 IP 头校验和，错误队列依赖 ICMPv6 内层 8 字节，若内层是分片首片缺端口，差错无法定位 socket，内核直接丢弃；
+6. **观测**：`ss -uapn` 的 `sk_err` 不易看到具体错误，用 `nstat -az UdpInErrors IcmpInDestUnreachs IcmpInTimeExceeded`；`strace -e recvmsg` 看到 `MSG_ERRQUEUE` 才能确认应用在读错误；`bpftrace` 可挂 `udp_err` kprobe 打印 `type/code/info`。
+
+<div style="text-align: center;">
+
+![UDP P2：封装 demux、GRO、cork 与错误队列](../img/linux-net-udp-p2.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. UDP P2 深化：封装 socket 的 `encap_rcv` 旁路与 FOU/GUE、GRO/GSO 的合并与分段、cork/MSG_MORE 的 pending 队列，以及 `udp_err` 按 `IP_RECVERR` 入错误队列/唤醒 socket 的路径。</p>
+
+## SO_REUSEPORT BPF
+
+`SO_REUSEPORT` 让多个 socket 绑定同一 (proto, addr, port)，内核在 `udp4_lib_lookup2()` 命中 reuseport 组后调用 `reuseport_select_sock()` 选一个。默认按四元组哈希取模，开启 BPF 后由程序决定：
+
+```c
+// net/core/sock_reuseport.c
+struct sock *reuseport_select_sock(struct sock *sk,
+				   u32 hash,
+				   struct sk_buff *skb,
+				   int hdr_len)
+{
+	struct sock_reuseport *reuse;
+	struct bpf_prog *prog;
+	struct sock *sk2 = NULL;
+	u16 socks;
+
+	rcu_read_lock();
+	reuse = rcu_dereference(sk->sk_reuseport_cb);
+
+	/* if memory allocation failed or add call is not yet complete */
+	if (!reuse)
+		goto out;
+
+	prog = rcu_dereference(reuse->prog);
+	socks = READ_ONCE(reuse->num_socks);
+	if (likely(socks)) {
+		/* paired with smp_wmb() in __reuseport_add_sock() */
+		smp_rmb();
+
+		if (!prog || !skb)
+			goto select_by_hash;
+
+		if (prog->type == BPF_PROG_TYPE_SK_REUSEPORT)
+			sk2 = bpf_run_sk_reuseport(reuse, sk, prog, skb, NULL, hash);
+		else
+			sk2 = run_bpf_filter(reuse, socks, prog, skb, hdr_len);
+
+select_by_hash:
+		/* no bpf or invalid bpf result: fall back to hash usage */
+		if (!sk2)
+			sk2 = reuseport_select_sock_by_hash(reuse, hash, socks);
+	}
+
+out:
+	rcu_read_unlock();
+	return sk2;
+}
+```
+
+两种 BPF attach 方式对应不同程序类型：
+
+- **`SO_ATTACH_REUSEPORT_CBPF`**：经典 BPF 程序，返回值是 `0..num_socks-1` 的索引，`run_bpf_filter()` 用索引从组里取 socket；返回值非法时走 `select_by_hash()` 兜底。适合简单策略（按源 IP/端口位运算选编号），没有 helper，不能做 map 查表；
+- **`SO_ATTACH_REUSEPORT_EBPF`**（或 `BPF_PROG_TYPE_SK_REUSEPORT` + `bpf_sk_reuseport`）：程序上下文是 `struct sk_reuseport_md`，可访问 `skb`、`hash`、`sk`（当前 socket）、`migrating_sk`；通过 `bpf_sk_select_reuseport()` 从 sockmap 里选 socket，或直接返回 `SK_PASS` 选择 `md->sk`；返回 `SK_DROP` 表示拒绝该包（`bpf_run_sk_reuseport()` 返回 `ERR_PTR(-ECONNREFUSED)`，`__udp4_lib_lookup2()` 视为未命中继续查其他 socket 或回 ICMP port unreachable）；
+- **attach 时机**：`reuseport_attach_prog()` 要求 socket 已绑定 `SO_REUSEPORT`（或 unhashed 但 `sk_reuseport=1` 时先 `reuseport_alloc()`）；`SO_ATTACH_REUSEPORT_EBPF`/CBPF 通过 `reuseport_attach_prog()` 挂到共享的 `reuse->prog`，改组内任一 socket 都会替换整组程序；关闭 socket 后 `reuseport_detach_prog()` 释放。
+
+经典用法：
+
+```bash
+# 1) 同一进程创建 N 个 socket，均设 SO_REUSEPORT，BPF 前每个 socket 独立收包
+# 2) 用 bpftool 加载 SK_REUSEPORT 程序并 attach：
+bpftool prog load reuseport.o /sys/fs/bpf/reuseport type sk_reuseport
+bpftool map update pinned /sys/fs/bpf/reuseport_map key 0 0 0 0 value 0 0 0 0
+# 3) 注意：SO_ATTACH_REUSEPORT_EBPF 只能 attach 到单 socket 的 fd，由内核替换 reuse->prog
+```
+
+常见坑：
+
+- **CBPF 索引越界**：返回 `>= num_socks` 时立刻 fallback 哈希，不报错，容易误以为策略生效；用 `bpftool prog tracelog` 或 `perf trace` 观察；
+- **sk_reuseport 与 connect() 冲突**：connected UDP socket 在 reuseport 组里查表时要先匹配四元组，BPF 只能影响未连接 socket 的选路；
+- **INCOMING_CPU 约束**：`reuseport_select_sock_by_hash()` 会跳过 `TCP_ESTABLISHED` 状态的 socket（UDP 多数是 `TCP_CLOSE`，不受影响；但某些 local connected 场景需注意）；
+- **内核要求同 uid**：reuseport 组默认只允许同一 euid 的 socket 加入（`reuseport_add_sock` 检查 `uid_eq`），不同用户服务共用端口需要 `SO_REUSEPORT` + `net.ipv4.ip_unprivileged_port_start` 或 root 启动协调；
+- **观测**：`ss -uapn 'sport = :PORT'` 看组内 socket 与 Recv-Q 分布；`bpftool prog show type sk_reuseport` 看已加载程序；`/proc/net/udp` 的 `ref` 计数与 `nstat UdpInDatagrams` 对不上时优先怀疑 BPF 返回 `SK_DROP`。
+
+
 ## Links
 
 - [网络知识地图](/docs/CS/OS/Linux/net/README.md)
@@ -441,6 +842,9 @@ UDP 没有 TCP 的窗口与重传，接收端丢包后**不会反压发送端**�
 - [IP 层与分片](/docs/CS/OS/Linux/net/IP.md)
 - [socket 队列与唤醒](/docs/CS/OS/Linux/net/socket.md)
 - [NAPI 与 GRO](/docs/CS/OS/Linux/net/NAPI.md)
+- [ICMP 与错误队列](/docs/CS/OS/Linux/net/ICMP.md)
+- [Virtual：VXLAN/Geneve 封装](/docs/CS/OS/Linux/net/Virtual.md)
+- [Socket 队列与内存](/docs/CS/OS/Linux/net/modern/SocketQueue.md)
 
 ## References
 

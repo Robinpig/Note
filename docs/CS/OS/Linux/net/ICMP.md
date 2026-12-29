@@ -198,6 +198,297 @@ IPv6 把 ICMP 职责拆给了 ICMPv6（协议号 58），格式与 IPv4 ICMP 类
 
 IPv6 的 NDP 直接建立在 ICMPv6 上，所以“封禁 ICMPv6”会同时打断地址解析、SLAAC、DAD 和 PMTU，后果比 IPv4 封 ICMP 更严重。邻居子系统里有 NS/NA 的状态机细节，见 [Neighbor 的 IPv6 NDP](/docs/CS/OS/Linux/net/Neighbor.md)；IPv6 收发见 [IPv6](/docs/CS/OS/Linux/net/IPv6.md)。
 
+
+## Rate Limit Internals
+
+前面只说了“两级限速”，真正读代码时要把**令牌桶、类型掩码、每目标限速、豁免规则**分开看。`__icmp_send()` 先过全局门，再在 `icmp_push_reply()` 附近过每目标门；二者都通过后才消耗全局令牌并真正发送。
+
+```c
+// net/ipv4/icmp.c
+static bool icmpv4_global_allow(struct net *net, int type, int code,
+				bool *apply_ratelimit)
+{
+	if (icmpv4_mask_allow(net, type, code))
+		return true;
+
+	if (icmp_global_allow(net)) {
+		*apply_ratelimit = true;
+		return true;
+	}
+	__ICMP_INC_STATS(net, ICMP_MIB_RATELIMITGLOBAL);
+	return false;
+}
+```
+
+`icmpv4_mask_allow()` 先查 `icmp_ratemask` 的位图：**不在掩码里的类型不限速，且不会进入每目标检查**。这在开放 PMTU 时很关键：type 3 code 4（`ICMP_FRAG_NEEDED`）的豁免位由 `icmp_ratemask` 默认值保证；如果运维把掩码改坏，PMTU 通知会先被全局桶或 per-host 桶截掉。
+
+```c
+// net/ipv4/icmp.c
+static bool icmpv4_xrlim_allow(struct net *net, struct rtable *rt,
+			       struct flowi4 *fl4, int type, int code,
+			       bool apply_ratelimit)
+{
+	struct dst_entry *dst = &rt->dst;
+	struct inet_peer *peer;
+	struct net_device *dev;
+	int peer_timeout;
+	bool rc = true;
+
+	if (!apply_ratelimit)
+		return true;
+
+	peer_timeout = READ_ONCE(net->ipv4.sysctl_icmp_ratelimit);
+	if (!peer_timeout)
+		goto out;
+
+	/* No rate limit on loopback */
+	rcu_read_lock();
+	dev = dst_dev_rcu(dst);
+	if (dev && (dev->flags & IFF_LOOPBACK))
+		goto out_unlock;
+
+	peer = inet_getpeer_v4(net->ipv4.peers, fl4->daddr,
+			       l3mdev_master_ifindex_rcu(dev));
+	rc = inet_peer_xrlim_allow(peer, peer_timeout);
+
+out_unlock:
+	rcu_read_unlock();
+out:
+	if (!rc)
+		__ICMP_INC_STATS(net, ICMP_MIB_RATELIMITHOST);
+	else
+		icmp_global_consume(net);
+	return rc;
+}
+```
+
+读这段要抓住四个细节：
+
+- **`apply_ratelimit` 是全局门给的**：全局门豁免的类型不会走入 per-host 桶，因此不存在“全局放行、每目标仍被限”的组合；
+- **loopback 无限速**：容器同主机、负载均衡探活走 `lo` 时，`icmp_ratelimit` 不生效，不要把本机测试当成生产行为；
+- **每目标按目的地址 + VRF ifindex 映射到 `inet_peer`**：同一个目的地址在不同 VRF 或 L3 master 下分开计数，避免多租户互相挤占；
+- **令牌在 per-host 通过后才扣**：per-host 失败只记 `IcmpRatelimitHost`，不消耗全局 `icmp_msgs_per_sec`，所以 per-host 限得越狠，全局桶反而越耐用。
+
+一次 PMTU 故障中，`nstat -az Icmp*` 应同时看 `IcmpOutDestUnreachs`、`IcmpOutFragNeeded`、`IcmpRatelimitGlobal`、`IcmpRatelimitHost`。若 `OutFragNeeded` 为 0，说明包根本没走到回 ICMP 的位置（路由、防火墙丢或不是本机转发）；若 `OutFragNeeded` 有增长但发送方没收到，问题在路径过滤或 `icmp_ratelimit` 太短导致突发被丢弃。
+
+## Error Queue and Demux
+
+ICMP 差错到达后，先从外层 ICMP 头里取出**内层原始 IPv4 头 + 至少 8 字节 L4 头**，再按内层协议号交给注册的 `err_handler`；并不是按外层 ICMP 的源/目的地址找 socket。
+
+```c
+// net/ipv4/icmp.c
+static void icmp_socket_deliver(struct sk_buff *skb, u32 info)
+{
+	const struct iphdr *iph = (const struct iphdr *)skb->data;
+	const struct net_protocol *ipprot;
+	int protocol = iph->protocol;
+
+	/* Checkin full IP header plus 8 bytes of protocol to
+	 * avoid additional coding at protocol handlers.
+	 */
+	if (!pskb_may_pull(skb, iph->ihl * 4 + 8))
+		goto out;
+
+	/* IPPROTO_RAW sockets are not supposed to receive anything. */
+	if (protocol == IPPROTO_RAW)
+		goto out;
+
+	raw_icmp_error(skb, protocol, info);
+
+	ipprot = rcu_dereference(inet_protos[protocol]);
+	if (ipprot && ipprot->err_handler)
+		ipprot->err_handler(skb, info);
+	return;
+
+out:
+	__ICMP_INC_STATS(dev_net_rcu(skb->dev), ICMP_MIB_INERRORS);
+}
+```
+
+注意顺序：**先给 raw socket 复制一份，再交给内层协议**。`raw_icmp_error()` 不消费原 skb，内层协议拿到的是同一份内层包；若 `pskb_may_pull()` 失败（比如只回填了 8 字节 IP 头），直接计 `InErrors` 并丢弃，TCP/UDP 完全看不到这类残缺差错。
+
+差错进入 socket 错误队列的公共构造是 `ip_icmp_error()`（UDP/TCP/RAW 在各自 `err_handler` 中决定是否调用）：
+
+```c
+// net/ipv4/ip_sockglue.c
+void ip_icmp_error(struct sock *sk, struct sk_buff *skb, int err,
+		   __be16 port, u32 info, u8 *payload)
+{
+	struct sock_exterr_skb *serr;
+
+	skb = skb_clone(skb, GFP_ATOMIC);
+	if (!skb)
+		return;
+
+	serr = SKB_EXT_ERR(skb);
+	serr->ee.ee_errno = err;
+	serr->ee.ee_origin = SO_EE_ORIGIN_ICMP;
+	serr->ee.ee_type = icmp_hdr(skb)->type;
+	serr->ee.ee_code = icmp_hdr(skb)->code;
+	serr->ee.ee_pad = 0;
+	serr->ee.ee_info = info;
+	serr->ee.ee_data = 0;
+	serr->addr_offset = (u8 *)&(((struct iphdr *)(icmp_hdr(skb) + 1))->daddr) -
+				   skb_network_header(skb);
+	serr->port = port;
+
+	if (skb_pull(skb, payload - skb->data)) {
+		if (inet_test_bit(RECVERR_RFC4884, sk))
+			ipv4_icmp_error_rfc4884(skb, &serr->ee.ee_rfc4884);
+
+		skb_reset_transport_header(skb);
+		if (sock_queue_err_skb(sk, skb) == 0)
+			return;
+	}
+	kfree_skb(skb);
+}
+```
+
+这里的关键字段：
+
+| 字段 | 含义 | 用户态怎么读 |
+| --- | --- | --- |
+| `ee_errno` | 映射后的 errno | `EMSGSIZE`、`ECONNREFUSED`、`EHOSTUNREACH` |
+| `ee_origin` | 错误来源 | `SO_EE_ORIGIN_ICMP` 表示来自网络 ICMP |
+| `ee_type` / `ee_code` | 原始 ICMP type/code | 区分 PTB 与端口不可达 |
+| `ee_info` | 附加信息 | PMTU 场景是下一跳 MTU |
+| `ee_rfc4884` | RFC 4884 扩展状态 | 需要同时设 `IP_RECVERR_RFC4884` |
+| `serr->port` | 出错的本地端口 | 多 socket 复用时的归属线索 |
+
+错误入队后，应用必须用 `recvmsg(fd, &msg, MSG_ERRQUEUE)` 主动取；`recv()` 普通路径不会读错误队列。`IP_RECVERR` 没打开时，UDP 的错误处理会按 `err` 是否 fatal 决定写 `sk_err` 还是直接忽略；TCP 则把大多数错误当成 soft error，等重传状态机决定是否放弃连接。`ip_icmp_error()` 在错误队列满时 `sock_queue_err_skb()` 返回非 0，于是释放克隆 skb，不阻塞发送端——这也是“ICMP 差错永远不能反压正常发包”的设计约束。
+
+<div style="text-align: center;">
+
+![ICMP 限速与错误队列](../img/linux-net-icmp-p2.svg)
+
+</div>
+
+<p style="text-align: center;">图 3. ICMP 的限速与错误投递：全局桶与 per-host 桶串行检查，豁免类型直达；差错按内层协议分流到 raw 与 transport，再按 `IP_RECVERR` 决定进错误队列还是只写 `sk_err`。</p>
+
+## Redirect Path and Hardening
+
+ICMP Redirect 的内核处理比“改一下路由”轻量得多：`icmp_redirect()` 只做最小校验，然后复用同一套 `icmp_socket_deliver()`，把 `gateway` 当作 `info` 交给传输层。
+
+```c
+// net/ipv4/icmp.c
+static enum skb_drop_reason icmp_redirect(struct sk_buff *skb)
+{
+	if (skb->len < sizeof(struct iphdr)) {
+		__ICMP_INC_STATS(dev_net_rcu(skb->dev), ICMP_MIB_INERRORS);
+		return SKB_DROP_REASON_PKT_TOO_SMALL;
+	}
+
+	if (!pskb_may_pull(skb, sizeof(struct iphdr))) {
+		/* there aught to be a stat */
+		return SKB_DROP_REASON_NOMEM;
+	}
+
+	icmp_socket_deliver(skb, ntohl(icmp_hdr(skb)->un.gateway));
+	return SKB_NOT_DROPPED_YET;
+}
+```
+
+真正的“是否接受”在传输层和路由层：TCP 的 `tcp_v4_err()` 对 `ICMP_REDIRECT` 调 `ipv4_sk_redirect()`；UDP 的 `udp_err()` 也走 `ipv4_sk_redirect()`；路由子系统再检查来源是否为当前网关、入接口是否同一子网、是否开启 `accept_redirects`。`secure_redirects` 默认只信任默认网关列表中的路由器；`shared_media` 控制是否接受来自非当前网关的 redirect。**只有主机角色的接口默认接受 redirect；开启 `forwarding=1` 的路由器接口默认拒绝**，因为路由器靠路由协议收敛，不该被单个 ICMP 报文带偏。
+
+现代部署里建议直接关闭主机 redirect（`accept_redirects=0`、`send_redirects=0`），原因有三个：
+
+1. 伪造 ICMP Redirect 可以把受害者流量引到攻击者下一跳，尤其在缺 uRPF 的扁平二层网络；
+2. ECMP/OSPF/BGP 已经能处理路径变化，ICMP redirect 属于过期机制；
+3. 重定向只会插入一条 host route 或更新 `dst`，不改变 `ip rule`/策略路由；在 policy routing 和多 VRF 场景下，redirect 的结果可能与业务预期不一致。
+
+IPv6 的 Redirect 由 `ndisc_rcv()` 处理，同样要求来源是链路本地路由器、目标地址可达，并受 `accept_redirects` 约束；`ip -6 route get` 看到 `redirect` 标志时先检查 `net.ipv6.conf.*.accept_redirects`，不要误以为是路由表被静态改写。
+
+## ICMPv6 Errors and PMTU Black Hole
+
+IPv6 没有 IPv4 的校验和独立步骤：ICMPv6 校验和包含 IPv6 伪首部，且 TCP/UDP 校验和也依赖伪首部。`icmpv6_rcv()` 先校验 XFRM 策略与校验和，再按 `type` 分派：
+
+```c
+// net/ipv6/icmp.c
+	switch (type) {
+	case ICMPV6_ECHO_REQUEST:
+		if (!net->ipv6.sysctl.icmpv6_echo_ignore_all)
+			reason = icmpv6_echo_reply(skb);
+		break;
+	case ICMPV6_EXT_ECHO_REQUEST:
+		if (!net->ipv6.sysctl.icmpv6_echo_ignore_all &&
+		    READ_ONCE(net->ipv4.sysctl_icmp_echo_enable_probe))
+			reason = icmpv6_echo_reply(skb);
+		break;
+
+	case ICMPV6_ECHO_REPLY:
+	case ICMPV6_EXT_ECHO_REPLY:
+		ping_rcv(skb);
+		return 0;
+
+	case ICMPV6_PKT_TOOBIG:
+		if (!pskb_may_pull(skb, sizeof(struct ipv6hdr)))
+			goto discard_it;
+		hdr = icmp6_hdr(skb);
+		/* to notify */
+		fallthrough;
+	case ICMPV6_DEST_UNREACH:
+	case ICMPV6_TIME_EXCEED:
+	case ICMPV6_PARAMPROB:
+		reason = icmpv6_notify(skb, type, hdr->icmp6_code,
+				       hdr->icmp6_mtu);
+		break;
+	case NDISC_ROUTER_SOLICITATION:
+	case NDISC_ROUTER_ADVERTISEMENT:
+	case NDISC_NEIGHBOUR_SOLICITATION:
+	case NDISC_NEIGHBOUR_ADVERTISEMENT:
+	case NDISC_REDIRECT:
+		reason = ndisc_rcv(skb);
+		break;
+```
+
+`icmpv6_notify()` 要从内层 IPv6 头开始跳过扩展头，找到上层协议号再把差错交给 `inet6_protos[nexthdr]->err_handler`：
+
+```c
+// net/ipv6/icmp.c
+	nexthdr = ((struct ipv6hdr *)skb->data)->nexthdr;
+	if (ipv6_ext_hdr(nexthdr)) {
+		/* now skip over extension headers */
+		inner_offset = ipv6_skip_exthdr(skb, sizeof(struct ipv6hdr),
+						&nexthdr, &frag_off);
+		if (inner_offset < 0) {
+			SKB_DR_SET(reason, IPV6_BAD_EXTHDR);
+			goto out;
+		}
+	} else {
+		inner_offset = sizeof(struct ipv6hdr);
+	}
+
+	/* Checkin header including 8 bytes of inner protocol header. */
+	reason = pskb_may_pull_reason(skb, inner_offset + 8);
+	if (reason != SKB_NOT_DROPPED_YET)
+		goto out;
+
+	if (nexthdr == IPPROTO_RAW) {
+		/* Add a more specific reason later ? */
+		reason = SKB_DROP_REASON_NOT_SPECIFIED;
+		goto out;
+	}
+
+	ipprot = rcu_dereference(inet6_protos[nexthdr]);
+	if (ipprot && ipprot->err_handler)
+		ipprot->err_handler(skb, opt, type, code, inner_offset, info);
+
+	raw6_icmp_error(skb, nexthdr, type, code, inner_offset, info);
+	return SKB_CONSUMED;
+```
+
+这段解释了为什么 **IPv6 的 ICMP 差错对扩展头顺序很敏感**：内层包若带 Hop-by-Hop、Destination Options、Fragment 等扩展头，`ipv6_skip_exthdr()` 必须能正确走到 TCP/UDP 头；否则 `inner_offset` 失败，差错被丢并计 `IP6_BAD_EXTHDR`，发送方永远等不到 PTB。若内层包是分片且首片未包含完整上层头，RFC 8200 要求丢弃并回 Parameter Problem code 3，这正是 `ipv6_frag_rcv()` 里 `ipv6frag_thdr_truncated()` 检查的含义。
+
+ICMPv6 自身也有限速：`icmpv6_global_allow()` 管全局桶，`icmpv6_xrlim_allow()` 按目的地址查 `inet_peer`（IPv6 peer），受 `net.ipv6.icmp.ratelimit`（每目标最小间隔）与 `net.ipv4.icmp_msgs_per_sec`（全局桶）控制；`net.ipv6.icmp.ratemask` 决定哪些 type 参与限速，**Packet Too Big 默认豁免**。隧道封装时还要注意 `net.ipv6.conf.*.icmpv6_echo_ignore_all` 只影响 Echo Request，不影响 PTB。
+
+**PMTU 黑洞的最小复现与排查**：
+
+- 现象：TCP 三次握手成功，TLS ClientHello 发出后卡住；或 HTTP 小响应正常、大响应超时；`ss -tin` 显示 `retrans` 增长但 `cwnd` 收敛，`rto` 升高。
+- 原因：路径某跳 MTU 小于 1500，中间设备丢大包并试图发 ICMPv6 PTB（type 2）或 IPv4 frag needed，但防火墙把 ICMP 全封了；发送方持续按 1500 重传，形成黑洞。
+- 验证：`ping -6 -M do -s 1400 <host>` 逐级减小；`tracepath -6 <host>` 看每跳 PMTU；`tcpdump -ni any 'icmp6 and ip6[40] == 2'` 确认 PTB 是否到达；`ip -6 route get <dst>` 看 `mtu` 是否更新；`nstat -az Ip6Reasm* Icmp6OutPktTooBigs Icmp6InPktTooBigs` 看计数。
+- 修复：放行 ICMPv6 type 2 与 IPv4 type 3 code 4；隧道接口显式留出外层头（`ip link set dev vxlan0 mtu 1450`）；临时在出口做 TCP MSS clamp（`iptables -t mangle -A POSTROUTING -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu`）；启用 `net.ipv4.tcp_mtu_probing=1` 只对 TCP 生效，不能救 UDP/QUIC。
+
+
 ## Links
 
 - [IP](/docs/CS/OS/Linux/net/IP.md)
@@ -205,6 +496,8 @@ IPv6 的 NDP 直接建立在 ICMPv6 上，所以“封禁 ICMPv6”会同时打�
 - [路由子系统](/docs/CS/OS/Linux/net/Route.md)
 - [邻居子系统](/docs/CS/OS/Linux/net/Neighbor.md)
 - [IPv6 与 NDP](/docs/CS/OS/Linux/net/IPv6.md)
+- [UDP](/docs/CS/OS/Linux/net/UDP.md) — 错误队列与 UDP 封装
+- [性能排查：Network](/docs/CS/OS/Linux/Performance/Network.md) — PMTU 黑洞案例
 - [network](/docs/CS/OS/Linux/net/network.md)
 - [Linux](/docs/CS/OS/Linux/Linux.md)
 
