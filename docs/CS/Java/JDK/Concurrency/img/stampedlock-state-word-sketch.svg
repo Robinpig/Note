@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="520" fill="#ffffff"/>
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">StampedLock 的 state：版本号、写标记与读计数共用 64 位</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">读锁低 7 位计数；写锁用第 7 位；更高位记录写锁释放次数，用来让乐观读识别写冲突</text>
+
+  <rect x="42" y="104" width="876" height="56" rx="8" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="480" y="138" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">64-bit state  =  [ 写锁释放计数 / 版本序列（高位） ][ WBIT ][ 读锁计数（7 位） ]</text>
+
+  <rect x="42" y="190" width="622" height="108" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="353" y="220" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">高位：写锁序列号（sequence）</text>
+  <text x="60" y="248" font-size="12" fill="#22303C">每次释放写锁都会推进版本，用来识别“读校验期间发生过写”的 ABA</text>
+  <text x="60" y="272" font-size="12" fill="#22303C">位 8..63；初始值 ORIGIN = WBIT &lt;&lt; 1，避免 0 与失败返回值冲突</text>
+  <text x="60" y="290" font-size="10.5" fill="#6C7A88">stamp 的 SBITS = ~RBITS 保留高 57 位；比较时同时看版本与模式</text>
+
+  <rect x="684" y="190" width="94" height="108" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="731" y="222" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">WBIT</text>
+  <text x="731" y="246" font-size="10.5" fill="#22303C" text-anchor="middle">bit 7</text>
+  <text x="731" y="270" font-size="10.5" fill="#6C7A88" text-anchor="middle">写锁占用</text>
+
+  <rect x="798" y="190" width="120" height="108" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="858" y="222" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">读计数</text>
+  <text x="858" y="246" font-size="10.5" fill="#22303C" text-anchor="middle">bits 0..6</text>
+  <text x="858" y="270" font-size="10.5" fill="#6C7A88" text-anchor="middle">LG_READERS=7</text>
+
+  <rect x="42" y="332" width="270" height="92" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="177" y="358" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">常量（源码）</text>
+  <text x="58" y="382" font-size="11" fill="#22303C">WBIT = 1L &lt;&lt; 7；RBITS = WBIT - 1</text>
+  <text x="58" y="402" font-size="11" fill="#22303C">RFULL = RBITS - 1 = 126；ABITS = RBITS | WBIT</text>
+
+  <rect x="336" y="332" width="282" height="92" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="477" y="358" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">三种模式的 stamp 判别</text>
+  <text x="352" y="382" font-size="11" fill="#22303C">写：stamp &amp; ABITS == WBIT</text>
+  <text x="352" y="402" font-size="11" fill="#22303C">乐观读：stamp &amp; ABITS == 0</text>
+  <text x="352" y="416" font-size="10.5" fill="#6C7A88">读：0 &lt; (stamp &amp; ABITS) ≤ RFULL</text>
+
+  <rect x="642" y="332" width="276" height="92" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="780" y="358" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">读计数溢出</text>
+  <text x="658" y="382" font-size="11" fill="#22303C">state 低 7 位达到 RFULL 后，</text>
+  <text x="658" y="402" font-size="11" fill="#22303C">额外读者放进 readerOverflow；</text>
+  <text x="658" y="416" font-size="10.5" fill="#6C7A88">解锁时再回收溢出计数</text>
+
+  <rect x="42" y="452" width="876" height="44" rx="9" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="480" y="479" font-size="11.5" fill="#22303C" text-anchor="middle">读锁的 stamp 只是 state 的副本：stamp 里低 7 位不承担“持锁次数”语义，真正计数在 state 中累计</text>
+</svg>

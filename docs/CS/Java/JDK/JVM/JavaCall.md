@@ -644,3 +644,9 @@ static CallStub call_stub()                              { return CAST_TO_FN_PTR
 - [Execution Engine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md)
 - [frame](/docs/CS/Java/JDK/JVM/frame.md)
 - [Handles](/docs/CS/Java/JDK/JVM/Handles.md)
+
+## References
+
+1. [OpenJDK 25 javaCalls.cpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/runtime/javaCalls.cpp)
+2. [OpenJDK 25 stubGenerator_x86_64.cpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/cpu/x86/stubGenerator_x86_64.cpp)
+3. [OpenJDK 25 stubRoutines.hpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/runtime/stubRoutines.hpp)

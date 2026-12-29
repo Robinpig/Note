@@ -122,9 +122,9 @@ private void init(ThreadGroup g, Runnable target, String name,
 | TERMINATED   | 已退出的线程处于此状态。                                                                            |
 
 
-图源《Java并发编程的艺术》4.1.4节:
+![Thread 的生命周期：6 个 Java 状态与 JVM 内部状态的对应](./img/thread-lifecycle-sketch.svg)
 
-![Thread-Lifetime](../img/Thread-Lifetime.png)
+<p style="text-align: center;">图 1. Thread 的生命周期：6 个 Java 状态与 JVM 内部状态的对应：NEW 经 start 进入 RUNNABLE；竞争 monitor 失败进入 BLOCKED；Object.wait、Thread.join、LockSupport.park 等进入 WAITING；带超时的 wait/join/sleep/park 进入 TIMED_WAITING；run 正常返回或异常退出到 TERMINATED</p>
 
 当线程未分配到时间片或者主动调用yield函数释放时间片时为Ready状态
 
@@ -1626,6 +1626,16 @@ ThreadLocal
 比如 线程池 Druid获取连接 例如某处执行sql时需要获取连接 但是此时是数据库组件未初始化完成之前 此时阻塞在DruidDataSource.getConnection()
 
 
+
+## LTS Differences
+
+| LTS | Thread 相关差异 |
+| :-- | :-- |
+| 8 | 只有平台线程：`new Thread(...)` + `start()`，`getId()` 返回 `long`，`sleep` / `yield` / `join` / `interrupt` 与 `wait` / `notify` 一套完整；上下文传递依赖 `ThreadLocal` / `InheritableThreadLocal`；没有虚拟线程与 `Thread.Builder` 概念 |
+| 11 | 9 新增 `Thread.onSpinWait()`（`@since 9`）与带 `inheritThreadLocals` 开关的构造器；9–11 线程模型不变，仍只有平台线程，`ThreadLocal` 语义同 8 |
+| 17 | 12–17 `Thread` 没有新增公开 API；虚拟线程在 19 才以 JEP 425 预览进入，17 上并发仍靠平台线程 + 线程池 |
+| 21 | 虚拟线程转正（19 JEP 425 预览 → 20 JEP 436 → 21 JEP 444）：`Thread.ofVirtual()` / `ofPlatform()` / `startVirtualThread()` / `isVirtual()` / `Thread.Builder` 转正（`@since 21`）；19 已引入 `sleep(Duration)` / `join(Duration)`（`@since 19`）与 `threadId()`（`@since 19`，取代被废弃的 `getId()`）；虚拟线程按守护线程语义运行，不能用 `setDaemon` / `setPriority` 改造 |
+| 25 | 22–25 `Thread` 无新增公开 API；`ThreadLocal` 保留，但请求上下文推荐改用 25 转正的 [ScopedValue](/docs/CS/Java/JDK/Concurrency/ScopedValues.md)（JEP 506）；虚拟线程 24 起去掉 `synchronized` pinning（JEP 491），详见 [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md) |
 
 ## Links
 - [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)

@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="720" viewBox="0 0 1160 720" font-family="'PingFang SC','Comic Sans MS',sans-serif">
+<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="29" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2"/></filter>
+<marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#4a4a4a"/></marker></defs>
+<rect width="1160" height="720" fill="#fbf7ec"/>
+<text x="30" y="40" font-size="23" font-weight="700" fill="#2b2b2b">EnvoyFilter 补丁地图：三类来源打到 Envoy 配置树的哪个节点（v2.2.5）</text>
+
+<g filter="url(#rough)" stroke="#4a4a4a" stroke-width="1.6">
+<rect x="430" y="64" width="300" height="46" rx="10" fill="#eef6ff"/>
+<text x="448" y="93" font-size="13.5" font-weight="700" fill="#222">① Listener / FilterChain</text>
+
+<rect x="430" y="136" width="300" height="46" rx="10" fill="#eef6ff"/>
+<text x="448" y="165" font-size="13.5" font-weight="700" fill="#222">② HCM（NETWORK_FILTER）</text>
+
+<rect x="430" y="208" width="300" height="72" rx="10" fill="#fff2d9"/>
+<text x="448" y="232" font-size="13.5" font-weight="700" fill="#222">③ HTTP_FILTER 链</text>
+<text x="448" y="252" font-size="11.5" fill="#555">cors →（压缩 / 认证 / MCP）</text>
+<text x="448" y="270" font-size="11.5" fill="#555">→（转码 / SSE / MCP server）→ router</text>
+
+<rect x="430" y="306" width="300" height="60" rx="10" fill="#eaf7ea"/>
+<text x="448" y="330" font-size="13.5" font-weight="700" fill="#222">④ ROUTE_CONFIGURATION</text>
+<text x="448" y="350" font-size="12" fill="#555">VirtualHost → HTTP_ROUTE（按 route.Name / action）</text>
+
+<rect x="430" y="392" width="300" height="50" rx="10" fill="#f4ecff"/>
+<text x="448" y="423" font-size="13.5" font-weight="700" fill="#222">⑤ CLUSTER（outbound|port||host）</text>
+
+<rect x="430" y="470" width="300" height="50" rx="10" fill="#ffe9e4"/>
+<text x="448" y="501" font-size="13.5" font-weight="700" fill="#222">⑥ EXTENSION_CONFIG（ECDS）</text>
+
+<rect x="20" y="64" width="380" height="146" rx="10" fill="#fffdf7"/>
+<text x="38" y="86" font-size="13.5" font-weight="700" fill="#222">ConfigMap：EF 名 global-option（一个 EF 聚合）</text>
+<text x="38" y="106" font-size="11.5" fill="#555">ROUTE_CONFIGURATION MERGE：x-real-ip（append:false）</text>
+<text x="38" y="124" font-size="11.5" fill="#555">LISTENER MERGE：per_connection_buffer_limit_bytes</text>
+<text x="38" y="142" font-size="11.5" fill="#555">NETWORK_FILTER MERGE：HCM 超时、头大小、HTTP2 选项</text>
+<text x="38" y="160" font-size="11.5" fill="#555">HTTP_FILTER REPLACE：router 加 suppress_envoy_headers</text>
+<text x="38" y="178" font-size="11.5" fill="#555">HTTP_ROUTE MERGE：route.timeout；CLUSTER MERGE：空闲/缓冲</text>
+<text x="38" y="198" font-size="11.5" fill="#b03a2e">router 的 REPLACE 不是 MERGE：整段 router 配置被替换</text>
+
+<rect x="20" y="228" width="380" height="124" rx="10" fill="#fffdf7"/>
+<text x="38" y="250" font-size="13.5" font-weight="700" fill="#222">ConfigMap：tracing / gzip / mcp-server</text>
+<text x="38" y="270" font-size="11.5" fill="#555">tracing：HCM MERGE tracing + router MERGE start_child_span</text>
+<text x="38" y="288" font-size="11.5" fill="#555">tracing：按 Skywalking/OTel 集群 MERGE 显式 HTTP2 选项</text>
+<text x="38" y="306" font-size="11.5" fill="#555">gzip：INSERT_BEFORE cors，插 envoy.filters.http.compressor</text>
+<text x="38" y="324" font-size="11.5" fill="#555">mcp-server：INSERT_AFTER cors（session）/ BEFORE router（server）</text>
+<text x="38" y="342" font-size="11.5" fill="#555">mcp-server：两个 EF，各带一条 EXTENSION_CONFIG ADD</text>
+
+<rect x="20" y="370" width="380" height="158" rx="10" fill="#eef6ff"/>
+<text x="38" y="392" font-size="13.5" font-weight="700" fill="#222">Ingress 注解与 ProxyConfig 族</text>
+<text x="38" y="412" font-size="11.5" fill="#555">http2rpc：HTTP_ROUTE MERGE 转码配置，首条再 INSERT_BEFORE router</text>
+<text x="38" y="430" font-size="11.5" fill="#555">http2rpc：按 Destination.Host CLUSTER MERGE dubbo_tcp 连接池</text>
+<text x="38" y="448" font-size="11.5" fill="#555">mcp-sse：HTTP_ROUTE MERGE per-route envelope，首条再插 global filter</text>
+<text x="38" y="466" font-size="11.5" fill="#555">basic-auth：单个 EF，INSERT_AFTER cors 插内联 wasm null 过滤器</text>
+<text x="38" y="484" font-size="11.5" fill="#555">proxy：LISTENER ADD + CLUSTER ADD（代理服务器自身）</text>
+<text x="38" y="502" font-size="11.5" fill="#555">service-proxy：每个 outbound|port||host 先 REMOVE 再 ADD 指向 127.0.0.1</text>
+
+<rect x="760" y="64" width="380" height="128" rx="10" fill="#fff2d9"/>
+<text x="778" y="86" font-size="13.5" font-weight="700" fill="#222">HTTP_FILTER 的插入锚点顺序</text>
+<text x="778" y="108" font-size="12" fill="#555">cors ──► gzip（BEFORE cors）</text>
+<text x="778" y="128" font-size="12" fill="#555">cors ──► basic-auth、mcp-session（AFTER cors）</text>
+<text x="778" y="148" font-size="12" fill="#555">router ◄── http2rpc、mcp-sse、mcp-server（BEFORE router）</text>
+<text x="778" y="172" font-size="11.5" fill="#b03a2e">锚点过滤链里没有 cors / router，patch 就不会命中</text>
+
+<rect x="760" y="206" width="380" height="86" rx="10" fill="#ffe9e4"/>
+<text x="778" y="228" font-size="13.5" font-weight="700" fill="#222">EXTENSION_CONFIG 与 ECDS</text>
+<text x="778" y="248" font-size="11.5" fill="#555">mcp session / server 的 HTTP_FILTER 只写 config_discovery</text>
+<text x="778" y="266" font-size="11.5" fill="#555">ads、type_urls = golang.v3alpha.Config；真实 typed_config</text>
+<text x="778" y="284" font-size="11.5" fill="#555">由同 EF 的 EXTENSION_CONFIG ADD 提供，与 filter 同名</text>
+
+<rect x="760" y="306" width="380" height="104" rx="10" fill="#eaf7ea"/>
+<text x="778" y="328" font-size="13.5" font-weight="700" fill="#222">“全局 filter 只插一次”的实现</text>
+<text x="778" y="348" font-size="11.5" fill="#555">http2rpc / mcp-sse 各自维护 init*Global 标志</text>
+<text x="778" y="366" font-size="11.5" fill="#555">只有首个成功 append 的 EF 带 HTTP_FILTER patch</text>
+<text x="778" y="384" font-size="11.5" fill="#555">遍历 HTTPRoutes 是 Go map：哪个 route 的 EF 带全局 patch 不定</text>
+<text x="778" y="402" font-size="11.5" fill="#555">排查时不能只盯某一条 route 的 EF</text>
+
+<rect x="760" y="424" width="380" height="122" rx="10" fill="#f4ecff"/>
+<text x="778" y="446" font-size="13.5" font-weight="700" fill="#222">共同的归属与刷新路径</text>
+<text x="778" y="466" font-size="11.5" fill="#555">EF 均落控制面系统命名空间；构造器不设 WorkloadSelector</text>
+<text x="778" y="484" font-size="11.5" fill="#555">List(EnvoyFilter) = configmap 派生 + cachedEnvoyFilters</text>
+<text x="778" y="502" font-size="11.5" fill="#555">cachedEnvoyFilters 在 convertVirtualService 末尾由</text>
+<text x="778" y="520" font-size="11.5" fill="#555">convertEnvoyFilter 写入；EF 分支自己不重算 Ingress</text>
+<text x="778" y="538" font-size="11.5" fill="#b03a2e">Ingress 变了但只 List(EnvoyFilter) 读的是上一次缓存</text>
+</g>
+
+<g stroke="#4a4a4a" stroke-width="1.6" fill="none" marker-end="url(#arr)">
+<path d="M 580 110 L 580 134"/>
+<path d="M 580 182 L 580 206"/>
+<path d="M 580 280 L 580 304"/>
+<path d="M 580 366 L 580 390"/>
+<path d="M 580 442 L 580 468"/>
+</g>
+
+<text x="30" y="566" font-size="12.5" fill="#555">补充：proxy 资源由 ProxyConfig 调 registry/proxy/factory.go 生成，只有 HTTP 类型有 builder；代理集群 IPv4 用 STATIC，域名用 STRICT_DNS，</text>
+<text x="30" y="588" font-size="12.5" fill="#555">默认 connect_timeout 1200ms；ListenerPort 未填时在 50001–50999 里分配，proxy 与服务 loopback 集群通过 127.0.0.1:ListenerPort 相遇。</text>
+<text x="30" y="626" font-size="12.5" fill="#555">读法：先确定问题属于 ConfigMap 全局开关、Ingress 注解，还是 ProxyConfig；再在表中找 EF 名与 ApplyTo，最后检查锚点过滤器/路由名/集群名是否真实存在。</text>
+<text x="30" y="650" font-size="12.5" fill="#555">EnvoyFilter 本身只是 xDS 上的补丁，是否命中取决于被 patch 的对象名称与过滤器链锚点；Pilot 合并顺序与 Envoy 的执行顺序不在本仓源码里。</text>
+</svg>

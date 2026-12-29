@@ -59,6 +59,56 @@ case suite.TestAreaClean:
 
 这个四阶段划分是为了让 `make higress-conformance-test-prepare` 和 `make run-higress-e2e-test` 可以拆开反复执行，不用每次重建集群与重新构建镜像。
 
+### suite 内部行为
+
+`test/e2e/conformance/utils/suite/suite.go` 里 `New` / `Setup` / `Run` / `Clean` 的实现决定了测试环境的生命周期：
+
+- `New` 先 `config.SetupTimeoutConfig(&s.TimeoutConfig)`；未注入 `RoundTripper` 时使用 `roundtripper.DefaultRoundTripper`；`IsWasmPluginTest` 按 `WasmPluginTypeMap` 插入对应 wasm feature（未知类型直接 panic），否则 `IsEnvoyConfigTest` 插 `envoy-config`，再否则 `EnableAllSupportedFeatures` 取 `AllFeatures`；`ExemptFeatures` 最后从集合删除。未显式给 `BaseManifests` 时默认装七份：`base/manifests.yaml`、`base/consul.yaml`、`base/eureka.yaml`、`base/nacos.yaml`、`base/dubbo.yaml`、`base/opa.yaml`、`base/llm-mock.yaml`。
+- `Setup` 依次 apply 上述 base manifests（`MustApplyWithCleanup`，`Cleanup` 来自 `CleanupBaseResources`），再程序化创建两张自签证书 Secret（`higress-conformance-web-backend/certificate`、`higress-conformance-infra/tls-validity-checks-certificate`，hosts 均为 `*`），最后 `NamespacesMustBeAccepted` 等四个命名空间就绪：`higress-conformance-infra`、`higress-conformance-app-backend`、`higress-conformance-web-backend`、`higress-conformance-ai-backend`。
+- `Run` 对每个 `ConformanceTest` 起一个 `t.Run(ShortName)`；单条 `ConformanceTest.Run` 的过滤顺序是：先检查 `Features` 是否全在 `SupportedFeatures`（任一不支持即 `t.Skipf`），再查 `SkipTests`，再查 `ExecuteTests`（非空且不含即跳过）。真正执行前先删 `PreDeleteRs`、再 apply `Manifests`（`NotCleanup` 为 false 时登记清理），最后调 `test.Test(t, suite)`；`PreApplyHook` 在 v2.2.5 中是被注释掉的。
+- `Clean` 只有在 `suite.Cleanup` 为 true 时才逐个 `MustDelete` base manifests；`--cleanup-base-resources=false`（`utils/flags/flags.go` 默认 true）或 `--test-area=setup` 置 `Cleanup=false` 都会让清理阶段跳过。
+
+### utils 断言工具
+
+`test/e2e/conformance/utils/` 下 8 个包共 15 个 Go 文件，各自职责：
+
+| 包 | 主要出口 | 用途 |
+| --- | --- | --- |
+| `cert` | `MustGenerateCaCert`、`MustGenerateCertWithCA`、`GenerateCert` | 生成 CA 与各类证书，供 TLS/网关证书用例 |
+| `config` | `DefaultTimeoutConfig`、`SetupTimeoutConfig` | 统一超时配置（Setup/Consistency/Poll 等） |
+| `envoy` | `AssertEnvoyConfig` | 拉取并断言 Envoy 配置片段（`envoy-config` feature 用例） |
+| `http` | `MakeRequestAndExpectEventuallyConsistentResponse`、`WaitForConsistentResponse`、`CompareRequest`、`CompareResponse`、`CompareJSONWithIgnoreFields`、`ParseFormUrlencodedBody`、`ParseMultipartFormBody` | 发请求、轮询直到响应稳定、请求/响应/JSON/表单体比对 |
+| `kubernetes` | `MustCreateSelfSignedCertSecret`、`ConstructTLSSecret`、`ConstructCASecret`、`NamespacesMustBeAccepted`、`FindConditionInList`、`ApplyConfigmapDataWithYaml`、`ApplySecret` 等 | apply/删除资源、证书 Secret、命名空间与 Condition 等待 |
+| `roundtripper` | `DefaultRoundTripper`、`IsRedirect` 等 | 自定义 `RoundTripper` 与请求/响应捕获 |
+| `flags` / `suite` | 全局 flag 定义、`New/Setup/Run/Clean` | 用例套件入口与 `--test-area`/`--execute-tests` 等参数 |
+
+`utils/flags/flags.go` 的默认值：`--ingress-class=higress`、`--debug=false`、`--cleanup-base-resources=true`、`--supported-features=""`、`--exempt-features=""`、`--execute-tests=""`、`--isWasmPluginTest=false`、`--wasmPluginType=GO`、`--wasmPluginName=""`、`--isEnvoyConfigTest=false`、`--test-area=all`。
+
+### 断言器行为：请求侧、响应侧与等待循环
+
+`WaitForConsistentResponse` 用 `awaitConvergence` 判定收敛：`MakeRequestAndExpectEventuallyConsistentResponse` 固定要求**连续成功 3 次**（`requiredConsecutiveSuccesses = 3`），失败尝试之间 sleep 1 秒、成功后不等待直接重试，任何一次失败都把连成功计数清零；整体超时由 `MaxTimeToConsistency` 控制，网络错误也算一次失败尝试。
+
+`CompareTarget` 必须二选一。默认 `CompareTargetRequest`：不允许同时设置 `ExpectedResponse.Body`，并且会检查 200 响应里 echo-server 回显的 `cReq` 不为空（否则提示可能选错了非 echo backend）；`CompareTargetResponse`：不允许设置 `ExpectedRequest`，可对接任意 backend。`MakeRequestAndExpectEventuallyConsistentResponse` 的默认值：Method 空则 `GET` 并转大写、Protocol 空则 `HTTP/1.1`、期望 StatusCode 0 则 200；设置 `TLSConfig` 时 scheme 自动切 `https`，`SNI` 缺省取请求 `Host`；`Headers`（`map[string]string`）的每个值按逗号拆成多值并 `TrimSpace`，`RawHeaders` 保留多值；`AdditionalResponseHeaders` 会被拼成 `X-Echo-Set-Header` 请求头，让 echo-server 原样回显。
+
+| 维度 | `CompareRequest` | `CompareResponse` |
+| --- | --- | --- |
+| 检查前提 | 先比 status；**只有 status==200 且 `ExpectedResponseNoRequest=false`** 才继续查 backend 收到的请求；重定向走独立分支；其它状态码只比 status | 先比 status；**只有 status==200** 才查 Namespace/Pod/headers/body |
+| Host / Path / Method | Host 仅当期望非空才比；Path 全量比对（期望为准）；Method 期望空时默认 `GET`；Namespace 精确、Pod 前缀匹配，字段来自 echo 响应反序列化的 `CapturedRequest` | 不查请求；仅当 `Meta.TargetNamespace` / `TargetBackend` 非空时查响应头 `Namespace` / `Pod`（精确 / 前缀），这一步发生在 header 键小写化之前 |
+| 头比对 | 期望的每个头都必须存在；先把抓到的头以小写键做别名写入 map（忽略大小写）；多值用 `,` 拼接后必须与期望字符串**完全相等**；`AbsentHeaders` 查小写别名键是否存在 | 同左；`ExpectedResponse.Headers` 与 `AbsentHeaders` 都只在 200 分支生效 |
+| 正文类型 | `ExpectedRequest.Body` 非空才比对，且**必须显式写 `ContentType`**；若捕获请求没带 Content-Type，会用期望 ContentType 补进 map 而不报错；支持 `text/plain`、`application/json`、`application/x-www-form-urlencoded`、`multipart/form-data`，其它类型直接返回错误 | `ExpectedResponse.Body` 非空且非空串才比对，同样必须显式 `ContentType`，缺失时也会用期望值补；**`text/plain` 分支为空——正文不做校验**；`text/event-stream` 按字节比较；JSON 走 `CompareJSONWithIgnoreFields`；form/multipart 解析成 `map[string][]string` 后 `DeepEqual` |
+| JSON 忽略字段 | JSON 直接 `DeepEqual` 整个对象 | `JsonBodyIgnoreFields` **只按顶层 key 跳过**，不做嵌套路径或递归忽略；期望与捕获的顶层字段集合必须一致（少字段、多字段都报错，忽略项除外），字段值用 `DeepEqual` |
+| 重定向 | `IsRedirect` 覆盖 301/302/303/304/305/307/308；只有 `RedirectRequest` 非空才逐项比。期望留空的字段会被默认填值：Host 取实际 Location，Port/Scheme/Path 取**原请求 URL**——所以不写 Path 时断言的是重定向后路径与原请求一致；`RedirectRequest == nil` 直接通过 | 不参与；3xx 响应只校验 status |
+
+`DefaultRoundTripper.CaptureRoundTrip` 的执行路径：请求用 `context.WithTimeout(RequestTimeout)` 建 `http.Client`；`UnfollowRedirect` 时把 `CheckRedirect` 设成返回 `http.ErrUseLastResponse`，因此拿到的是 3xx 原始响应而不是跟随后的结果。带 `TLSConfig` 时加载 `CACert` 到 `RootCAs`、`ClientKeyPairs` 到客户端证书，并且**固定 `InsecureSkipVerify: true`**（只校验证书链是否被提供、不做主机名校验）；Protocol 为 `HTTP/2.0` 时换 `http2.Transport`，默认 HTTP/1 路径的 `http.Transport` 仅在 TLS 配置非空时设置，并带 `TLSHandshakeTimeout` 与 `DisableKeepAlives: true`。请求 Body 非空时手动包 `io.NopCloser` 并追加 `Content-Type`，不设置 `ContentLength`/`GetBody`。响应体读完后，**仅当响应头 `Content-Type` 恰好等于 `application/json`**（不解析 `; charset=` 参数）才把 body 反序列化进 `CapturedRequest`；随后用 `IsRedirect` 判断并把 `Location` 拆成 `RedirectRequest`（Scheme、Host 不含端口、Port、Path）；如果 echo 的 `cReq.Namespace` / `Pod` 非空且响应头缺同名键，就补写 `Namespace` / `Pod` 供后续断言。
+
+几个写用例时最容易踩的点：
+
+- `text/plain` 响应正文不会被断言，想真正校验内容要用 `application/json`、`text/event-stream` 或自定义断言。
+- `JsonBodyIgnoreFields` 只认顶层字段名；嵌套对象里某个易变字段不能靠它忽略。
+- 多值头用逗号拼接后整体比较，值的顺序和数量都影响结果；期望只写子串不会通过。
+- Body 非空而 `ContentType` 留空会在 comparator 里报错；但捕获侧缺 Content-Type 时会被静默补上，抓包看不到并不代表网关没有处理。
+- 选 `Request` 模式就必须用 echo-server 作为 backend，否则 200 响应无法反序列化出请求回显，用例会一直等待到超时。
+
 ### 用例模型
 
 `test/e2e/conformance/tests/tests.go` 只有一个注册器：
@@ -109,7 +159,7 @@ WasmPlugin 测试的环境变量约定（README 原文口径）：
 
 ### 双版本模块
 
-`test/gateway/v1.6` 和 `test/gateway/v1.4` 各有自己的 `go.mod`，`e2e_test.go` 内容几乎相同：
+`test/gateway/v1.6` 和 `test/gateway/v1.4` 各有自己的 `go.mod`，`e2e_test.go` 内容几乎相同（v2.2.5 只有 `test/gateway/reports/v1.6.0/` 一份报告快照，没有 v1.4 的报告目录，也没有独立的 v1.4 make 目标，要跑旧模块只能覆盖 `GATEWAY_CONFORMANCE_TEST_DIR=test/gateway/v1.4`）：
 
 ```go
 func TestGatewayAPIConformance(t *testing.T) {
@@ -206,7 +256,7 @@ func TestGatewayAPIConformance(t *testing.T) {
 
 ### Sources and Verification Rules
 
-- 源码基线：`E:\Projects\higress-2.2.5` 的 `test/`、`Makefile.core.mk`、`tools/hack/run-gateway-api-conformance.sh`、`tools/hack/verify-inference-extension-conformance-report.sh`。
+- 源码基线：`<higress-2.2.5>` 的 `test/`、`Makefile.core.mk`、`tools/hack/run-gateway-api-conformance.sh`、`tools/hack/verify-inference-extension-conformance-report.sh`。
 - README 与 Makefile 冲突处按 Makefile/脚本实际默认值记录，并在文中标注冲突，不把 README 当唯一事实。
 
 ### Disproved Claims
@@ -220,11 +270,8 @@ func TestGatewayAPIConformance(t *testing.T) {
 
 ## Unverified
 
-- `suite.Run` / `suite.Setup` / `suite.Clean` 的内部实现细节（资源等待、清理顺序、`CleanupBaseResources` 的具体行为）未逐行读，只确认了入口签名与 `TestArea` 分派。
-- `test/e2e/conformance/utils/` 下 cert / envoy / count 等工具包的具体断言逻辑未读。
-- GitHub Actions 工作流是否按本文列出的 make 目标组织未在源码树中核实（仓内无 `.github` 目录可读时，仅以 Makefile 与 README 为准）。
-- `test/gateway/v1.4` 对应的历史 make 目标与报告快照是否存在未核实（只确认 v1.4 模块存在且 `e2e_test.go` 与 v1.6 结构一致）。
-- `test/inference-extension/reports/v1.4.0/README.md` 的实际通过数未打开核对（只确认 `verify` 脚本期望 12）。
+- `test/e2e/conformance/utils/http` 的 `CompareRequest` / `CompareResponse` 判定前提、头与正文分支、`JsonBodyIgnoreFields` 顶层限制、重定向默认填充，以及 `DefaultRoundTripper` 的建连/捕获流程已逐段核对；未实测各类重定向状态与 `text/plain` 空分支的真实用例覆盖情况。
+- 上游 `sigs.k8s.io/gateway-api/conformance` 与 `gateway-api-inference-extension` 测试套件的内部用例逻辑不在本仓，未读；本页只记录 Higress 侧胶水与校验脚本。
 
 ## Links
 

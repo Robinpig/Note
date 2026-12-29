@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="780" viewBox="0 0 960 780" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Atomic CAS 循环、witness 与 ABA</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="780" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Atomic CAS：一次读-比较-写、重试循环与 ABA</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · AtomicInteger.java / AtomicLong.java / AtomicReference.java · 比较是值或引用身份，不是 equals</text>
+
+  <!-- 顶部：CAS 原子步骤 -->
+  <rect x="20" y="66" width="920" height="210" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① compareAndSet(expected, update)：一个不可分割的“检查 + 更新”</text>
+
+  <rect x="34" y="98" width="480" height="148" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="7.7" fill="#1f2a3a" font-weight="600">成功路径 = 读当前值、与 expected 比较、相等才写入 update</text>
+  <text x="44" y="135" font-size="7.2" fill="#1f2a3a">1. 读当前值 v（在 x86 上通常带 lock 前缀或原子指令的内建实现）</text>
+  <text x="44" y="153" font-size="7.2" fill="#1f2a3a">2. 比较 v 与 expected：int/long 按值；Object 按引用身份 ==</text>
+  <text x="44" y="171" font-size="7.2" fill="#1f2a3a">3. 相等：把 update 写入，返回 true；不等：不写，返回 false</text>
+  <text x="44" y="189" font-size="7.2" fill="#b23a3a">原子性意味着：其他线程只能看到“更新前”或“更新后”，不会看到中间态</text>
+  <text x="44" y="208" font-size="7.1" fill="#495057">失败只告诉你“当前值不等于 expected”，不会把当前值告诉你；</text>
+  <text x="44" y="226" font-size="7.1" fill="#495057">要拿到失败时的实际值，用 compareAndExchange(expected, update) 的 witness 返回值。</text>
+
+  <rect x="530" y="98" width="396" height="148" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="540" y="115" font-size="7.7" fill="#1f2a3a" font-weight="600">三个近亲的返回值差别（最容易记混）</text>
+  <text x="540" y="135" font-size="7.1" fill="#1f2a3a">compareAndSet(exp, upd)      → boolean：是否成功</text>
+  <text x="540" y="153" font-size="7.1" fill="#1f2a3a">compareAndExchange(exp, upd) → witness：成功等于 exp，</text>
+  <text x="540" y="170" font-size="7.1" fill="#1f2a3a">                               失败则是失败瞬间读到的当前值</text>
+  <text x="540" y="188" font-size="7.1" fill="#1f2a3a">getAndSet(upd) / getAndAdd(d) → 返回修改前的 old value</text>
+  <text x="540" y="206" font-size="7.1" fill="#1f2a3a">incrementAndGet() / addAndGet(d) → 返回修改后的 new value</text>
+  <text x="540" y="226" font-size="7.1" fill="#495057">内存语义：getAndSet / getAndAdd / CAS 都按 volatile 读写的效果，</text>
+  <text x="540" y="240" font-size="7.1" fill="#495057">通常是处理器级原子读改写（x86: lock xadd / lock cmpxchg 一类）。</text>
+
+  <!-- 左中：CAS 更新循环 -->
+  <rect x="20" y="292" width="450" height="250" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="312" font-size="10.2" fill="#1f2a3a" font-weight="600">② getAndUpdate：CAS 失败后的重试循环</text>
+
+  <rect x="34" y="326" width="422" height="200" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="342" font-size="7.5" fill="#1f2a3a" font-weight="600">AtomicInteger.java（JDK 25）</text>
+  <text x="44" y="359" font-size="7.1" fill="#1f2a3a">public final int getAndUpdate(IntUnaryOperator updateFunction) {</text>
+  <text x="44" y="375" font-size="7.1" fill="#1f2a3a">    int prev = get(), next = 0;</text>
+  <text x="44" y="391" font-size="7.1" fill="#1f2a3a">    for (boolean haveNext = false;;) {</text>
+  <text x="44" y="407" font-size="7.1" fill="#1f2a3a">        if (!haveNext)</text>
+  <text x="44" y="423" font-size="7.1" fill="#1f2a3a">            next = updateFunction.applyAsInt(prev);</text>
+  <text x="44" y="439" font-size="7.1" fill="#1f2a3a">        if (weakCompareAndSetVolatile(prev, next))</text>
+  <text x="44" y="455" font-size="7.1" fill="#1f2a3a">            return prev;</text>
+  <text x="44" y="471" font-size="7.1" fill="#1f2a3a">        haveNext = (prev == (prev = get()));</text>
+  <text x="44" y="487" font-size="7.1" fill="#1f2a3a">    }</text>
+  <text x="44" y="503" font-size="7.1" fill="#1f2a3a">}</text>
+  <text x="44" y="520" font-size="7.1" fill="#495057">updateAndGet 只把 return prev 改成 return next；accumulate 版本传 x。</text>
+
+  <!-- 右中：weak CAS 与循环 -->
+  <rect x="482" y="292" width="458" height="250" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="496" y="312" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 循环里为什么用 weakCompareAndSetVolatile</text>
+
+  <rect x="496" y="326" width="430" height="200" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="342" font-size="7.5" fill="#1f2a3a" font-weight="600">三种“失败”的来源不同，不要混为一谈</text>
+  <text x="506" y="361" font-size="7.1" fill="#1f2a3a">• 竞争失败：别的线程改了值 → prev 变了，必须重读并重新计算；</text>
+  <text x="506" y="378" font-size="7.1" fill="#1f2a3a">• 虚假失败：weakCompareAndSet* 允许在值仍等 expected 时返回 false；</text>
+  <text x="506" y="395" font-size="7.1" fill="#1f2a3a">  更新循环本来就准备重试，因此对 spurious failure 不敏感；</text>
+  <text x="506" y="412" font-size="7.1" fill="#1f2a3a">• 内存序失败：weakCompareAndSetPlain 不建立 happens-before，</text>
+  <text x="506" y="429" font-size="7.1" fill="#1f2a3a">  绝不能替代 compareAndSet 当作同步发布点。</text>
+  <text x="506" y="450" font-size="7.1" fill="#1f2a3a">haveNext 优化：失败后用 get() 读回 prev：</text>
+  <text x="506" y="467" font-size="7.1" fill="#1f2a3a">  若新 prev == 旧 prev，说明期间没人改动，旧的 next 仍然有效，</text>
+  <text x="506" y="484" font-size="7.1" fill="#1f2a3a">  直接复用；否则重算 updateFunction(prev)。</text>
+  <text x="506" y="503" font-size="7.1" fill="#b23a3a">函数可能被多次应用：必须无副作用（side-effect-free）。</text>
+  <text x="506" y="519" font-size="7.1" fill="#495057">对 AtomicReference，prev == prev 是引用身份比较；内容相等不等于可复用。</text>
+
+  <!-- 底部：ABA -->
+  <rect x="20" y="558" width="920" height="196" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="578" font-size="10.2" fill="#1f2a3a" font-weight="600">④ ABA：CAS 只看“现在是不是 A”，不看“中间去过哪”</text>
+
+  <rect x="34" y="590" width="250" height="92" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="607" font-size="7.7" fill="#1f2a3a" font-weight="600">线程 T1 的视角</text>
+  <text x="44" y="625" font-size="7.1" fill="#1f2a3a">读到 ref = A（准备 CAS A → C）</text>
+  <text x="44" y="642" font-size="7.1" fill="#1f2a3a">（此时被挂起）</text>
+  <text x="44" y="659" font-size="7.1" fill="#1f2a3a">compareAndSet(A, C)</text>
+  <text x="44" y="673" font-size="7.1" fill="#495057">以为没人动过 A</text>
+
+  <rect x="300" y="590" width="260" height="92" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="310" y="607" font-size="7.7" fill="#1f2a3a" font-weight="600">线程 T2 的两次更新</text>
+  <text x="310" y="625" font-size="7.1" fill="#1f2a3a">A → B（节点弹出/替换）</text>
+  <text x="310" y="642" font-size="7.1" fill="#1f2a3a">B → A（又放回/复用节点）</text>
+  <text x="310" y="659" font-size="7.1" fill="#1f2a3a">原子变量最终又是 A</text>
+  <text x="310" y="673" font-size="7.1" fill="#495057">CAS 无法区分 A 和“绕一圈回来的 A”</text>
+
+  <rect x="576" y="590" width="350" height="92" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="586" y="607" font-size="7.7" fill="#1f2a3a" font-weight="600">版本/标记引用：把中间状态编码进 CAS 对象</text>
+  <text x="586" y="625" font-size="7.1" fill="#1f2a3a">AtomicStampedReference：Pair(ref, int stamp)，每次成功更新同时改 stamp</text>
+  <text x="586" y="642" font-size="7.1" fill="#1f2a3a">AtomicMarkableReference：Pair(ref, boolean mark)，只剩“有没有改过”的 1 bit</text>
+  <text x="586" y="659" font-size="7.1" fill="#1f2a3a">两者都保存 volatile Pair，并通过 VarHandle PAIR 做 CAS</text>
+  <text x="586" y="673" font-size="7.1" fill="#495057">stamp 仍会在 2^32 次更新后回绕；极高更新频率需评估</text>
+
+  <text x="34" y="699" font-size="7.1" fill="#1f2a3a">读法：CAS 只适合“决策依赖一个变量”的原子更新；若决策依赖多个变量，先将其打包成一个不可变对象再用 AtomicReference 发布，或者用锁守住不变式。</text>
+  <text x="34" y="716" font-size="7.1" fill="#495057">AtomicReference 的 expected 是引用身份（==）；对象字段变了但引用相同，CAS 仍把它当同一个 A，这正是 ABA 的温床。</text>
+  <text x="34" y="733" font-size="7.1" fill="#495057">LongAdder 的 sum() 不是原子快照，恰好和 CAS 的“单变量线性化点”形成对照：需要强一致结果时不要用分裂累加。</text>
+
+  <text x="24" y="772" font-size="7.1" fill="#495057">读法：先判断失败是竞争失败、虚假失败还是内存序选择错误；再决定用 compareAndSet、compareAndExchange 还是带 stamp 的引用。</text>
+</svg>

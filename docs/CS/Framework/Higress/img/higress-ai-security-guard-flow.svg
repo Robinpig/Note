@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1000" width="1280" height="1000">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b4b3a"/>
+    </marker>
+    <style>
+      text{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:#3c3024}
+      .t{font-size:23px;font-weight:700}
+      .h{font-size:15px;font-weight:700}
+      .b{font-size:12.5px}
+      .s{font-size:11.5px;fill:#6b5b48}
+      .mono{font-family:"SF Mono","Menlo","Consolas",monospace;font-size:11.5px}
+    </style>
+  </defs>
+  <rect width="1280" height="1000" fill="#fbf7ec"/>
+  <text x="40" y="48" class="t" filter="url(#rough)">ai-security-guard：请求 / 响应的两段式审核、流式攒批与多模态风险判定</text>
+  <text x="40" y="74" class="s">依据 higress-2.2.5 · plugins/wasm-go/extensions/ai-security-guard（main.go / config / lvwang）</text>
+
+  <!-- 配置 -->
+  <text x="40" y="108" class="h">① 配置入口：三个 action、四类 apiType、两段开关</text>
+  <rect x="40" y="122" width="390" height="126" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="146" class="h">必填与默认</text>
+  <text x="56" y="168" class="b">serviceName / servicePort / serviceHost 必填</text>
+  <text x="56" y="187" class="b">accessKey / secretKey 必填（阿里云 ACS3 签名）</text>
+  <text x="56" y="206" class="b">action 缺省 TextModerationPlus；另两种是</text>
+  <text x="56" y="225" class="mono">MultiModalGuard / MultiModalGuardForBase64</text>
+  <text x="56" y="242" class="s">checkRequest、checkResponse 默认都是 false（不读 body）</text>
+
+  <rect x="450" y="122" width="400" height="126" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="466" y="146" class="h">默认服务与阈值</text>
+  <text x="466" y="168" class="mono">llm_query_moderation</text>
+  <text x="610" y="168" class="s">请求默认检测服务</text>
+  <text x="466" y="187" class="mono">llm_response_moderation</text>
+  <text x="610" y="187" class="s">响应默认检测服务</text>
+  <text x="466" y="208" class="b">riskLevelBar 默认 high；各分维度默认 max，敏感数据 S4</text>
+  <text x="466" y="227" class="b">timeout=2000ms；bufferLimit=1000；每段 1800 字符</text>
+  <text x="466" y="243" class="s">denyCode 默认 200（不是 4xx），denyMessage 有内置中文兜底</text>
+
+  <rect x="870" y="122" width="370" height="126" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="886" y="146" class="h">apiType 与 providerType</text>
+  <text x="886" y="168" class="b">apiType 默认 text_generation</text>
+  <text x="886" y="187" class="b">其余：image_generation / mcp / embedding</text>
+  <text x="886" y="208" class="b">providerType 默认 openai，图片另有 qwen</text>
+  <text x="886" y="227" class="b">MultiModalGuard 才按 apiType/providerType 分发</text>
+  <text x="886" y="243" class="s">TextModerationPlus 只支持 text_generation</text>
+
+  <!-- 请求 -->
+  <text x="40" y="292" class="h">② 请求阶段：先挂起等审核，命中则直接 200 拒绝，未命中才恢复发送</text>
+  <rect x="40" y="306" width="330" height="156" rx="12" fill="#e8f1e4" stroke="#7fa276" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="330" class="h">Request Headers</text>
+  <text x="56" y="352" class="b">读取 <tspan class="mono">x-mse-consumer</tspan> 存入 ctx</text>
+  <text x="56" y="371" class="b">DisableReroute；checkRequest=false 则</text>
+  <text x="56" y="390" class="b">DontReadRequestBody，跳过请求体</text>
+  <text x="56" y="412" class="b">Request Body：按 requestContentJsonPath 取文本</text>
+  <text x="56" y="431" class="mono">messages.@reverse.0.content</text>
+  <text x="56" y="449" class="s">空内容直接 ActionContinue 放行</text>
+
+  <line x1="370" y1="384" x2="425" y2="384" stroke="#5b4b3a" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="432" y="306" width="400" height="156" rx="12" fill="#fff" stroke="#b9a78f" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="448" y="330" class="h">分段串行调用（每段 ≤ 1800 字符）</text>
+  <text x="448" y="352" class="b">按 byte 长度切 content[contentIndex:index+1800]</text>
+  <text x="448" y="371" class="b">每段独立提交：sessionID 固定 20 hex 字符，跨段复用</text>
+  <text x="448" y="390" class="b">POST 阿里云内容安全（Action=TextModerationPlus）</text>
+  <text x="448" y="409" class="mono">Content-Type: application/x-www-form-urlencoded</text>
+  <text x="448" y="428" class="s">签名：ACS3-HMAC-SHA256，HMAC-SHA256(SK, hash(canonicalRequest))</text>
+  <text x="448" y="447" class="b">返回 ActionPause，等异步回调逐个 ResumeHttpRequest</text>
+
+  <line x1="832" y1="384" x2="887" y2="384" stroke="#5b4b3a" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="894" y="306" width="346" height="156" rx="12" fill="#f6e6e0" stroke="#c08b78" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="910" y="330" class="h">判定与动作</text>
+  <text x="910" y="352" class="b">TextModerationPlus 只看 RiskLevel ≥ riskLevelBar</text>
+  <text x="910" y="371" class="b">不通过：SendDenyResponse 直接返回，</text>
+  <text x="910" y="390" class="b">DontReadResponseBody，不再转发后端</text>
+  <text x="910" y="409" class="s">计数器 ai_sec_request_deny +1</text>
+  <text x="910" y="428" class="b">HTTP 错误 / Code≠200 / 反序列化失败：</text>
+  <text x="910" y="447" class="s">fail-open，记 request error 并 ResumeHttpRequest</text>
+
+  <!-- 响应 -->
+  <text x="40" y="502" class="h">③ 响应阶段：非流式整包缓冲，SSE 用 BufferQueue + 1000 字符/条攒批后再审核</text>
+  <rect x="40" y="516" width="390" height="178" rx="12" fill="#e8f1e4" stroke="#7fa276" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="540" class="h">Response Headers</text>
+  <text x="56" y="562" class="b">非 200 且 apiType≠embedding：跳过审核、直接透传</text>
+  <text x="56" y="581" class="b">content-type 含 text/event-stream：</text>
+  <text x="56" y="600" class="b">NeedPauseStreamingResponse（仍是流式，不转非流式）</text>
+  <text x="56" y="619" class="b">否则 BufferResponseBody + HeaderStopIteration</text>
+  <text x="56" y="640" class="b">初始化 end_of_stream_received / during_call /</text>
+  <text x="56" y="659" class="b">risk_detected=false，生成 response_start_time</text>
+  <text x="56" y="679" class="s">响应文本路径：choices.0.message.content（stream 为 delta.content）</text>
+
+  <rect x="450" y="516" width="400" height="178" rx="12" fill="#fff" stroke="#b9a78f" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="466" y="540" class="h">流式攒批规则（StreamingResponseBody）</text>
+  <text x="466" y="562" class="b">每块 data 先 UnifySSEChunk 再按空行拆 SSE 事件，保留 \n\n</text>
+  <text x="466" y="581" class="b">PushBuffer 排队；取内容用 delta.content，空则走 fallback</text>
+  <text x="466" y="600" class="b">当队列 ≥ bufferLimit(1000) 或 endOfStream：</text>
+  <text x="466" y="619" class="b">逐条 Pop 拼文本，累计 rune 数 ≥ 1000 为止</text>
+  <text x="466" y="638" class="b">拼出空串时以 <tspan class="mono">[empty content]</tspan> 提交（reasoning/toolcall 块）</text>
+  <text x="466" y="657" class="b">同时把 Pop 出的原始 SSE 块留一份到 bufferQueue</text>
+  <text x="466" y="676" class="s">审核一次只允许一个在飞（during_call 互斥）</text>
+
+  <rect x="870" y="516" width="370" height="178" rx="12" fill="#f6e6e0" stroke="#c08b78" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="886" y="540" class="h">通过 / 拒绝 / 兜底</text>
+  <text x="886" y="562" class="b">通过：InjectEncodedDataToFilterChain(bufferQueue)</text>
+  <text x="886" y="581" class="b">拒绝：注入 OpenAI 格式 deny chunk，</text>
+  <text x="886" y="600" class="b">endStream=true，risk_detected=true</text>
+  <text x="886" y="619" class="b">之后到达的 chunk 直接丢弃并在结束时 Resume</text>
+  <text x="886" y="640" class="b">deny 模板构造失败：fail-open 注入原始缓冲，</text>
+  <text x="886" y="659" class="b">状态 build_fallback_pass，计数器</text>
+  <text x="886" y="678" class="mono">ai_sec_response_deny_buildfail</text>
+
+  <!-- 风险判定 -->
+  <text x="40" y="730" class="h">④ 风险判定：TextModerationPlus 只比总风险等级；MultiModalGuard 才按维度解析动作</text>
+  <rect x="40" y="744" width="390" height="148" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="768" class="h">MultiModalGuard 的两道门</text>
+  <text x="56" y="790" class="b">闸门 1：顶层 RiskLevel ≥ contentModerationLevelBar（默认 max）</text>
+  <text x="56" y="809" class="b">或 AttackLevel ≥ promptAttackLevelBar（默认 max）→ 直接 block</text>
+  <text x="56" y="830" class="b">闸门 2：遍历 Detail[Type,Level,Suggestion] 每维判断</text>
+  <text x="56" y="849" class="b">六维：contentModeration / promptAttack / sensitiveData /</text>
+  <text x="56" y="868" class="b">maliciousUrl / modelHallucination / customLabel</text>
+  <text x="56" y="886" class="s">未知 detail.Type 阈值判定恒 false</text>
+
+  <rect x="450" y="744" width="400" height="148" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="466" y="768" class="h">动作优先级（5 级）</text>
+  <text x="466" y="790" class="b">consumer 分维度 &gt; consumer 全局 riskAction &gt;</text>
+  <text x="466" y="809" class="b">全局分维度 &gt; 全局 riskAction &gt; 默认 block</text>
+  <text x="466" y="830" class="b">mask 只对 sensitiveData 生效，其他维度配置 mask</text>
+  <text x="466" y="849" class="b">会被降级为 block（enforceMaskBoundary）</text>
+  <text x="466" y="868" class="b">mask 且 Suggestion=mask 且超阈值：替换请求/响应文本</text>
+  <text x="466" y="886" class="s">敏感数据按 Result[0].Ext.Desensitization 脱敏；多段文本按长度比例拆</text>
+
+  <rect x="870" y="744" width="370" height="148" rx="12" fill="#fff" stroke="#b9a78f" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="886" y="768" class="h">拒绝响应格式（protocol / format）</text>
+  <text x="886" y="790" class="b">protocol=original：返回 {code, denyMessage, blockedDetails}</text>
+  <text x="886" y="809" class="b">否则按 openAIDenyResponseFormat 包装：</text>
+  <text x="886" y="828" class="b">legacy：content 里整体塞 denyBody JSON</text>
+  <text x="886" y="847" class="b">structured：choices[0].x_higress_guardrail=denyBody</text>
+  <text x="886" y="866" class="b">流式拒绝则拼 2 个 SSE chunk + [DONE]</text>
+  <text x="886" y="884" class="s">返回 HTTP 状态码用 denyCode（默认 200）</text>
+
+  <text x="40" y="928" class="b">审计：safecheck_requests[] 每段记录 phase/modality/result，另写 safecheck_request_ids / safecheck_request_id；safecheck_status 取值含 request pass、request deny（源码拼作 reqeust deny）、request error、response pass、response deny、build_fallback_pass、response error。</text>
+  <text x="40" y="950" class="b">计数器：ai_sec_request_deny（请求拒绝）、ai_sec_response_deny（响应拒绝）、ai_sec_response_deny_buildfail（拒绝体构造失败转透传）。</text>
+</svg>

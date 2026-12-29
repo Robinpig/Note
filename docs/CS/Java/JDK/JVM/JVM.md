@@ -98,15 +98,9 @@ static char*  reserve_memory(size_t bytes, char* addr = 0,
 
 ## Architecture
 
-<div style="text-align: center;">
+![JVM 架构：类加载、运行时数据区与执行引擎](./img/jvm-architecture-sketch.svg)
 
-![Fig.1. Architecture](./img/Architecture.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. JVM Architecture.
-</p>
+<p style="text-align: center;">图 1. JVM 架构：类加载、运行时数据区与执行引擎：左侧 ClassLoader 子系统完成 Loading/Linking/Initialization；中间运行时数据区包含共享的 Metaspace/Heap 与线程私有的 JVM Stack/Native Stack/PC；右侧执行引擎列出解释器、JIT、GC 与 JNI/JavaCalls</p>
 
 As shown in the above architecture diagram, the JVM is divided into three main subsystems:
 
@@ -229,15 +223,9 @@ These libraries are usually present in the form of .dll or .so files. These nati
 
 [JavaCalls](/docs/CS/Java/JDK/JVM/JavaCall.md?id=javacalls) and [JNI](/docs/CS/Java/JDK/Basic/JNI.md)
 
-```dot
-strict digraph {
-    rankdir=LR
-    java [shape="polygon" label="Java Method"]
-    VM [shape="polygon" label="VM"]
-    java -> VM [label="JNI"]
-    VM -> java [label="\n\nJavaCalls" labelfloat=false]
-}
-```
+![Java 与 VM 的双向桥：JNI 下行，JavaCalls 上行](./img/jvm-jni-javacalls-sketch.svg)
+
+<p style="text-align: center;">图 3. Java 与 VM 的双向桥：JNI 下行，JavaCalls 上行：Java 方法调用本地代码走 JNI（JNIEnv/jobject/native 注册）；HotSpot 内部主动调用 Java 方法走 JavaCalls（call_static/call_virtual/main 启动），栈帧通过 i2c/c2i 与 native wrapper 适配</p>
 
 ### Class
 
@@ -928,21 +916,9 @@ Execution of the method continues in the interpreter.
 
 ### Native Method Library
 
-```dot
+![CollectedHeap 与分配 / GC 策略的接口关系](./img/collectedheap-policy-sketch.svg)
 
-strict digraph {
-    subgraph cluster_CollectedHeap {
-            label="CollectedHeap"
-        Heap;
-        Interface[label="Manger interface"];
-        Heap ->  Interface;
-        Interface -> Heap;  
-    }
-    CollectPolicy -> Heap;
-    Allocate_Request -> Interface;
-    Active_GC_request -> Interface;
-}
-```
+<p style="text-align: center;">图 4. CollectedHeap 与分配 / GC 策略的接口关系：CollectedHeap 是 GC 无关的堆接口，具体 Heap 实现负责分配路径；Allocate Request 与 Active GC Request 经 Manager interface 进入堆；CollectPolicy 观察堆占用并触发 GC，由 VMThread 在安全点执行回收</p>
 
 Top-of-Stack Cashing
 based on stack VM need more instrument dispatch
@@ -2210,17 +2186,38 @@ jmap -dump:format=b
 with jvisualvm
 
 
+## LTS Differences
+
+JVM 层跨 LTS 的差异集中在 class 文件版本、默认 GC 与默认关闭的开关、被移除的 VM flag。收集器算法与默认值细节以 [GC](/docs/CS/Java/JDK/JVM/GC/GC.md) 的 LTS 差异表为准，本表只列 JVM 主干视角的清单；JDK 25 列的 flag/行为来自 `jdk-25.0.5-ga` 源码（`runtime/globals.hpp`、`runtime/arguments.cpp`）与 [New](/docs/CS/Java/JDK/New.md)。
+
+| LTS | class major | 默认与结构性变化 | 已移除 / 失效的开关与选项 |
+| :-- | :-- | :-- | :-- |
+| 8 | 52 | 永久代（PermGen）移除，改为元空间 Metaspace（JEP 122）；Server 级机器默认 GC 为 Parallel（Parallel Scavenge + Parallel Old）；分层编译 `TieredCompilation` 默认开启；压缩指针 `UseCompressedOops` / `UseCompressedClassPointers` 在堆小于 32 GB 时默认开启 | `-XX:MaxPermSize` / `-XX:PermSize` 变为不识别选项（Unrecognized VM option） |
+| 11 | 55 | 9 起 G1 成为默认 GC（JEP 248），单核或极小堆的受限环境仍回退 Serial（这条回退规则到 JDK 27 才被 JEP 523 废止）；9 统一日志 `-Xlog:gc*` 取代旧的 GC 打印（JEP 271）；11 起 ZGC（JEP 333）与 Epsilon（JEP 318）为实验特性 | 9 起 CMS 被弃用（JEP 291）；`-XX:+PrintGCDetails` 等旧 GC 日志开关按 JEP 271 迁移到 `-Xlog` |
+| 17 | 61 | 14 移除 CMS（JEP 363）；15 ZGC、Shenandoah 由实验转产品（JEP 377 / JEP 379）；15 偏向锁废弃并默认禁用（JEP 374）；16 默认强封装 JDK 内部 API（JEP 396），17 强封装（JEP 403，`--illegal-access` 被移除） | `-XX:+UseConcMarkSweepGC` 等 CMS 相关开关在 14 起不再可用；`-XX:+UseBiasedLocking` 自 15 起废弃、默认关闭 |
+| 21 | 65 | 18 彻底移除偏向锁（JDK-8256425，`UseBiasedLocking` 连 obsolete 表条目都不剩）；18–21 默认 GC 仍是 G1 + 受限环境回退规则；21 分代 ZGC（JEP 439，非分代模式在 24 移除）；21 虚拟线程（JEP 444）上线，JVM 侧引入载体线程与挂载/卸载 | 17→21 区间没有新的「必删」JVM 主开关；老文档里的偏向锁 `-XX:+UseBiasedLocking` 已失效 |
+| 25 | 69 | 24 紧凑对象头实验（JEP 450）→ 25 转产品（JEP 519，但默认仍关闭，默认开启要等 27 的 JEP 534）；24 虚拟线程在 `synchronized` 内阻塞不再 pinning 载体线程（JEP 491）；24 永久禁用 Security Manager（JEP 486）；25 分代 Shenandoah 转正（JEP 521）；25 移除 32 位 x86 端口（JEP 503）；默认 GC 仍是 G1 + 受限环境回退 Serial | `UseCompressedClassPointers` 在 25 标注 deprecated（计划 26 obsolete、27 进 obsolete 表），而 `UseCompressedOops` / `UseCompressedClassPointers` 默认仍为 `true`（堆 < 32 GB）；`UseBiasedLocking`、`UseConcMarkSweepGC`、`MaxPermSize` 均已不存在 |
+
+升级检查要点：
+
+- **class major 是最硬的门槛**：52 / 55 / 61 / 65 / 69 向下不兼容——高版本编译的 class 不能被低版本 JVM 加载（`UnsupportedClassVersionError`），低版本升到 25 时用 `javac --release` / `jdeps` 把字节码目标统一到 25。
+- **默认 GC 不能只看版本名**：9–25 都是「G1 默认 + 受限环境回退 Serial」；容器里只分到 1 核或堆很小的时候，实际默认可能不是 G1，用 `-Xlog:gc*` 或 `jcmd <pid> GC.heap_info` 确认实际收集器，别按「9 以后就是 G1」直接推理。
+- **老调优脚本里的已删开关**：`-XX:MaxPermSize`（8 移除）、`-XX:+UseConcMarkSweepGC`（14 移除）、`-XX:+UseBiasedLocking`（18 移除）会在启动时告警或报错；25 的 `UseCompressedClassPointers` 还能用但已带弃用告警，26 起不要再依赖。
+- **25 的新默认行为要回归**：紧凑对象头默认关闭，开了 `-XX:+UseCompactObjectHeaders` 才生效（且堆超上限、与 `-UseObjectMonitorTable` 不兼容等代价见 [Object Header](/docs/CS/Java/JDK/JVM/Object_Header.md)）；24 起 `synchronized` 不再 pinning 载体线程，旧版为规避 pinning 改写的 `ReentrantLock` 代码可以按需评估回退。
+
 ## This Directory Navigation
 
 JVM 笔记沿「类加载 → 运行时数据区 → 执行引擎 → 运行时支撑」展开，垃圾回收单独成页（见末条）。
-本子树部分页面已按 **jdk-27-ga** 重核过一轮（待回核 JDK 25 基线，清单见 [Known Drift](/docs/CS/Java/JDK/JDK.md?id=known-drift-and-follow-up)），新增各篇都源于原来「概念被反复引用却没有承载页」的空白：
+本子树页面已按 **`jdk-25.0.5-ga`** 回核过一轮（清单与剩余 P2 项见 [Known Drift](/docs/CS/Java/JDK/JDK.md?id=known-drift-and-follow-up)），新增各篇都源于原来「概念被反复引用却没有承载页」的空白：
 
 - 类加载与元数据：[ClassFile](/docs/CS/Java/JDK/JVM/ClassFile.md)（class 文件格式、常量池与属性表全集）、[ClassLoader](/docs/CS/Java/JDK/JVM/ClassLoader.md)、[Method](/docs/CS/Java/JDK/JVM/Method.md)、[Oop-Klass](/docs/CS/Java/JDK/JVM/Oop-Klass.md)（oop / klass 二分）、[Metaspace](/docs/CS/Java/JDK/JVM/Metaspace.md)（弹性 Metaspace 的 chunk 树）、[SymbolTable](/docs/CS/Java/JDK/JVM/SymbolTable.md)（interned 符号与 StringTable 的分界）
 - 对象与栈的内存布局：[Runtime Data Area](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md)、[Object_Header](/docs/CS/Java/JDK/JVM/Object_Header.md)（`markWord` 位布局、压缩指针与 JEP 534 紧凑对象头）、[Stack](/docs/CS/Java/JDK/JVM/Stack.md)（线程栈这块内存本身）、[frame](/docs/CS/Java/JDK/JVM/frame.md)（如何解读其中一段）、[TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)（分配 fast path，写下去的第一个字就是对象头）
 - 执行引擎与编译：[ExecutionEngine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md)（入口分派与四条执行路径的导览）、[interpreter](/docs/CS/Java/JDK/JVM/interpreter.md)（模板解释器）、[c1](/docs/CS/Java/JDK/JVM/c1.md)、[c2](/docs/CS/Java/JDK/JVM/c2.md)（server 层优化编译器：Ideal 图、各优化阶段与 Chaitin-Briggs 寄存器分配的完整管线）、[JIT](/docs/CS/Java/JDK/JVM/JIT.md)（分层编译）、[Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)（推测破产时把编译帧退回解释帧）、[CodeCache](/docs/CS/Java/JDK/JVM/CodeCache.md)、[Javac](/docs/CS/Java/JDK/JVM/Javac.md)
 - 线程与运行时支撑：[Thread](/docs/CS/Java/JDK/JVM/Thread.md)、[Handles](/docs/CS/Java/JDK/JVM/Handles.md)（GC 会移动对象，所以热路径上拿的是句柄而非裸 `oop`；含 JNI 引用表的内部实现）、[Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)、[JavaCall](/docs/CS/Java/JDK/JVM/JavaCall.md)
+- 虚拟线程的机制层：[Loom](/docs/CS/Java/JDK/Loom.md) 是枢纽；[Continuation](/docs/CS/Java/JDK/JVM/Continuation.md)（一次性续延：三个对象、两段汇编桩、freeze / thaw 快慢路径与抢占）、[StackChunk](/docs/CS/Java/JDK/JVM/StackChunk.md)（堆上栈段：字段与字尺、帧读取器、flags 与 GC 协议）
+- native 互操作实现层：[FFM 实现层](/docs/CS/Java/JDK/JVM/FFM.md)（`Linker` 入口校验 → `CallArranger` 的 `CallingSequence` / `Binding` 配方 → `DowncallLinker` / `UpcallLinker` → HotSpot `nep_invoker_blob` 与 `upcall_stub` 的生成、线程状态切换和 `critical` 的真实代价）
 - 生命周期与启动加速：[start](/docs/CS/Java/JDK/JVM/start.md)（构建与 `create_vm`）、[Startup_Acceleration](/docs/CS/Java/JDK/JVM/Startup_Acceleration.md)（CDS / 动态归档 / AOT class linking / AOT method / final image）、[destroy](/docs/CS/Java/JDK/JVM/destroy.md)（有序、`halt` 与崩溃三条终止路径）
-- 可观测性与性能：[Serviceability](/docs/CS/Java/JDK/JVM/Serviceability.md)（统一日志、NMT、dcmd 与 attach 这套底座）、[JMH](/docs/CS/Java/JDK/JVM/JMH.md)、[Graal](/docs/CS/Java/JDK/JVM/Graal.md)
+- 可观测性与性能：[Serviceability](/docs/CS/Java/JDK/JVM/Serviceability.md)（统一日志、NMT、dcmd 与 attach 这套底座）、[JVMTI](/docs/CS/Java/JDK/JVM/JVMTI.md)（agent 接口本体：环境、能力集、事件控制器与虚拟线程支撑）、[JMH](/docs/CS/Java/JDK/JVM/JMH.md)、[Graal](/docs/CS/Java/JDK/JVM/Graal.md)
 - 垃圾回收：[GC](/docs/CS/Java/JDK/JVM/GC/GC.md) 及其收集器分页，其中 [CardTable](/docs/CS/Java/JDK/JVM/GC/CardTable.md) 是跨代引用粗筛的通用机制（G1 的 RSet 与它的分工见该页）
 
 ## Links

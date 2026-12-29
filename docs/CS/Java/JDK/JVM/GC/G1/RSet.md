@@ -20,7 +20,7 @@ G1 的写后屏障只做两件事：把引用所在的 **card 标脏**，再把 
 
 ## Ownership: Region RSet, Candidate Group and Shared CardSet
 
-### 三个对象的职责边界
+### Responsibility Boundaries of the Three Objects
 
 `G1HeapRegionRemSet`（`g1HeapRegionRemSet.hpp`）挂在 `G1HeapRegion` 上，但它本身非常轻：
 
@@ -71,7 +71,7 @@ class G1CSetCandidateGroup : public CHeapObj<mtGCCardSet> {
 // references for regions that are in the same group saving memory.
 ```
 
-### 四类组：谁和谁共享
+### Four Group Types: Who Shares with Whom
 
 | 组类型 | `group_id` | 成员 | 如何建立 | 共享 CardSet 的语义 |
 | :-- | :--: | :-- | :-- | :-- |
@@ -82,7 +82,7 @@ class G1CSetCandidateGroup : public CHeapObj<mtGCCardSet> {
 
 Young 组不是“每个 young Region 一张 RSet”，而是全局一张共享 CardSet。这张 CardSet 只在 `merge_heap_roots(true)` 时按 `young_regions_cardset()` 整体合并一次，合并完立刻 `young_regions_cset_group()->clear()`；搬运过程中新产生的 Survivor 会重新 `add` 进 young 组。这个设计把 young 代的 RSet 内存从“随 Region 数增长”压成“一张全局表”。
 
-### 组内引用的省略与代价
+### Omission and Cost of In-Group References
 
 `G1HeapRegionRemSet::add_reference()` 只检查目标 Region `_hr` 是否已加入候选组、状态不是 `Untracked`，然后把源 card 写入组 CardSet：
 
@@ -116,7 +116,7 @@ uintptr_t G1HeapRegionRemSet::to_card(OopOrNarrowOopStar from) const {
 - **不能按 Region 单独清 RSet**。只要 Group 还完整，组内所有 Region 共用一张 CardSet；移除单个 Region 要么拆组，要么在整组释放时一并清。实际路径是候选组从候选列表移除时 `clear(true /* uninstall_group_cardset */)`：遍历组内候选逐个 `uninstall_cset_group()` 并 `rem_set->clear(true /* only_cardset */)`，最后 `_card_set.clear()`。
 - **共享 CardSet 不按 Region 重复计数**。`mem_size()` 只返回 `sizeof(G1HeapRegionRemSet) + code_roots_mem_size()`，不把组的 CardSet 摊到某个 Region 头上；`G1RemSetSummary` 单独统计各组 CardSet 的内存、occupied cards 与最大组，只有组长度为 1 时组大小才等价于单 Region 的 RSet 大小。
 
-### 从建组到拆组：一次完整的生命周期
+### From Group Creation to Teardown: A Full Lifecycle
 
 Old marking 组的建立发生在并发周期 Remark 之后的候选构建。`G1CSetCandidateGroup::set_candidates_from_marking()` 的分组规则是：
 
@@ -147,7 +147,7 @@ void G1HeapRegion::prepare_remset_for_scan() {
 
 ## What Is Stored: CardSet Hash Table, FromCardCache and Code Roots
 
-### CardSet 的哈希表键是源 Region
+### CardSet Hash Table Key Is the Source Region
 
 `G1CardSet` 的主结构是 `G1CardSetHashTable`，值为 container 指针；哈希键并不是目标 Region，而是 **card 所属堆内存的 `card_region_idx`（源 card 在“每 Region 若干 card-region”里的编号）**。合并时的映射逻辑正好说明这一点：
 
@@ -172,7 +172,7 @@ void do_containerptr(uint card_region_idx, size_t num_occupied,
 - `iterate_cards_or_ranges_in_container()` 对细粒度容器逐张回调 `do_card(card_idx)`，对 `BitMap` / `Full` 这类粗容器回调 `do_card_range(start_idx, length)`；
 - 粗化只会让“同一组 card”用更省内存的方式表示，不会改变“这些 card 对应的源 Region 有一条指向本组的引用”这一事实。
 
-### G1FromCardCache：精炼侧的“最近一张卡”
+### G1FromCardCache: The Refinement Side's "Most Recent Card"
 
 `G1FromCardCache` 是静态二维数组：行是保留的堆 Region，列是并发写 RSet 的工作槽位（`num_par_rem_sets()` = `G1DirtyCardQueueSet::num_par_ids() + G1ConcRefinementThreads + MAX2(ConcGCThreads, ParallelGCThreads)`）。`contains_or_replace(worker_id, region_idx, card)`：
 
@@ -202,7 +202,7 @@ void G1FromCardCache::clear(uint region_idx) {
 }
 ```
 
-### Code Roots：RSet 里唯一不是 card 的部分
+### Code Roots: The Only Non-Card Part of RSet
 
 `G1HeapRegionRemSet::_code_roots` 保存“代码缓存里的 nmethod 含有指向本 Region 的 oop”这类根。它不共享、也不进 `G1CardSet`，而是独立的 `G1CodeRootSet`，有自己的锁协议：
 
@@ -213,9 +213,9 @@ void G1FromCardCache::clear(uint region_idx) {
 
 类卸载与 `G1CodeRootSet` 的过滤细节见 [Code Root 与类卸载](/docs/CS/Java/JDK/JVM/GC/G1/ClassUnloading.md)；从 RSet 角度看，它解释了一个常见疑问：**为什么只盯着 `G1CardSet` 的占用还不够**——代码根内存与数量由 `G1RemSetSummary` 单独统计，也会随 Region 生命周期变化。
 
-## Tracking 状态与并发 Rebuild
+## Tracking States and Concurrent Rebuild
 
-### 三态与不变式
+### Three States and Invariants
 
 `G1HeapRegionRemSet` 的 `_state` 只有 `Untracked / Updating / Complete`，状态切换集中在内联头里，并且都带断言：
 
@@ -258,7 +258,7 @@ void G1HeapRegionRemSet::set_state_complete() {
 | Cleanup 收尾 | `update_after_rebuild(r)` | Old / Humongous 若为 `Updating` → `Complete`；非 Eager Reclaim 候选的 Humongous 丢弃 CardSet |
 | Region 释放 / 失败降级 | `clear(only_cardset, keep_tracked)` | 见下一节 |
 
-### 为什么需要 Updating：并发 Rebuild 的完整路径
+### Why Updating Is Needed: The Full Concurrent Rebuild Path
 
 新 Old Region 在分配时是 `Untracked`，写屏障不会为它维护 RSet。等到一轮并发标记结束，Remark 算出每个 Old Region 的 `live_bytes`；只有可能进入 Mixed 候选的 Region（低于 `G1MixedGCLiveThresholdPercent`）才被选中做 RSet rebuild。此时把状态置为 `Updating` 并记录该 Region 的 `top_at_rebuild_start`（TARS）：
 
@@ -325,7 +325,7 @@ Cleanup 暂停中 `G1UpdateRegionsAfterRebuild` 遍历所有 Region 调用 `upda
 
 ## GC Pause: Merge RSet onto the Card Table
 
-### 为什么要“先合并到卡表”
+### Why Merge into the Card Table First
 
 如果暂停里直接遍历每张 RSet 扫对象，同一条引用可能被 RSet 与日志缓冲重复扫描，源对象还可能被多次走到。G1 的做法是让**卡表成为统一工作列表**：`G1CardTable` 的源码注释直接说明了这个设计：
 
@@ -358,7 +358,7 @@ JDK 25 的卡值编码如下：
 
 `mark_clean_as_dirty()` 只把 `clean_card_val()` 改成 dirty，遇到 `0x01`（已扫过）保持不变；`mark_range_dirty()` 对 `BitMap` / `Full` 容器的连续 card 做按字批量修改，并保留已经扫描的卡。合并阶段因此天然幂等：多个来源（RSet、日志缓冲、Humongous 候选）标同一张卡，最终只有 clean→dirty 的第一次生效。
 
-### G1RemSetScanState：把“脏”拆成 Region、chunk 与处理位
+### G1RemSetScanState: Splitting "Dirty" into Region, Chunk, and Processed Bits
 
 合并和扫描的临时状态全部放在 `G1RemSetScanState`：
 
@@ -370,7 +370,7 @@ JDK 25 的卡值编码如下：
 
 `prepare_for_scan_heap_roots()` → `prepare()` 会清空所有 `_scan_top`；`prepare_for_merge_heap_roots()` 在每个 evacuation phase 开始前重置 claim 游标与 chunk 标记；`complete_evac_phase(merge_dirty_regions)` 在有多次 evacuation 时把 `_next_dirty_regions` 并进 `_all_dirty_regions`，并清空下一阶段要用的集合。
 
-### merge_heap_roots：四个来源、一个入口
+### merge_heap_roots: Four Sources, One Entry
 
 `G1RemSet::merge_heap_roots(bool initial_evacuation)` 是暂停内 RSet 处理的总驱动。它启动一个 `G1MergeHeapRootsTask`，按 worker 并行做三件事：
 
@@ -392,7 +392,7 @@ JDK 25 的卡值编码如下：
 
 另外，每个 worker 在合并 CSet 之后还会执行 `G1ClearBitmapClosure`：遍历当前 CSet increment，对处于 Concurrent Cleanup for Next Mark 的 Old Region 清 marking bitmap 并重置 TAMS，确保后续 Evacuation Failure 可以使用 bitmap 记录 self-forward 对象（细节见 [Evacuation Failure](/docs/CS/Java/JDK/JVM/GC/G1/EvacuationFailure.md)）。
 
-### scan_heap_roots：按 chunk 领取，按脏块扫描
+### scan_heap_roots: Claim by Chunk, Scan by Dirty Block
 
 合并完成后，`G1EvacuateRegionsTask` / `G1EvacuateOptionalRegionsTask` 的根扫描阶段调用 `scan_heap_roots()`。它遍历 `_next_dirty_regions`，对每个源 Region 构造 `G1ScanHRForRegionClosure`：
 
@@ -422,7 +422,7 @@ if (region_attr.is_in_cset()) {
 
 最后，`scan_heap_roots` 把 `cards_scanned`、`blocks_scanned`、`chunks_claimed`、`heap_roots_found` 记录到 `ScanHR` / `OptScanHR` 工作项，`_rem_set_root_scan_time` 记阶段耗时；`_rem_set_trim_partially_time` 计入 `ObjCopy` 的部分时间，表示扫描过程中顺便做的队列裁剪。
 
-### Optional Evacuation：0x01 的作用
+### Optional Evacuation: What 0x01 Means
 
 一次暂停可能有多轮 Evacuation：先 initial CSet，然后在剩余暂停预算内不断把 optional 组加入 CSet 再搬。RSet 侧的差别集中体现在三个参数上：
 
@@ -433,7 +433,7 @@ if (region_attr.is_in_cset()) {
 
 Optional 阶段的 `merge_heap_roots(false)` 不合并 young 表、也不消费剩余日志缓冲；扫描阶段使用 `OptScanHR` / `OptMergeRS` 阶段统计；每轮 optional 结束调用 `complete_evac_phase(true)`，把新标记的 `_next_dirty_regions` 并入 `_all_dirty_regions`，最终由 `G1ClearCardTableTask` 一并清表。需要额外注意：可选 Region 在 initial 阶段尚未进入 CSet，之前扫到的“指向它的引用”不会在 initial 转移，而是通过 `remember_reference_into_optional_region()` 暂存；随后 `scan_collection_set_optional_roots()` 扫描这些暂存引用，弥补合并时它还没被选中的空档。
 
-### ClearCardTable：暂停结束的“擦桌子”
+### ClearCardTable: Cleaning Up at Pause End
 
 所有 evacuation phase 结束后，Cleanup 阶段执行 `create_cleanup_after_scan_heap_roots_task()` 返回的 `G1ClearCardTableTask`：
 
@@ -451,7 +451,7 @@ Optional 阶段的 `merge_heap_roots(false)` 不合并 young 表、也不消费�
 
 ## Cleanup and Lifecycle of RSet Entries
 
-### clear()：RSet 的“总闸”
+### clear(): The RSet Master Switch
 
 `G1HeapRegionRemSet::clear(bool only_cardset, bool keep_tracked)` 是所有清理路径的汇合点：
 
@@ -483,7 +483,7 @@ void G1HeapRegionRemSet::clear(bool only_cardset, bool keep_tracked) {
 
 注意 `card_set()->clear()` 作用于**共享 CardSet**，只在组内 Region 都已解绑（`is_added_to_cset_group()==false`）时跳过。实际代码中组拆解路径是“先逐个 `uninstall_cset_group()` 再 `rem_set->clear(true)`”，此时 `is_added_to_cset_group()` 已为 false，`clear()` 不再清共享 CardSet，最后由 `G1CSetCandidateGroup::clear()` 调 `_card_set.clear()` 统一清空。这正是共享归属下必须成对理解的地方：**Region 解绑与 CardSet 清空是两步，不在同一个 Region 上重复做**。
 
-### 正常 GC：从候选到释放
+### Normal GC: From Candidate to Release
 
 ```text
 候选组产生
@@ -497,7 +497,7 @@ void G1HeapRegionRemSet::clear(bool only_cardset, bool keep_tracked) {
 
 如果 Region 在 CSet 中搬运成功，`FreeCollectionSetTask` 把它加入 free list，它的 RSet 组已解绑，等待下一轮分配时由 `G1HeapRegion` 重置；如果只有部分搬出进入 Retained 流程，`handle_failure` 会调用 `clear(true, keep_tracked=retain)`，保留 tracking 的 Region 继续挂在 retained 单 Region 组里参与后续 Evacuation。
 
-### 与 Evacuation Failure、并发标记的交界
+### Boundary with Evacuation Failure and Concurrent Marking
 
 三条容易混淆的边界：
 
@@ -507,7 +507,7 @@ void G1HeapRegionRemSet::clear(bool only_cardset, bool keep_tracked) {
 
 ## Observability and Tuning
 
-### 看哪些日志与指标
+### Which Logs and Metrics to Watch
 
 ```bash
 # RSet / refine 相关日志（JDK 25 实际 tag：gc+remset、gc+refine）
@@ -542,7 +542,7 @@ java -XX:+PrintFlagsFinal -version | grep -E 'G1ConcRefinement|G1RSetUpdating|G1
 | `ScanHR` | 扫描脏 card 内对象 | 与脏卡数、对象数相关 | 若 `logged_dirty_cards` 低但 `ScanHR` 高，主导是 CSet 自身 RSet 扫描而非精炼积压 |
 | `ClearCardTable` | 暂停末尾清卡表 | 很小 | 异常高说明脏 Region 过多或扫描范围被过度放大 |
 
-### 调优判断顺序
+### Tuning Decision Order
 
 1. **先区分“精炼积压”与“候选扫描”**：看 `gc+ergo+refine=debug` 的 `GC refinement: goal / actual / exceeded goal`，再对照 `gc+phases` 的 `MergeLB` 与 `ScanHR`。如果 `MergeLB` 很小、`ScanHR` 大且 `logged_cards` 占比低，说明暂停成本主要来自 CSet 自身的 RSet 扫描，应该调候选策略（`G1MixedGCLiveThresholdPercent`、`G1HeapWastePercent`、`G1OldCSetRegionThresholdPercent`），而不是加精炼线程。
 2. **`G1OldCSetGroupSize` 影响共享粒度**：调大可以让更多 Old Region 共享 CardSet、减少组间重复记录与组对象数，但同组内引用被省略得更多，单组预测与搬运粒度也更大；调小则相反。默认 5 是吞吐与粒度的折中，不要与 `G1MixedGCCountTarget` 混淆（后者决定一轮 Mixed 至少选多少 Region）。

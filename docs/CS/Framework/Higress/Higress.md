@@ -33,15 +33,15 @@ Higress 是阿里巴巴开源、已进入 CNCF Sandbox 的云原生 API 网关�
 
 本子树所有源码引证都以这份官方源码树为准，路径口径与默认值的取证方式先在这里说清，后文不再重复：
 
-`E:\Projects\higress-2.2.5`
+`<higress-2.2.5>`
 
 - 版本取自 `VERSION`（`v2.2.5`），`helm/core/Chart.yaml` 与 `helm/higress/Chart.yaml` 的 `appVersion` 同为 `2.2.5`
 - 它是**主仓源码树**，`istio/` 与 `envoy/` 只是空的 submodule 挂载点，`external/` 默认不存在——两者都由 `make prebuild` 从子模块拷出来
 - 文中路径一律相对仓库根（如 `pkg/bootstrap/server.go`），不写行号；代码块是原文摘录，非连续处标 `// ...` 并在块外写明省略范围
 - 默认值优先取 `helm/core/values.yaml`、`helm/core/templates/` 与 Go 字段，取不到才退回官方文档；文档与源码冲突时以源码为准
-- 独立部署（standalone）形态的事实来自另一份源码树 `E:\Projects\higress-standalone-2.2.5`（`aio-v2.2.5`），只用于 [Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md)
-- 本机还有一份 codegraph 索引 `.codegraph/codegraph.db`，只用来定位跨文件关系，不单独构成事实（口径见 [Call Graph Internals](/docs/CS/Framework/Higress/Call_Graph_Internals.md)）
-- 两个外部仓库不在本机工作树里：istio-1.27 fork 与 higress-console；凡引用 fork 内部行号或 console 行为的结论，都保留为前次离线核实，换机器需重测
+- 独立部署（standalone）形态的事实来自另一份源码树 `<higress-standalone-2.2.5>`（`aio-v2.2.5`），只用于 [Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md)
+- 本机还有一份 codegraph 索引 `.codegraph/codegraph.db`，只用来定位跨文件关系，不单独构成事实（口径见 [Call Graph](/docs/CS/Framework/Higress/Call_Graph.md)）
+- 两个外部仓库不在本机工作树里：istio-1.27 fork 与 higress-console；凡引用 fork 内部实现或 console 行为的结论，都保留为前次离线核实，换机器需重测
 
 ## Quick Start
 
@@ -101,7 +101,7 @@ Higress 的架构判断只有一句话：**它不重写数据面，也不重写�
 | **Higress Console** | 管理面 | 独立子 chart `higress-console`（`helm/higress/Chart.yaml` 的依赖，版本 `2.2.5`）；主仓不含其源码与模板 |
 | **Higress Controller** | 控制面 | Deployment `higress-controller`，`controller.replicas` 默认 **1**，Service 类型 `ClusterIP`（8888 / 8889 / 15051）。Pod 里两个容器：`higress-core`（镜像 `higress`，args 以 `serve` 开头）与 `discovery`（镜像 `pilot`，args 以 `discovery` 开头） |
 | **Higress Gateway** | 数据面 | Deployment / DaemonSet `higress-gateway`，`gateway.replicas` 默认 **2**、`gateway.kind` 默认 `Deployment`；Service 默认 `LoadBalancer`（80 / 443）；容器 `higress-gateway` 跑 `proxy router` |
-| **Plugin Server** | 可选的插件分发面 | `global.enablePluginServer` 默认 `false`；开启时 `pluginServer.replicas` 为 2，接 Console 的镜像 pattern 做本地 HTTP 分发（见 [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)） |
+| **Plugin Server** | 可选的插件分发面 | `global.enablePluginServer` 默认 `false`；开启时 `pluginServer.replicas` 为 2，接 Console 的镜像 pattern 做本地 HTTP 分发（见 [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)） |
 
 官方对 Controller 的定义逐字是"会连接 Istio，用于生成 Istio API 对象，通过 xDS 协议发送给 Istio"（[组件编译说明](https://higress.ai/docs/latest/dev/architecture/)）——这句读起来别扭，但它精确地描述了分工：**生成对象的是 `higress-core`，把对象变成 xDS 的是 `discovery`**。
 
@@ -143,7 +143,7 @@ Higress 的架构判断只有一句话：**它不重写数据面，也不重写�
 >
 > `pkg/bootstrap/server.go` 直接 import `pilot/pkg/xds`、`pilot/pkg/config/aggregate`、`pilot/pkg/serviceregistry/aggregate`，把同一个 `*xds.DiscoveryServer` 指针分别交给翻译层与证书模块。所以 `higress serve` 这一侧与 pilot 的耦合是编译期 + 内存对象级；而部署面上的 `discovery` 容器是另一个进程，两者靠同 Pod 的 loopback 相连。旧稿"没有独立 pilot 进程"只在"不另起外部 istiod 服务"这层成立，容器级仍是两个进程。逐跳证据在 [Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md)。
 
-`NewServer` 的初始化顺序就是控制面的完整骨架（`pkg/bootstrap/server.go`）：
+`NewServer` 的初始化顺序就是控制面的完整骨架（`pkg/bootstrap/server.go`）；每个 init 函数具体建了什么对象、`Start` 的两道就绪门、HTTP 管理面与停机路径，逐段拆在 [Bootstrap](/docs/CS/Framework/Higress/Bootstrap.md)：
 
 ```go
 	initFuncList := []func() error{
@@ -324,7 +324,7 @@ v2.2.5 依赖的内核版本不再是未决项——本地源码树的 `.gitmodu
 
 3. **路由**：VirtualService / HTTPRoute / Ingress 统一翻译出的 route 按 host、path、header / query 匹配；灰度、镜像、重写、超时、重试、跨域都由注解或 CRD 落成 route 配置。→ [Traffic Governance](/docs/CS/Framework/Higress/Traffic_Governance.md)、[Security and Auth](/docs/CS/Framework/Higress/Security_and_Auth.md)
 
-4. **Cluster**：DestinationRule 提供负载均衡算法、子集、连接池与健康检查；后端有三类来源——集群内 K8s Service、`McpBridge` 注册中心发现的 `ServiceEntry`（固定落在 `mcp` 命名空间）、`direct` 静态服务。`onlyPushRouteCluster` 默认 `true` 时，只有被某条路由引用到的 cluster 才会推给该网关。→ [Service Discovery](/docs/CS/Framework/Higress/Service_Discovery.md)、[Service Registry Internals](/docs/CS/Framework/Higress/Service_Registry_Internals.md)
+4. **Cluster**：DestinationRule 提供负载均衡算法、子集、连接池与健康检查；后端有三类来源——集群内 K8s Service、`McpBridge` 注册中心发现的 `ServiceEntry`（固定落在 `mcp` 命名空间）、`direct` 静态服务。`onlyPushRouteCluster` 默认 `true` 时，只有被某条路由引用到的 cluster 才会推给该网关。→ [Service Discovery](/docs/CS/Framework/Higress/Service_Discovery.md)、[Service Registry](/docs/CS/Framework/Higress/Service_Registry.md)
 
 5. **返回与日志**：响应原路回写；Envoy 打 access log，默认写 `/dev/stdout`（`global.o11y.enabled` 为真时改写文件并配 promtail / loki / grafana）。日志格式就是 `helm/core/templates/configmap.yaml` 里那条 JSON，开头第一项就是插件的 `%FILTER_STATE(wasm.ai_log:PLAIN)%`。→ [Observability](/docs/CS/Framework/Higress/Observability.md)
 
@@ -336,11 +336,11 @@ v2.2.5 依赖的内核版本不再是未决项——本地源码树的 `.gitmodu
 
 ### Plugins
 
-插件不是编进网关的代码，而是两层数据：一个 `WasmPlugin` CR 与一个 OCI 镜像（或 `http(s)://` / `file://` 的 wasm）。控制面把 Higress 的 CR 转成 Istio 的 WasmPlugin，下发到 Envoy 后由 ECDS 拉 wasm 与配置；所以**插件热更新不等价于路由 xDS 更新**。插件来源有三股（用户 CR、`registry` 合成的 MCP 自动插件、Gateway API 内置插件），官方发布用 `plugins/release/snapshots/2.2.5.json` 把 `ociRef` 与 digest 锁死（那是供应链，不是运行时来源）；`pluginServer` 默认关闭，开启后走本地 HTTP 目录分发。官方插件分四层语言：`wasm-go` 53 个扩展、`wasm-cpp` 12 个（认证基础族，snake_case + bazel）、`wasm-rust` 1 个（ai-data-masking）、`wasm-assemblyscript` 与 `golang-filter`（MCP 的 `mcp-server` / `mcp-session` filter）。写 Go 插件的 SDK 形态、阶段注册表与"哪些能力只在某个语言层"在 [Plugin System](/docs/CS/Framework/Higress/Plugin.md)；从 CR 到 ECDS 的完整加载链在 [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)。
+插件不是编进网关的代码，而是两层数据：一个 `WasmPlugin` CR 与一个 OCI 镜像（或 `http(s)://` / `file://` 的 wasm）。控制面把 Higress 的 CR 转成 Istio 的 WasmPlugin，下发到 Envoy 后由 ECDS 拉 wasm 与配置；所以**插件热更新不等价于路由 xDS 更新**。插件来源有三股（用户 CR、`registry` 合成的 MCP 自动插件、Gateway API 内置插件），官方发布用 `plugins/release/snapshots/2.2.5.json` 把 `ociRef` 与 digest 锁死（那是供应链，不是运行时来源）；`pluginServer` 默认关闭，开启后走本地 HTTP 目录分发。官方插件分四层语言：`wasm-go` 53 个扩展、`wasm-cpp` 12 个（认证基础族，snake_case + bazel）、`wasm-rust` 1 个（ai-data-masking）、`wasm-assemblyscript` 与 `golang-filter`（MCP 的 `mcp-server` / `mcp-session` filter）。写 Go 插件的 SDK 形态、阶段注册表与"哪些能力只在某个语言层"在 [Plugin System](/docs/CS/Framework/Higress/Plugin.md)；从 CR 到 ECDS 的完整加载链在 [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)。
 
 ### Service Discovery and RPC
 
-`McpBridge` 只认安装命名空间下名为 `default` 的一个对象，多来源写在它的 `registries` 数组里；`registry/` 下八个包做 watcher，但**写入的是 Higress 自己的内存 store，不是 pilot 的 registry**，等 `IngressConfig.List` 被 pull 时才由 `convertServiceEntry` 合成为 `ServiceEntry`。`Http2Rpc` 把 proto 方法映射到 HTTP 后端，靠 `higress.io/rpc-destination-name` 与 Ingress 手工对齐。服务名为什么长这样、`redis.static` 为什么不写端口就连 80，在 [Service Registry Internals](/docs/CS/Framework/Higress/Service_Registry_Internals.md)；配置面与注册中心类型在 [Service Discovery](/docs/CS/Framework/Higress/Service_Discovery.md)。
+`McpBridge` 只认安装命名空间下名为 `default` 的一个对象，多来源写在它的 `registries` 数组里；`registry/` 下八个包做 watcher，但**写入的是 Higress 自己的内存 store，不是 pilot 的 registry**，等 `IngressConfig.List` 被 pull 时才由 `convertServiceEntry` 合成为 `ServiceEntry`。`Http2Rpc` 把 proto 方法映射到 HTTP 后端，靠 `higress.io/rpc-destination-name` 与 Ingress 手工对齐。服务名为什么长这样、`redis.static` 为什么不写端口就连 80，在 [Service Registry](/docs/CS/Framework/Higress/Service_Registry.md)；配置面与注册中心类型在 [Service Discovery](/docs/CS/Framework/Higress/Service_Discovery.md)。
 
 ### Certificates and ACME
 
@@ -348,7 +348,7 @@ v2.2.5 依赖的内核版本不再是未决项——本地源码树的 `.gitmodu
 
 ### Observability and AI Gateway
 
-观测（[Observability](/docs/CS/Framework/Higress/Observability.md)）只收通用三支柱（Prometheus 指标、access log、tracing）：Gateway 容器同时声明 15020（`istio-prom`，默认抓取目标）与 15090（`http-envoy-prom`）两个端口，Helm 默认 Pod 注解、`gateway.metrics` 的 PodMonitor / VMPodScrape 都指向 15020；默认 access log 是模板里 26 个键的 JSON（含 `ai_log`、`istio_policy_status`、`response_code_details`）；`global.o11y.enabled=true` 只负责切日志路径并加 Promtail sidecar，Prometheus / Grafana / Loki 来自 `higress-console` 依赖。AI 侧的 token 计量与成本核算跟着 `ai-statistics` 写在 [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)，因为它与限流、配额是一组共生关系。AI 网关是本子树写得最深的一篇：协议转换怎么发生（`ai-proxy` 源码里有 38 个 provider 类型，文档列了 33 个 type 字符串）、负载均衡策略的真实名字（含一个**只有仓库 README、没有文档站页面**的 `ai-load-balancer`）、语义缓存在默认参数下为什么静默不命中（阈值字段实为 `vector.threshold` + `vector.thresholdRelation`）、MCP 的三条互不相同的托管路径，都在那一篇。
+观测（[Observability](/docs/CS/Framework/Higress/Observability.md)）只收通用三支柱（Prometheus 指标、access log、tracing）：Gateway 容器同时声明 15020（`istio-prom`，默认抓取目标）与 15090（`http-envoy-prom`）两个端口，Helm 默认 Pod 注解、`gateway.metrics` 的 PodMonitor / VMPodScrape 都指向 15020；默认 access log 是模板里 26 个键的 JSON（含 `ai_log`、`istio_policy_status`、`response_code_details`）；`global.o11y.enabled=true` 只负责切日志路径并加 Promtail sidecar，Prometheus / Grafana / Loki 来自 `higress-console` 依赖。AI 侧的 token 计量与成本核算跟着 `ai-statistics` 写在 [Plugin](/docs/CS/Framework/Higress/Plugin.md) 的 AI Observability 小节，因为它与限流、配额是一组共生关系。AI 网关能力的深度内容集中在 [Plugin](/docs/CS/Framework/Higress/Plugin.md) 的 AI Plugins 章节：协议转换怎么发生（`ai-proxy` 源码里有 38 个 provider 类型，文档列了 33 个 type 字符串）、负载均衡策略的真实名字（含一个**只有仓库 README、没有文档站页面**的 `ai-load-balancer`）、语义缓存在默认参数下为什么静默不命中（阈值字段实为 `vector.threshold` + `vector.thresholdRelation`）、MCP 的三条互不相同的托管路径；控制台路由层与平台边界见 [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)。
 
 ### Gateway API and Knative Entrances
 
@@ -479,7 +479,7 @@ v2.2.5 里几项"从哪版开始/现在是什么"值得单独列一张表，避�
 
 ## Source Reading and Debugging
 
-踩完这些坑还想追到代码里，入口有三处：**翻译层**（`pkg/ingress/config` 与 `pkg/ingress/kube/*`，见 [Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md) 与 [Source Map](/docs/CS/Framework/Higress/Source_Map.md)）、**下发层**（`pkg/bootstrap/server.go` 与 `pkg/ingress/mcp`）、**服务来源层**（`registry/`，见 [Service Registry Internals](/docs/CS/Framework/Higress/Service_Registry_Internals.md)）。
+踩完这些坑还想追到代码里，入口有三处：**翻译层**（`pkg/ingress/config` 与 `pkg/ingress/kube/*`，见 [Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md) 与 [Source Map](/docs/CS/Framework/Higress/Source_Map.md)）、**下发层**（`pkg/bootstrap/server.go` 与 `pkg/ingress/mcp`）、**服务来源层**（`registry/`，见 [Service Registry](/docs/CS/Framework/Higress/Service_Registry.md)）。
 
 ### Build and Run from Source
 
@@ -499,7 +499,7 @@ make build               # 产物 ./cmd/higress
 - **controller 生成侧**：`higress-core` 的 `:8888` 上有 `/ready`、`/registry/watcherStatus` 与（受 `features.EnableDebugOnHTTP` 门控的）`/debug/*`；`curl :8888/debug/configz?pretty` 看翻译产物，`/registry/watcherStatus` 看各注册中心 watcher 状态
 - **pilot 侧**：`discovery` 容器 `:15014` 的 `/debug/configz`、`/debug/connections`、`/debug/config_dump`；注意 `/debug/connections` 的 `connectionId` 就是 `proxyID`
 - **gateway 侧**：Envoy admin `:15000/config_dump`；`hgctl gateway-config` 是同一件事的封装
-- **符号图**：`.codegraph/codegraph.db` 只用于跨文件定位；`calls` / `implements` 按名称解析会误连，统计调用点要用 `unresolved_refs` + `grep` 双证（口径见 [Call Graph Internals](/docs/CS/Framework/Higress/Call_Graph_Internals.md)）
+- **符号图**：`.codegraph/codegraph.db` 只用于跨文件定位；`calls` / `implements` 按名称解析会误连，统计调用点要用 `unresolved_refs` + `grep` 双证（口径见 [Call Graph](/docs/CS/Framework/Higress/Call_Graph.md)）
 
 ## How to read this subtree
 
@@ -507,26 +507,30 @@ make build               # 产物 ./cmd/higress
 
 理解[架构与控制面](#architecture)是所有判断的前提：Higress 的控制面**不自己实现 xDS**，而是把 Ingress / Gateway API / 自有 CRD / annotation 翻译成一整套 Istio 资源，交给一个由 `discovery` 容器运行的 pilot fork 下发。由此推出两个结论——它为什么能同时吃四种配置入口，以及为什么内置的 `istio` 不等于独立安装的 Istio。
 
-配置入口确定后，扩展能力看[插件体系](/docs/CS/Framework/Higress/Plugin.md)：作用域在控制台与 CRD 侧是两套口径（三级 vs 四级），热更新靠 ECDS 订阅而非重启，官方插件以 OCI 镜像分发；自己写插件（Go SDK 的真实 API 名、外部 HTTP / Redis 调用、Go 1.24 编译换代）也在同一篇的 Wasm 开发小节。插件究竟怎么被装进 Envoy，是 [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md) 的事：从 CR 字段、三源并集、两套 OCI 规范、不可变快照一路串到 plugin-server 的本地 HTTP 目录，pilot 看到的 `WasmPlugin` 因此不等于用户写的 CR。
+配置入口确定后，扩展能力看[插件体系](/docs/CS/Framework/Higress/Plugin.md)：作用域在控制台与 CRD 侧是两套口径（三级 vs 四级），热更新靠 ECDS 订阅而非重启，官方插件以 OCI 镜像分发；自己写插件（Go SDK 的真实 API 名、外部 HTTP / Redis 调用、Go 1.24 编译换代）也在同一篇的 Wasm 开发小节。插件究竟怎么被装进 Envoy，是 [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md) 的事：从 CR 字段、三源并集、两套 OCI 规范、不可变快照一路串到 plugin-server 的本地 HTTP 目录，pilot 看到的 `WasmPlugin` 因此不等于用户写的 CR。
 
 流量与路由的日常操作集中在 [Traffic Governance](/docs/CS/Framework/Higress/Traffic_Governance.md)：两个限流插件的配置面**完全不对称**，灰度有 annotation / 插件 / Kruise Rollout 三条路，nginx 注解兼容矩阵的实际分档是"兼容 / 部分兼容 / Higress 扩展"三档。后端服务从哪来、HTTP 怎么转 Dubbo，在 [Service Discovery](/docs/CS/Framework/Higress/Service_Discovery.md)。
 
-安全与认证单列一页（[Security and Auth](/docs/CS/Framework/Higress/Security_and_Auth.md)），因为最容易写错的是"哪些插件属于同一个模型"：六个走 consumer，三个不走；而自动签发证书是真实存在且默认开启的，代价是一条很少人提到的限制——只对 Ingress 模式生效。观测（[Observability](/docs/CS/Framework/Higress/Observability.md)）只收通用三支柱，AI 侧的 token 计量与成本核算跟着 `ai-statistics` 写在 [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)，因为它与限流、配额是一组共生关系，拆开就看不出"缓存命中会绕过配额"这类后果。三种部署形态（其中两种官方明写"没有大规模生产使用过"）、升级顺序以及四段排障链在 [Deployment and Ops](/docs/CS/Framework/Higress/Deployment_and_Ops.md)。
+安全与认证单列一页（[Security and Auth](/docs/CS/Framework/Higress/Security_and_Auth.md)），因为最容易写错的是"哪些插件属于同一个模型"：六个走 consumer，三个不走；而自动签发证书是真实存在且默认开启的，代价是一条很少人提到的限制——只对 Ingress 模式生效。观测（[Observability](/docs/CS/Framework/Higress/Observability.md)）只收通用三支柱，AI 侧最核心的观测插件 `ai-statistics` 如何用同一份 `pkg/tokenusage` 自解 usage 并同时产出 8 个 counter、访问日志与 span，如何用请求级 `sseFramer` 把被切分的 SSE 事件拼回完整事件、token 明细为何"字段出现才整表替换"，以及指标名把 route/cluster/model/consumer 拼进去带来的基数陷阱，单列在 [AI Statistics](/docs/CS/Framework/Higress/AI_Statistics.md)。三种部署形态（其中两种官方明写"没有大规模生产使用过"）、升级顺序以及四段排障链在 [Deployment and Ops](/docs/CS/Framework/Higress/Deployment_and_Ops.md)；values 究竟被 `helm/core/templates` 渲染成哪两套工作负载、控制面双容器之间哪些环境变量被模板写死、`higress-config` 的两处合并方向为何相反（以及为什么升级不覆盖控制台配置、也不覆盖已存在的 values 键）、Gateway Pod 权限如何按 Node 内核分档、两个 `clusterName` 与默认 fallback EnvoyFilter 从哪来，单列在 [Helm Chart](/docs/CS/Framework/Higress/Helm_Chart.md)；`--watchNamespace` 到底限制了哪些 informer、`PodNamespace` 固定了哪些系统范围、`internal.higress.io/cluster-id` 注解怎样从控制器写到派生资源再回查 controller map、以及为什么 `--clusterRegistriesNamespace` / `RawClusterId` / `global.multiCluster.enabled` 都是没有消费方的多集群脚手架，单列在 [Resource Scope](/docs/CS/Framework/Higress/Resource_Scope.md)；插件侧最复杂的一条链路——`ai-proxy` 的 38 个 provider 如何按能力接口分派、`/v1/messages` 何时改道成 OpenAI 契约、请求/响应体何时读何时透传、failover 的 SharedData + CAS + 单 VM 租约与 retry 换 token 重发，单列在 [AI Proxy](/docs/CS/Framework/Higress/AI_Proxy.md)；同属 AI 插件层的 `ai-cache` 如何用 Redis 精确缓存与 7 个向量库实现“Redis 先、embedding + 向量库后”的两级短路、流式 SSE 怎样逐块累积并在最后一块写库、默认阈值 1000 + `lt` 为何是几乎必命中而非永不命中，单列在 [AI Cache](/docs/CS/Framework/Higress/AI_Cache.md)。模型侧选路插件 `ai-load-balancer` 的五种策略又如何分两层工作——cluster 策略只改 `x-higress-target-cluster` 请求头、endpoint 策略在读 body 后 `SetUpstreamOverrideHost` 覆盖具体主机；`endpoint_metrics` 怎样从 vLLM 指标构建过滤树、两个 Redis 策略的 Lua 在算什么、`prefix_cache` 的轮次哈希链与 `AdaptiveScore` 打分公式，单列在 [AI Load Balancer](/docs/CS/Framework/Higress/AI_Load_Balancer.md)。内容安全插件 `ai-security-guard` 则把请求和响应各做一遍 1800 字节分段串行送检：默认两段开关都不开、流式响应靠 SSE 块队列攒批后用 `InjectEncodedDataToFilterChain` 原样注入、`MultiModalGuard` 才按 `sensitiveData` 等六维度解析 `block`/`mask` 五级动作、拒绝响应的 `denyCode` 默认仍是 HTTP 200，单列在 [AI Security Guard](/docs/CS/Framework/Higress/AI_Security_Guard.md)。限流插件 `ai-token-ratelimit` 同样是两段式：请求阶段用多键 Lua 只读检查 `current > threshold`、不预占额度，响应流结束再按 `usage.input+output` 异步 `INCRBY`；`global_threshold` 与 `rule_items` 在 v2.2.5 已改为全量命中规则叠加评估，Redis key 带 `{rule_name}` hash tag，单列在 [AI Token Ratelimit](/docs/CS/Framework/Higress/AI_Token_Ratelimit.md)。配额插件 `ai-quota` 则是总额模型：进站只按 `x-mse-consumer` 查一次 Redis 余额（报错也按 403 拒绝），响应结束时才按 `tokenusage` 的 input+output 一次性 `DECRBY`，可扣成负值；查询、刷新、增减三个管理端点挂在 `/v1/chat/completions` + `admin_path` 下且只认表单 body，单列在 [AI Quota](/docs/CS/Framework/Higress/AI_Quota.md)。观测侧插件 `ai-statistics` 虽与限流、配额共用 `pkg/tokenusage`，但只写 Envoy 指标、访问日志和 span，不写 Redis、也不被管控插件读取；它默认就会统计 token（与是否配置 `attributes` 无关），启用默认属性且未显式配路径后缀时只在 `/completions` 与 `/messages` 生效，流式响应靠 1 MiB 上限的 SSE 帧重组器喂给 usage 解析，单列在 [AI Statistics](/docs/CS/Framework/Higress/AI_Statistics.md)。MCP 侧 `mcp-server` 插件的实现全在共享框架 `pkg/mcp`：端点只收 POST（GET/DELETE 一律 405），按 `MCP-Protocol-Version` 分 legacy 三个版本与 modern `2026-07-28` 两代，`x-envoy-allow-mcp-tools` 头与配置 `allowTools` 取交集且读完即从请求删除，REST 工具用 Go 模板按 path/query/header/cookie/body 位置组装上游请求，凭证分 downstream 抽取与 upstream 注入两段且 `applySecurity` 失败只记日志不阻断，modern 调用还要过工具 schema 校验，单列在 [MCP Server](/docs/CS/Framework/Higress/MCP_Server.md)。
 
-再往下是源码级分册，回答"为什么是这样"而非"怎么配"：[Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md) 追一条配置从 informer 到 xDS 的每一跳（结论是 pilot 反向 pull、Higress 每次 List 全量重算、Higress 侧 debounce 是死字段）；[Source Map](/docs/CS/Framework/Higress/Source_Map.md) 是以源码为准的模块地图（含注解逐项清单与前缀行为）；[Service Registry Internals](/docs/CS/Framework/Higress/Service_Registry_Internals.md) 讲 `registry/` 这一层——它是 Higress 少数真正自己写的部分，也是"服务名为什么长这样、`redis.static` 为什么不写端口就连 80"的出处；[Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md) 说清"没有 Kubernetes 怎么办"其实是 fork 一个 `sample-apiserver` 并把 CR 存到 Nacos 或文件树，再往下还有 `appendStorage` 与四个 legacy group、`flat` / `legacy` 两种 codec 的真实归属、Nacos 以 MD5 充当 resourceVersion 配合 `CasMd5` 乐观锁、名单轮询加逐对象订阅的 watch 模拟；[Certificates and ACME](/docs/CS/Framework/Higress/Certificates_and_ACME.md) 则是自动签发的真实边界——只有 HTTP-01、续期参数其实是个比例、多副本之间没有任何互斥。
+再往下是源码级分册，回答"为什么是这样"而非"怎么配"：`higress serve` 如何从 `main` 装配成 7 个 init 函数、3 个组件、3 个监听端口，两道就绪门与停机顺序怎样决定"端口什么时候开"，单列在 [Bootstrap](/docs/CS/Framework/Higress/Bootstrap.md)；[Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md) 追一条配置从 informer 到 xDS 的每一跳（结论是 pilot 反向 pull、Higress 每次 List 全量重算、Higress 侧 debounce 是死字段）；事件怎样入队、哪些更新被过滤、删除回调的覆盖陷阱、以及 Ingress/Knative 的 `status` 10 秒轮询与 `CommonController` 的单回调语义，单列在 [Controller](/docs/CS/Framework/Higress/Controller.md)；注解如何被解析并以五类 Handler 落到四种 Istio 资源，单列在 [Ingress Annotations](/docs/CS/Framework/Higress/Ingress_Annotations.md)；而在那之前，一条 Ingress 规则怎样被定成 PathType、拆成多条 Match、按 `RuleKey` 判重、与 canary 合并且最终排序进 `VirtualService.Http`，在 [Route Matching and Merging](/docs/CS/Framework/Higress/Route_Matching_and_Merging.md)；路由目标究竟来自 K8s Service 还是 `backend.resource` + `higress.io/destination`、注解又如何以"最早创建者优先"写成 `DestinationRule` 的 LB/TLS 策略，在 [Backend and Traffic Policy](/docs/CS/Framework/Higress/Backend_and_TrafficPolicy.md)；`higress-config` 的全局选项、gzip、tracing 如何各生成一个具名 EnvoyFilter，在 [Higress Config](/docs/CS/Framework/Higress/Higress_Config.md)，而这些 EnvoyFilter 以及 http2rpc、basic-auth、ProxyConfig 等注解族 EF 具体打在 Envoy 配置树的哪一层、用什么锚点、哪个补丁只插一次，集中在 [EnvoyFilter](/docs/CS/Framework/Higress/EnvoyFilter.md)；Secret 的两种消费方式——`${secret...}` 模板替换与 `CredentialName` 凭据 URI——以及模板的命名空间边界、`SecretConfigMgr` 依赖推送，在 [Secret](/docs/CS/Framework/Higress/Secret.md)；[Source Map](/docs/CS/Framework/Higress/Source_Map.md) 是以源码为准的模块地图（含注解逐项清单与前缀行为）；[Service Registry](/docs/CS/Framework/Higress/Service_Registry.md) 讲 `registry/` 这一层——它是 Higress 少数真正自己写的部分，也是"服务名为什么长这样、`redis.static` 为什么不写端口就连 80"的出处；[Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md) 说清"没有 Kubernetes 怎么办"其实是 fork 一个 `sample-apiserver` 并把 CR 存到 Nacos 或文件树，再往下还有 `appendStorage` 与四个 legacy group、`flat` / `legacy` 两种 codec 的真实归属、Nacos 以 MD5 充当 resourceVersion 配合 `CasMd5` 乐观锁、名单轮询加逐对象订阅的 watch 模拟；[Certificates and ACME](/docs/CS/Framework/Higress/Certificates_and_ACME.md) 则是自动签发的真实边界——只有 HTTP-01、续期参数其实是个比例、多副本之间没有任何互斥。
 
 接在源码分册之后的是"入口与工程"五篇：[Gateway API](/docs/CS/Framework/Higress/Gateway_API.md) 与 [Knative](/docs/CS/Framework/Higress/Knative.md) 覆盖 Ingress 之外的两类配置入口（共享网关模型、被删掉的 Deployment 控制器、7 项未实现的 Gateway API 特性、InferencePool 影子 Service；Knative 的 8081 端口、空重试与状态回写）；[Golang Filters](/docs/CS/Framework/Higress/Golang_Filters.md) 覆盖 `plugins/golang-filter` 的 `mcp-session` / `mcp-server` 两个 Go filter 以及 `higress-config.mcpServer` 到两个 EnvoyFilter 的注入链；[hgctl](/docs/CS/Framework/Higress/hgctl.md) 收命令行、profile 与安装形态；[Testing](/docs/CS/Framework/Higress/Testing.md) 收四层测试与 conformance 报告口径；[API and Codegen](/docs/CS/Framework/Higress/API_and_Codegen.md) 与 [Build and Release](/docs/CS/Framework/Higress/Build_and_Release.md) 分别收 `.proto → CRD → client` 的生成链和主二进制 / fork 镜像 / Wasm 插件的构建发布流水线。
 
-跨文件的关系在 [Call Graph Internals](/docs/CS/Framework/Higress/Call_Graph_Internals.md)：两份 codegraph 索引能回答单文件读不出来的问题——谁实现谁、十条 `ConfigUpdate` 入口为何汇流到同一个 `DiscoveryServer`、九个 EnvoyFilter 构造点分属哪两族、四个配置层类型为何实现同一组 lister 接口；它也交代了证据边界：`calls` 边按名称解析会误连，`unresolved_refs` 反而更适合统计调用点。
+跨文件的关系在 [Call Graph](/docs/CS/Framework/Higress/Call_Graph.md)：两份 codegraph 索引能回答单文件读不出来的问题——谁实现谁、十条 `ConfigUpdate` 入口为何汇流到同一个 `DiscoveryServer`、九个 EnvoyFilter 构造点分属哪两族、四个配置层类型为何实现同一组 lister 接口；它也交代了证据边界：`calls` 边按名称解析会误连，`unresolved_refs` 反而更适合统计调用点。
 
 带着具体目的进来时，不必按上面的因果顺序读，直接走这张表：
 
 | 目的 | 起点 |
 | :-- | :-- |
 | 第一次把网关跑起来 | Quick Start → [Deployment and Ops](/docs/CS/Framework/Higress/Deployment_and_Ops.md) |
-| 改路由、灰度、限流、注解迁移 | [Traffic Governance](/docs/CS/Framework/Higress/Traffic_Governance.md) → [Service Discovery](/docs/CS/Framework/Higress/Service_Discovery.md) |
+| 改路由、灰度、限流、注解迁移 | [Traffic Governance](/docs/CS/Framework/Higress/Traffic_Governance.md) → [Ingress Annotations](/docs/CS/Framework/Higress/Ingress_Annotations.md) → [Service Discovery](/docs/CS/Framework/Higress/Service_Discovery.md) |
+| 路由被丢弃、灰度比例不对、前缀抢流量 | [Route Matching and Merging](/docs/CS/Framework/Higress/Route_Matching_and_Merging.md) → [Traffic Governance](/docs/CS/Framework/Higress/Traffic_Governance.md) |
+| `higress.io/destination` 不生效、LB/后端 TLS 被覆盖 | [Backend and Traffic Policy](/docs/CS/Framework/Higress/Backend_and_TrafficPolicy.md) → [Service Discovery](/docs/CS/Framework/Higress/Service_Discovery.md) |
+| 改了 EF 不生效、filter 插在了别的过滤器前后、basic-auth/gzip/tracing 没落下去 | [EnvoyFilter](/docs/CS/Framework/Higress/EnvoyFilter.md) → [Higress Config](/docs/CS/Framework/Higress/Higress_Config.md) |
+| Secret 改了不生效、`${secret...}` 跨命名空间被拒、TLS Secret 不加载 | [Secret](/docs/CS/Framework/Higress/Secret.md) → [Certificates and ACME](/docs/CS/Framework/Higress/Certificates_and_ACME.md) |
 | 配认证、WAF、自动证书 | [Security and Auth](/docs/CS/Framework/Higress/Security_and_Auth.md) → [Certificates and ACME](/docs/CS/Framework/Higress/Certificates_and_ACME.md) |
-| 写插件、上 AI 网关能力 | [Plugin System](/docs/CS/Framework/Higress/Plugin.md) → [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md) → [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md) |
+| 写插件、上 AI 网关能力 | [Plugin System](/docs/CS/Framework/Higress/Plugin.md)（AI Plugins）→ [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md) → [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)（控制台与平台边界） |
 | 用 Gateway API / Knative 接入 | [Gateway API](/docs/CS/Framework/Higress/Gateway_API.md) → [Knative](/docs/CS/Framework/Higress/Knative.md) |
 | 接 MCP、读 Go filter | [Golang Filters](/docs/CS/Framework/Higress/Golang_Filters.md) → [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md) |
 | 配监控、日志、追踪 | [Observability](/docs/CS/Framework/Higress/Observability.md) → [hgctl](/docs/CS/Framework/Higress/hgctl.md) |
@@ -537,6 +541,20 @@ make build               # 产物 ./cmd/higress
 | 线上坏了、配置不生效 | Troubleshooting → [Deployment and Ops](/docs/CS/Framework/Higress/Deployment_and_Ops.md) |
 | 在非 K8s 环境部署 | [Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md) → [Deployment and Ops](/docs/CS/Framework/Higress/Deployment_and_Ops.md) |
 | 读源码、挂断点 | Source Reading and Debugging → [Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md) → [Source Map](/docs/CS/Framework/Higress/Source_Map.md) |
+| 进程启动顺序、端口未开、`/ready` 503、优雅停机 | [Bootstrap](/docs/CS/Framework/Higress/Bootstrap.md) → [Deployment and Ops](/docs/CS/Framework/Higress/Deployment_and_Ops.md) |
+| Ingress status 不回写、删除 Secret/ConfigMap 无反应、事件重试与过滤 | [Controller](/docs/CS/Framework/Higress/Controller.md) → [Secret](/docs/CS/Framework/Higress/Secret.md) |
+| 改全局默认、压缩、追踪或内置 MCP 配置 | [Higress Config](/docs/CS/Framework/Higress/Higress_Config.md) → [Golang Filters](/docs/CS/Framework/Higress/Golang_Filters.md) |
+| 改 Helm values 不生效、升级后配置被保留/未覆盖、双容器参数对不上 | [Helm Chart](/docs/CS/Framework/Higress/Helm_Chart.md) → [Deployment and Ops](/docs/CS/Framework/Higress/Deployment_and_Ops.md) |
+| `watchNamespace` 隔离不全、多集群注册/远端集群不生效、自造 `cluster-id` 注解被忽略 | [Resource Scope](/docs/CS/Framework/Higress/Resource_Scope.md) → [Controller](/docs/CS/Framework/Higress/Controller.md) |
+| 查注解为何不生效、跨命名空间模板限制 | [Ingress Annotations](/docs/CS/Framework/Higress/Ingress_Annotations.md) → [Traffic Governance](/docs/CS/Framework/Higress/Traffic_Governance.md) |
+| AI 代理改写 body / 改错路径、token failover 不生效、retry 为何又用了坏 key | [AI Proxy](/docs/CS/Framework/Higress/AI_Proxy.md) → [Plugin](/docs/CS/Framework/Higress/Plugin.md) |
+| 语义缓存配了不命中/乱命中、流式响应不进缓存、embedding 配置互相覆盖 | [AI Cache](/docs/CS/Framework/Higress/AI_Cache.md) → [Plugin](/docs/CS/Framework/Higress/Plugin.md) |
+| 模型负载均衡不生效、prefix_cache 总落同一 pod、endpoint_metrics rate_limit 不溢出、AdaptiveScore 不回退 | [AI Load Balancer](/docs/CS/Framework/Higress/AI_Load_Balancer.md) → [Plugin](/docs/CS/Framework/Higress/Plugin.md) |
+| 安全护栏拦不住或全放行、流式响应被截断、denyMessage 不生效、mask 配了没脱敏 | [AI Security Guard](/docs/CS/Framework/Higress/AI_Security_Guard.md) → [Plugin](/docs/CS/Framework/Higress/Plugin.md) |
+| token 限流不生效、并发超发、per 类型配置报错、Redis key 不兼容 | [AI Token Ratelimit](/docs/CS/Framework/Higress/AI_Token_Ratelimit.md) → [Plugin](/docs/CS/Framework/Higress/Plugin.md) |
+| 配额余额扣不准、刷新生效不了、管理接口 403/解析失败、流中断没扣费 | [AI Quota](/docs/CS/Framework/Higress/AI_Quota.md) → [Plugin](/docs/CS/Framework/Higress/Plugin.md) |
+| AI 指标缺 token/耗时不报、默认属性模式下路径不生效、流式 usage 被切块丢失、失败计数不涨 | [AI Statistics](/docs/CS/Framework/Higress/AI_Statistics.md) → [Plugin](/docs/CS/Framework/Higress/Plugin.md) |
+| MCP 工具不暴露/被越权调用、REST 工具模板不渲染、上游 401/参数错位、modern 客户端 tools/call 报 schema 不可用 | [MCP Server](/docs/CS/Framework/Higress/MCP_Server.md) → [Plugin](/docs/CS/Framework/Higress/Plugin.md) |
 
 ## Verification Protocol
 
@@ -546,14 +564,33 @@ make build               # 产物 ./cmd/higress
 
 - **取文档正文**：用 `curl` 抓页面 + 正则抽 `<div class="sl-markdown-content">`（**WebFetch 抓这些页会 120s 超时**）；**文档 URL 一律取自 `https://higress.ai/llms.txt`，不要凭印象拼路径**（`higress.io/en/docs/...` 返回 404）。
 - **取源码**：`git clone --branch v2.2.5`（主仓）与 `--branch aio-v2.2.5`（`higress-standalone`，独立部署形态）。**不要假定本机有源码树**：`raw.githubusercontent` / `cdn.jsdelivr.net` / `unpkg` / `registry.npmjs.org` 在部分网络下全不可用，`api.github.com` 共享 60/小时极易打光，整仓 clone 与 blobless sparse clone 都可能超时失败——**没有源码时一律降级成文档口径并把"需回源码确认"的项显式写进该页 `## Unverified`**。
-- **本机可用源码树（2026-11-10）**：主仓 `E:/Projects/higress-2.2.5`（v2.2.5，含 `.codegraph/codegraph.db`）、standalone `E:/Projects/higress-standalone-2.2.5`（aio-v2.2.5，同样带索引）。本机可离线核实两个 v2.2.5 仓的源码与符号图；istio-1.27 fork（HEAD `65133dd`）与 higress-console 仓在本机没有工作树，凡引用 fork 行号的结论（`DebounceAfter=100ms`、`AlwaysPushLabel` 字面量、`model.IngressRoute` 字段等）保留但标注为旧会话离线核实，换机器或换网络需重测。`/Users/robin/Projects/{higress,istio,higress-console,higress-standalone}` 是另一台机器的路径，只用于追溯旧证据出处，不要据此假定本机存在。
-- **取符号图**：两仓各有 `.codegraph/codegraph.db`（CodeGraph 1.6.2 / extraction 27 / schema v11；主仓 26826 节点 70358 边、standalone 562 节点 1093 边）。`nodes` / `implements` / `unresolved_refs` 可作候选证据；**`calls` 与 `implements` 边按名称解析、跨包同名会误连**（主仓 22234 条 calls 里 `exact-match` 12485 条），故边计数只能用于定位、不能当结论，统计全仓调用点要 `unresolved_refs` + `grep` 双证。图中没有 pilot fork / Envoy / `external/` 的符号，`shell` 编排也未被索引，跨 fork 与部署脚本的结论一律回源码。完整口径见 [Call Graph Internals](/docs/CS/Framework/Higress/Call_Graph_Internals.md)。
-- **源码级分册自足**：[Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md)、[Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md)、[Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)、[Call Graph Internals](/docs/CS/Framework/Higress/Call_Graph_Internals.md) 与 [Service Registry Internals](/docs/CS/Framework/Higress/Service_Registry_Internals.md) 把承载机制的关键源码直接抄进正文，读者不必另开编辑器。代码块里的 `// ...` 表示节选省略，省略范围在块外写明。
+- 源码基线：主仓 Higress v2.2.5、standalone aio-v2.2.5、istio-1.27 fork（HEAD `65133dd`）与 `higress-console` v2.2.5。Higress 主仓结论以 `pkg/` 等真实源码为准；fork 内部行为（`DebounceAfter=100ms`、`AlwaysPushLabel` 字面量、`model.IngressRoute` 字段等）与 console 行为属于跨仓核对项，换版本需重测。
+- **取符号图**：两仓各有 `.codegraph/codegraph.db`（CodeGraph 1.6.2 / extraction 27 / schema v11；主仓 26826 节点 70358 边、standalone 562 节点 1093 边）。`nodes` / `implements` / `unresolved_refs` 可作候选证据；**`calls` 与 `implements` 边按名称解析、跨包同名会误连**（主仓 22234 条 calls 里 `exact-match` 12485 条），故边计数只能用于定位、不能当结论，统计全仓调用点要 `unresolved_refs` + `grep` 双证。图中没有 pilot fork / Envoy / `external/` 的符号，`shell` 编排也未被索引，跨 fork 与部署脚本的结论一律回源码。完整口径见 [Call Graph](/docs/CS/Framework/Higress/Call_Graph.md)。
+- **源码级分册自足**：[Bootstrap](/docs/CS/Framework/Higress/Bootstrap.md)、[Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md)、[Controller](/docs/CS/Framework/Higress/Controller.md)、[Helm Chart](/docs/CS/Framework/Higress/Helm_Chart.md)、[Resource Scope](/docs/CS/Framework/Higress/Resource_Scope.md)、[Route Matching and Merging](/docs/CS/Framework/Higress/Route_Matching_and_Merging.md)、[Backend and Traffic Policy](/docs/CS/Framework/Higress/Backend_and_TrafficPolicy.md)、[EnvoyFilter](/docs/CS/Framework/Higress/EnvoyFilter.md)、[AI Proxy](/docs/CS/Framework/Higress/AI_Proxy.md)、[AI Cache](/docs/CS/Framework/Higress/AI_Cache.md)、[AI Load Balancer](/docs/CS/Framework/Higress/AI_Load_Balancer.md)、[AI Security Guard](/docs/CS/Framework/Higress/AI_Security_Guard.md)、[AI Token Ratelimit](/docs/CS/Framework/Higress/AI_Token_Ratelimit.md)、[AI Quota](/docs/CS/Framework/Higress/AI_Quota.md)、[AI Statistics](/docs/CS/Framework/Higress/AI_Statistics.md)、[MCP Server](/docs/CS/Framework/Higress/MCP_Server.md)、[Secret](/docs/CS/Framework/Higress/Secret.md)、[Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md)、[Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)、[Call Graph](/docs/CS/Framework/Higress/Call_Graph.md) 与 [Service Registry](/docs/CS/Framework/Higress/Service_Registry.md) 把承载机制的关键源码直接抄进正文，读者不必另开编辑器。代码块里的 `// ...` 表示节选省略，省略范围在块外写明。
 - **每篇分册末尾都有 `## Unverified`**，这是本子树的固定结构，也是硬禁区：那里面的东西一条都不许写进正文。
 
 ### Disproved Claims
 
 以下条目曾以"事实"形态流传，已被源码或文档核实推翻：
+
+- "`ai-proxy` 的 `capabilities` 配了就绕过重写直接透传"（它是 `ApiName → path` 映射表，供 `OverwriteRequestPathHeaderByCapability` 与 `IsSupportedAPI` 使用；是否改 body 取决于 `protocol` 与 provider 实现的接口，详见 [AI Proxy](/docs/CS/Framework/Higress/AI_Proxy.md)）
+- "`ai-statistics` 零配置也能拿到全部 AI 指标、且对任意路径生效"（token/耗时/失败 8 个 counter 确实不依赖 `attributes`，但只统计通过路径与 content-type 闸门的响应；启用 `use_default_attributes` / `use_default_response_attributes` 且未显式配置 `enable_path_suffixes` 时默认只匹配 `/completions`、`/messages`；只有不启用默认属性又不配后缀时才全路径生效）
+- "`ai-statistics` 的指标是带 `ai_route` / `ai_cluster` / `ai_model` / `ai_consumer` label 的多维指标"（v2.2.5 用 `route.<route>.upstream.<cluster>.model.<model>.consumer.<consumer>.metric.<name>` 把四个维度拼进指标名，每个组合一个独立 counter）
+- "`mcp-server` 同一个端点支持 GET SSE 会话或 DELETE 终止会话"（v2.2.5 的 `onHttpRequestHeaders` 对 GET 直接 405 `not_support_sse_on_this_endpoint`、对 DELETE 直接 405 `session_termination_not_supported`，只接受 POST JSON-RPC；`sse` 仅指 `mcp-proxy` 代理上游 MCP Server 的传输）
+- "`mcp-server` 校验上游凭证失败会拒绝调用"（`RestMCPTool.Call` 里 `applySecurity` 报错只记日志，请求仍带着可能不完整的认证继续发出）
+- "`mcp-server` 通过 `x-envoy-allow-mcp-tools` 动态收窄工具，且该头会透传给上游"（与配置 `allowTools` 取交集，且读取后立即 `RemoveHttpRequestHeader`；空头视为未设置，纯逗号空白头解析为空集 -> 拒绝全部）
+- "`toolSet` 端点可以直接执行 `tools/call`"（`ComposedMCPServer` 只聚合 `tools/list`，`tools/call` 在自身端点返回 method not found，需由 `mcp-router` 转发）
+- "modern MCP 客户端与 legacy 走同一套工具校验"（`2026-07-28` 需要 `MCP-Protocol-Version` + `Mcp-Method` + `Mcp-Name` 三个头且 body 上限收紧到 1 MiB；direct tool 的 schema 校验失败会标 legacy-only 或 validation-unavailable，modern 调用被拦截并计 `mcp_server_schema_validation_unavailable_*`）
+- "`ai-quota` 必须配合 `ai-statistics` 才能计量 token、管理接口收 JSON"（源码自己调 `pkg/tokenusage.GetTokenUsage` 从响应解析 usage；`/refresh` 与 `/delta` 用 `url.ParseQuery` 读表单 body；进站 Redis `GET` 报错直接 403 而不是放行）
+- "`ai-token-ratelimit` 的 `global_threshold` 与 `rule_items` 互斥、`rule_items` 命中第一条即停"（v2.2.5 源码可同时配置，且所有命中规则都评估、任一触发即拒绝；请求阶段只读检查不预占，响应结束才按 usage 累加）
+- "`ai-token-ratelimit` 的 `limit_keys` 可以随便写精确值"（per 类型只接受 `regexp:...` 或 `*`，字面值在解析阶段报错；精确匹配用非 per 类型）
+- "`ai-security-guard` 只有拒绝、没有脱敏"（v2.2.5 的 `MultiModalGuard` 路径有 `riskAction` / 分维度 `mask`，但只对 `sensitiveData` 生效，其他维度配 `mask` 会被降级为 `block`；`TextModerationPlus` 路径不消费 `riskAction`，audit 动作不存在）
+- "`ai-security-guard` 开启 `checkResponse` 会把流式响应变成非流式"（SSE 走 `NeedPauseStreamingResponse` 逐块缓冲、通过后 `InjectEncodedDataToFilterChain` 原样注入，仍是流式）
+- "`ai-load-balancer` 的 `endpoint_metrics.rate_limit` 默认 1 能限制单 pod 流量"（占比最大 1.0 且判断是严格 `>`，默认 1.0 永不触发溢出；且滑动窗口只在插件实例内存，不跨副本）
+- "`prefix_cache` 与 `global_least_request` 各自维护独立计数"（两者都用 `higress:global_least_request_table:{route}:{cluster}` 作为在途计数 hash key）
+- "`ai-cache` 默认 `threshold=1000` + `thresholdRelation=lt` 让余弦相似度永不命中"（`compare` 对 `lt` 是 `score < threshold`，0~1 的余弦分数几乎恒为真、几乎必命中；改成 `gt` 又保留 1000 才会永不命中，详见 [AI Cache](/docs/CS/Framework/Higress/AI_Cache.md)）
+- "`ai-cache` 命中响应体的 `id` 是 `ai-cache.hit`"（默认模板的 `id`/`model` 是 `from-cache`，`ai-cache.hit` 是传给 Envoy 的 response detail）
+- "`ai-proxy` 的 `failover` 必须配 `healthCheckModel`"（源码 `Validate` 只要求 `healthCheckModel` 或 `cooldownDuration` 至少一个，只配冷却时间就不会主动探活）
 
 - "`global.enableIstioAPI` / `global.enableGatewayAPI` 默认 false"（`helm/core/values.yaml` 在 v2.2.5 是 **true**；只有 `hgctl` 的 `k8s` profile 会显式改成 false）
 - "`PILOT_SCOPE_GATEWAY_TO_NAMESPACE` 默认 true"（v2.2.5 的 `pilot.env` 是 `"false"`）
@@ -569,6 +606,8 @@ make build               # 产物 ./cmd/higress
 - "nacos 可作 MCP server 注册源"（仅 `nacos3`，且这条限制在源码里是**软校验**——nacos2 配了只打 error 日志后静默跳过）
 - "Http2Rpc 支持 Dubbo3 Triple"（官方逐字"暂不支持 Triple 协议"，Triple 走 gRPC 直接代理）
 - 语义缓存阈值字段 `similarityThreshold`（实为 `vector.threshold` + `vector.thresholdRelation`，且默认组合对 Cosine / DotProduct 永不命中）
+- "`global.watchNamespace` 能限定所有配置入口"（只缩 Ingress/Knative/Secret/McpBridge/WasmPlugin/Http2Rpc 的 informer；Gateway API 控制器、`higress-config` 控制器、statusSyncer/ACME 都不受它限制，详见 [Resource Scope](/docs/CS/Framework/Higress/Resource_Scope.md)）
+- "主仓能通过 `--clusterRegistriesNamespace` 或 `RawClusterId` 接多集群"（前者无消费点、后者无赋值点，两个 `remote*Controllers` map 只有 `AddLocalCluster` 一处写入，详见 [Resource Scope](/docs/CS/Framework/Higress/Resource_Scope.md)）
 - "`ConfigUpdate` 只有 `bootstrap/server.go` 一个调用点"（全仓非测试代码 **10 处**、三类触发源；"唯一"只在方法 / 对象层面成立，十条共享同一个 `*xds.DiscoveryServer`）
 - "EnvoyFilter 全仓只有 `convertEnvoyFilter` 一个制造点"（路由翻译族 4 处 + ConfigMap 派生族 5 处，共 **9 处** `networking.EnvoyFilter{` 构造）
 - "standalone 的 `flat` / `legacy` 是 `nacos_rest.go` 里的对象序列化格式"（前者是 file 后端 Ingress 专用简写 codec，后者是 APIGroupInfo 的 HTTP 内容协商器，都不在 nacos 后端）

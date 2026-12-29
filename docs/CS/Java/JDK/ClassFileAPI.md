@@ -64,7 +64,7 @@ for (MethodModel mm : cm.methods()) {
 
 ## Building and Transforming
 
-### 生成一个新的 class
+### Generating a New Class
 
 下面生成一个带 `main` 方法的 `Hello`（逻辑与 JDK 的 `PackageSnippets` 示例一致）：
 
@@ -92,7 +92,7 @@ byte[] bytes = ClassFile.of().build(CD_Hello, clb -> clb
 
 `withMethod(...)` 是「建方法 + 自定义方法体 lambda」的通用形式；`withMethodBody(...)` 是直接写 `CodeBuilder` 的便利方法。指令可以用 `aload`/`invokevirtual` 等便利方法，也可用 `with(Instruction)` 追加现成的 `Instruction` 对象。
 
-### 转换已有 class
+### Transforming an Existing Class
 
 转换的核心是 `ClassFile.of().transformClass(model, transform)` 与各层 `XxxTransform`。每个 `XxxTransform` 都是「往 builder 里 flatMap 元素」的函数式接口：可以原样透传、丢弃、替换或展开一个元素。
 
@@ -108,7 +108,7 @@ byte[] transformed = cf.transformClass(model, dropDebugMethods);
 
 更复杂的变换可以「提升」：先写 `CodeTransform`（改指令），用 `MethodTransform.transformingCode(codeTransform)` 提升为方法级，再用 `ClassTransform.transformingMethods(methodTransform)` 提升为类级；或一步 `ClassTransform.transformingMethodBodies(codeTransform)`。同层多个 transform 用 `andThen` 组合。这个模型比 ASM 的 `MethodVisitor` 继承链更接近数据流变换，且**不会因为漏调 `super.visitXxx` 而丢元素**（透传由 `ClassTransform` 的默认实现处理）。
 
-### 自动修复与选项
+### Auto-Repair and Options
 
 - **栈帧（StackMapTable）**：默认 `StackMapsOption.STACK_MAPS_WHEN_REQUIRED`，在生成/变换需要栈帧的 class 版本时自动生成；生成涉及共同父类判断时必须提供正确的 `ClassHierarchyResolver`。默认 resolver 用系统类加载器反射加载类，离线工具/Agent 里目标类不一定可见，要用 `ClassHierarchyResolver.ofResourceParsing(...)` 或 `ClassHierarchyResolver.ofClassLoading(loader/lookup)` 基于资源或指定加载器做解析，否则会生成错误父类型导致 `VerifyError`。
 - **短跳转**：`ShortJumpsOption.FIX_SHORT_JUMPS` 默认开启，代码变长超出 `short` 偏移时自动改写为长跳转。

@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 880" width="1240" height="880" font-family="'Comic Sans MS','Chalkboard SE','PingFang SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arr" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,4 L0,8" fill="none" stroke="#4a4a4a" stroke-width="1.4"/>
+    </marker>
+    <marker id="arrRed" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,4 L0,8" fill="none" stroke="#b5543c" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <rect width="1240" height="880" fill="#fbf7ec"/>
+  <g filter="url(#rough)">
+    <text x="40" y="52" font-size="23" font-weight="700" fill="#2f2a24">Higress Helm Chart：values 如何渲染成两套工作负载与一份共享 ConfigMap</text>
+    <text x="40" y="78" font-size="13.5" fill="#6b6358">基线：higress-2.2.5 · helm/higress（umbrella）→ helm/core + higress-console（远端依赖）· 粗线 = 渲染/挂载 · 红线 = 容易弄错的边界</text>
+
+    <!-- Chart topology -->
+    <rect x="40" y="104" width="300" height="150" rx="14" fill="#fffdf4" stroke="#5a5247" stroke-width="1.6"/>
+    <text x="58" y="130" font-size="15" font-weight="700" fill="#2f2a24">1. Chart 拓扑</text>
+    <text x="58" y="153" font-size="12.5" fill="#3d3832">higress（umbrella 2.2.5）</text>
+    <text x="58" y="173" font-size="12.5" fill="#3d3832">├─ higress-core  file://../core</text>
+    <text x="58" y="193" font-size="12.5" fill="#3d3832">├─ higress-console 远端仓库 2.2.5</text>
+    <text x="58" y="213" font-size="12.5" fill="#3d3832">└─ redis（可选，global.enableRedis）</text>
+    <text x="58" y="237" font-size="11.5" fill="#7a6f62">父 chart 无 values.yaml，仅 Chart.lock</text>
+
+    <!-- values -->
+    <rect x="40" y="284" width="300" height="160" rx="14" fill="#f3f7f0" stroke="#5a5247" stroke-width="1.6"/>
+    <text x="58" y="310" font-size="15" font-weight="700" fill="#2f2a24">2. values + 集群现场</text>
+    <text x="58" y="333" font-size="12.5" fill="#3d3832">helm/core/values.yaml 默认值</text>
+    <text x="58" y="353" font-size="12.5" fill="#3d3832">+ lookup 读取集群：</text>
+    <text x="58" y="373" font-size="12.5" fill="#3d3832">　· 现存 higress-config.data.higress</text>
+    <text x="58" y="393" font-size="12.5" fill="#3d3832">　· 所有 Node 的 kernelVersion</text>
+    <text x="58" y="417" font-size="11.5" fill="#7a6f62">helm template 时 lookup 为空，渲染结果不同</text>
+
+    <path d="M190 254 L190 282" stroke="#4a4a4a" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+
+    <!-- Controller deployment -->
+    <rect x="400" y="104" width="440" height="225" rx="14" fill="#eef4fa" stroke="#5a5247" stroke-width="1.6"/>
+    <text x="418" y="130" font-size="15" font-weight="700" fill="#2f2a24">3. Deployment higress-controller（同 Pod 双容器）</text>
+    <rect x="418" y="144" width="196" height="126" rx="10" fill="#fffdf4" stroke="#7d8894" stroke-width="1.3"/>
+    <text x="430" y="165" font-size="13" font-weight="700" fill="#2f2a24">higress（serve）</text>
+    <text x="430" y="185" font-size="11.5" fill="#3d3832">:8888 /ready、:8889 ACME</text>
+    <text x="430" y="203" font-size="11.5" fill="#3d3832">:15051 gRPC xDS</text>
+    <text x="430" y="221" font-size="11.5" fill="#3d3832">--gatewaySelectorValue</text>
+    <text x="430" y="238" font-size="11.5" fill="#3d3832">　= {ns}-{gateway.name}</text>
+    <text x="430" y="256" font-size="11.5" fill="#3d3832">总显式传 --enableAutomaticHttps</text>
+
+    <rect x="626" y="144" width="196" height="126" rx="10" fill="#fffdf4" stroke="#7d8894" stroke-width="1.3"/>
+    <text x="638" y="165" font-size="13" font-weight="700" fill="#2f2a24">discovery（pilot）</text>
+    <text x="638" y="185" font-size="11.5" fill="#3d3832">:15014 监控、:8080 /ready</text>
+    <text x="638" y="203" font-size="11.5" fill="#3d3832">HIGRESS_CONTROLLER_SVC</text>
+    <text x="638" y="221" font-size="11.5" fill="#3d3832">　= 127.0.0.1:15051</text>
+    <text x="638" y="238" font-size="11.5" fill="#3d3832">PILOT_ENABLE_GATEWAY_API</text>
+    <text x="638" y="256" font-size="11.5" fill="#3d3832">　=false（与左容器不同）</text>
+
+    <path d="M614 207 L624 207" stroke="#b5543c" stroke-width="2" fill="none" marker-end="url(#arrRed)"/>
+    <text x="418" y="294" font-size="11.5" fill="#7a6f62">Service higress-controller：8888 / 8889 / 15051 + 15010 / 15012 / 443→15017 / 15014</text>
+    <text x="418" y="314" font-size="11.5" fill="#7a6f62">probe：GET /ready:8888（initial 1s，period 3s，timeout 5s）</text>
+
+    <!-- ConfigMap -->
+    <rect x="400" y="360" width="440" height="190" rx="14" fill="#fdf2e9" stroke="#5a5247" stroke-width="1.6"/>
+    <text x="418" y="386" font-size="15" font-weight="700" fill="#2f2a24">4. ConfigMap higress-config（同一份喂给两边）</text>
+    <text x="418" y="409" font-size="12.5" fill="#3d3832">data.mesh：define "mesh" 生成，再 mergeOverwrite values.meshConfig</text>
+    <text x="436" y="428" font-size="11.5" fill="#3d3832">→ meshConfig 键胜出；configSources 含 xds://127.0.0.1:15051</text>
+    <text x="436" y="446" font-size="11.5" fill="#3d3832">→ enableIstioAPI 或 enableGatewayAPI 为真时再加 k8s://</text>
+    <text x="418" y="470" font-size="12.5" fill="#3d3832">data.higress：lookup 现有值 → merge existing newData</text>
+    <text x="436" y="489" font-size="11.5" fill="#3d3832">→ 已有键胜出：控制台写入保留，但 chart 改同键不覆盖</text>
+    <text x="436" y="507" font-size="11.5" fill="#3d3832">→ newData：upstream / downstream / gzip / tracing(enable)</text>
+    <text x="418" y="531" font-size="11.5" fill="#7a6f62">data.meshNetworks；skywalking 开启时额外生成 higress-custom-bootstrap</text>
+
+    <path d="M620 329 L620 358" stroke="#4a4a4a" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+    <path d="M340 360 C365 330 370 300 398 286" stroke="#4a4a4a" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+
+    <!-- Gateway -->
+    <rect x="900" y="104" width="300" height="300" rx="14" fill="#eef8f3" stroke="#5a5247" stroke-width="1.6"/>
+    <text x="918" y="130" font-size="15" font-weight="700" fill="#2f2a24">5. Gateway 工作负载</text>
+    <text x="918" y="152" font-size="12.5" fill="#3d3832">gateway.kind：Deployment | DaemonSet</text>
+    <text x="918" y="172" font-size="12.5" fill="#3d3832">_pod.tpl 共用 Pod 模板</text>
+    <text x="918" y="194" font-size="11.5" fill="#3d3832">容器 proxy router：15020 / 15090</text>
+    <text x="918" y="212" font-size="11.5" fill="#3d3832">就绪探针 GET /healthz/ready:15021</text>
+    <text x="918" y="230" font-size="11.5" fill="#3d3832">挂载 higress-config → /etc/istio/config</text>
+    <text x="918" y="248" font-size="11.5" fill="#3d3832">ISTIO_META_CLUSTER_ID = 顶层 clusterName</text>
+    <text x="918" y="270" font-size="12.5" fill="#3d3832">权限自动降级：</text>
+    <text x="918" y="289" font-size="11.5" fill="#3d3832">lookup Node 内核 &lt; 4.11 → unprivileged=false</text>
+    <text x="918" y="307" font-size="11.5" fill="#3d3832">否则 sysctl 放开 80/443 + runAs 1337</text>
+    <text x="918" y="325" font-size="11.5" fill="#3d3832">local/kind：replicas=1、maxUnavailable 100%</text>
+    <text x="918" y="343" font-size="11.5" fill="#3d3832">o11y：promtail sidecar + 共享 emptyDir 日志</text>
+    <text x="918" y="361" font-size="11.5" fill="#3d3832">volumeWasmPlugins：hostPath /opt/plugins</text>
+    <text x="918" y="383" font-size="11.5" fill="#7a6f62">HPA 仅 Deployment；Service 默认 LoadBalancer 80/443</text>
+
+    <path d="M842 410 L898 330" stroke="#4a4a4a" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+    <text x="850" y="392" font-size="11" fill="#7a6f62">挂载</text>
+
+    <!-- Wiring arrows explanation bottom -->
+    <rect x="400" y="590" width="440" height="170" rx="14" fill="#fffdf4" stroke="#5a5247" stroke-width="1.6"/>
+    <text x="418" y="616" font-size="15" font-weight="700" fill="#2f2a24">6. 渲染出的其余对象（门控）</text>
+    <text x="418" y="640" font-size="12.5" fill="#3d3832">IngressClass：ingressClass 非空且 createIngressClass=true</text>
+    <text x="418" y="660" font-size="12.5" fill="#3d3832">EnvoyFilter &lt;gateway.name&gt;-global-custom-response：总是渲染</text>
+    <text x="436" y="679" font-size="11.5" fill="#3d3832">INSERT_FIRST 插入 http.custom_response，选中 gateway Pod</text>
+    <text x="418" y="703" font-size="12.5" fill="#3d3832">ConfigMap istio-sidecar-injector：两个 Gateway API 开关都为真</text>
+    <text x="418" y="723" font-size="12.5" fill="#3d3832">plugin-server Deployment/Service：global.enablePluginServer</text>
+    <text x="418" y="743" font-size="11.5" fill="#7a6f62">CRD 在 crds/：WasmPlugin / Http2Rpc / McpBridge / EnvoyFilter；旧版 CRD 被 .helmignore 排除</text>
+
+    <rect x="40" y="590" width="300" height="170" rx="14" fill="#fbeceb" stroke="#b5543c" stroke-width="1.6"/>
+    <text x="58" y="616" font-size="15" font-weight="700" fill="#8c3a28">两处身份错位（红线）</text>
+    <text x="58" y="640" font-size="12.5" fill="#3d3832">gateway Pod：ISTIO_META_CLUSTER_ID</text>
+    <text x="58" y="659" font-size="12.5" fill="#3d3832">　取顶层 values.clusterName</text>
+    <text x="58" y="681" font-size="12.5" fill="#3d3832">discovery + injector：CLUSTER_ID / clusterID</text>
+    <text x="58" y="700" font-size="12.5" fill="#3d3832">　取 global.multiCluster.clusterName</text>
+    <text x="58" y="724" font-size="11.5" fill="#3d3832">两者都默认空 → 都落到 Kubernetes；只改一个不会同步</text>
+    <text x="58" y="746" font-size="11.5" fill="#3d3832">controller 的 serve 不读集群名环境变量，走 --clusterID 默认值</text>
+
+    <rect x="900" y="590" width="300" height="170" rx="14" fill="#fffdf4" stroke="#5a5247" stroke-width="1.6"/>
+    <text x="918" y="616" font-size="15" font-weight="700" fill="#2f2a24">排障优先看这里</text>
+    <text x="918" y="640" font-size="12.5" fill="#3d3832">· console 配置还在？→ lookup+merge 保留</text>
+    <text x="918" y="660" font-size="12.5" fill="#3d3832">· 改 values 不生效？→ 已有键被 existing 压住</text>
+    <text x="918" y="680" font-size="12.5" fill="#3d3832">· helm template 看不出？→ lookup 为空</text>
+    <text x="918" y="700" font-size="12.5" fill="#3d3832">· 80 端口绑定失败？→ 内核 &lt; 4.11 回退 root</text>
+    <text x="918" y="720" font-size="12.5" fill="#3d3832">· 改跨集群 ID 只生效一半？→ 两个 values 键</text>
+    <text x="918" y="742" font-size="12.5" fill="#3d3832">· 无 CRD 资源？→ crds/ 只在 helm install 装</text>
+
+    <text x="40" y="820" font-size="12" fill="#6b6358">图中每个判断对应的模板：helm/core/templates/{controller-deployment,_pod,configmap,deployment,daemonset,service,hpa,fallback-envoyfilter,gateway-api-injector-configmap}.yaml</text>
+    <text x="40" y="844" font-size="12" fill="#6b6358">源码基线：higress v2.2.5 · commit 4deae1dd · 本图只表达模板渲染关系，不表述 fork 内部消费逻辑</text>
+  </g>
+</svg>

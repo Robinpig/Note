@@ -54,7 +54,7 @@ Linux / x86_64 上，ZGC 把**同一段物理内存**同时 `mmap` 到**三个�
 
 metadata bits 编码选择哪个视图：如果一个对象被标记在 Marked0，它的 colored pointer 的 metadata bits 就指向 Marked0 视图的虚拟地址区间。这样 load barrier 不需要显式检查"这个对象是否已被标记"，**虚拟地址空间本身就是标记状态的指示**——直接解引用，OS 会自动路由到正确的视图。
 
-### 颜色状态机
+### Color State Machine
 
 非分代 ZGC 的 colored pointer 颜色状态（简化版）：
 
@@ -68,11 +68,11 @@ metadata bits 编码选择哪个视图：如果一个对象被标记在 Marked0�
 - **Marked → Remapped**：对象已被 remap 或 relocate，地址视图切换到 Remapped view
 - **Remapped**：final 状态，load barrier 看到就直接返回，不再做任何处理
 
-### 为什么 Multi-Mapping 有价值
+### Why Multi-Mapping Matters
 
 load barrier 的 fast path 快到什么程度？**什么都不做**——如果虚拟地址落在正确的视图区间内，CPU 直接解引用就是正确结果。只有当对象需要处理时（颜色错了、指向要 relocate 的 region），slow path 才会介入。
 
-### 代价
+### Trade-offs
 
 `ps` 等工具报告的堆内存是实际使用量的 ~3 倍（三个虚拟地址区间重叠同一段物理内存），容易让运维误判堆占。JEP 439 取消了 multi-mapping，消除了这个问题。
 
@@ -88,7 +88,7 @@ load barrier 的 fast path 快到什么程度？**什么都不做**——如果�
 2. **支持更多 metadata bits**：取消了 multi-mapping 对 metadata 必须落在堆虚拟地址范围高位的约束，多出了可用 bit 位，可以编码代属信息、双代独立标记状态等。
 3. **最大堆可超越 16 TB**：地址位不再受限于 44 位（低阶位设计下，地址位可以扩展到完整 64 - metadata bits）。
 
-### 显式 Barrier 取代 Multi-Mapping
+### Explicit Barriers Replace Multi-Mapping
 
 分代 ZGC 不再依赖虚拟地址视图来隐式表达颜色状态，而是让 **load/store barrier 显式检查 metadata bits**。这个变化的直接收益：
 
@@ -100,7 +100,7 @@ load barrier 的 fast path 快到什么程度？**什么都不做**——如果�
 
 ## Metadata Bits Encoding
 
-### Non-Generational ZGC (multi-mapping 隐式编码)
+### Non-Generational ZGC (Implicit Multi-Mapping Encoding)
 
 非分代 ZGC 的 metadata bits 与 multi-mapping 三个视图一一对应。以 x86_64 为例：
 
@@ -119,7 +119,7 @@ if ((addr & VIEW_MASK) == R_BASE)  { /* Remapped */ }
 
 实际上由于 multi-mapping 让三个视图的**地址低 N 位（offset）完全相同**，fast path 的检查简化成：**指针是否落在 remapped 视图的地址区间内**？是 → 已经修复；否 → 还需要处理（slow path）。
 
-### Generational ZGC (显式编码)
+### Generational ZGC (Explicit Encoding)
 
 取消 multi-mapping 后，metadata bits 的含义完全变成显式位标记：
 

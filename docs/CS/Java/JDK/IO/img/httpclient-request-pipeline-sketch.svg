@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="716" viewBox="0 0 960 716" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>一次 send / sendAsync 的完整路径：MultiExchange 的五步循环与 Exchange 的五阶段</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="716" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">MultiExchange 的循环与 Exchange 的阶段</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga — 上图 ③ 和 ④ 展开：重试、重定向、鉴权重发共用同一条循环，HTTP/1.1 与 HTTP/2 只填同一组异步接口</text>
+
+  <!-- ============ ① MultiExchange 五步 ============ -->
+  <text x="24" y="77" font-size="10.4" fill="#1f2a3a" font-weight="600">① MultiExchange.responseAsyncImpl：先 attempts+1，超过 max_attempts = 5 就失败（jdk.httpclient.redirects.retrylimit）</text>
+
+  <rect x="24" y="90" width="208" height="104" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="36" y="108" font-size="9.6" fill="#1f2a3a" font-weight="600">1 requestFilters(currentreq)</text>
+  <text x="36" y="125" font-size="7.8" fill="#1f2a3a">正序：Redirect → Auth → Cookie</text>
+  <text x="36" y="139" font-size="7.8" fill="#1f2a3a">仅当 currentreq != previousreq</text>
+  <text x="36" y="153" font-size="7.8" fill="#1f2a3a">才执行（避免重复加 Cookie 头）</text>
+  <text x="36" y="167" font-size="7.8" fill="#1f2a3a">过滤器可改头、可换 URI</text>
+
+  <line x1="232" y1="142" x2="250" y2="142" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="252" y="90" width="208" height="104" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="264" y="108" font-size="9.6" fill="#1f2a3a" font-weight="600">2 exch.responseAsync()</text>
+  <text x="264" y="125" font-size="7.8" fill="#1f2a3a">建 ExchangeImpl、发头、发 body</text>
+  <text x="264" y="139" font-size="7.8" fill="#1f2a3a">收响应头（1xx 循环过滤）</text>
+  <text x="264" y="153" font-size="7.8" fill="#1f2a3a">异常不在此吞掉，交异常分支</text>
+  <text x="264" y="167" font-size="7.8" fill="#1f2a3a">（下方 ② 展开五个阶段）</text>
+
+  <line x1="460" y1="142" x2="478" y2="142" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="480" y="90" width="208" height="104" rx="7" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="492" y="108" font-size="9.6" fill="#1f2a3a" font-weight="600">3 responseFilters(response)</text>
+  <text x="492" y="125" font-size="7.8" fill="#1f2a3a">逆序：Cookie → Auth → Redirect</text>
+  <text x="492" y="139" font-size="7.8" fill="#1f2a3a">第一个返回非 null 的即停</text>
+  <text x="492" y="153" font-size="7.8" fill="#1f2a3a">重定向 / 401 重发 / 407 重发</text>
+  <text x="492" y="167" font-size="7.8" fill="#1f2a3a">都由这一步产出「新请求」</text>
+
+  <line x1="688" y1="142" x2="706" y2="142" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="708" y="90" width="228" height="104" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="720" y="108" font-size="9.6" fill="#1f2a3a" font-weight="600">4 newrequest != null ?</text>
+  <text x="720" y="125" font-size="7.8" fill="#1f2a3a">exch.ignoreBody() 丢弃旧 body</text>
+  <text x="720" y="139" font-size="7.8" fill="#1f2a3a">new Exchange(newrequest) → 回到 1</text>
+  <text x="720" y="153" font-size="7.8" fill="#1f2a3a">attempts+1，超 5 → Too many retries</text>
+  <text x="720" y="167" font-size="7.8" fill="#1f2a3a">否则：进入 5</text>
+
+  <!-- 回环：4 → 1 -->
+  <path d="M 832 194 V 215 H 128 V 198" fill="none" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#ah)"/>
+  <text x="388" y="211" font-size="8" fill="#1f2a3a">newrequest：重试 / 重定向 / 鉴权重发，回到第 1 步</text>
+
+  <!-- 4 → 5 -->
+  <line x1="764" y1="194" x2="764" y2="233" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <!-- 异常分支 F -->
+  <rect x="24" y="238" width="636" height="112" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="36" y="256" font-size="9.6" fill="#1f2a3a" font-weight="600">getExceptionalCF：步骤 2 抛出的异常是否值得再试一轮（返回 null 即回到 1）</text>
+  <text x="36" y="272" font-size="7.8" fill="#1f2a3a">· 已取消（requestCancelled）→ 不重试，也不把 IOException 改写成超时异常</text>
+  <text x="36" y="286" font-size="7.8" fill="#1f2a3a">· 请求超时（ResponseTimerEvent）→ HttpTimeoutException；还没连上则 HttpConnectTimeoutException</text>
+  <text x="36" y="300" font-size="7.8" fill="#1f2a3a">· retryAsUnprocessed（对端未处理 body）或 retryOnFailure：ConnectionExpiredException / RETRY_CONNECT 且 ConnectException</text>
+  <text x="36" y="314" font-size="7.8" fill="#1f2a3a">· 非 unprocessed 的请求只有 GET / HEAD 算幂等（PUT / DELETE 不算）；要放开加 -Djdk.httpclient.enableAllMethodRetry=true</text>
+  <text x="36" y="328" font-size="7.8" fill="#1f2a3a">· 每个失败最多自动重试一次（retriedOnce）；ConnectException 重试不重置 connectTimeout，其余重试先 reset()</text>
+  <text x="36" y="342" font-size="7.8" fill="#1f2a3a">· 返回 null → 回到 MultiExchange 循环；返回 failedFuture → 本次调用以该异常结束（重试耗尽则带 retryCause）</text>
+
+  <!-- 步骤 5 -->
+  <rect x="708" y="238" width="228" height="112" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="720" y="256" font-size="9.6" fill="#1f2a3a" font-weight="600">5 读 body 并组装响应</text>
+  <text x="720" y="273" font-size="7.8" fill="#1f2a3a">bodyNotPermitted（204 / 304 / HEAD）</text>
+  <text x="720" y="287" font-size="7.8" fill="#1f2a3a">→ handleNoBody</text>
+  <text x="720" y="301" font-size="7.8" fill="#1f2a3a">否则 exch.readBodyAsync(handler)</text>
+  <text x="720" y="315" font-size="7.8" fill="#1f2a3a">→ new HttpResponseImpl&lt;&gt;(...)</text>
+  <text x="720" y="329" font-size="7.8" fill="#1f2a3a">WebSocket 不还连接（isWebSocket）</text>
+
+  <!-- ============ ② Exchange 五阶段 ============ -->
+  <text x="24" y="383" font-size="10.4" fill="#1f2a3a" font-weight="600">② Exchange 内部：一次尝试的五个阶段（Http1Exchange 与 Stream 各自实现同一组 CompletableFuture 契约）</text>
+
+  <rect x="24" y="396" width="168" height="96" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="36" y="414" font-size="9.2" fill="#1f2a3a" font-weight="600">establishExchange</text>
+  <text x="36" y="430" font-size="7.8" fill="#1f2a3a">ExchangeImpl.get：</text>
+  <text x="36" y="444" font-size="7.8" fill="#1f2a3a">HTTP_1_1 → Http1Exchange</text>
+  <text x="36" y="458" font-size="7.8" fill="#1f2a3a">否则 client2.getConnectionFor</text>
+  <text x="36" y="472" font-size="7.8" fill="#1f2a3a">→ Stream，或降级 HTTP/1.1</text>
+
+  <line x1="192" y1="444" x2="206" y2="444" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="208" y="396" width="168" height="96" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="220" y="414" font-size="9.2" fill="#1f2a3a" font-weight="600">sendHeadersAsync</text>
+  <text x="220" y="430" font-size="7.8" fill="#1f2a3a">Http1：写请求行与头</text>
+  <text x="220" y="444" font-size="7.8" fill="#1f2a3a">Stream：sendFrame 时</text>
+  <text x="220" y="458" font-size="7.8" fill="#1f2a3a">分配 streamid</text>
+  <text x="220" y="472" font-size="7.8" fill="#1f2a3a">无 body 则 END_STREAM 随头</text>
+
+  <line x1="376" y1="444" x2="390" y2="444" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="392" y="396" width="200" height="96" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="404" y="414" font-size="9.2" fill="#1f2a3a" font-weight="600">checkFor407 / expectContinue</text>
+  <text x="404" y="430" font-size="7.8" fill="#1f2a3a">Expect: 100-Continue 先发头</text>
+  <text x="404" y="444" font-size="7.8" fill="#1f2a3a">等响应头最多 5s（或请求超时更短）</text>
+  <text x="404" y="458" font-size="7.8" fill="#1f2a3a">100 → 发 body；其它码 → 直接成响应</text>
+  <text x="404" y="472" font-size="7.8" fill="#1f2a3a">407 → 合成响应交 Auth 过滤器</text>
+
+  <line x1="592" y1="444" x2="606" y2="444" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="608" y="396" width="152" height="96" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="620" y="414" font-size="9.2" fill="#1f2a3a" font-weight="600">sendBodyAsync</text>
+  <text x="620" y="430" font-size="7.8" fill="#1f2a3a">BodyPublisher.subscribe</text>
+  <text x="620" y="444" font-size="7.8" fill="#1f2a3a">按 demand 逐块写出</text>
+  <text x="620" y="458" font-size="7.8" fill="#1f2a3a">h2 受发送窗口约束</text>
+  <text x="620" y="472" font-size="7.8" fill="#1f2a3a">排队于 WindowController</text>
+
+  <line x1="760" y1="444" x2="774" y2="444" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="776" y="396" width="160" height="96" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="788" y="414" font-size="9.2" fill="#1f2a3a" font-weight="600">getResponseAsync</text>
+  <text x="788" y="430" font-size="7.8" fill="#1f2a3a">等到响应头</text>
+  <text x="788" y="444" font-size="7.8" fill="#1f2a3a">ignore1xxResponse 循环</text>
+  <text x="788" y="458" font-size="7.8" fill="#1f2a3a">102–199、非 Expect 的 100</text>
+  <text x="788" y="472" font-size="7.8" fill="#1f2a3a">101 非升级 → ProtocolException</text>
+
+  <!-- S6 宽盒 -->
+  <line x1="856" y1="492" x2="856" y2="509" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="24" y="512" width="912" height="76" rx="7" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="36" y="530" font-size="9.4" fill="#1f2a3a" font-weight="600">响应头到手之后：readBodyAsync(handler, returnConnectionToPool, executor)</text>
+  <text x="36" y="547" font-size="7.9" fill="#1f2a3a">BodyHandler.apply(ResponseInfo) → BodySubscriber；onNext 逐块交付直到 onComplete；完成时 .whenComplete(... exchImpl.completed())</text>
+  <text x="36" y="562" font-size="7.9" fill="#1f2a3a">HTTP/1.1：body 读完 → closeOrReturnToCache（keep-alive 且无 EOF 则还池，否则关闭连接）</text>
+  <text x="36" y="577" font-size="7.9" fill="#1f2a3a">HTTP/2：Stream 归还流计数并做窗口记账；连接空闲后由 IdleConnectionTimeoutEvent 触发关闭</text>
+
+  <!-- 底部读法 -->
+  <rect x="24" y="602" width="912" height="94" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="36" y="622" font-size="8.2" fill="#1f2a3a">读法：① 是循环层——重试、重定向、鉴权重发都回到同一条循环，靠 attempts 与 retriedOnce 两道上限收敛（attempts 计每次尝试，</text>
+  <text x="36" y="639" font-size="8.2" fill="#1f2a3a">numberOfRedirects 另计重定向个数，两者默认预算都取 jdk.httpclient.redirects.retrylimit = 5）。</text>
+  <text x="36" y="658" font-size="8.2" fill="#1f2a3a">② 是单次尝试——每一步都返回 CompletableFuture，HTTP/1.1 用 Http1Exchange、HTTP/2 用 Stream 填同一组方法，上层看不到协议差异。</text>
+  <text x="36" y="677" font-size="8.2" fill="#1f2a3a">1xx 上限：MAX_NON_FINAL_RESPONSES = jdk.httpclient.maxNonFinalResponses，默认 8；超了抛 ProtocolException（"Too many interim responses received"）。</text>
+  <text x="36" y="694" font-size="8.2" fill="#1f2a3a">取消：cancel(true) 置 interrupted 并 exchange.cancel()，已取消的请求既不会重试，也不会被改写成超时异常。</text>
+</svg>

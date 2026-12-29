@@ -109,7 +109,7 @@ inline G1MonotonicArena::Segment* G1MonotonicArena::SegmentFreeList::get() {
 
 ## Allocation and Free Path
 
-### `allocate()`：先空闲槽，后 Arena
+### `allocate()`: Free Slots First, Then Arena
 
 `G1CardSetAllocator::allocate()` 只调用 `_free_slots_list.allocate()`。`FreeListAllocator` 的含义是“有空闲槽就弹出一个，没有就回调 `_config->allocate()`”，这里的 `_config` 正是 `G1MonotonicArena`：
 
@@ -133,7 +133,7 @@ void* FreeListAllocator::allocate() {
 
 Arena 的 `allocate()` 没有空闲链表，它从当前 Segment 的 `_next_allocate` 原子自增取槽；取完后发现越过 `_num_slots` 就说明本段满了，转而申请新 Segment。源码里 `G1MonotonicArena::Segment::deallocate()` 直接 `ShouldNotReachHere()`，因为**单槽回收不经过 Arena**：`G1CardSetAllocator::free()` 只调用 `_free_slots_list.release(slot)`。
 
-### `release()`：批量转入 FreeList
+### `release()`: Bulk Transfer to FreeList
 
 `FreeListAllocator` 的释放路径做了两件事来摊薄同步成本：
 
@@ -156,7 +156,7 @@ void FreeListAllocator::release(void* free_node) {
 
 pending list 是双缓冲的：取得 `_transfer_lock` 的线程先把 `_active_pending_list` 切到另一条，再等临界区读者退出并 `take_all()` 取走旧的那条；切换之后其他线程的释放自动落到新 active 链表上，因此“一边追加、一边转移”互不阻塞。注意 pending 中的槽位**暂时不可分配**，`free_count()` 也不统计它们，这是用瞬时可用性换取批量转移的吞吐；对 CardSet 这种“突发分配、批量释放”的场景，代价很小。
 
-### `drop_all()`：整张 CardSet 的回收单位
+### `drop_all()`: Reclaiming an Entire CardSet
 
 单槽释放只回到本地 `_free_slots_list`，Segment 本身不会因此还给系统；真正回收整张 CardSet 内存的入口是 `flush()`：
 

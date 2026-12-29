@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 980" width="1260" height="980">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b4b3a"/>
+    </marker>
+    <style>
+      text{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:#3c3024}
+      .t{font-size:23px;font-weight:700}
+      .h{font-size:15px;font-weight:700}
+      .b{font-size:12.5px}
+      .s{font-size:11.5px;fill:#6b5b48}
+      .mono{font-family:"SF Mono","Menlo","Consolas",monospace;font-size:11.5px}
+    </style>
+  </defs>
+  <rect width="1260" height="980" fill="#fbf7ec"/>
+  <text x="40" y="48" class="t" filter="url(#rough)">ai-load-balancer：两层五种策略，header 选 cluster / override 选 endpoint</text>
+  <text x="40" y="74" class="s">依据 higress-2.2.5 · plugins/wasm-go/extensions/ai-load-balancer（main.go 与五个策略子包）</text>
+
+  <!-- 路由表 -->
+  <text x="40" y="110" class="h">① 入口分发：lb_type 缺省为 endpoint；cluster 改请求头，endpoint 直接覆盖上游主机</text>
+  <rect x="40" y="124" width="590" height="118" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="148" class="h">lb_type=endpoint（默认）</text>
+  <text x="56" y="170" class="b">endpoint_metrics（兼容别名 metrics_based）、global_least_request、prefix_cache</text>
+  <text x="56" y="190" class="b">请求头回调返回 HeaderStopIteration，延迟到读完 body 再选；</text>
+  <text x="56" y="210" class="b">选中后 proxywasm.SetUpstreamOverrideHost(host地址) 覆盖目标主机</text>
+  <text x="56" y="230" class="s">读 body 的原因：endpoint_metrics 要 model；prefix_cache 要 messages 分词</text>
+
+  <rect x="650" y="124" width="570" height="118" rx="12" fill="#fff4d9" stroke="#c9a96a" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="666" y="148" class="h">lb_type=cluster</text>
+  <text x="666" y="170" class="b">cluster_metrics（4 种 mode）与 cluster_hash</text>
+  <text x="666" y="190" class="b">只改请求头 cluster_header（默认 x-higress-target-cluster），</text>
+  <text x="666" y="210" class="b">由上游路由按该头选服务；本身不做 SetUpstreamOverrideHost</text>
+  <text x="666" y="230" class="s">未知 mode 不报错：直接随机选一个 service_list 成员</text>
+
+  <!-- 左：endpoint_metrics -->
+  <text x="40" y="282" class="h">② endpoint_metrics：从 Envoy 主机指标解析 vLLM 指标，过滤树选出候选 pod</text>
+  <rect x="40" y="296" width="600" height="246" rx="12" fill="#e6eff3" stroke="#6f95a8" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="320" class="h">数据源与过滤</text>
+  <text x="56" y="342" class="b">• body 无 model → Continue 退回默认负载均衡</text>
+  <text x="56" y="361" class="b">• GetUpstreamHosts() 只取 health_status=Healthy 主机的 metrics 字段</text>
+  <text x="56" y="380" class="b">• 用 expfmt.TextParser 解析 Prom 文本，必需指标：</text>
+  <text x="56" y="399" class="mono">  vllm:num_requests_running / vllm:num_requests_waiting</text>
+  <text x="56" y="417" class="mono">  vllm:gpu_cache_usage_perc / vllm:lora_requests_info</text>
+  <text x="56" y="437" class="b">• LoRA 信息取标签 running_lora_adapters 与 max_lora；缺任一指标则本次回退</text>
+  <text x="56" y="457" class="b">• metric_policy=default：过滤树（本插件把 Critical 硬编码为 true）：</text>
+  <text x="56" y="476" class="b">  queue&lt;50 → 命中已加载的 LoRA → 或能装新 LoRA → 最少排队区间 →</text>
+  <text x="56" y="494" class="b">  最少 KV 区间；全失败则走 queue→low cost LoRA→KV 链</text>
+  <text x="56" y="514" class="b">• least / most：按 target_metric 的 gauge 值分桶（取 min 或 max 邻域）</text>
+  <text x="56" y="532" class="s">bucket 宽度 = (max-min)/pod数；候选内 rand.Intn 等概率选一个</text>
+
+  <path d="M640 420 L666 420" stroke="#5b4b3a" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="670" y="296" width="550" height="246" rx="12" fill="#e8f1e4" stroke="#7fa276" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="686" y="320" class="h">选中后的本地滑动窗口限速（进程内，不跨副本）</text>
+  <text x="686" y="342" class="b">window_size 默认 100，window_seconds 默认 60；无最大堆叠时</text>
+  <text x="686" y="361" class="b">每次选中即 Push(finalAddress)，过期条目自动 purge。</text>
+  <text x="686" y="382" class="b">currentRate = 该 host 计数 ÷ 窗口内总数；</text>
+  <text x="686" y="401" class="b">若 currentRate &gt; rate_limit（默认 1.0）且存在 otherHosts，</text>
+  <text x="686" y="420" class="b">则改选一个随机其他健康 pod。</text>
+  <text x="686" y="442" class="s">注意：比例最大为 1.0，默认 rate_limit=1.0 时条件 &gt; 永远不成立；</text>
+  <text x="686" y="460" class="s">只有显式配 rate_limit&lt;1（如 0.5）才会溢出到其他 pod。</text>
+  <text x="686" y="484" class="b">随后 SetUpstreamOverrideHost；响应头 DontReadResponseBody，</text>
+  <text x="686" y="503" class="b">不在响应侧记录延迟，也不感知请求是否已在队列前结束。</text>
+  <text x="686" y="524" class="s">HandleHttpRequestHeaders 固定返回 HeaderStopIteration，body 必读</text>
+
+  <!-- 左下：两个 Redis 策略 -->
+  <text x="40" y="582" class="h">③ global_least_request 与 prefix_cache：Redis Lua 选 endpoint，响应结束统一 HINCRBY -1</text>
+  <rect x="40" y="596" width="590" height="250" rx="12" fill="#f1e9f4" stroke="#9a7fa8" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="620" class="h">global_least_request</text>
+  <text x="56" y="642" class="b">• 只统计 healthy host；Lua 遍历全部候选，取 HGET 计数最小者，</text>
+  <text x="56" y="661" class="b">  相等时用 math.randomseed(UnixMicro) + 蓄水池式随机打破平局</text>
+  <text x="56" y="680" class="b">• 选中先 HINCRBY + 1；maxRequestCount&gt;0 且新值超限时</text>
+  <text x="56" y="699" class="b">  HINCRBY -1 回滚并直接返回 429</text>
+  <text x="56" y="718" class="b">• 顺带清理：每隔 cleanInterval（默认 60 分钟）把 hset 里</text>
+  <text x="56" y="737" class="b">  不在当前上游主机集合（含不健康）的字段 HDEL</text>
+  <text x="56" y="756" class="s">key：higress:global_least_request_table:{route}:{cluster}</text>
+  <text x="56" y="774" class="s">HINCRBY 成功后才 ResumeHttpRequest；请求结束才 -1</text>
+  <text x="56" y="792" class="b">• 失败/中止未走到 StreamDone 则计数不回减（仅依赖结束回调）</text>
+  <text x="56" y="820" class="s">enableDetailLog 默认 true，Redis 返回 host/count 明细打 debug</text>
+
+  <path d="M630 720 L656 720" stroke="#5b4b3a" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="660" y="596" width="560" height="250" rx="12" fill="#f1e9f4" stroke="#9a7fa8" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="676" y="620" class="h">prefix_cache：把对话按 user 轮次切段做哈希链</text>
+  <text x="676" y="642" class="b">1. 遍历 messages，拼 role:content；遇到 role=user 或最后一条</text>
+  <text x="676" y="661" class="b">   就 SHA1(段) 得到一个 ARGV；缺 role/content → 回退默认 LB</text>
+  <text x="676" y="680" class="b">2. Lua 用段哈希逐段 XOR 出累积 key，EXISTS 检查最长前缀节点：</text>
+  <text x="676" y="699" class="b">   命中节点取 GET 的 host；若该 host 不健康则立即 break</text>
+  <text x="676" y="718" class="b">3. 无可用 target：回落“全局最小请求数”（默认 host 起选）</text>
+  <text x="676" y="737" class="b">4. 选中者 HINCRBY + 1；再从断点起把剩余段 XOR 成新节点，</text>
+  <text x="676" y="756" class="b">   SET key=host、EXPIRE redisKeyTTL（默认 1800 秒）</text>
+  <text x="676" y="776" class="b">5. 前缀命中会刷新沿途节点 TTL，实现热点前缀续期</text>
+  <text x="676" y="798" class="s">与 global_least_request 共用同一 hset key；无 maxRequestCount 限流</text>
+  <text x="676" y="818" class="s">哈希链按整段文本 SHA1 累积，不是 token 级前缀，也不是语义相似</text>
+
+  <!-- 右下 cluster -->
+  <text x="40" y="882" class="h">④ cluster_metrics 与 cluster_hash：改 cluster_header 选服务</text>
+  <rect x="40" y="896" width="1180" height="66" rx="12" fill="#fbe8e1" stroke="#c98b74" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="918" class="b">cluster_metrics 四模式：LeastBusy（在途数，受 rate_limit 请求占比约束） / LeastFirstTokenLatency（最近 100 次固定队列均值） /</text>
+  <text x="56" y="936" class="b">LeastTotalLatency（同口径总耗时） / AdaptiveScore（EWMA 延迟+错误率+冷却，score=latency×inflight×reliability；可选 Redis 全局 inflight Lua）</text>
+  <text x="56" y="954" class="s">cluster_hash：clusters 权重和必须=100，展开 100 槽，FNV-1a(hash_header) % 100；缺 hash_header 直接 403；默认头 hash_header=x-mse-consumer、cluster_header=x-higress-target-cluster</text>
+</svg>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="670" viewBox="0 0 1000 670" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="670" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">WorkQueue：双端队列的环形数组与窃取协议</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">owner 只动 top 端，窃取者动 base 端；槽位 CAS 成 null 而不是先移动下标，既避免争用，也让 GC 立刻回收任务</text>
+
+  <text x="60" y="100" font-size="11.5" fill="#6C7A88">cap 为 2 的幂；下标 = (cap - 1) &amp; idx；示例 cap = 8</text>
+  <g font-size="11" text-anchor="middle">
+    <rect x="90" y="142" width="92" height="66" rx="6" fill="#f2f2f2" stroke="#9AA5B1" stroke-width="1.4"/>
+    <text x="136" y="164" fill="#6C7A88">slot 0</text><text x="136" y="186" fill="#9AA5B1">null</text>
+    <rect x="186" y="142" width="92" height="66" rx="6" fill="#f2f2f2" stroke="#9AA5B1" stroke-width="1.4"/>
+    <text x="232" y="164" fill="#6C7A88">slot 1</text><text x="232" y="186" fill="#9AA5B1">null</text>
+    <rect x="282" y="142" width="92" height="66" rx="6" fill="#eaf3fb" stroke="#3C6E9F" stroke-width="1.8"/>
+    <text x="328" y="164" fill="#3C6E9F">slot 2</text><text x="328" y="186" fill="#22303C">task A</text>
+    <rect x="378" y="142" width="92" height="66" rx="6" fill="#eaf3fb" stroke="#3C6E9F" stroke-width="1.8"/>
+    <text x="424" y="164" fill="#3C6E9F">slot 3</text><text x="424" y="186" fill="#22303C">task B</text>
+    <rect x="474" y="142" width="92" height="66" rx="6" fill="#eaf3fb" stroke="#3C6E9F" stroke-width="1.8"/>
+    <text x="520" y="164" fill="#3C6E9F">slot 4</text><text x="520" y="186" fill="#22303C">task C</text>
+    <rect x="570" y="142" width="92" height="66" rx="6" fill="#eaf3fb" stroke="#3C6E9F" stroke-width="1.8"/>
+    <text x="616" y="164" fill="#3C6E9F">slot 5</text><text x="616" y="186" fill="#22303C">task D</text>
+    <rect x="666" y="142" width="92" height="66" rx="6" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.8"/>
+    <text x="712" y="164" fill="#4F8A5B">slot 6</text><text x="712" y="186" fill="#22303C">task E</text>
+    <rect x="762" y="142" width="92" height="66" rx="6" fill="#f2f2f2" stroke="#9AA5B1" stroke-width="1.4"/>
+    <text x="808" y="164" fill="#6C7A88">slot 7</text><text x="808" y="186" fill="#9AA5B1">null</text>
+  </g>
+  <path d="M 328 126 L 328 140" stroke="#3C6E9F" stroke-width="2" marker-end="url(#arb)"/>
+  <text x="328" y="130" font-size="11.5" fill="#3C6E9F" text-anchor="middle">base：下一个被 poll 的槽</text>
+  <path d="M 712 226 L 712 212" stroke="#4F8A5B" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="712" y="248" font-size="11.5" fill="#4F8A5B" text-anchor="middle">top：下一个 push 写入 slot 7</text>
+
+  <rect x="50" y="286" width="286" height="160" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="193" y="312" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">push：owner 写 top 端</text>
+  <text x="64" y="338" font-size="11.5" fill="#22303C">s = top；room = cap - 1 - (s - base)</text>
+  <text x="64" y="360" font-size="11.5" fill="#22303C">top = s + 1</text>
+  <text x="64" y="382" font-size="11.5" fill="#22303C">数组槽 getAndSet(task)（全程 fence）</text>
+  <text x="64" y="406" font-size="10.5" fill="#6C7A88">room == 0：先写满再 growArray(2×)</text>
+  <text x="64" y="426" font-size="10.5" fill="#4F8A5B">原本为空或上一槽为空 → 调用 pool.signalWork()</text>
+
+  <rect x="357" y="286" width="286" height="160" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="500" y="312" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">nextLocalTask：owner 取任务</text>
+  <text x="371" y="338" font-size="11.5" fill="#22303C">默认 FIFO == 0：从 top - 1 取（LIFO）</text>
+  <text x="371" y="360" font-size="11.5" fill="#22303C">asyncMode（FIFO != 0）：从 base 取</text>
+  <text x="371" y="382" font-size="11.5" fill="#22303C">槽位 getAndSet(null)，成功才更新 top/base</text>
+  <text x="371" y="406" font-size="10.5" fill="#6C7A88">如果唯一任务被窃取者抢先 CAS 走，则本次返回 null</text>
+  <text x="371" y="426" font-size="10.5" fill="#3C6E9F">只有 owner 调用它</text>
+
+  <rect x="664" y="286" width="286" height="160" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="807" y="312" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">poll：窃取者从 base 取</text>
+  <text x="678" y="338" font-size="11.5" fill="#22303C">读 b = base 与槽 t（acquiring）</text>
+  <text x="678" y="360" font-size="11.5" fill="#22303C">若 base 已变：重读，避免拿到错槽</text>
+  <text x="678" y="382" font-size="11.5" fill="#22303C">CAS 槽 t → null；成功后 base = b + 1</text>
+  <text x="678" y="406" font-size="10.5" fill="#6C7A88">t == null 且下一槽也为空且 top == b → 空</text>
+  <text x="678" y="426" font-size="10.5" fill="#D9822B">有人取到一半会自旋等待 base 前进</text>
+
+  <rect x="50" y="480" width="420" height="164" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="260" y="506" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">为什么用“槽位 CAS + 延迟移动下标”</text>
+  <text x="64" y="532" font-size="11.5" fill="#22303C">• 经典 Chase-Lev 在 base/top 上做 CAS，更容易热点冲突</text>
+  <text x="64" y="554" font-size="11.5" fill="#22303C">• 任务一被取走就写 null，堆里不留长引用，降低 GC 压力</text>
+  <text x="64" y="576" font-size="11.5" fill="#22303C">• owner 的 top 只需普通/opaque 写；外部 steal 通过槽 CAS 仲裁</text>
+  <text x="64" y="598" font-size="11.5" fill="#22303C">• 读方容忍 base/top 滞后：空槽、重试、Thread.onSpinWait()</text>
+  <text x="64" y="624" font-size="10.5" fill="#6C7A88">概率非阻塞：CAS 失败有上限次数就放弃，改扫其他队列</text>
+
+  <rect x="496" y="480" width="454" height="164" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
+  <text x="723" y="506" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">共享队列与扩容</text>
+  <text x="510" y="532" font-size="11.5" fill="#22303C">• 外部队列 owner == null，push/pop 前先 tryLockPhase()</text>
+  <text x="510" y="554" font-size="11.5" fill="#22303C">• 拿锁失败就换一个 probe 位置，避免在锁上阻塞</text>
+  <text x="510" y="576" font-size="11.5" fill="#22303C">• growArray：从旧数组 top 向 base 逐个 getAndSet(null) 搬到新数组</text>
+  <text x="510" y="598" font-size="11.5" fill="#22303C">• 搬完后 updateArray 用 getAndSetReference 发布，写满前不动旧数组</text>
+  <text x="510" y="624" font-size="10.5" fill="#6C7A88">初始容量：worker 64，external 512；nextLocalTask 与 poll 在扩容窗口都需重试</text>
+</svg>

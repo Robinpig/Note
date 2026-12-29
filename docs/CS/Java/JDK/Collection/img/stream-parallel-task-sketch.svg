@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>并行求值：CountedCompleter 任务如何切分 Spliterator，叶子结果再按树合并</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+    <marker id="ahb" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#2f6fb3" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">并行求值：CountedCompleter 任务如何切分 Spliterator，叶子结果再按树合并</text>
+  <text x="30" y="52" font-size="10.2" fill="#495057">AbstractTask.compute 循环：sizeEstimate &gt; targetSize 且 trySplit 成功就 fork 一侧、当前线程继续另一侧</text>
+
+  <!-- 左：切分树 -->
+  <rect x="30" y="70" width="470" height="330" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="94" font-size="11.5" fill="#1f2a3a" font-weight="600">切分树：trySplit + fork（左右交替）</text>
+
+  <rect x="175" y="106" width="180" height="42" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="265" y="123" font-size="9.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">root：sizeEstimate = 1000</text>
+  <text x="265" y="138" font-size="8.2" fill="#1f2a3a" text-anchor="middle">targetSize = 1000 / (并行度×4)</text>
+
+  <rect x="60" y="184" width="170" height="42" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="145" y="201" font-size="9.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">left [0,500)</text>
+  <text x="145" y="216" font-size="8.2" fill="#1f2a3a" text-anchor="middle">makeChild(leftSplit) → fork()</text>
+
+  <rect x="300" y="184" width="170" height="42" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="385" y="201" font-size="9.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">right [500,1000)</text>
+  <text x="385" y="216" font-size="8.2" fill="#1f2a3a" text-anchor="middle">当前线程继续循环（下一轮换边）</text>
+
+  <rect x="40" y="262" width="100" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="90" y="279" font-size="9" fill="#1f2a3a" text-anchor="middle">leaf [0,250)</text>
+  <text x="90" y="293" font-size="7.8" fill="#1f2a3a" text-anchor="middle">doLeaf()</text>
+  <rect x="152" y="262" width="100" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="202" y="279" font-size="9" fill="#1f2a3a" text-anchor="middle">leaf [250,500)</text>
+  <text x="202" y="293" font-size="7.8" fill="#1f2a3a" text-anchor="middle">doLeaf()</text>
+  <rect x="300" y="262" width="100" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="350" y="279" font-size="9" fill="#1f2a3a" text-anchor="middle">leaf [500,750)</text>
+  <text x="350" y="293" font-size="7.8" fill="#1f2a3a" text-anchor="middle">doLeaf()</text>
+  <rect x="412" y="262" width="76" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="450" y="279" font-size="9" fill="#1f2a3a" text-anchor="middle">leaf …</text>
+  <text x="450" y="293" font-size="7.8" fill="#1f2a3a" text-anchor="middle">doLeaf()</text>
+
+  <line x1="265" y1="148" x2="150" y2="180" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="265" y1="148" x2="380" y2="180" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <text x="160" y="170" font-size="7.8" fill="#495057" text-anchor="middle">forkRight 时 fork 右</text>
+  <line x1="145" y1="226" x2="95" y2="258" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="145" y1="226" x2="198" y2="258" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="385" y1="226" x2="352" y2="258" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="385" y1="226" x2="438" y2="258" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <text x="48" y="334" font-size="8.6" fill="#1f2a3a">· LEAF_TARGET = ForkJoinPool.getCommonPoolParallelism() &lt;&lt; 2（约每核 4 个叶子，过度切分换负载均衡）</text>
+  <text x="48" y="350" font-size="8.6" fill="#1f2a3a">· 当前线程若在自定义 ForkJoinPool 内，getLeafTarget() 改用该 pool 的 parallelism</text>
+  <text x="48" y="366" font-size="8.6" fill="#1f2a3a">· 叶子：task.setLocalResult(task.doLeaf()) → task.tryComplete()</text>
+  <text x="48" y="382" font-size="8.6" fill="#1f2a3a">· 内部节点：setPendingCount(1)，左右子树完成后 onCompletion 触发 combine</text>
+
+  <!-- 右侧：两条汇总路径 -->
+  <rect x="520" y="70" width="410" height="150" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="538" y="94" font-size="11.5" fill="#1f2a3a" font-weight="600">路径 A：reduce / collect / count（ReduceTask）</text>
+  <rect x="540" y="106" width="168" height="42" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="624" y="123" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">doLeaf()</text>
+  <text x="624" y="138" font-size="7.8" fill="#1f2a3a" text-anchor="middle">wrapAndCopyInto(op.makeSink(), split)</text>
+  <rect x="742" y="106" width="170" height="42" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="827" y="123" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">onCompletion()</text>
+  <text x="827" y="138" font-size="7.8" fill="#1f2a3a" text-anchor="middle">left.combine(right) 逐层向上</text>
+  <line x1="710" y1="127" x2="738" y2="127" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <text x="538" y="176" font-size="8.4" fill="#1f2a3a">· 每个叶子产出 AccumulatingSink（Box 里的 state）</text>
+  <text x="538" y="192" font-size="8.4" fill="#1f2a3a">· 合并顺序严格按切分树左右，保证相遇顺序</text>
+  <text x="538" y="208" font-size="8.4" fill="#1f2a3a">· reduce 要求结合律；collect 的 combiner 负责合并两个容器</text>
+
+  <rect x="520" y="238" width="410" height="162" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="538" y="262" font-size="11.5" fill="#1f2a3a" font-weight="600">路径 B：Nodes.collect（toArray / 有状态中间结果）</text>
+  <text x="538" y="282" font-size="8.8" fill="#1f2a3a">① exactOutputSizeIfKnown(split) ≥ 0 且 split 有 SUBSIZED：</text>
+  <text x="556" y="298" font-size="8.8" fill="#2f6fb3">pre-allocate array → SizedCollectorTask 并发写入各自偏移 → node(array)</text>
+  <text x="538" y="318" font-size="8.8" fill="#1f2a3a">② 否则：CollectorTask → ConcNode 拼接树（形状 = 切分树）</text>
+  <text x="556" y="334" font-size="8.8" fill="#2f6fb3">flattenTree 时再并行 flatten 成数组型 Node</text>
+  <text x="538" y="358" font-size="8.4" fill="#1f2a3a">· ForEachTask 不保留 child：compute 循环内直接 copyInto(taskSink, split)</text>
+  <text x="538" y="374" font-size="8.4" fill="#1f2a3a">· 短路下游：循环条件检查 taskSink.cancellationRequested()</text>
+  <text x="538" y="390" font-size="8.4" fill="#1f2a3a">· 无结果合并，结束用 propagateCompletion() 而非 onCompletion</text>
+
+  <!-- 底部提示 -->
+  <rect x="30" y="420" width="900" height="120" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="444" font-size="11.5" fill="#1f2a3a" font-weight="600">有状态操作是并行分段屏障</text>
+  <text x="48" y="464" font-size="8.8" fill="#1f2a3a">· AbstractPipeline.sourceSpliterator：并行且 hasAnyStateful() 时从头扫 stage，遇到第一个 StatefulOp 就先对其上游求值（opEvaluateParallelLazy），产出新的 Spliterator</text>
+  <text x="48" y="480" font-size="8.8" fill="#1f2a3a">· 之后 depth 从 0 重新计数、combinedFlags 重新累计 —— 并行流被切成「源 → 有状态 op → 源 → 有状态 op … → 终止」多段，每段单独走一次 fork/join</text>
+  <text x="48" y="496" font-size="8.8" fill="#1f2a3a">· SHORT_CIRCUIT 的 StatefulOp（如 limit）会把自己那段封口，后面的 stage 不再带短路标志，避免误走可取消路径</text>
+  <text x="48" y="516" font-size="8.4" fill="#6b7280">源码：java.base/share/classes/java/util/stream/{AbstractPipeline,AbstractTask,ForEachOps,ReduceOps,Nodes,StreamOpFlag}.java</text>
+
+  <text x="30" y="574" font-size="8.8" fill="#6b7280">JDK 25（jdk-25.0.5-ga）基线；fork/join 运行在 ForkJoinPool.commonPool()（或调用线程所在的自定义 pool）</text>
+</svg>

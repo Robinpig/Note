@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>JVMTI 的四层结构：环境实例、能力集、事件控制器与派发开关，以及各消费方</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah3" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="740" fill="#ffffff"/>
+  <text x="30" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">JVMTI 的四层结构</text>
+  <text x="30" y="52" font-size="10" fill="#495057">jdk-25.0.5-ga — 环境实例是名词，能力集是许可，事件控制器是路由，JvmtiExport 的静态位是热路径上的短路开关</text>
+
+  <!-- 阶段带 -->
+  <rect x="24" y="64" width="170" height="42" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="38" y="82" font-size="9.4" fill="#1f2a3a" font-weight="600">PRIMORDIAL</text>
+  <text x="38" y="97" font-size="8" fill="#1f2a3a">VM 刚起，无 agent</text>
+  <rect x="206" y="64" width="170" height="42" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="220" y="82" font-size="9.4" fill="#1f2a3a" font-weight="600">ONLOAD</text>
+  <text x="220" y="97" font-size="8" fill="#1f2a3a">只有 Agent_OnLoad</text>
+  <rect x="388" y="64" width="170" height="42" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="402" y="82" font-size="9.4" fill="#1f2a3a" font-weight="600">START</text>
+  <text x="402" y="97" font-size="8" fill="#1f2a3a">VMStart 事件已发</text>
+  <rect x="570" y="64" width="170" height="42" rx="8" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="584" y="82" font-size="9.4" fill="#1f2a3a" font-weight="600">LIVE</text>
+  <text x="584" y="97" font-size="8" fill="#1f2a3a">GetEnv 只在此时成功</text>
+  <rect x="752" y="64" width="184" height="42" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="766" y="82" font-size="9.4" fill="#1f2a3a" font-weight="600">DEAD</text>
+  <text x="766" y="97" font-size="8" fill="#1f2a3a">事件一律不再派发</text>
+
+  <!-- 环境实例 -->
+  <text x="30" y="132" font-size="10.6" fill="#1f2a3a" font-weight="600">① 环境实例：每个 agent 一个 JvmtiEnv</text>
+  <rect x="24" y="140" width="440" height="112" rx="8" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="40" y="160" font-size="9.6" fill="#1f2a3a" font-weight="600">env A（java.instrument 的普通环境）</text>
+  <text x="40" y="176" font-size="8" fill="#1f2a3a">_jvmti_external 打头，故 GetEnv 返回的句柄就是它；_magic 校验实例真伪</text>
+  <text x="40" y="191" font-size="8" fill="#1f2a3a">_event_callbacks / _env_event_enable：本 env 关心哪些事件</text>
+  <text x="40" y="206" font-size="8" fill="#1f2a3a">_current_capabilities / _prohibited_capabilities：已拿到的与永久关闭的</text>
+  <text x="40" y="221" font-size="8" fill="#1f2a3a">_env_local_storage / _tag_map / _native_method_prefixes</text>
+  <text x="40" y="236" font-size="8" fill="#1f2a3a">_is_retransformable：第一次 enable CFLH 时一次性定死，之后不可翻转</text>
+
+  <rect x="24" y="262" width="440" height="70" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="40" y="282" font-size="9.6" fill="#1f2a3a" font-weight="600">env B（retransform 环境）</text>
+  <text x="40" y="298" font-size="8" fill="#1f2a3a">_is_retransformable = true：只有它能拿 can_retransform_classes</text>
+  <text x="40" y="313" font-size="8" fill="#1f2a3a">所有 env 串成单向链，新 env 追加到尾部，迭代顺序为旧到新</text>
+
+  <path d="M244,252 L244,262" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah3)"/>
+
+  <!-- 能力集 -->
+  <text x="490" y="132" font-size="10.6" fill="#1f2a3a" font-weight="600">② 能力集：许可从哪来、什么时候过期</text>
+  <rect x="484" y="140" width="216" height="86" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="498" y="158" font-size="9.2" fill="#1f2a3a" font-weight="600">always</text>
+  <text x="498" y="174" font-size="8" fill="#1f2a3a">任何阶段都能申请：can_get_bytecodes、</text>
+  <text x="498" y="189" font-size="8" fill="#1f2a3a">can_redefine_classes、can_retransform_classes、</text>
+  <text x="498" y="204" font-size="8" fill="#1f2a3a">can_tag_objects、can_signal_thread 等</text>
+  <text x="498" y="219" font-size="8" fill="#1f2a3a">一旦拿到即永久进入 acquired</text>
+
+  <rect x="712" y="140" width="224" height="86" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="726" y="158" font-size="9.2" fill="#1f2a3a" font-weight="600">onload</text>
+  <text x="726" y="174" font-size="8" fill="#1f2a3a">只在 ONLOAD 阶段可申请，错过就永久失去：</text>
+  <text x="726" y="189" font-size="8" fill="#1f2a3a">can_pop_frame、can_force_early_return、</text>
+  <text x="726" y="204" font-size="8" fill="#1f2a3a">can_access_local_variables、单步与异常事件、</text>
+  <text x="726" y="219" font-size="8" fill="#1f2a3a">method entry/exit、early class hook 等</text>
+
+  <rect x="484" y="236" width="216" height="76" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="498" y="254" font-size="9.2" fill="#1f2a3a" font-weight="600">solo（独占）</text>
+  <text x="498" y="270" font-size="8" fill="#1f2a3a">一个 VM 只能有一个 env 持有：</text>
+  <text x="498" y="285" font-size="8" fill="#1f2a3a">can_suspend、can_generate_sampled_</text>
+  <text x="498" y="300" font-size="8" fill="#1f2a3a">object_alloc_events（仅 ONLOAD）</text>
+
+  <rect x="712" y="236" width="224" height="76" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="726" y="254" font-size="9.2" fill="#1f2a3a" font-weight="600">prohibited（用了就关死）</text>
+  <text x="726" y="270" font-size="8" fill="#1f2a3a">第一次 enable CFLH 且当时没有</text>
+  <text x="726" y="285" font-size="8" fill="#1f2a3a">can_retransform_classes，就把该能力</text>
+  <text x="726" y="300" font-size="8" fill="#1f2a3a">写进 prohibited，此后永远 NOT_AVAILABLE</text>
+
+  <rect x="484" y="322" width="452" height="58" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="498" y="340" font-size="9" fill="#1f2a3a" font-weight="600">add_capabilities：desired 必须落在 potential 里</text>
+  <text x="498" y="356" font-size="8" fill="#1f2a3a">potential = always − prohibited + current + solo 剩余（ONLOAD 时再并入 onload 集合）</text>
+  <text x="498" y="371" font-size="8" fill="#1f2a3a">越界即返回 JVMTI_ERROR_NOT_AVAILABLE，agent 自己决定要不要降级运行</text>
+
+  <!-- 事件控制器 -->
+  <text x="30" y="410" font-size="10.6" fill="#1f2a3a" font-weight="600">③ 事件控制器：把三元组压成一个扁平的开关集合</text>
+  <rect x="24" y="418" width="912" height="112" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="40" y="438" font-size="9" fill="#1f2a3a">(事件位图 × env × 线程) → recompute_enabled → _universal_global_event_enabled → JvmtiExport::set_should_post_*</text>
+  <text x="40" y="456" font-size="8.2" fill="#1f2a3a">37 个事件位（含虚拟线程与三个扩展事件）分组成 MONITOR_BITS、EXCEPTION_BITS、INTERP_EVENT_BITS 等掩码，重算时按掩码批量比较</text>
+  <text x="40" y="474" font-size="8.2" fill="#1f2a3a">上层只读静态 bool：post_class_file_load_hook、post_method_entry 等在 VM 各站点被 inline 判空，没人监听时开销接近零</text>
+  <text x="40" y="492" font-size="8.2" fill="#1f2a3a">线程级开关另算：命中解释器事件位或有 frame_pop 时，该线程进入 interp_only_mode，并把栈上可去优化的帧整体 deopt</text>
+  <text x="40" y="510" font-size="8.2" fill="#1f2a3a">DEAD 阶段 recompute 直接把 now_enabled 归零，回调指针再也不会被调用</text>
+
+  <!-- 消费方 -->
+  <text x="30" y="558" font-size="10.6" fill="#1f2a3a" font-weight="600">④ 消费方：同一套接口的四种典型用法</text>
+  <rect x="24" y="566" width="220" height="90" rx="8" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="40" y="586" font-size="9.4" fill="#1f2a3a" font-weight="600">调试器 JDWP / JDI</text>
+  <text x="40" y="602" font-size="8" fill="#1f2a3a">断点、单步、挂起线程、读局部变量</text>
+  <text x="40" y="617" font-size="8" fill="#1f2a3a">依赖 can_generate_breakpoint_events、</text>
+  <text x="40" y="632" font-size="8" fill="#1f2a3a">can_suspend 等 onload 与 solo 能力</text>
+  <text x="40" y="647" font-size="8" fill="#1f2a3a">通过 jdwp agent 的 onload 入口装载</text>
+
+  <rect x="256" y="566" width="220" height="90" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="272" y="586" font-size="9.4" fill="#1f2a3a" font-weight="600">java.instrument</text>
+  <text x="272" y="602" font-size="8" fill="#1f2a3a">固定两个 env：加载期转换与 retransform</text>
+  <text x="272" y="617" font-size="8" fill="#1f2a3a">只用 CFLH 一个事件，其余全靠函数调用，</text>
+  <text x="272" y="632" font-size="8" fill="#1f2a3a">所以它对运行时的侵入面很小</text>
+  <text x="272" y="647" font-size="8" fill="#1f2a3a">详见 Instrumentation 一篇</text>
+
+  <rect x="488" y="566" width="220" height="90" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="504" y="586" font-size="9.4" fill="#1f2a3a" font-weight="600">JFR：用 retransform 插桩</text>
+  <text x="504" y="602" font-size="8" fill="#1f2a3a">对 jdk.internal.event.Event 子类做</text>
+  <text x="504" y="617" font-size="8" fill="#1f2a3a">retransformClasses，生成写事件的新字节</text>
+  <text x="504" y="632" font-size="8" fill="#1f2a3a">拿不到能力时退化为 eager 插桩</text>
+  <text x="504" y="647" font-size="8" fill="#1f2a3a">见 Tools/JFR 一篇</text>
+
+  <rect x="720" y="566" width="216" height="90" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="736" y="586" font-size="9.4" fill="#1f2a3a" font-weight="600">profiler / 采样器</text>
+  <text x="736" y="602" font-size="8" fill="#1f2a3a">compiled_method_load、sampled alloc、</text>
+  <text x="736" y="617" font-size="8" fill="#1f2a3a">dynamic_code_generated 三类事件</text>
+  <text x="736" y="632" font-size="8" fill="#1f2a3a">建立 Java 帧到机器码的映射</text>
+  <text x="736" y="647" font-size="8" fill="#1f2a3a">是 async-profiler 一类工具的基础</text>
+
+  <rect x="24" y="672" width="912" height="52" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="40" y="691" font-size="9.2" fill="#1f2a3a">读法：先看阶段带确定「现在能申请什么」，再看能力集决定「能不能用某个函数」，最后看事件控制器决定「某次事件会不会真的走到回调」。</text>
+  <text x="40" y="710" font-size="9.2" fill="#1f2a3a">三层是递进的过滤关系，任何一层不满足，热路径上就什么都不会发生——这也是 JVMTI 常驻却几乎不拖慢 VM 的原因。</text>
+</svg>

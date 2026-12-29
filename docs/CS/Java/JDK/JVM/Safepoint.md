@@ -62,7 +62,9 @@ HotSpot 虚拟机的做法便是在生成代码的方法出口以及非计数循
 
 **Safepoint is actually a page of memory.**
 
-![](./img/pause-time-diagram.png)
+![Safepoint 停顿拆解：总暂停 = TTSP + VM Operation](./img/safepoint-pause-time-sketch.svg)
+
+<p style="text-align: center;">图 1. Safepoint 停顿拆解：总暂停 = TTSP + VM Operation：上方是应用可感知的整个暂停窗口；TTSP 包含等待各线程到达安全点的 spin/block/sync，之后是 cleanup 与 VMThread 执行的 VM Operation（GC、去优化、jstack 等）；排查时要区分“迟迟不到安全点”与“操作本身耗时”</p>
 -   Time taken from initiating the safepoint request until all threads reach a safepoint
 -   Time taken to perform safepoint operation.
 

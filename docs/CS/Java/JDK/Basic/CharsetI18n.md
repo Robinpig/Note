@@ -17,7 +17,7 @@ Java 的 `char` 与 `String` 内部是 **UTF-16 code unit**（JDK 9 起 Compact 
 
 ## Charset Model
 
-### 核心类型
+### Core Types
 
 - `Charset`：不可变、线程安全的字符集实例；获取方式 `StandardCharsets.UTF_8`、`Charset.forName("GBK")`、`Charset.isSupported(name)`、`Charset.availableCharsets()`、`Charset.defaultCharset()`。
 - `StandardCharsets`：保证所有 JVM 都有的六种：`US_ASCII`、`ISO_8859_1`、`UTF_8`、`UTF_16BE`、`UTF_16LE`、`UTF_16`（`UTF_16` 带 BOM，解码时按 BOM 决定字节序）。

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="710" viewBox="0 0 1000 710" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#A8577D"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="710" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">park / yield / unpark：一次挂起在源码里经过哪些 CAS</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">park 调用 Continuation.yield；成功则由 afterYield 把状态改成 PARKED 并卸载，失败则退到 carrier 上 Unsafe.park 并记 PINNED</text>
+
+  <rect x="36" y="96" width="300" height="58" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="186" y="120" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">VirtualThread.park()</text>
+  <text x="186" y="140" font-size="10.5" fill="#6C7A88" text-anchor="middle">LockSupport.park → VirtualThread.park</text>
+
+  <rect x="36" y="180" width="300" height="74" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="186" y="204" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">先检查两个快速返回条件</text>
+  <text x="50" y="224" font-size="10.5" fill="#22303C">• getAndSetParkPermit(false)：消费 permit</text>
+  <text x="50" y="242" font-size="10.5" fill="#22303C">• interrupted：中断位已置，直接返回</text>
+
+  <path d="M 186 154 L 186 176" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <rect x="36" y="282" width="300" height="98" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="186" y="306" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">setState(PARKING) → yieldContinuation()</text>
+  <text x="50" y="328" font-size="10.5" fill="#22303C">Continuation.yield(VTHREAD_SCOPE)</text>
+  <text x="50" y="348" font-size="10.5" fill="#22303C">成功：栈帧 freeze 到 StackChunk，</text>
+  <text x="50" y="366" font-size="10.5" fill="#22303C">返回后进入 afterYield()</text>
+  <path d="M 186 254 L 186 278" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+
+  <rect x="36" y="424" width="300" height="110" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="186" y="448" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">yield 失败 / OOME → 仍 RUNNING</text>
+  <text x="50" y="470" font-size="10.5" fill="#22303C">parkOnCarrierThread(false, 0)</text>
+  <text x="50" y="490" font-size="10.5" fill="#22303C">state = PINNED 或 TIMED_PINNED</text>
+  <text x="50" y="510" font-size="10.5" fill="#22303C">U.park(false, 0) 阻塞 carrier；</text>
+  <text x="50" y="528" font-size="10.5" fill="#22303C">postPinnedEvent("LockSupport.park")</text>
+  <path d="M 186 380 L 186 420" stroke="#A8577D" stroke-width="1.7" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+  <text x="196" y="406" font-size="10" fill="#A8577D">失败</text>
+
+  <rect x="366" y="282" width="300" height="98" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="516" y="306" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">afterYield()：park 路径</text>
+  <text x="380" y="328" font-size="10.5" fill="#22303C">PARKING → setState(PARKED)</text>
+  <text x="380" y="348" font-size="10.5" fill="#22303C">TIMED_PARKING → TIMED_PARKED</text>
+  <text x="380" y="366" font-size="10.5" fill="#22303C">+ timeoutTask = schedule(...)</text>
+  <path d="M 336 332 L 362 332" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="348" y="322" font-size="10" fill="#6C7A88">成功</text>
+
+  <rect x="366" y="424" width="300" height="110" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="516" y="448" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">parkPermit 竞争处理</text>
+  <text x="380" y="470" font-size="10.5" fill="#22303C">若 unpark 已在挂起窗口到来：</text>
+  <text x="380" y="490" font-size="10.5" fill="#22303C">parkPermit == true，CAS(PARKED → UNPARKED)</text>
+  <text x="380" y="510" font-size="10.5" fill="#22303C">lazySubmitRunContinuation() 重新入队</text>
+  <text x="380" y="528" font-size="10" fill="#6C7A88">parkNanos 超时则由 timeoutTask 触发</text>
+  <path d="M 516 380 L 516 420" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+
+  <rect x="704" y="96" width="260" height="186" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="834" y="122" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">VirtualThread.unpark(lazy)</text>
+  <text x="718" y="146" font-size="10.5" fill="#22303C">if (!getAndSetParkPermit(true)</text>
+  <text x="718" y="164" font-size="10.5" fill="#22303C">    &amp;&amp; currentThread() != this) {</text>
+  <text x="718" y="186" font-size="10.5" fill="#22303C">  s = state()</text>
+  <text x="718" y="206" font-size="10.5" fill="#4F8A5B">  PARKED/TIMED_PARKED</text>
+  <text x="718" y="224" font-size="10.5" fill="#22303C">    CAS → UNPARKED</text>
+  <text x="718" y="242" font-size="10.5" fill="#22303C">    submitRunContinuation / lazy</text>
+  <text x="718" y="264" font-size="10.5" fill="#A8577D">  PINNED/TIMED_PINNED → U.unpark(carrier)</text>
+
+  <rect x="704" y="300" width="260" height="112" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="834" y="324" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">runContinuation 恢复入口</text>
+  <text x="718" y="346" font-size="10.5" fill="#22303C">CAS(STARTED|UNPARKED|UNBLOCKED</text>
+  <text x="718" y="364" font-size="10.5" fill="#22303C">    |YIELDED → RUNNING)</text>
+  <text x="718" y="384" font-size="10.5" fill="#22303C">UNPARKED: cancelTimeoutTask();</text>
+  <text x="718" y="402" font-size="10.5" fill="#22303C">setParkPermit(false)；再 mount + cont.run()</text>
+  <path d="M 666 470 C 690 470, 680 380, 700 356" stroke="#3C6E9F" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#arb)"/>
+  <text x="700" y="412" font-size="9.5" fill="#3C6E9F" text-anchor="end">UNPARKED 重新调度</text>
+
+  <rect x="36" y="568" width="928" height="124" rx="10" fill="#f7f9fb" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500" y="594" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">同一套状态机上的其他入口</text>
+  <text x="54" y="618" font-size="10.5" fill="#22303C">• Thread.sleep(n)：sleepNanos → parkNanos 循环；finally 里 setParkPermit(true)，源码注释明确说这会在后续 park 产生一次良性 spurious wakeup</text>
+  <text x="54" y="640" font-size="10.5" fill="#22303C">• Thread.yield()：tryYield → YIELDING → yieldContinuation；成功后 afterYield 置 YIELDED，按 carrier 本地队列是否为空选择 externalSubmit 或 submit</text>
+  <text x="54" y="662" font-size="10.5" fill="#22303C">• Thread.join(n)：VirtualThread.joinNanos 用懒创建的 CountDownLatch termination；afterDone 里 countDown，超时返回 false，中断抛 InterruptedException</text>
+  <text x="54" y="682" font-size="10" fill="#6C7A88">• interrupt()：interruptLock 内置 interrupted、通知 nioBlocker、若已 mount 则置 carrier 中断位、unpark()；WAIT/TIMED_WAIT 直接 CAS 到 UNBLOCKED</text>
+</svg>

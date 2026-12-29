@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="640" fill="#ffffff"/>
+  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">JDBC 核心接口：从 DataSource 到 ResultSet</text>
+  <text x="34" y="68" font-size="13" fill="#6C7A88">面向 java.sql 接口编程；Statement/PreparedStatement/CallableStatement 层层扩展，结果通过 ResultSet 读取</text>
+  <rect x="46" y="100" width="190" height="64" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="141" y="126" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">DataSource / DriverManager</text>
+  <text x="141" y="146" font-size="9.3" fill="#22303C" text-anchor="middle">获取物理/池化连接</text>
+  <rect x="310" y="92" width="320" height="80" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="470" y="120" font-size="13.5" fill="#22303C" text-anchor="middle" font-weight="700">Connection</text>
+  <text x="470" y="142" font-size="9.4" fill="#22303C" text-anchor="middle">createStatement / prepareStatement / prepareCall</text>
+  <text x="470" y="160" font-size="9.2" fill="#22303C" text-anchor="middle">事务与关闭生命周期由应用管理</text>
+  <path d="M 236 132 L 306 132" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <text x="270" y="122" font-size="9.2" fill="#22303C" text-anchor="middle">getConnection</text>
+  <rect x="46" y="230" width="250" height="70" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="171" y="256" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">Statement</text>
+  <text x="171" y="278" font-size="9.2" fill="#22303C" text-anchor="middle">executeQuery / executeUpdate</text>
+  <text x="171" y="296" font-size="9" fill="#22303C" text-anchor="middle">适合静态 SQL</text>
+  <rect x="330" y="230" width="300" height="70" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="480" y="256" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">PreparedStatement</text>
+  <text x="480" y="278" font-size="9.2" fill="#22303C" text-anchor="middle">预编译 SQL，? 占位符，防注入</text>
+  <text x="480" y="296" font-size="9" fill="#22303C" text-anchor="middle">继承 Statement；可批量执行</text>
+  <rect x="664" y="230" width="250" height="70" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="789" y="256" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">CallableStatement</text>
+  <text x="789" y="278" font-size="9.2" fill="#22303C" text-anchor="middle">调用存储过程 {call ...}</text>
+  <text x="789" y="296" font-size="9" fill="#22303C" text-anchor="middle">继承 PreparedStatement；OUT 参数</text>
+  <path d="M 380 172 L 171 172 L 171 226" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <path d="M 470 172 L 480 226" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <path d="M 560 172 L 789 172 L 789 226" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="171" y="214" font-size="8.8" fill="#22303C" text-anchor="middle">createStatement</text>
+  <text x="465" y="214" font-size="8.8" fill="#22303C" text-anchor="middle">prepareStatement</text>
+  <text x="760" y="214" font-size="8.8" fill="#22303C" text-anchor="middle">prepareCall</text>
+  <rect x="300" y="362" width="360" height="64" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="480" y="388" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">ResultSet（游标）</text>
+  <text x="480" y="410" font-size="9.4" fill="#22303C" text-anchor="middle">next() 逐行推进；getXXX 按类型读取</text>
+  <path d="M 171 300 L 171 394 L 296 394" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <path d="M 480 300 L 480 358" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <path d="M 789 300 L 789 394 L 664 394" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <rect x="300" y="470" width="360" height="70" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="480" y="496" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Data types / getObject</text>
+  <text x="480" y="518" font-size="9.2" fill="#22303C" text-anchor="middle">getInt / getString / getTimestamp / getObject(Class)</text>
+  <path d="M 480 426 L 480 466" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="690" y="470" width="240" height="70" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="810" y="494" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">JDBC 4.3 口径</text>
+  <text x="810" y="514" font-size="9.2" fill="#22303C" text-anchor="middle">JDK 25 未升级规范版本</text>
+  <text x="810" y="532" font-size="9.2" fill="#22303C" text-anchor="middle">驱动通过 SPI 注册</text>
+  <rect x="36" y="562" width="884" height="54" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="52" y="584" font-size="10.5" fill="#22303C" text-anchor="start">读法：DataSource 产 Connection；Connection 创建 Statement 家族；执行查询得到 ResultSet；ResultSet.getXXX 把列值映射为 Java 类型。</text>
+  <text x="52" y="604" font-size="10.5" fill="#22303C" text-anchor="start">资源按 try-with-resources 顺序关闭（ResultSet → Statement → Connection）；PreparedStatement 用参数绑定避免 SQL 注入。</text>
+<text x="34" y="624" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+</svg>

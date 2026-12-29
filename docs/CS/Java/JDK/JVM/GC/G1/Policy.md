@@ -103,7 +103,7 @@ if (collector_state()->initiate_conc_mark_if_possible()) {
 
 ## Young Generation Sizing
 
-### Sizer：固定还是自适应
+### Sizer: Fixed or Adaptive
 
 `G1YoungGenSizer` 在构造时看命令行参数选模式：
 
@@ -119,7 +119,7 @@ if (collector_state()->initiate_conc_mark_if_possible()) {
 
 `use_adaptive_young_list_length()` 为 false 时，`calculate_young_desired_length()` 直接返回 `min_young_length_by_sizer`；G1 不再根据暂停目标伸缩年轻代，`revise_young_list_target_length()` 也会被断言拦住不调用。
 
-### Desired：先算“理想年轻代长度”
+### Desired: Compute the "Ideal Young Length" First
 
 `update_young_length_bounds()` 是暂停结尾统一入口：先由 `G1Analytics` 预测下一轮的 pending cards、card RSet 长度、code root RSet 长度，然后调用三参数版本。真正计算在 `calculate_young_desired_length()`：
 
@@ -142,7 +142,7 @@ if (collector_state()->initiate_conc_mark_if_possible()) {
 
 注意 `G1YoungLengthPredictor` 构造时用的是 `_free_regions_at_end_of_collection` 与 `_mmu_tracker->max_gc_time()`，而不是当前实时空闲 Region 数：这样同一次计算对所有候选长度看到的是同一个可用空间基线。
 
-### Target：再受当前空闲 Region 与保留区约束
+### Target: Constrained by Free Regions and Reserve
 
 `calculate_young_target_length(desired)` 不改“想让年轻代多大”，只决定“在 `free_regions_at_end_of_collection` 与 `_reserve_regions` 下，**现在还能多给多少 Eden Region**”：
 
@@ -155,7 +155,7 @@ if (collector_state()->initiate_conc_mark_if_possible()) {
 
 最终 `target = allocated_young_length + receiving_additional_eden`。保留区上限同时受两个约束：不能超过 sizer 的最小年轻代，也不能超过保留区的一半（向上取整）；`_reserve_regions = ceil(max_regions × G1ReservePercent / 100)`，在 `record_new_heap_size()` 里随堆扩缩重算。
 
-### 运行期修订：仅来自并发精炼线程
+### Runtime Revision: Only from Concurrent Refinement Threads
 
 `G1ConcurrentRefine::adjust_young_list_target_length()` 调用 `revise_young_list_target_length(card_rs_length, sampled_code_root_rs_length)` 时：
 
@@ -167,7 +167,7 @@ if (collector_state()->initiate_conc_mark_if_possible()) {
 
 ## Survivor Policy and Surv Rate Groups
 
-### 每次暂停开始：定晋升阈值
+### Start of Each Pause: Set Promotion Threshold
 
 `record_young_collection_start()` 在 `collect()` 最前面调用（`G1YoungGCNotifyPauseMark` 另记 phase timer 的起止）：
 
@@ -192,7 +192,7 @@ void G1Policy::record_young_collection_start() {
 - `_max_survivor_regions = min(desired_max_survivor_regions, num_available_regions())`，真正能分配的上限再受当前可用 Region 约束；
 - `UsePerfData` 下把 tenuring threshold 与 desired survivor size 写入 `GCPolicyCounters`。
 
-### 暂停结束：记录存活字与预测累积
+### End of Pause: Record Live Words and Prediction Accumulation
 
 `_eden_surv_rate_group` 在暂停开始 `stop_adding_regions()`，暂停结束后 CSet 释放时 `start_adding_regions()` 重新开始记录下一轮新增的 Eden Region。每个新 Eden Region 会被 `set_region_eden(hr)` 安装同一个 group；Region 按 age 对应 `_surv_rate_predictors[age]`。
 
@@ -207,7 +207,7 @@ GC 结束时的 `cset_regions_freed()` 调用两组 `all_surviving_words_recorde
 
 ## IHOP and Concurrent Mark Trigger
 
-### 旧生代分配账本
+### Old Generation Allocation Ledger
 
 `G1OldGenAllocationTracker` 在两个维度记 Old 分配：
 
@@ -218,7 +218,7 @@ GC 结束时的 `cset_regions_freed()` 调用两组 `all_surviving_words_recorde
 
 `record_young_collection_end()` 在普通暂停结尾调用 `reset_after_gc(humongous_regions_count() × GrainBytes)`；Full GC 结束也做同样重置。`record_collection_pause_humongous_allocation(bytes)` 用于把暂停期间分配的 Humongous 字节记到上一个 mutator 周期。
 
-### 静态与自适应 IHOP
+### Static and Adaptive IHOP
 
 `create_ihop_control()` 按 `G1UseAdaptiveIHOP` 选择：
 
@@ -239,7 +239,7 @@ threshold = max(0, internal_threshold - needed_during_marking)
 - `last_unrestrained_young_size` 由 `update_allocation_info(mutator_time, young_gen_size)` 传入，取 `young_list_desired_length() × GrainBytes`，表示“若不受保留区约束，标记期间年轻代最多可能有多大”，作为保守缓冲；
 - `internal_threshold` 同时受 `max_capacity` 与 `target_occupancy`（提交容量）约束，并扣掉 `G1ReservePercent` 与 `G1HeapWastePercent`。
 
-### 触发链：先置位，下一轮暂停开头才决断
+### Trigger Chain: Set Flag First, Decide at Next Pause Start
 
 `need_to_start_conc_mark(source, alloc_word_size)` 的判定顺序：
 
@@ -272,7 +272,7 @@ threshold = max(0, internal_threshold - needed_during_marking)
 
 <p style="text-align: center;">图 2. G1Policy 暂停结尾的决策顺序与短路条件：从暂停类型判定、状态迁移、统计采样到 IHOP / 年轻代 / 精炼调整；虚线框是跳过分支（allocation failure、GC cause 为 periodic collection）与其影响范围。</p>
 
-### 1. 定暂停类型与同时长
+### 1. Determine Pause Type and Duration
 
 ```cpp
 double start_time_sec = phase_times()->cur_collection_start_sec();
@@ -286,18 +286,18 @@ bool is_young_only_pause = G1GCPauseTypeHelper::is_young_only_pause(this_pause);
 
 `young_gc_pause_type` 结合 collector state 与 `concurrent_operation_is_full_mark` 区分 `YoungGC`、`LastYoungGC`、`ConcurrentStartMarkGC`、`ConcurrentStartUndoGC`、`MixedGC`。`ConcurrentStartUndoGC` 只在“由 Humongous 分配触发、且 IHOP 条件不满足”时出现：它带 `in_concurrent_start_gc`，但只是撤销/回退一次并发启动，不设置真正的 `mark_in_progress`。
 
-### 2. 标记状态：两条互斥分支
+### 2. Marking State: Two Mutually Exclusive Branches
 
 - 若 `is_concurrent_start_pause(this_pause)`：调用 `record_concurrent_mark_init_end()`，仅清 `in_concurrent_start_gc`，并断言 `initiate_conc_mark_if_possible` 已清；
 - 否则：调用 `maybe_start_marking()`。它会检查 `need_to_start_conc_mark("end of GC")`；注意在 `LastYoungGC` 时 `in_young_gc_before_mixed` 仍为 true，`about_to_start_mixed_phase()` 让检查直接返回 false；Mixed 时还没切回 young-only，也返回 false；只有 young-only 普通暂停或 Mixed 退出后（此时状态已切回 young-only）才可能置位。
 
-### 3. 计算 mutator 时间与统计开关
+### 3. Compute Mutator Time and Stats Flags
 
 - `app_time_ms = start_time_sec × 1000 - analytics->prev_collection_pause_end_ms()`；小于 `MIN_TIMER_GRANULARITY`（`1e-7` ms）时设为 `1.0` ms，避免计时器粒度导致的除零或极小值；
 - `update_stats = !allocation_failure`。`allocation_failure` 指“发生 evacuation failure，且因此分配失败”，不是任意 evacuation failure；发生它时本轮暂停时间与卡统计会严重偏斜，全部跳过采样，但不跳过状态迁移与 MMU 记账；
 - `update_stats` 为真时：`alloc_rate_ms = collection_set()->eden_region_length() / app_time_ms`；只统计 Eden Region 数，Humongous 单独分配且不影响本轮停顿窗口，故忽略。
 
-### 4. record_pause：记 MMU、暂停占比、time-to-mixed
+### 4. record_pause: Record MMU, Pause Ratio, and Time-to-Mixed
 
 `record_pause(this_pause, start, end, allocation_failure)`：
 
@@ -310,7 +310,7 @@ bool is_young_only_pause = G1GCPauseTypeHelper::is_young_only_pause(this_pause);
   - ConcurrentStartUndoGC：断言 cause 是 `_g1_humongous_allocation`，不记；
   - MixedGC：记录首次 Mixed 暂停开始时间，形成 `last_marking_time()`（并发启动到首次 Mixed 之间的 mutator 时间，扣掉中间暂停）。
 
-### 5. 状态迁移分支
+### 5. State Transition Branches
 
 | 暂停类型 | 动作 |
 | :-- | :-- |
@@ -318,11 +318,11 @@ bool is_young_only_pause = G1GCPauseTypeHelper::is_young_only_pause(this_pause);
 | `MixedGC` | 若 `!next_gc_should_be_mixed()`（`has_more_marking_candidates()` 为 false）：`in_young_only_phase=true`，断言 marking 候选已全部处理，调用 `maybe_start_marking()`；否则继续留在 Mixed |
 | 其余 young-only | 不改这两项状态 |
 
-### 6. 恢复 Eden 年龄组
+### 6. Restore Eden Age Groups
 
 `_eden_surv_rate_group->start_adding_regions()`：无论哪种暂停、是否 allocation failure，都把 Eden 存活率记录指针归零，下一轮分配的 Eden Region 从 age 0 开始挂到这个组。Survivor 组的管理在 `transfer_survivors_to_cset()` 内独立进行。
 
-### 7. 预测样本采样（仅 update_stats）
+### 7. Sample Prediction Data (update_stats Only)
 
 若未发生 allocation failure，从 `G1GCPhaseTimes` 的 work items 汇总真实工作量并更新 `G1Analytics`：
 
@@ -340,7 +340,7 @@ bool is_young_only_pause = G1GCPauseTypeHelper::is_young_only_pause(this_pause);
 
 `other_time_ms()` 定义为 `pause_time_ms - cur_collection_par_time_ms()`；`constant_other_time_ms()` 再从其它时间里扣掉 young / non-young 的按 Region 其它耗时。这个定义保证并行阶段都被 `cur_collection_par_time_ms` 覆盖，非并行固定开销不会混进 Region 单价里。
 
-### 8. Concurrent Start 的标记状态落地
+### 8. Commit Marking State for Concurrent Start
 
 ```cpp
 if (G1GCPauseTypeHelper::is_concurrent_start_pause(this_pause)) {
@@ -355,11 +355,11 @@ if (G1GCPauseTypeHelper::is_concurrent_start_pause(this_pause)) {
 
 `concurrent_operation_is_full_mark()` 的定义进一步确认了这点：`in_concurrent_start_gc() && (gc_cause != _g1_humongous_allocation || need_to_start_conc_mark())`。
 
-### 9. 空闲 Region 快照
+### 9. Free Region Snapshot
 
 `_free_regions_at_end_of_collection = _g1h->num_free_regions()`：放在年轻代与 IHOP 重算之前，给它们同一个“暂停刚结束时空闲空间”的视图。注意 CSet 已在 `post_evacuate_collection_set` 释放，所以这里读到的是已归还 Region 后的数量。
 
-### 10. 重算年轻代与 IHOP（周期性 GC 短路）
+### 10. Recompute Young Gen and IHOP (Periodic GC Short-Circuit)
 
 ```cpp
 if (_g1h->gc_cause() != GCCause::_g1_periodic_collection) {
@@ -375,7 +375,7 @@ if (_g1h->gc_cause() != GCCause::_g1_periodic_collection) {
 
 **periodic collection 短路的原因**：周期 GC（`G1PeriodicGCInvokesConcurrent` 或服务线程触发）通常在应用空闲时发生，mutator 时间与并发标记速度都不具代表性，若喂给 IHOP 会让预测标记时间偏短、启动过晚；因此只清空 time-to-mixed 记录，不更新年轻代边界、Old 分配账本与 IHOP 样本。
 
-### 11. 并发精炼调整
+### 11. Concurrent Refinement Adjustment
 
 最后把本轮“日志缓冲卡”处理时间与下一轮需要的精炼量交给并发精炼：
 
@@ -384,7 +384,7 @@ if (_g1h->gc_cause() != GCCause::_g1_periodic_collection) {
 - `G1ConcurrentRefine::adjust_after_gc(logged_cards_time_ms, logged_cards, predicted_thread_buffer_cards, logged_cards_time_goal_ms)` 据此调整精炼线程目标与待处理卡预算；
 - 日志 `gc+ergo+refine` 会打印 goal / actual 与是否 exceeded，和 [Refinement](/docs/CS/Java/JDK/JVM/GC/G1/Refinement.md) 的线程数模型直接对应。
 
-### 短路条件速查
+### Short-Circuit Conditions Quick Reference
 
 | 条件 | 跳过什么 | 保留什么 | 备注 |
 | :-- | :-- | :-- | :-- |
@@ -397,7 +397,7 @@ if (_g1h->gc_cause() != GCCause::_g1_periodic_collection) {
 
 ## Cleanup, Remark and Full GC Transitions
 
-### Cleanup：Mixed 候选的收口
+### Cleanup: Finalizing Mixed Candidates
 
 `record_concurrent_mark_cleanup_end(has_rebuilt_remembered_sets)` 在 Cleanup 暂停末尾：
 
@@ -410,7 +410,7 @@ if (_g1h->gc_cause() != GCCause::_g1_periodic_collection) {
 
 Remark 的 `record_concurrent_mark_remark_start/end()` 只负责记录时间与调用 `record_pause(Remark, ...)`；Remark 本身在 `G1ConcurrentMark` 里执行类卸载与弱引用处理，Policy 只记账。
 
-### Full GC：清空 heuristics 并重新起跑
+### Full GC: Reset Heuristics and Restart
 
 `record_full_collection_start()`：
 
@@ -428,7 +428,7 @@ Remark 的 `record_concurrent_mark_remark_start/end()` 只负责记录时间与�
 - 刷新 `_free_regions_at_end_of_collection`；`update_young_length_bounds()`；`old_gen_alloc_tracker.reset_after_gc(...)`；
 - `record_pause(FullGC, ...)`：MMU **不加账**（`record_pause` 对 FullGC 跳过 `add_pause`），暂停占比更新；time-to-mixed 清空。
 
-### Mixed 预算参数
+### Mixed Budget Parameters
 
 | 方法 / 常量 | 计算 | 用途 |
 | :-- | :-- | :-- |
@@ -446,7 +446,7 @@ Remark 的 `record_concurrent_mark_remark_start/end()` 只负责记录时间与�
 
 堆伸缩决策由 `G1HeapSizingPolicy` 负责，对象归 `G1CollectedHeap` 所有，但读的是 `G1Analytics` 的暂停占比与 `G1HeapRegion` 常量。
 
-### Young Collection 后扩容
+### Expansion After Young Collection
 
 `young_collection_expansion_amount()` 在每次年轻代 / Mixed 暂停收尾的 `expand_heap_after_young_collection()` 中调用，只扩不缩：
 
@@ -458,7 +458,7 @@ Remark 的 `record_concurrent_mark_remark_start/end()` 只负责记录时间与�
 - 最终 clamp 到 `[1 Region, uncommitted]`，然后清空计数窗口；
 - 若 `capacity` 已等于 `max_capacity`，直接清空窗口返回 0。
 
-### Full Collection / Remark 路径的扩缩容
+### Resizing on the Full Collection / Remark Path
 
 `full_collection_resize_amount(expand, allocation_word_size)` 由 Full GC 分配失败路径与 Remark 调用：
 

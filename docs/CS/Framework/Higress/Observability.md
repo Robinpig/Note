@@ -2,7 +2,15 @@
 
 Higress 的观测配置分散在三个地方——Helm values、ConfigMap `higress-config`、以及数据面端口本身——这是它经常被写错的根本原因。这一版把三项都对齐到 v2.2.5 的源码：`helm/core/values.yaml`、`helm/core/templates/{configmap,_pod,podmonitor,promtail,controller-deployment}.yaml` 与 `higress-config` 的渲染模板。
 
-通用三支柱在这一页；AI 流量的 token 计量与成本核算跟着 `ai-statistics` 写在 [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)，因为那组指标与限流、配额是共生关系，拆开就看不出"缓存命中绕过配额"这类后果。
+通用三支柱在这一页；AI 流量的 token 计量与成本核算跟着 `ai-statistics` 写在 [Plugin](/docs/CS/Framework/Higress/Plugin.md) 的 AI Observability 小节（[AI Observability](/docs/CS/Framework/Higress/Plugin.md?id=ai-observability-ai-statistics)），因为那组指标与限流、配额是共生关系，拆开就看不出"缓存命中绕过配额"这类后果。
+
+<div style="text-align: center;">
+
+![三支柱与 Higress 观测入口](./img/higress-observability.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 三支柱与 Higress 观测入口：读法。</p>
 
 ## Metrics
 
@@ -124,13 +132,20 @@ tracing:
 ### 采样与 Skywalking 的两个额外入口
 
 - 控制面：`values.yaml` 的 `pilot.traceSampling: 1.0` → `controller-deployment.yaml` 渲染成 `discovery` 容器的 `PILOT_TRACE_SAMPLING=1.0`（1.0 即 100%）。运行时以 `higress.tracing.sampling` 为准，`pilot.traceSampling` 只影响 `discovery` 进程自己的采样。
-- Skywalking：模板 helper `skywalking.enabled` 的判定是 `tracing.enable` 为真且 `tracing.skywalking.service` 非空。命中时 `configmap.yaml` 额外生成 `higress-custom-bootstrap` ConfigMap（`custom_bootstrap.json` 里 `stats_sinks` 配 `envoy.metrics_service`，`envoy_grpc.cluster_name` 用 `outbound|<port>||<service>` 拼出），并在网关容器加 `ISTIO_BOOTSTRAP_OVERRIDE=/etc/istio/custom-bootstrap/custom_bootstrap.json`（`_pod.tpl`）。
+- Skywalking：模板 helper `skywalking.enabled` 的判定是 `tracing.enable` 为真且 `tracing.skywalking.service` 非空。命中时 `configmap.yaml` 额外生成 `higress-custom-bootstrap` ConfigMap（`custom_bootstrap.json` 里 `stats_sinks` 配 `envoy.metrics_service`，`envoy_grpc.cluster_name` 用 `outbound|<port>||<service>` 拼出），并在网关容器加 `ISTIO_BOOTSTRAP_OVERRIDE=/etc/istio/custom-bootstrap/custom_bootstrap.json`。`_pod.tpl` 的两段配套同时存在：`volumeMounts` 里 `mountPath: /etc/istio/custom-bootstrap`、`name: custom-bootstrap-volume`（未声明 readOnly）；`volumes` 里 `custom-bootstrap-volume` 挂 `configMap.name: higress-custom-bootstrap`、`defaultMode: 420`。
 
 追踪的通用原理与 Envoy 侧配置在 [Observability](/docs/CS/Framework/Istio/Observability.md)（Istio 子树），本页只记 Higress 的入口与默认值。
 
 ## Observability-Adjacent Knobs
 
-`higress-config` 里还有两个直接影响"你能看到什么"的开关：`addXRealIpHeader`（默认 false，追加 `x-real-ip`）与 `disableXEnvoyHeaders`（默认 false，关闭 `x-envoy-*` 附加头）。排查链路时这两个默认值意味着：**上游转发过来的 `x-forwarded-for` 之外的真实源信息，默认不会被补上**。
+`higress-config` 里还有两个直接影响"你能看到什么"的开关：`addXRealIpHeader`（默认 false，追加 `x-real-ip`）与 `disableXEnvoyHeaders`（默认 false，关闭 `x-envoy-*` 附加头）。它们在 `pkg/ingress/kube/configmap/global.go` 里落到同一个 `global-option` EnvoyFilter，但 patch 位置不同：
+
+| 开关 | EnvoyFilter patch | 效果 |
+| --- | --- | --- |
+| `addXRealIpHeader: true` | `ROUTE_CONFIGURATION` 上 `MERGE`，按 `HTTP_ROUTE` 匹配，`typed_per_filter_config` 不改，只加 `request_headers_to_add` | 追加 `x-real-ip: %REQ(X-ENVOY-EXTERNAL-ADDRESS)%`，`append: false`（已有同名头则替换） |
+| `disableXEnvoyHeaders: true` | `HTTP_FILTER` 上 `REPLACE`，匹配 `envoy.filters.network.http_connection_manager` 下名为 `envoy.filters.http.router` 的 `SubFilter` | 用一份 `Router` typed_config 替换原 router 配置，其中 `suppress_envoy_headers: true`，关掉 `x-envoy-*` 响应/调试头 |
+
+排查链路时这两个默认值意味着：**上游转发过来的 `x-forwarded-for` 之外的真实源信息，默认不会被补上**；同时默认 `disableXEnvoyHeaders=false`，所以 `x-envoy-upstream-service-time` 等头仍然存在。
 
 命令行侧有个便利入口：`hgctl dashboard` 可以直接打开 Higress Console、Higress Controller Debug 界面、Envoy 管理界面、Grafana 与 Prometheus 管理界面（子命令 `prometheus` / `grafana` / `envoy` / `console` / `controller`，`--browser` 默认 true，Envoy Admin 默认端口 15000；细节见 [hgctl](/docs/CS/Framework/Higress/hgctl.md)）。它与"配置到底生效到哪一层"的四段排障链一起在 [Deployment and Ops](/docs/CS/Framework/Higress/Deployment_and_Ops.md)。
 
@@ -138,7 +153,7 @@ tracing:
 
 ### Sources and Verification Rules
 
-- 源码基线：`E:\Projects\higress-2.2.5\helm\core\values.yaml`、`helm/core/templates/{configmap.yaml,_pod.tpl,_helpers.tpl,podmonitor.yaml,promtail.yaml,controller-deployment.yaml}`、`helm/higress/Chart.yaml`、`hgctl/pkg/dashboard.go`。
+- 源码基线：`<higress-2.2.5>/helm/core/values.yaml`、`helm/core/templates/{configmap.yaml,_pod.tpl,_helpers.tpl,podmonitor.yaml,promtail.yaml,controller-deployment.yaml}`、`helm/higress/Chart.yaml`、`hgctl/pkg/dashboard.go`。
 - 端口、注解、字段数、模板条件均对照 Helm 模板原文；与旧文档口径冲突处在文中标明"旧口径"与源码结论。
 
 ### Disproved Claims
@@ -150,6 +165,8 @@ tracing:
 - ❌ "`global.o11y.enabled=true` 会在 higress-core 里装 Prometheus、Grafana、Loki"——core 只切访问日志路径并加 Promtail sidecar；三者来自 `higress-console` 依赖 chart。
 - ❌ "Helm 改 `tracing` values 一定生效"——仅 `tracing.enable` 为真才写 `data.higress`，且用 `merge $existingData $newData`，已有的键优先保留。
 - ❌ "`mesh.accessLogEncoding` 是 JSON 所以日志一定是 Envoy JSON 编码"——编码是 `TEXT`，只是格式字符串本身长成 JSON。
+- ❌ "SkyWalking 场景只注入 env、没有真正的 bootstrap 挂载"——`_pod.tpl` 同时声明了 `/etc/istio/custom-bootstrap` 的 `custom-bootstrap-volume` mount 与同名 ConfigMap volume（`defaultMode: 420`）。
+- ❌ "`addXRealIpHeader` / `disableXEnvoyHeaders` 只是文档开关、主仓不生成 EnvoyFilter"——两者都在 `global.go` 生成 `global-option` EnvoyFilter 的明确 patch。
 
 ## Unverified
 
@@ -157,12 +174,10 @@ tracing:
 - `mesh.accessLogFormat` 为 JSON 文本但 `accessLogEncoding: TEXT` 时 Envoy 是否完全按 JSON 行输出未在本机实测；只对照了模板原文。
 - Promtail 的 `timestamp` stage 与缺失 `timestamp` 字段的实际行为（是否丢弃日志或使用默认时间）未实测，只对照了两个模板的字段表。
 - `higress-console` chart 中 Prometheus / Grafana / Loki 的具体版本、看板清单与 `higress-console.o11y.*` 默认资源值来自文档口径，本次未拉取远端 chart 核对。
-- Skywalking 场景下 `higress-custom-bootstrap` 的挂载路径（`/etc/istio/custom-bootstrap`）在 `_pod.tpl` 的 volumeMounts 中未逐行确认，只确认了 `ISTIO_BOOTSTRAP_OVERRIDE` env 与 ConfigMap 生成条件。
-- `higress-config` 的 `addXRealIpHeader` / `disableXEnvoyHeaders` 在数据面 EnvoyFilter 中的最终落点未在本次回读，沿用原文档结论。
+- `global-option` EnvoyFilter 与 `mcpServer` EnvoyFilter 的全局合并顺序由 istio fork 决定，本页只核实各 patch 的锚点。
 
 ## Links
 
-- [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)
 - [Deployment and Ops](/docs/CS/Framework/Higress/Deployment_and_Ops.md)
 - [Wasm Development](/docs/CS/Framework/Higress/Plugin.md)
 - [Observability](/docs/CS/Framework/Istio/Observability.md)

@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>StackChunk 的三段式布局、标志位与 GC 协议：对象头字段区、栈区、紧跟其后的 GC 位图，以及年轻 chunk 到 GC 模式的一次性转换</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="760" fill="#ffffff"/>
+  <text x="30" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">StackChunk 的布局、标志位与 GC 协议</text>
+  <text x="30" y="52" font-size="10" fill="#495057">jdk-25.0.5-ga — InstanceStackChunkKlass 描述的变长 InstanceOop：头部元数据 + 栈区 + GC 位图；flags 每一位都让快路径退一步</text>
+
+  <!-- 左列：物理布局 -->
+  <text x="30" y="84" font-size="10.6" fill="#1f2a3a" font-weight="600">一块 chunk 的物理布局（地址向上）</text>
+
+  <rect x="36" y="96" width="376" height="92" rx="7" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="48" y="114" font-size="9" fill="#1f2a3a" font-weight="600">对象头 + 字段区（size_helper() 个 word）</text>
+  <text x="48" y="131" font-size="7.8" fill="#1f2a3a">mark / klass</text>
+  <text x="48" y="147" font-size="7.8" fill="#1f2a3a">Java 字段：parent / size / sp / bottom</text>
+  <text x="48" y="163" font-size="7.8" fill="#1f2a3a">VM 注入：cont / flags / pc / maxThawingSize / lockStackSize</text>
+  <text x="48" y="179" font-size="7.8" fill="#1f2a3a">offset_of_stack = size_helper() &lt;&lt; LogHeapWordSize</text>
+
+  <rect x="36" y="196" width="376" height="266" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="214" font-size="9.4" fill="#1f2a3a" font-weight="600">栈区（stack blob，size 个 word）</text>
+  <text x="48" y="230" font-size="7.8" fill="#1f2a3a">start_address() = oop + offset_of_stack；end_address() = start + size</text>
+
+  <rect x="52" y="240" width="344" height="34" rx="6" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="62" y="256" font-size="8.2" fill="#1f2a3a">LockStack（可选：FLAG_HAS_LOCKSTACK，占最前若干 word）</text>
+  <text x="62" y="269" font-size="7.4" fill="#1f2a3a">freeze_lockstack 拷进来；thaw_lockstack 搬回线程</text>
+
+  <rect x="52" y="282" width="344" height="72" rx="6" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="62" y="298" font-size="8.2" fill="#1f2a3a">帧 …（往低地址生长，sp 指向最顶帧）</text>
+  <text x="62" y="313" font-size="7.4" fill="#1f2a3a">编译帧：原样字节，OopMap 来自 nmethod（pc → CodeCache）</text>
+  <text x="62" y="327" font-size="7.4" fill="#1f2a3a">解释器帧：method / bcp / locals 存成相对 start_address 的偏移</text>
+  <text x="62" y="341" font-size="7.4" fill="#1f2a3a">stub / native 帧：只有抢占或特殊路径才会出现</text>
+
+  <rect x="52" y="362" width="344" height="44" rx="6" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="62" y="378" font-size="8.2" fill="#1f2a3a">最底帧 + 栈参数（argsize 个 word）</text>
+  <text x="62" y="393" font-size="7.4" fill="#1f2a3a">bottom = size - argsize - metadata_words_at_top；sp == bottom 即空</text>
+
+  <rect x="52" y="414" width="344" height="36" rx="6" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="62" y="430" font-size="8.2" fill="#1f2a3a">chunk 头部 pc 指向的是「最顶帧的返回地址」</text>
+  <text x="62" y="443" font-size="7.4" fill="#1f2a3a">StackChunkFrameStream 从 start + sp 走到 bottom_address()</text>
+
+  <rect x="36" y="470" width="376" height="62" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.5" stroke-dasharray="6 4" filter="url(#rough)"/>
+  <text x="48" y="488" font-size="9.2" fill="#1f2a3a" font-weight="600">GC 数据区 gc_data() = start_of_stack() + size</text>
+  <text x="48" y="504" font-size="7.8" fill="#1f2a3a">bitmap_size_in_bits = size &lt;&lt; (LogBitsPerWord − LogBitsPerHeapOop)</text>
+  <text x="48" y="519" font-size="7.8" fill="#1f2a3a">压缩指针下每 word 2 bit（≈3.1%），否则每 word 1 bit（≈1.6%）</text>
+
+  <text x="424" y="230" font-size="7.6" fill="#495057">sp</text>
+  <path d="M414,236 L416,236 L416,296" fill="none" stroke="#495057" stroke-width="1.1"/>
+  <text x="424" y="408" font-size="7.6" fill="#495057">bottom</text>
+
+  <!-- 右列：尺子 -->
+  <rect x="456" y="96" width="480" height="118" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="470" y="115" font-size="9.4" fill="#1f2a3a" font-weight="600">size / sp / bottom 三把尺子（单位都是 word）</text>
+  <text x="470" y="133" font-size="8" fill="#1f2a3a">· size：栈区总词数，分配时定死</text>
+  <text x="470" y="150" font-size="8" fill="#1f2a3a">· bottom：最底帧下界，空 chunk 时 bottom = size − argsize_md</text>
+  <text x="470" y="167" font-size="8" fill="#1f2a3a">· sp：当前最顶帧位置；is_empty() ⇔ sp == bottom</text>
+  <text x="470" y="184" font-size="8" fill="#1f2a3a">· argsize() = size − bottom − metadata_words_at_top（空 chunk 不能问）</text>
+  <text x="470" y="201" font-size="8" fill="#1f2a3a">· maxThawingSize：thaw 要在栈上预留的词数上限（只多算不少算）</text>
+
+  <!-- 右列：flags -->
+  <rect x="456" y="228" width="480" height="204" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="470" y="247" font-size="9.4" fill="#1f2a3a" font-weight="600">flags（8 位；has_thaw_slowpath_condition() ⇔ flags() != 0）</text>
+  <text x="470" y="266" font-size="7.8" fill="#1f2a3a" font-weight="600">bit0  HAS_INTERPRETED_FRAMES — 慢路径置位（含解释器 / stub / deopt 帧）；快路径拒绝</text>
+  <text x="470" y="284" font-size="7.8" fill="#1f2a3a">bit1  CLAIM_RELATIVIZE — 已有线程抢到并发相对化</text>
+  <text x="470" y="302" font-size="7.8" fill="#1f2a3a">bit2  NOTIFY_RELATIVIZE — 有线程在 ContinuationRelativize_lock 上等它完成</text>
+  <text x="470" y="320" font-size="7.8" fill="#1f2a3a" font-weight="600">bit3  GC_MODE — 终点位：置起后它和 bit0 都不能再变，派生指针已相对化</text>
+  <text x="470" y="338" font-size="7.8" fill="#1f2a3a">bit4  HAS_BITMAP — 只有 GC_MODE 为真时才能置起，位图从此有效</text>
+  <text x="470" y="356" font-size="7.8" fill="#1f2a3a">bit5  HAS_LOCKSTACK — LockStack 已拷进栈区开头（JEP 491 / 轻量锁）</text>
+  <text x="470" y="374" font-size="7.8" fill="#1f2a3a">bit6  PREEMPTED — 续延是从 VM 内部被抢占卸载的，thaw 要先恢复 monitor 操作</text>
+  <text x="470" y="396" font-size="7.8" fill="#495057">set_has_mixed_frames 断言：除 bit0 与 bit6 外没有别的位</text>
+  <text x="470" y="414" font-size="7.8" fill="#495057">requires_barriers() = Universe::heap()-&gt;requires_barriers(this)</text>
+
+  <!-- 右列：读取 -->
+  <rect x="456" y="448" width="480" height="84" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="470" y="467" font-size="9.2" fill="#1f2a3a" font-weight="600">读帧：StackChunkFrameStream&lt;ChunkFrames::CompiledOnly | Mixed&gt;</text>
+  <text x="470" y="485" font-size="7.8" fill="#1f2a3a">起点 start_address() + sp，终点 bottom_address()；靠 pc 找 CodeCache 得 cb，</text>
+  <text x="470" y="501" font-size="7.8" fill="#1f2a3a">编译帧取 cb-&gt;frame_size() + stack_argsize()，解释器帧按 max_stack 推算，</text>
+  <text x="470" y="517" font-size="7.8" fill="#1f2a3a">stub 帧用 get_oopmap(pc(), 0)。产出的是 is_heap_frame() 的 frame，只靠三个指针定位。</text>
+
+  <!-- GC 协议带 -->
+  <rect x="24" y="556" width="912" height="188" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="40" y="580" font-size="11" fill="#1f2a3a" font-weight="600">GC 协议：年轻 chunk 走帧级 OopMap，被 GC 看见之后一次性转进 GC 模式</text>
+
+  <rect x="40" y="592" width="432" height="58" rx="7" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="52" y="609" font-size="8.8" fill="#1f2a3a" font-weight="600">① 年轻 chunk（flags == 0）</text>
+  <text x="52" y="625" font-size="7.8" fill="#1f2a3a">TLAB 切出来，帧里是普通 oop；没有位图（has_bitmap 断言为假）</text>
+  <text x="52" y="641" font-size="7.8" fill="#1f2a3a">GC 扫描靠 InstanceStackChunkKlass::oop_oop_iterate 逐帧解码</text>
+
+  <path d="M472,621 L488,621" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="490" y="592" width="432" height="58" rx="7" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="502" y="609" font-size="8.8" fill="#1f2a3a" font-weight="600">② 需要屏障（requires_barriers() == true）</text>
+  <text x="502" y="625" font-size="7.8" fill="#1f2a3a">被 GC 看过 / 晋升到老年代，或慢路径分配直接落了老年代</text>
+  <text x="502" y="641" font-size="7.8" fill="#1f2a3a">不能再原地写（G1 / ZGC 还断言分配不进老年代），必须一次性转换</text>
+
+  <path d="M706,650 L706,676" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="490" y="678" width="432" height="58" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="502" y="695" font-size="8.8" fill="#1f2a3a" font-weight="600">③ transform()：set_gc_mode + set_has_bitmap + bitmap().clear()</text>
+  <text x="502" y="711" font-size="7.8" fill="#1f2a3a">逐帧 iterate_derived_pointers（派生指针改成偏移）+ encode_gc_mode</text>
+  <text x="502" y="727" font-size="7.8" fill="#1f2a3a">之后 do_barriers&lt;Load / Store&gt; 按位图对 chunk 里的 oop 走屏障</text>
+
+  <path d="M490,706 L474,706" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="40" y="678" width="432" height="58" rx="7" fill="#e6e0f8" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="52" y="695" font-size="8.8" fill="#1f2a3a" font-weight="600">④ 之后的生命周期</text>
+  <text x="52" y="711" font-size="7.8" fill="#1f2a3a">快路径永久拒绝（is_gc_mode / requires_barriers / has_mixed_frames）</text>
+  <text x="52" y="727" font-size="7.8" fill="#1f2a3a">下次 freeze 另开新 chunk；thaw 仍可逐帧读它，空 chunk 被摘链丢掉</text>
+</svg>

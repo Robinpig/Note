@@ -45,11 +45,11 @@ fast path 的关键设计约束：**必须极快**，因为它每次堆引用加
 
 ZGC 用一个技巧保证 slow path 的一次性：执行完后，把 colored pointer 的 metadata bits 更新为一个 fast path 识别的"正常"颜色，同时可能把指针的实际地址也更新了。下一次 mutator 加载同一个字段时，fast path 直接通过。
 
-## Self-Healing 并发重定位
+## Self-Healing Concurrent Relocation
 
 ZGC 的核心能力——**无需暂停即可并发移动对象**——完全依赖 load barrier 的 self-healing 机制。
 
-### 问题场景
+### Problem Scenarios
 
 GC 线程正在并发 relocation（压缩）阶段，把 Region A 里的存活对象拷贝到 Region B。如果 mutator 线程此时读取一个 Region A 对象的引用，会发生什么？
 
@@ -65,7 +65,7 @@ GC 线程正在并发 relocation（压缩）阶段，把 Region A 里的存活�
 5. 如果 CAS 失败（另一个 mutator 或 GC 线程也在 self-heal 同一个字段），重试 CAS 循环
 6. 修复完成，mutator 拿到新地址正常访问
 
-### CAS 伪代码
+### CAS Pseudocode
 
 ```cpp
 inline void ZBarrier::self_heal(volatile oop* p, uintptr_t addr, uintptr_t heal_addr) {
@@ -98,7 +98,7 @@ inline void ZBarrier::self_heal(volatile oop* p, uintptr_t addr, uintptr_t heal_
 
 self-healing 的思想可以追溯到 Baker (1978) 的 **forwarding-pointer-on-object** 方案。Baker 建议把 forward 信息直接存在对象本身的 header 里，任何时候加载一个对象引用都先检查 forward。ZGC 把这个思想扩展到了 colored pointer 层面——forward 信息（relocation set membership）编码在指针 metadata 里，forwarding 表存在 GC 数据结构中。
 
-### 与 G1 Evacuation 的对比
+### Comparison with G1 Evacuation
 
 | 维度 | G1 Evacuation | ZGC Relocation |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ self-healing 的思想可以追溯到 Baker (1978) 的 **forwarding-pointer-on-o
 | 失败兜底 | Promotion → Full GC | 无需兜底，self-heal 总有效 |
 | RSet 依赖 | 强依赖（跨 Region 引用扫描） | 不需要（单代内引用全靠 self-heal） |
 
-## Non-Generational vs Generational 职责变化
+## Responsibility Changes: Non-Generational vs Generational
 
 | 职责 | Non-Generational Load Barrier | Generational Load Barrier |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ self-healing 的思想可以追溯到 Baker (1978) 的 **forwarding-pointer-on-o
 - fast path 上移走标记逻辑，让 load barrier 几乎可以被 JIT 完全消除（只剩一条 shift）
 - store barrier 的 slow path 执行"act-once"语义（一个字段一个标记周期内只触发一次），总体开销可控
 
-## Load Barrier vs Store Barrier 职责分工
+## Load Barrier vs Store Barrier Responsibilities
 
 分代 ZGC 中两类 barrier 的分工：
 
@@ -133,13 +133,13 @@ self-healing 的思想可以追溯到 Baker (1978) 的 **forwarding-pointer-on-o
 
 ## Performance Characteristics
 
-### Fast Path 开销
+### Fast Path Cost
 
 非分代 ZGC 的 load barrier fast path 几乎是零开销——multi-mapping 让正确地址直接可解引用，只需要一条 `test` 指令检查颜色是否"坏"。
 
 分代 ZGC 因为取消了 multi-mapping，fast path 多了一条 shift（x64 上 1 条 `shr`），但低阶位布局让 shift 同时完成"检查是否需要处理"和"剥离 metadata"两个工作——**净增加 0 条指令**（把原本要分开做的 test + shift 合并）。
 
-### Slow Path 频率
+### Slow Path Frequency
 
 slow path 的触发频率是性能关键：
 
@@ -147,7 +147,7 @@ slow path 的触发频率是性能关键：
 - 分代 ZGC：load barrier slow path 频率**大幅下降**——标记移到 store barrier 后，load barrier 的 slow path 只在 relocation 期间触发
 - Relocation 阶段结束后，所有指针都被标记为"已 remap / 已 relocate"，此后 fast path 100% 通过
 
-### 与 Shenandoah Load Reference Barrier 的对比
+### Comparison with Shenandoah Load Reference Barrier
 
 Shenandoah 也有 load reference barrier（叫 Brooks Pointer 间接指针 + SATB），但它的 barrier **每次加载都要检查 forwarding 指针**，而 ZGC 的 load barrier 在 relocation 完成后完全退化成纯地址解引用，**没有持续开销**。
 

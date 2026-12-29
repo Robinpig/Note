@@ -6,7 +6,15 @@ Higress 把"扩展能力"压成一个模型：插件就是 Envoy HTTP filter 链
 - **插件开发**：Go SDK 的真实 API 名、外部 HTTP / Redis 寻址、Go 1.24 编译换代、Wasm 运行时模型。
 - **AI 插件家族**：`ai-proxy` 协议转换、key 池 / 故障转移、模型负载均衡、token 限流配额、语义缓存、内容安全与脱敏、MCP 托管、AI 可观测。
 
-不在本页的内容：AI 网关的产品定位、控制台路由层（模型级 Fallback 只在那一层）、网关内置 MCP Server Filter 与 McpBridge、HiMarket 平台——这些在 [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)。源码级模块地图（含约 89 个注解相对 key 的逐项清单与前缀行为）在 [Source Map](/docs/CS/Framework/Higress/Source_Map.md)；"108 条注解"是文档站流传概数，源码侧无此单一数字。**插件的加载链路**（CR 字段与三种 URL scheme → 控制面翻译 → 三源合并 → OCI / 本地 HTTP 取件 → 不可变发布快照 → 运行时配置解析）单列在 [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)，本页只保留使用口径。
+不在本页的内容：AI 网关的产品定位、控制台路由层（模型级 Fallback 只在那一层）、网关内置 MCP Server Filter 与 McpBridge、HiMarket 平台——这些在 [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)。源码级模块地图（含约 89 个注解相对 key 的逐项清单与前缀行为）在 [Source Map](/docs/CS/Framework/Higress/Source_Map.md)；"108 条注解"是文档站流传概数，源码侧无此单一数字。**插件的加载链路**（CR 字段与三种 URL scheme → 控制面翻译 → 三源合并 → OCI / 本地 HTTP 取件 → 不可变发布快照 → 运行时配置解析）单列在 [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)，本页只保留使用口径。
+
+<div style="text-align: center;">
+
+![插件总览：分发、加载与能力面](./img/higress-plugin-overview.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 插件总览：分发、加载与能力面：读法。</p>
 
 ## Official Inventory
 
@@ -44,12 +52,12 @@ matchRules:
       ...
 ```
 
-`convertIstioWasmPlugin`（`pkg/ingress/config/ingress_config.go`）会生成 Istio `WasmPlugin`，其 `pluginConfig` 内出现 `_rules_` 列表，匹配键有三个：`_match_domain_`（域名，支持通配）、`_match_route_`（格式 `命名空间/Ingress名称`）、`_match_service_`（服务，支持通配）。运行时插件在 `OnHttpRequestHeaders` 阶段按当前请求的 `:authority` / `route_name` / `cluster_name` 取对应级别配置。有一处路径要订正：v2.2.5 本仓 `plugins/wasm-go/pkg/` 下只有 `mcp/` 与 `pathutil/` 两个 module，**没有** `matcher/rule_matcher.go`；SDK 来自外部 module `github.com/higress-group/wasm-go`（扩展实际 import `.../pkg/wrapper` 与 `.../pkg/log`），旧资料里的 `rule_matcher.go` / `GetMatchConfig` 属外部 SDK 仓或更早布局，本机无工作树可核。配置解析入口与加载链路见 [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)。
+`convertIstioWasmPlugin`（`pkg/ingress/config/ingress_config.go`）会生成 Istio `WasmPlugin`，其 `pluginConfig` 内出现 `_rules_` 列表，匹配键有三个：`_match_domain_`（域名，支持通配）、`_match_route_`（格式 `命名空间/Ingress名称`）、`_match_service_`（服务，支持通配）。运行时插件在 `OnHttpRequestHeaders` 阶段按当前请求的 `:authority` / `route_name` / `cluster_name` 取对应级别配置。有一处路径要订正：v2.2.5 本仓 `plugins/wasm-go/pkg/` 下只有 `mcp/` 与 `pathutil/` 两个 module，**没有** `matcher/rule_matcher.go`；SDK 来自外部 module `github.com/higress-group/wasm-go`（扩展实际 import `.../pkg/wrapper` 与 `.../pkg/log`），旧资料里的 `rule_matcher.go` / `GetMatchConfig` 属外部 SDK 仓或更早布局，本机无工作树可核。配置解析入口与加载链路见 [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)。
 
 > [!NOTE]
 > 两条容易漏掉的规则：① **多条 `matchRules` 按数组书写顺序优先匹配**，不是按特异性；官方建议把 `ingress` 匹配放在 `domain` 之前，控制台就是这么做的。② `configDisable` 与 `defaultConfigDisable` **确实存在**（Go SDK 原理页的 basic-auth 样例里真实出现，分别关闭某条规则与默认配置），但 `intro` 页的字段表没列——引用出处要用后者。
 
-源码侧还有三条只在实现里看得到的规则（`convertIstioWasmPlugin` @ `pkg/ingress/config/ingress_config.go:1199`）：**① `spec.pluginConfig` 与 `matchRules` 互斥且前者优先**——`pluginConfig` 非空时函数直接返回，`matchRules` 完全不看（`:1227-1229`），这条文档没写；**② `matchRules` 某条的 `config` 为 nil 是合法的**（自动补空 struct，`:1245-1249`），但三个匹配条件（ingress / domain / service）**全空会让整份 CR 翻译失败**（`:1322-1328`），且失败后**旧配置继续生效**（`:1373-1375` 只打 error、不动缓存）；**③ `_rules_` / `_match_domain_` / `_match_route_` / `_match_service_` 四个键是内联字符串字面量，没有导出常量**（`:1332/1314/1276/1295`），想在自定义控制器里复用这套约定只能照抄字面量。另外 `spec.phase` 与 `spec.priority` 是 CRD 顶层字段、被原样拷进 Istio 侧（`:1200-1216`），`defaultConfigDisable` / `configDisable` 走 `BoolValue` 三态判定（`:1347-1349`）——**"没写"与"写了 false"不是一回事**。
+源码侧还有三条只在实现里看得到的规则（`convertIstioWasmPlugin` @ `pkg/ingress/config/ingress_config.go`）：**① `spec.pluginConfig` 与 `matchRules` 互斥且前者优先**——`pluginConfig` 非空时函数直接返回，`matchRules` 完全不看，这条文档没写；**② `matchRules` 某条的 `config` 为 nil 是合法的**（自动补空 struct），但三个匹配条件（ingress / domain / service）**全空会让整份 CR 翻译失败**，且失败后**旧配置继续生效**（只打 error、不动缓存）；**③ `_rules_` / `_match_domain_` / `_match_route_` / `_match_service_` 四个键是内联字符串字面量，没有导出常量**，想在自定义控制器里复用这套约定只能照抄字面量。另外 `spec.phase` 与 `spec.priority` 是 CRD 顶层字段、被原样拷进 Istio 侧，`defaultConfigDisable` / `configDisable` 走 `BoolValue` 三态判定——**"没写"与"写了 false"不是一回事**。
 
 ## Phase and Priority Registry
 
@@ -100,12 +108,12 @@ matchRules:
 
 官方对结果的表述是"Wasm 插件是通过 OCI 实现了 wasm 文件更新，直接热加载，不会导致任何连接中断，业务流量完全无损"。Envoy 侧每个插件条目的形态是 `config_discovery` + `default_config: Composite` + `apply_default_config_without_warming: true`，`type_urls` 含 `envoy.filters.http.wasm.v3.Wasm` 与 `composite.v3.Composite`。插件链生成的 filter 名形如 `higress-system.custom-response`、`higress-system.wasm-keyauth`。
 
-OCI 直拉只是取件通道之一（上面第 6~8 步）。v2.2.5 还有一条 plugin-server 本地 HTTP 通道：把 Console 的 `HIGRESS_ADMIN_WASM_PLUGIN_CUSTOM_IMAGE_URL_PATTERN` 指到 `http://.../plugins/${name}/${version}/plugin.wasm`，CR 的 `url` 就变成 `http[s]://` —— 这是 `api/extensions/v1alpha1/wasmplugin.proto:51-56` 原生支持的 scheme，不是私有扩展；`file://` 同理。Helm 默认**关闭**（`helm/core/values.yaml:16 enablePluginServer: false`），standalone 默认**开启**（all-in-one `localhost:8002`、compose `plugin-server:8080`）。控制面翻译只有一套，差别在二进制怎么取。三源合并、三条 URL scheme、不可变发布供应链与 standalone 的本地托管细节，收在 [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)。
+OCI 直拉只是取件通道之一（上面第 6~8 步）。v2.2.5 还有一条 plugin-server 本地 HTTP 通道：把 Console 的 `HIGRESS_ADMIN_WASM_PLUGIN_CUSTOM_IMAGE_URL_PATTERN` 指到 `http://.../plugins/${name}/${version}/plugin.wasm`，CR 的 `url` 就变成 `http[s]://` —— 这是 `api/extensions/v1alpha1/wasmplugin.proto` 原生支持的 scheme，不是私有扩展；`file://` 同理。Helm 默认**关闭**（`helm/core/values.yaml enablePluginServer: false`），standalone 默认**开启**（all-in-one `localhost:8002`、compose `plugin-server:8080`）。控制面翻译只有一套，差别在二进制怎么取。三源合并、三条 URL scheme、不可变发布供应链与 standalone 的本地托管细节，收在 [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)。
 
 镜像规范有两套，字段和层数互不相容：
 
-- A（`hgctl` / 文档站的开发者规范）。`hgctl/pkg/plugin/build/build.go:48-53` 定义 `spec.yaml` → `application/vnd.module.wasm.spec.v1+yaml`、`README.md` → `...doc.v1+markdown`（多语言 README 与 icon 各有 type，`:425-441` 按存在与否追加）；`:446` 的基准命令是 `oras push`；`templates.go:44-52` 先 `tinygo build -o plugin.wasm`，再 `tar czf plugin.tar.gz plugin.wasm`，最后追加 `./plugin.tar.gz:application/vnd.oci.image.layer.v1.tar+gzip`。最后一层装的是 `plugin.tar.gz`，里面才是 wasm。另有 `plugins/wasm-go/Dockerfile:26-29` 的纯二进制路径（`FROM scratch` + `COPY /main.wasm plugin.wasm`），配 `Makefile` 的 `GOOS=wasip1 GOARCH=wasm go build`。
-- B（官方 v2.2.5 不可变发布规范）。`docs/developers/immutable-plugin-releases.md:90-93` 要求严格两层、没有 spec/README/icon 层：layer 0 `config.json` = `application/vnd.module.wasm.config.v1+json`（规范空对象 `{}`），layer 1 `plugin.wasm` = `application/vnd.module.wasm.content.layer.v1+wasm`；OCI image-spec v1.0、四个 provenance 注解、发布前 pull gate 做结构校验 + wazero 编译并检 Proxy-Wasm 导出（`:181-196`）。`:189-191` 明说单层 `latest` 镜像曾导致 Envoy 无法加载；`:198` 也声明该门禁只编译不实例化、不证明运行时可用。
+- A（`hgctl` / 文档站的开发者规范）。`hgctl/pkg/plugin/build/build.go` 定义 `spec.yaml` → `application/vnd.module.wasm.spec.v1+yaml`、`README.md` → `...doc.v1+markdown`（多语言 README 与 icon 各有 type， 按存在与否追加）； 的基准命令是 `oras push`；`templates.go` 先 `tinygo build -o plugin.wasm`，再 `tar czf plugin.tar.gz plugin.wasm`，最后追加 `./plugin.tar.gz:application/vnd.oci.image.layer.v1.tar+gzip`。最后一层装的是 `plugin.tar.gz`，里面才是 wasm。另有 `plugins/wasm-go/Dockerfile` 的纯二进制路径（`FROM scratch` + `COPY /main.wasm plugin.wasm`），配 `Makefile` 的 `GOOS=wasip1 GOARCH=wasm go build`。
+- B（官方 v2.2.5 不可变发布规范）。`docs/developers/immutable-plugin-releases.md` 要求严格两层、没有 spec/README/icon 层：layer 0 `config.json` = `application/vnd.module.wasm.config.v1+json`（规范空对象 `{}`），layer 1 `plugin.wasm` = `application/vnd.module.wasm.content.layer.v1+wasm`；OCI image-spec v1.0、四个 provenance 注解、发布前 pull gate 做结构校验 + wazero 编译并检 Proxy-Wasm 导出。 明说单层 `latest` 镜像曾导致 Envoy 无法加载； 也声明该门禁只编译不实例化、不证明运行时可用。
 
 `spec.yaml` 元数据（phase / priority / `configSchema`，仅 OpenAPI 3.0.0）属于第一套；第二套的元数据走 `plugins/release/catalog.json` 与快照。把第一套的 mediaType 套到官方产物上是错的。也支持 `url` 直接指向 http(s) 的 `.wasm`（Gateway 容器需能访问）；自签证书场景要在 Gateway 容器设 `WASM_INSECURE_REGISTRIES=*`（该变量只见于文档站，Helm 模板与本机源码未 grep 到）。
 
@@ -147,7 +155,7 @@ Higress 的插件开发以 Go 为主路径（`wasm-go` SDK 封装了 higress-gro
 | `wrapper.ProcessStreamDoneBy(onHttpStreamDone)` | — | 流式 / 请求结束回调 |
 
 > [!WARNING]
-> **`ProcessStreamDone` 与 `ProcessStreamDoneBy` 两个名字都真实存在**，用途不同：`*By` 系列是文档 Go SDK 原理页给出的形态（配 `ParseConfigBy` / `ProcessRequestBodyBy` 一起用），而**主仓自带的 MCP 插件走的是不带 `By` 的 `wrapper.ProcessStreamDone(onHttpStreamDone)`**（`plugins/wasm-go/pkg/mcp/server/plugin.go:910`）。`wrapper` 包来自外部模块 `github.com/higress-group/wasm-go`（不在本仓 `plugins/wasm-go/pkg/` 下，那里只有 `mcp` 与 `pathutil`），因此本机无法枚举它的全部导出项——**照抄文档示例时以 `*By` 系列为准，读主仓插件源码时会看到两种写法混用**。另注意文档示例里有一处 `wrappper.ProcessStreamDoneBy`（三个 p）是**页面笔误**。
+> **`ProcessStreamDone` 与 `ProcessStreamDoneBy` 两个名字都真实存在**，用途不同：`*By` 系列是文档 Go SDK 原理页给出的形态（配 `ParseConfigBy` / `ProcessRequestBodyBy` 一起用），而**主仓自带的 MCP 插件走的是不带 `By` 的 `wrapper.ProcessStreamDone(onHttpStreamDone)`**（`plugins/wasm-go/pkg/mcp/server/plugin.go`）。`wrapper` 包来自外部模块 `github.com/higress-group/wasm-go`（不在本仓 `plugins/wasm-go/pkg/` 下，那里只有 `mcp` 与 `pathutil`），因此本机无法枚举它的全部导出项——**照抄文档示例时以 `*By` 系列为准，读主仓插件源码时会看到两种写法混用**。另注意文档示例里有一处 `wrappper.ProcessStreamDoneBy`（三个 p）是**页面笔误**。
 
 最小可编译骨架，注意 Go 1.24 形态下 `main()` 是空的、注册在 `init()`：
 
@@ -206,7 +214,7 @@ SDK 帮你做的三件自动行为：注册了 body / streaming 回调才会置 
 go mod tidy && GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o main.wasm ./
 ```
 
-这条在源码里能直接对上：**主仓的插件构建用的就是同一行**（`plugins/wasm-go/Makefile:68`，`GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o ./main.wasm .`），该模块 `go.mod:3` 要求 `go 1.24.1`，`grep tinygo` 在 `plugins/wasm-go/Makefile` 中零命中，SDK 依赖 pin 在 `github.com/higress-group/proxy-wasm-go-sdk v0.0.0-20250611100342-...`（`plugins/wasm-go/go.mod:7`）。旧写法 `tinygo build -o plugin.wasm -scheduler=none -target=wasi ...` 已不是当前口径。
+这条在源码里能直接对上：**主仓的插件构建用的就是同一行**（`plugins/wasm-go/Makefile`，`GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o ./main.wasm .`），该模块 `go.mod` 要求 `go 1.24.1`，`grep tinygo` 在 `plugins/wasm-go/Makefile` 中零命中，SDK 依赖 pin 在 `github.com/higress-group/proxy-wasm-go-sdk v0.0.0-20250611100342-...`（`plugins/wasm-go/go.mod`）。旧写法 `tinygo build -o plugin.wasm -scheduler=none -target=wasi ...` 已不是当前口径。
 
 迁移带来三处必须改的代码，这是老插件升级时的清单：① 初始化逻辑从 `main()` 挪到 `init()`；② Header 阶段需要暂停等待外部回调时，`types.ActionPause` 要改成 **`types.HeaderStopAllIterationAndWatermark`**（官方注明"0.2.1 ABI 中的 `types.ActionPause` 实际上对应就是这个状态"）；③ `go-re2` 换回官方 `regexp`。
 
@@ -265,9 +273,71 @@ Envoy 侧的插件类型有三种，Higress 网关逻辑用的是第一种：Htt
 
 ### Wasm Development Unverified
 
-已从源码核实两项：① 镜像构建用的 CLI 是 `oras push`（`hgctl/pkg/plugin/build/build.go:446`），`templates.go:44-52` 还给出完整命令链 `tinygo build -o plugin.wasm` → `tar czf plugin.tar.gz plugin.wasm` → 把 tar.gz 作为最后一层追加；两套 OCI 规范的差异见 Hot Reload via ECDS。② `hgctl plugin` 的二级子命令已按 `hgctl/pkg/plugin/` 目录与 cobra `Use:` 核实为 `build` / `config`（下含 `create` / `edit`）/ `init` / `install` / `ls` / `test`（下含 `clean` / `create` / `ls` / `start` / `stop`）/ `uninstall`；`install` 有 `-y` 从 YAML 与 `-g` 从 Go 源码两条路径，后者先 build+push 镜像、再按 `spec.yaml` 的 `configSchema` 交互式问配置、生成 `plugin-conf.yaml`、最终 `Create` 到 `higress-system`（`install/install.go:141-290`、`config/templates.go:29-51`）。
+已从源码核实两项：① 镜像构建用的 CLI 是 `oras push`（`hgctl/pkg/plugin/build/build.go`），`templates.go` 还给出完整命令链 `tinygo build -o plugin.wasm` → `tar czf plugin.tar.gz plugin.wasm` → 把 tar.gz 作为最后一层追加；两套 OCI 规范的差异见 Hot Reload via ECDS。② `hgctl plugin` 的二级子命令已按 `hgctl/pkg/plugin/` 目录与 cobra `Use:` 核实为 `build` / `config`（下含 `create` / `edit`）/ `init` / `install` / `ls` / `test`（下含 `clean` / `create` / `ls` / `start` / `stop`）/ `uninstall`；`install` 有 `-y` 从 YAML 与 `-g` 从 Go 源码两条路径，后者先 build+push 镜像、再按 `spec.yaml` 的 `configSchema` 交互式问配置、生成 `plugin-conf.yaml`、最终 `Create` 到 `higress-system`（`install/install.go`、`config/templates.go`）。
 
-其余语言的 SDK 现状已在上一节按源码补齐（wasm-cpp 12 个、wasm-rust 1 个、wasm-assemblyscript 2 个，含各自 Makefile / package 入口）。仍未核实的是：① 这三个 SDK 的 API 级对照（例如 wasm-cpp 的 `proxy_wasm::Context` 回调名、wasm-rust wrapper 的 trait 方法名）未逐个读源码核实，只确认了语言、构建入口与目录清单；② wasm17 示例在发起外部调用后**确切返回哪个 Action**——该页可见代码只印出 `types.ActionContinue`，暂停 / 恢复的权威表述在 wasm-go 页，引用要引后者。另需注意：外部 SDK 仓 `github.com/higress-group/wasm-go` 本机无工作树，运行时规则匹配的实现细节不在本页证据范围内（见 [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md) 的 Unverified）。
+其余语言的 SDK 现状已在上一节按源码补齐（wasm-cpp 12 个、wasm-rust 1 个、wasm-assemblyscript 2 个，含各自 Makefile / package 入口）。仍未核实的是：① 这三个 SDK 的 API 级对照（例如 wasm-cpp 的 `proxy_wasm::Context` 回调名、wasm-rust wrapper 的 trait 方法名）未逐个读源码核实，只确认了语言、构建入口与目录清单；② wasm17 示例在发起外部调用后**确切返回哪个 Action**——该页可见代码只印出 `types.ActionContinue`，暂停 / 恢复的权威表述在 wasm-go 页，引用要引后者。另需注意：外部 SDK 仓 `github.com/higress-group/wasm-go` 本机无工作树，运行时规则匹配的实现细节不在本页证据范围内（见 [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md) 的 Unverified）。
+
+## Non-AI Plugins
+
+AI 插件之外，仓库里还有一批非 AI 扩展，它们更能代表 Higress 作为通用 API 网关的请求处理机制。这里挑六个在源码里能完整读通、且分别落在不同阶段的插件，按"实现语言 / 阶段 / 优先级 / 核心机制"对照：
+
+| 插件 | 阶段 / 优先级 | 核心机制 |
+| --- | --- | --- |
+| `cluster-key-rate-limit` | 默认阶段 / 20 | Redis 集群固定窗口原子限流；支持 `global_threshold` 全局限流与 `rule_items` 规则限流 |
+| `ip-restriction` | 认证阶段 / 210 | CIDR 树黑白名单，按真实 IP 头或连接源 IP 判断，默认 403 |
+| `waf` | 授权阶段 / 330 | 复用 `coraza-proxy-wasm`（基于 ModSecurity/Coraza），可选 OWASP CRS，注册 RX/PM/SQLi/XSS wasilibs |
+| `traffic-tag` | 默认阶段 / 400 | 条件组（header/cookie/query，and/or）匹配后打标签 Header；另支持按权重随机分流 |
+| `cache-control` | 认证阶段 / 420 | 按路径后缀匹配命中后，补 `Expires` 与 `Cache-Control` 响应头 |
+| `frontend-gray` | 默认阶段 / 1000 | 前端灰度：按 cookie/header 灰度键、权重、规则决定版本，改请求路径与 `X-Higress-Tag` |
+
+### cluster-key-rate-limit
+
+它是独立插件，和 Ingress 注解 `route-limit-rps/rpm`、以及 `key-rate-limit` 三套并行，字段互不互通。源码里的几个硬实现：
+
+- 规则必须给出 `rule_name`，且 `global_threshold` 与 `rule_items` 至少要有一个，否则解析报错；限流窗口由 `query_per_second/minutes/hour/day` 四选一，缺省所有窗口直接报错。
+- 限流维度支持 `limit_by_header` / `_param` / `_consumer` / `_cookie` 与对应的 per 版本，另有 `limit_by_per_ip`，必须以 `from-header-` 开头或恰为 `from-remote-addr`。
+- Redis key 统一带 hash tag `{rule_name}`，保证多条规则的多键 Lua 操作在 Redis Cluster 下落到同一个 slot：全局限流 key 形如 `higress-cluster-key-rate-limit:{rule}:global_threshold:<窗口>`，规则限流 key 额外拼限流类型、窗口、key 名与实际值。
+- 请求阶段通过单个 Lua 脚本 `MultiKeyFixedWindowScript` 完成"check + incr"：先 `GET` 当前计数与 `TTL`，已超阈值时不 `INCR`，未超才 `INCR` 并在首次设置过期时间；响应阶段写入 `X-RateLimit-Limit` 与 `X-RateLimit-Remaining`。
+- 默认拒绝码 429、拒绝消息 `Too many requests`，可通过配置覆盖。
+
+### ip-restriction
+
+- 黑白名单互斥且不能同时为空：同时配置 `allow` 与 `deny`、或两者都为空，`parseConfig` 直接返回错误，属于插件配置阶段失败而非运行时失败。
+- IP 来源可配 `ip_source_type: header` 与 `ip_header_name`，默认读取 `X-Forwarded-For`；否则用连接源地址。
+- 名单用 `zmap/go-iptree` 的 `IPTree` 存 CIDR，允许 IPv4/IPv6 网段；拒绝默认状态码 403、默认消息 `Your IP address is blocked.`，`status` 必须大于 1 才会覆盖默认值。
+
+### waf
+
+`main.go` 本身极薄：注册 `wasilibs` 的 RX 正则、PM 多模式匹配、SQLi 与 XSS 四组能力，然后直接启动 `github.com/corazawaf/coraza-proxy-wasm` 的 `wasmplugin.PluginStart()`。也就是说规则解析、phase 调度、请求体检查都在 Coraza 侧，Higress 只负责配置字段透传：`useCRS` 默认 false，开启时加载 OWASP CRS v3.3.2；`secRules` 是 ModSecurity 规则字符串数组。它不是基于 Higress Go SDK 自己实现规则引擎的插件。
+
+### traffic-tag
+
+- 配置分两组：`condition_groups` 与 `weight_groups`。条件组包含 `headerName`、`headerValue`、`logic`（只允许 `and` / `or`）和 `conditions`，条件类型有 `header`、`cookie`、`query`（通过 URL 查询参数取键）；解析时任一字段缺失或 logic 非法都会直接报错。
+- 匹配用 `matchCondition` 逐组判断，命中后 `addTagHeader` 把该组的 `headerName: headerValue` 加到请求头，供后续 `traffic-split` 等插件按标签分流。
+- 权重组要求 `weight` 在 0~100 且累计不超过 100；解析期把累计值写进 `Accumulate`，请求期据此做随机分流。条件组与权重组都在 parse 阶段做结构校验；当前页不推断二者同时配置时的判定顺序，需回 `onHttpRequestHeaders` 核对。
+
+### cache-control
+
+- `suffix` 用 `|` 分隔扩展名，命中条件是请求路径（去掉 `?` 后的部分）以 `.<ext>` 结尾；`suffix` 为空表示全部命中。
+- `expires` 三种形态：`max` 写 `Expires: Thu, 31 Dec 2037 23:55:55 GMT` 与 `Cache-Control: max-age=315360000`；`epoch` 写 1970-01-01 与 `no-cache`；其它值按整数秒解析为 `max-age` 并计算绝对 `Expires`。
+- 它只追加响应头，不改变 Envoy 的缓存或压缩行为；放在认证阶段 420，是为了能在响应头发出前处理。
+
+### frontend-gray
+
+- 灰度键优先取 cookie 中的 `grayKey`，没有则退到同名请求头，再按 `graySubKey` 取子键；配置 `grayWeight` 或显式 `uniqueGrayTag` 时，用 cookie 派生唯一 ID 做权重分流。
+- 首页/HTML 请求与静态资源走不同判定：HTML 请求每次重新按规则算版本，非 HTML 请求若开启多版本支持则按请求路径匹配，否则沿用 cookie 中的前端版本。
+- 命中灰度后做三件事：写请求头 `X-Higress-Tag=<version>`，按 `rewrite.host` 改写 `:authority`，按 `rewrite.index` / `rewrite.file` 重写 `:path`；有 rewrite 时先 `DisableReroute()`，防止改 header 后重新路由。
+- 首页响应会被强制加上 `no-cache, no-store, max-age=0, must-revalidate`，避免 HTML 被缓存后灰度不生效。
+
+### wasm-cpp 认证与阻断族
+
+`plugins/wasm-cpp/extensions/` 里的这批插件不在 Go SDK 里，配置解析是各自手写的 JSON；以下按 v2.2.5 `plugin.cc` / `plugin.h` 核实：
+
+- **`key_auth`**：`consumers` 与 `credentials` **互斥**（同层同时出现或都不出现都解析失败）。`credentials` 模式要求 `keys` 非空，并在末尾自动追加保留 key **`X-HI-ORIGINAL-AUTH`**，用于把原始凭证透传给上游；`realm` 默认 `MSE Gateway`，`in_query` / `in_header` 默认都为 true，两者显式设为 false 会报 `at least one of 'in_query' and 'in_header' must set to true`。Consumer 未配 `keys` 时回退到全局 `keys` 规则（`need_global_keys`）。拒绝语义：key 无效返回 **401** `WWW-Authenticate: Key realm=<realm>`；key 有效但 consumer 不在 allow 集合返回 **403**，同样带 `Key realm=` 头。
+- **`basic_auth`**：同样禁止 `consumers` 与 `credentials` 混用；`encrypted` 默认 false。凭证含 `:` 时按 `user:pass` 原文接收并内部 Base64；不含 `:` 时只有 `encrypted=false` 且能 Base64 解码才接受，`encrypted=true` 时会报 `colon not found in encrypted credential`。`realm` 默认 `MSE Gateway`，至少需要一条凭证。缺认证信息 **401**、凭证错误 **401**、consumer 未被 allow 允许 **403**，均带 `Basic realm=<realm>`。
+- **`jwt_auth`**：`consumers` 必须非空，每个 consumer 必须有唯一 `name` 与 `jwks`（用 `google::jwt_verify::Jwks::createFrom` 解析，非法 JWKS 直接使配置解析失败）；`issuer` 会被当作 `iss` 期望值合入 `claims` 校验。取 token 的默认来源是 `Authorization: Bearer ` 头（`from_headers`）、query 参数 `access_token`（`from_params`），`from_cookies` 默认空；consumer 显式配置任一类来源会整体替换默认集合。默认 `clock_skew_seconds=60`、`keep_token=true`，`claims_to_headers` 支持字符串与 uint64 数字 claim，`override` 默认 true。规则级 `enable_headers` 可指定放行的 header。
+- **`request_block`**：`blocked_code` 默认 **403**、`blocked_message` 默认空串、`case_sensitive` 默认 true（false 时会把规则小写化后匹配）；支持 `block_urls`（子串包含）、`block_exact_urls`、`block_regexp_urls`（编译 RE2 风格正则）、`block_headers`、`block_bodys` 及别名 `block_bodies`（body 规则命中才读 body，上限 `MAX_BODY_SIZE = 32 MiB`）；五类规则全空只打 `there is no block rules` 警告。
+- **`key_rate_limit`**：进程内令牌桶（`bucket.cc` / `onTick()` 补充），`limit_keys` 非空；窗口是 `query_per_second` / `query_per_minute` / `query_per_hour` / `query_per_day` 四选一；`limit_by_header` 与 `limit_by_param` **只能设一个**（同时非空报 `only one of 'limit_by_param' and 'limit_by_header' can be set`）；超限返回 **429**，body `rate_limited`、消息 `Too many requests`。它与 Redis 版的 `cluster-key-rate-limit`、Ingress 注解 `route-limit-*` 是三套独立实现。
 
 ## AI Plugins
 
@@ -283,11 +353,13 @@ Higress 的 17 款 AI 插件分布在一个**三层模型**里，把三层混为
 
 三层模型里的控制台路由层与 HiMarket 平台都不是插件，但它们的落盘形态常被误判成"某个 AI 网关 CRD"或"网关自带组件"。本段一处从 `higress-console` 源码坐实、一处界定本地检索范围，把边界钉死。
 
-**AI 路由管理落成 ConfigMap，不是 CRD**。控制台"AI 路由管理"的核心定义（`AiRoute`：域名、模型匹配方式、请求消费者等）在 `higress-console` v2.2.5 里落盘为 K8s 原生 **ConfigMap**：`KubernetesModelConverter.aiRoute2ConfigMap` 把整个 `AiRoute` 序列化进 `ConfigMap.data`、命名为 `AI_ROUTE_PREFIX + routeName` 并打 `CONFIG_MAP_TYPE_VALUE_AI_ROUTE` 标签（`KubernetesModelConverter.java:320-365`），写回走 `AiRouteServiceImpl.java:136-139` 的 `createConfigMap` 与 `:192-195` 的 `replaceConfigMap`。**模型级降级配置单独落成 `EnvoyFilter`**（`AiRouteServiceImpl` 的 `createEnvoyFilter` / `replaceEnvoyFilter`，`V1alpha3EnvoyFilter`），**路由上挂的 AI 插件实例落成 `WasmPlugin`**（`WasmPluginInstance`，scope `ROUTE` / `SERVICE`）。所以"AI 路由管理 = 某个 AI 网关 CRD"不成立——主对象是无类型 ConfigMap，仅降级与插件实例走标准 Istio 资源。功能面见 [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)。
+**AI 路由管理落成 ConfigMap，不是 CRD**。控制台"AI 路由管理"的核心定义（`AiRoute`：域名、模型匹配方式、请求消费者等）在 `higress-console` v2.2.5 里落盘为 K8s 原生 **ConfigMap**：`KubernetesModelConverter.aiRoute2ConfigMap` 把整个 `AiRoute` 序列化进 `ConfigMap.data`、命名为 `AI_ROUTE_PREFIX + routeName` 并打 `CONFIG_MAP_TYPE_VALUE_AI_ROUTE` 标签（`KubernetesModelConverter.java`），写回走 `AiRouteServiceImpl.java` 的 `createConfigMap` 与 `replaceConfigMap`。**模型级降级配置单独落成 `EnvoyFilter`**（`AiRouteServiceImpl` 的 `createEnvoyFilter` / `replaceEnvoyFilter`，`V1alpha3EnvoyFilter`），**路由上挂的 AI 插件实例落成 `WasmPlugin`**（`WasmPluginInstance`，scope `ROUTE` / `SERVICE`）。所以"AI 路由管理 = 某个 AI 网关 CRD"不成立——主对象是无类型 ConfigMap，仅降级与插件实例走标准 Istio 资源。功能面见 [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)。
 
 **HiMarket 的计量计费不在 Higress 仓内**。已在本地三仓 `higress` / `higress-console` / `higress-standalone` 检索，HiMarket 平台实现不在其中，主仓仅保留文档引用；因此"计量计费由哪个组件承载、能否脱离 Higress 使用"无法由本地源码坐实，属跨仓库运行时问题，不作为网关插件层的事实写入。HiMarket 与网关插件的编排关系见 [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)。
 
 ### Provider Adaptation (ai-proxy)
+
+> 这一节是配置字段与文档口径的速查；插件内部一次请求的四段回调、能力接口分派、Claude 自动改道与 failover/retry 的 SharedData 机制，见 [AI Proxy](/docs/CS/Framework/Higress/AI_Proxy.md)。
 
 `ai-proxy` 是默认阶段、priority 100 的插件，定位"基于 OpenAI API 契约的 AI 代理"。**协议转换靠路径后缀匹配 + 零配置自动检测，不需要用户声明 protocol**：
 
@@ -297,7 +369,7 @@ Higress 的 17 款 AI 插件分布在一个**三层模型**里，把三层混为
 | `/v1/messages` | 按 Claude Messages API 解析；**若目标厂商原生支持 Claude 协议则直接转发，否则先转成 OpenAI 协议再转发** |
 | `/v1/embeddings` | 按 OpenAI 向量协议解析后转换 |
 
-`protocol` 字段只有两个取值：`openai`（默认）与 `original`（使用厂商原始接口契约）。真正的"逃生口"是 `capabilities`（map of string）——**部分 provider 的某些能力原生就兼容 openai/v1 格式，配置后直接透传、绕过重写**，key 是厂商协议能力、value 是真实 api path，当前支持 5 项：`openai/v1/chatcompletions`、`openai/v1/embeddings`、`openai/v1/imagegeneration`、`openai/v1/audiospeech`、`cohere/v1/rerank`。
+`protocol` 字段只有两个取值：`openai`（默认）与 `original`（使用厂商原始接口契约）。`capabilities`（map of string）在源码里是 **`ApiName → 真实 api path` 的映射表**：provider 请求头阶段用它覆盖 `:path`，`IsSupportedAPI` 用它判断 `/v1/messages` 能否原生直发；**它不是“跳过 body 重写”的开关**（是否改写由 `protocol` 与 provider 实现的转换接口决定，详见 [AI Proxy](/docs/CS/Framework/Higress/AI_Proxy.md)）。文档示例列出 5 项：`openai/v1/chatcompletions`、`openai/v1/embeddings`、`openai/v1/imagegeneration`、`openai/v1/audiospeech`、`cohere/v1/rerank`。
 
 厂商用 `type` 指定，文档正文以"X 所对应的 type 为 Y"逐字给出 **31 个**：`openai`、`azure`、`moonshot`、`qwen`、`baichuan`、`yi`、`zhipuai`、`deepseek`、`groq`、`grok`、`openrouter`、`fireworks`、`baidu`、`ai360`、`github`、`mistral`、`minimax`、`claude`、`ollama`、`hunyuan`、`stepfun`、`cloudflare`、`spark`、`gemini`、`deepl`、`cohere`、`together-ai`、`dify`、`vertex`、`bedrock`、`triton`；另有 `doubao`、`coze` **只出现在用法示例 YAML 里、没有独立条目**，合计文档层面出现 33 个 type 字符串。带特配字段的例子：`ollama` 必填 `ollamaServerHost` / `ollamaServerPort`（默认 11434）；`triton` 有 `modelVersion` / `tritonDomain` / `tritonModelVersion`。**注意这是文档收录数，不是源码 provider 数**（本次无法回源码核对，见 Unverified）。
 
@@ -312,45 +384,49 @@ Higress 的 17 款 AI 插件分布在一个**三层模型**里，把三层混为
 | 名字 | 在哪一层 | 摘除 / 重试的对象 | 关键字段与默认值 |
 | --- | --- | --- | --- |
 | `apiTokens` | 插件 | 多个凭证之间**随机选取** | 文档原文是"插件会在请求时随机进行选择"，**不是轮询 / round-robin**；部分厂商只支持单个 token |
-| `failover` | 插件 | **apiToken**（同厂商内换 key） | `failureThreshold` 3 / `successThreshold` 1 / `healthCheckInterval` 5000ms / `healthCheckTimeout` 5000ms / `failoverOnStatus` `["4.","5."]`；**启用时 `healthCheckModel` 必填** |
-| `retryOnFailure` | 插件 | 同一请求立即重试 | `maxRetries` 1 / `retryTimeout` 30000ms / `retryOnStatus` `["4.","5."]`；**目前仅支持非流式请求** |
+| `failover` | 插件 | **apiToken**（同厂商内换 key） | `failureThreshold` 3 / `successThreshold` 1 / `healthCheckInterval` 5000ms / `healthCheckTimeout` 5000ms / `failoverOnStatus` `["4.","5."]`；**`healthCheckModel` 与 `cooldownDuration` 至少配一个**（源码 `failover.Validate`；只配冷却时间则到期自动恢复、不探活） |
+| `retryOnFailure` | 插件 | 同一请求立即重试 | `maxRetries` 1 / `retryTimeout` 30000ms / `retryOnStatus` `["4.","5."]`；文档口径**仅支持非流式请求**（源码挂在响应头阶段 `OnRequestFailed`，未发现显式 stream 门禁，`isNotStreamingResponse` 无调用点，详见 [AI Proxy](/docs/CS/Framework/Higress/AI_Proxy.md)） |
 | 模型级 Fallback | **控制台路由层** | **换一个模型 / 换一个服务** | 入口是"AI 路由管理 → 为路由进行降级配置"，文档口径"当请求目标服务失败（如限流、访问失败等）时，降级到阿里云 `qwen-turbo` 模型" |
 
 同一个 `failover` 在控制台侧的形态是"AI 服务提供者管理 → 每个服务提供商单独配令牌降级策略"。也就是说：**换 key 在插件里配，换模型只能在控制台配**，两者没有重叠字段。
 
 ### Load Balancing over Models (ai-load-balancer)
 
-`ai-load-balancer` 是本页唯一**没有文档站页面**的插件（文档 URL 取不到正文、`llms.txt` 索引里也没有），只存在于仓库 `plugins/wasm-go/extensions/ai-load-balancer/` 的 README 中。其字段口径最早取自 main 分支 README，现已用本地 v2.2.5 tag 源码坐实——`main.go:47-58` 的 `lb_type`/`lb_policy` 常量枚举 + 五个策略子目录 `cluster_hash`/`cluster_metrics`/`endpoint_metrics`/`global_least_request`/`prefix_cache` 全部存在，信源层级提升为源码核实。顶层三字段 `lb_type`（`endpoint` | `cluster`，空值回退 `endpoint`，见 `main.go:63-65`）/ `lb_policy`（必填）/ `lb_config`（必填），README 要求网关版本 >= v2.1.5。
+> 这一节只列策略与字段；五种策略各自的回调时序、vLLM 指标过滤树、Redis Lua 选主、prefix_cache 的轮次哈希链与 cluster_metrics 打分公式，见 [AI Load Balancer](/docs/CS/Framework/Higress/AI_Load_Balancer.md)。
+
+`ai-load-balancer` 是本页唯一**没有文档站页面**的插件（文档 URL 取不到正文、`llms.txt` 索引里也没有），只存在于仓库 `plugins/wasm-go/extensions/ai-load-balancer/` 的 README 中。其字段口径最早取自 main 分支 README，现已用本地 v2.2.5 tag 源码坐实——`main.go` 的 `lb_type`/`lb_policy` 常量枚举 + 五个策略子目录 `cluster_hash`/`cluster_metrics`/`endpoint_metrics`/`global_least_request`/`prefix_cache` 全部存在，信源层级提升为源码核实。顶层三字段 `lb_type`（`endpoint` | `cluster`，空值回退 `endpoint`，见 `main.go`）/ `lb_policy`（必填）/ `lb_config`（必填），README 要求网关版本 >= v2.1.5。
 
 | `lb_policy` | 属于 | 语义 |
 | --- | --- | --- |
 | `global_least_request` | endpoint | 基于 Redis 的全局最小请求数（在途计数 ±1） |
 | `prefix_cache` | endpoint | **按 prompt 前缀匹配选后端节点以复用 KV Cache**，miss 时静默回落到 `global_least_request`；`redisKeyTTL` 默认 1800s |
-| `endpoint_metrics`（含兼容别名 `metrics_based`） | endpoint | 读 LLM 服务自己暴露的 metrics，`metric_policy` 取 `default`（即 gateway-api-inference-extension 算法实现）/ `least` / `most`，配 `target_metric`（示例用 `vllm:num_requests_waiting`、`vllm:num_requests_running`）与 `rate_limit`（默认 1）。**`metrics_based` 是 `main.go:55` 标注的废弃兼容名（`MetricsBasedEndpointDeprecated`，解析时与 `endpoint_metrics` 同分支），不是独立策略** |
+| `endpoint_metrics`（含兼容别名 `metrics_based`） | endpoint | 读 LLM 服务自己暴露的 metrics，`metric_policy` 取 `default`（即 gateway-api-inference-extension 算法实现）/ `least` / `most`，配 `target_metric`（示例用 `vllm:num_requests_waiting`、`vllm:num_requests_running`）与 `rate_limit`（默认 1）。**`metrics_based` 是 `main.go` 标注的废弃兼容名（`MetricsBasedEndpointDeprecated`，解析时与 `endpoint_metrics` 同分支），不是独立策略** |
 | `cluster_metrics` | cluster | 跨服务负载，`mode` 取 `LeastBusy` / `LeastTotalLatency` / `LeastFirstTokenLatency` / `AdaptiveScore` |
 | `cluster_hash` | cluster | 读指定请求头做 **FNV-1a** 一致性 hash 固定到同一 cluster |
 
-三条必须一起写的注意事项：~~**README 自身矛盾**~~（**已证伪**）——清单写 `endpoint_metrics`、示例写 `metrics_based` 只是命名差异：`metrics_based` 是 `main.go:55` 标注的废弃兼容名（`MetricsBasedEndpointDeprecated`），解析走与 `endpoint_metrics` 完全相同的分支，**照抄清单或示例结果等价**，不存在"不同结果"；**`cluster_hash` 是硬失败**——所有 `weight` 之和必须为 100，且请求缺少 `hash_header`（默认 `x-mse-consumer`）时插件**直接返回 403**，不是静默降级（与 README 一致）；**`AdaptiveScore` 已随 v2.2.5 进 `cluster_metrics.mode`**（README_EN:219/246 列出 `[LeastBusy, LeastTotalLatency, LeastFirstTokenLatency, AdaptiveScore]`，源码子目录 `cluster_metrics/` 佐证），其失败率只用插件实例生命周期内的累计值，README 明写"目前不使用时间窗口或衰减"，即重启实例就清零，别当熔断器历史用；它开启 `global_inflight_enabled` 后靠 Redis Lua 原子选服务，**Redis 异常时降级到本地打分、不阻断请求**。
+三条必须一起写的注意事项：~~**README 自身矛盾**~~（**已证伪**）——清单写 `endpoint_metrics`、示例写 `metrics_based` 只是命名差异：`metrics_based` 是 `main.go` 标注的废弃兼容名（`MetricsBasedEndpointDeprecated`），解析走与 `endpoint_metrics` 完全相同的分支，**照抄清单或示例结果等价**，不存在"不同结果"；**`cluster_hash` 是硬失败**——所有 `weight` 之和必须为 100，且请求缺少 `hash_header`（默认 `x-mse-consumer`）时插件**直接返回 403**，不是静默降级（与 README 一致）；**`AdaptiveScore` 已随 v2.2.5 进 `cluster_metrics.mode`**（README_EN/246 列出 `[LeastBusy, LeastTotalLatency, LeastFirstTokenLatency, AdaptiveScore]`，源码子目录 `cluster_metrics/` 佐证），其失败率只用插件实例生命周期内的累计值，README 明写"目前不使用时间窗口或衰减"，即重启实例就清零，别当熔断器历史用；它开启 `global_inflight_enabled` 后靠 Redis Lua 原子选服务，**Redis 异常时降级到本地打分、不阻断请求**。
 
 关闭 `ai-load-balancer` 后策略不是"退化为轮询"，而是退化为服务本身内置策略集合（轮询、本地最小请求数、随机、一致性 hash）。
 
 > [!NOTE]
-> **`higress.io/load-balance` 注解是集群级简单 LB，不能做模型级负载均衡**——这点从源码坐实，且与本段插件强相关。它是控制面 Ingress 注解（`pkg/ingress/kube/annotations/loadbalance.go:25,142-153`），解析后翻译成 Istio `TrafficPolicy.LoadBalancer.Simple`（即 Envoy 集群级简单 LB），与 `ai-load-balancer` wasm 插件的模型级加权（`endpoint_metrics` / `cluster_hash` / `AdaptiveScore`）是**完全不同的两层**。取值集合来自 Istio `LoadBalancerSettings_SimpleLB` 枚举（`istio.io/api` 的 `v1.27.1` 分支，fork 内 `pilot/pkg` 对 `ROUND_ROBIN` / `LEAST_CONN` / `RANDOM` / `PASSTHROUGH` 四常量均有引用），**大小写不敏感**（源码 `strings.ToUpper`）：有效值为 `ROUND_ROBIN`（默认，且**无效值会静默 fallback 到它**——`SimpleLB_value[lb]` 对未命中 key 返回 int32 零值 0，不报错）、`LEAST_CONN`、`RANDOM`、`PASSTHROUGH`；另有特判值 `MCP-SSE`（非 LB 算法，触发 McpSse 会话保持开关，见 [Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md)）。解析优先级需注意：**若 `affinity` / `session-cookie-name` / `session-cookie-path` 任一存在 → cookie 一致性 hash（忽略 `load-balance` 值）；否则若 `upstream-hash-by` 存在 → 按 header / query / 源 IP 的一致性 hash（同样忽略 `load-balance` 值）；否则才读 `load-balance` 本身**。⇒ 想做模型级加权必须装 `ai-load-balancer` 插件，仅靠注解最多到集群级轮询 / 最小连接 / 随机 / 透传。
+> **`higress.io/load-balance` 注解是集群级简单 LB，不能做模型级负载均衡**——这点从源码坐实，且与本段插件强相关。它是控制面 Ingress 注解（`pkg/ingress/kube/annotations/loadbalance.go`），解析后翻译成 Istio `TrafficPolicy.LoadBalancer.Simple`（即 Envoy 集群级简单 LB），与 `ai-load-balancer` wasm 插件的模型级加权（`endpoint_metrics` / `cluster_hash` / `AdaptiveScore`）是**完全不同的两层**。取值集合来自 Istio `LoadBalancerSettings_SimpleLB` 枚举（`istio.io/api` 的 `v1.27.1` 分支，fork 内 `pilot/pkg` 对 `ROUND_ROBIN` / `LEAST_CONN` / `RANDOM` / `PASSTHROUGH` 四常量均有引用），**大小写不敏感**（源码 `strings.ToUpper`）：有效值为 `ROUND_ROBIN`（默认，且**无效值会静默 fallback 到它**——`SimpleLB_value[lb]` 对未命中 key 返回 int32 零值 0，不报错）、`LEAST_CONN`、`RANDOM`、`PASSTHROUGH`；另有特判值 `MCP-SSE`（非 LB 算法，触发 McpSse 会话保持开关，见 [Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md)）。解析优先级需注意：**若 `affinity` / `session-cookie-name` / `session-cookie-path` 任一存在 → cookie 一致性 hash（忽略 `load-balance` 值）；否则若 `upstream-hash-by` 存在 → 按 header / query / 源 IP 的一致性 hash（同样忽略 `load-balance` 值）；否则才读 `load-balance` 本身**。⇒ 想做模型级加权必须装 `ai-load-balancer` 插件，仅靠注解最多到集群级轮询 / 最小连接 / 随机 / 透传。
 
-**`prefix_cache` 与 `ai-cache` 是完全不同的两件事**，尽管名字都带 cache：前者选 pod（复用后端 LLM 的 KV Cache），后者直接短路 LLM 调用。
+**`prefix_cache` 与 `ai-cache` 是完全不同的两件事**，尽管名字都带 cache：前者选 pod（复用后端 LLM 的 KV Cache），后者直接短路 LLM 调用。另外源码里 `prefix_cache` 与 `global_least_request` **共用同一个 Redis 计数 hash key**（`higress:global_least_request_table:{route}:{cluster}`），同 route 混用会读写同一份在途计数；`endpoint_metrics` 的 `rate_limit` 默认 1.0 由于占比最大就是 1.0、判断又是严格大于，**默认值下溢出逻辑永不触发**，要配小于 1 才生效。
 
 ### Metering, Rate Limit and Quota
 
-`ai-token-ratelimit`（默认阶段、priority 600）基于 Redis 实现，两种模式互斥：`global_threshold`（规则级全局限流）与 `rule_items`（Key 级动态限流），外加必填的 `rule_name` 与 `redis`。**限流粒度只有四个时间档**：`token_per_second` / `token_per_minute` / `token_per_hour` / `token_per_day`——**没有 week / month，也没有区分输入 / 输出 token 的字段**（这正是它与 `ai-quota` 的分工缺口）。key 来源共 9 种：`limit_by_header` / `limit_by_param` / `limit_by_consumer` / `limit_by_cookie`，以及逐键分别计数的 `limit_by_per_header` / `per_param` / `per_consumer` / `per_cookie` / `per_ip`（**不存在裸 `limit_by_ip`**；per_ip 取值 `from-header-<名>` 或 `from-remote-addr`）。`limit_keys[].key` 支持 `regexp:` 前缀与 `*`。`rejected_code` 默认 429、`rejected_msg` 默认 `Too many requests`。Redis key 拼装口径是"规则名称 + 限流类型 + 限流 key 名称 + 限流 key 实际值"。
+`ai-token-ratelimit`（默认阶段、priority 600）基于 Redis 实现：`global_threshold`（规则级全局限流）与 `rule_items`（Key 级动态限流）**可同时配置，所有命中的规则都参与评估、任一触发即拒绝**（源码 `collectMatchedRules` 先放全局规则、再按数组顺序放全部命中 rule_item，一次多键 Lua 全量读检查），外加必填的 `rule_name` 与 `redis`。**限流粒度只有四个时间档**：`token_per_second` / `token_per_minute` / `token_per_hour` / `token_per_day`——**没有 week / month，也没有区分输入 / 输出 token 的字段**（这正是它与 `ai-quota` 的分工缺口）。key 来源共 9 种：`limit_by_header` / `limit_by_param` / `limit_by_consumer` / `limit_by_cookie`，以及逐键分别计数的 `limit_by_per_header` / `per_param` / `per_consumer` / `per_cookie` / `per_ip`（**不存在裸 `limit_by_ip`**；per_ip 取值 `from-header-<名>` 或 `from-remote-addr`）。`limit_keys[].key` 在 per 类型下**只接受 `regexp:` 前缀或 `*`**（字面值直接报配置错误，精确匹配改用非 per 类型）；`per_ip` 的 IP/CIDR 写在 `limit_keys`。`rejected_code` 默认 429、`rejected_msg` 默认 `Too many requests`，拒绝时带响应头 `X-TokenRateLimit-Reset`。Redis key 为 `higress-token-ratelimit:{rule_name}:global_threshold:{window}` 或 `higress-token-ratelimit:{rule_name}:{limit_type}:{window}:{key}:{value}`，`{rule_name}` hash tag 用于 Redis Cluster 同槽，旧计数器不兼容。请求阶段只做 `current > threshold` 读检查、响应流结束才按 usage 累加，并发存在先放行后结算窗口。完整的 Lua、匹配与边界见 [AI Token Ratelimit](/docs/CS/Framework/Higress/AI_Token_Ratelimit.md)。
 
-`ai-quota`（默认阶段、priority 750）管的是**总额**：给特定 consumer 分配固定 quota，并提供查询 / 刷新 / 增减三类管理动作（`admin_consumer` 必填、`admin_path` 默认 `/quota`、`redis_key_prefix` 默认 `chat_quota:`）。它有两个硬前置，文档原话："需要配合认证插件比如 `key-auth`、`jwt-auth` 等获取认证身份的 consumer 名称，同时**需要配合 `ai-statistics` 插件获取 AI Token 统计信息**"。
+`ai-quota`（默认阶段、priority 750）管的是**总额**：给特定 consumer 分配固定 quota，并提供查询 / 刷新 / 增减三类管理动作（`admin_consumer` 必填、`admin_path` 默认 `/quota`、`redis_key_prefix` 默认 `chat_quota:`、`enable_path_suffixes` 默认 `/v1/chat/completions` 与 `/v1/messages`）。硬前置只有**认证插件注入 consumer 名**（请求头 `x-mse-consumer`，缺失 401，空串 403）；README 说“还需要配合 `ai-statistics` 获取 AI Token 统计信息”，但源码实际直接调 `pkg/tokenusage.GetTokenUsage` 解析响应 usage，与 `ai-statistics` 无运行时依赖。管理路径固定为 `/v1/chat/completions` + `admin_path`（`/refresh`、`/delta`、裸路径查询），`/refresh` 与 `/delta` 读**表单 body** 不是 JSON；completion 请求进站只 `GET` 检查 `quota > 0`（Redis 报错按无额度 403，fail-close），响应结束才按 `input+output` `DECRBY` 一次，无预占、可扣成负值。完整链路见 [AI Quota](/docs/CS/Framework/Higress/AI_Quota.md)。
 
 于是这几个插件是**共生关系而不是可独立使用**：`ai-quota` 不认身份（consumer 来自认证插件），但**自己通过共享库 `pkg/tokenusage` 从响应体解析并计量 token**、并写自有 Redis（`chat_quota:` 前缀）；`ai-token-ratelimit` 同理自解 token、写 `higress-token-ratelimit:` 前缀 Redis。三者**与 `ai-statistics` 无运行时数据耦合**——它只是纯观测插件（见下方 AI Observability 段 NOTE）。
 
 > [!WARNING]
-> 两个后果经常被忽略。① **`rule_items` 是命中第一条即停**（官方"后续规则不再执行"），不是所有命中规则叠加生效——部分二手博客称"混合配置时所有命中规则叠加、任一触发即 429"，与官方正文直接冲突。② **`ai-cache` 落在默认阶段 priority 800，晚于 `ai-token-ratelimit`（默认 600）与 `ai-quota`（默认 750）**——请求必然先过限流与配额、再进语义缓存，缓存命中省的是后端算力、不绕过限流/配额计数；不要写"缓存命中使限流失效"。（旧表曾把 `ai-cache` 误标为认证阶段 10，结论正好相反。）
+> 两个后果经常被忽略。① **`rule_items` 不是命中第一条即停**：v2.2.5 源码已改为所有命中规则都评估、任一触发即 429，且 `global_threshold` 与 `rule_items` 可同时配置（源码 `collectMatchedRules` 汇总全部命中项，一次多键 Lua 检查；README 同步声明该行为变更且无版本号变化）。② **`ai-cache` 落在默认阶段 priority 800，晚于 `ai-token-ratelimit`（默认 600）与 `ai-quota`（默认 750）**——请求必然先过限流与配额、再进语义缓存，缓存命中省的是后端算力、不绕过限流/配额计数；不要写"缓存命中使限流失效"。（旧表曾把 `ai-cache` 误标为认证阶段 10，结论正好相反。）
 
 ### Semantic Cache (ai-cache)
+
+> 这一节是配置字段与文档口径的速查；一次请求如何先挂起、Redis 精确命中如何短路、语义检索为何总走 embedding、流式 SSE 如何逐块解析落库，以及默认阈值的真实方向，见 [AI Cache](/docs/CS/Framework/Higress/AI_Cache.md)。
 
 `ai-cache` 在默认阶段、priority 800（注意它**晚于** `ai-token-ratelimit` 600 / `ai-quota` 750，请求先过限流配额再进缓存，并非"最早介入"），**默认配置即可缓存 OpenAI 协议结果，支持流式与非流式**。它用同一个插件承载两种缓存，靠 `enableSemanticCache`（默认 true）切换；关闭即"使用字符串匹配的方式查找缓存，此时需要配置 `cache` 服务"。缓存键策略 `cacheKeyStrategy` 取 `lastQuestion`（默认）/ `allQuestions` / `disabled`。
 
@@ -366,13 +442,13 @@ cache:     { type: redis, serviceName: ..., cacheTTL: 0, cacheKeyPrefix: "higres
 ```
 
 > [!WARNING]
-> **相似度阈值的字段名与默认值组合起来是不可用的**：真名是 `vector.threshold`（float64，默认 **1000**）配 `vector.thresholdRelation`（默认 **`lt`**）。而文档自己给的语义是"Cosine 与 DotProduct 值越大越相似 → 应选 `gt`"。也就是说对最常见的两种度量，**默认值等于永远不命中**——不显式配这两个字段就等于没开语义缓存。这是"照抄最小配置但结果静默不生效"的典型坑，值得单独记。
+> **相似度阈值的字段名与默认值组合起来是不可用的**：真名是 `vector.threshold`（float64，默认 **1000**）配 `vector.thresholdRelation`（默认 **`lt`**）。而文档自己给的语义是"Cosine 与 DotProduct 值越大越相似 → 应选 `gt`"。源码比较函数对 `lt` 是 `score < threshold`，所以 **默认 `1000 + lt` 对 0~1 的余弦分数几乎恒为真（几乎必命中，等于乱命中）**，而不是"永远不命中"；反过来若照文档改成 `gt` 却保留阈值 1000，才会永不命中。两种错法都会让语义缓存静默失效。
 
-命中后不调后端、也不产生真实 token 消耗：响应由 `responseTemplate` / `streamResponseTemplate` 直接拼出，默认模板的 `id` 是 `"ai-cache.hit"`、`finish_reason: "stop"`、**`usage` 三项 token 全为 0**（流式模板自带 `data:[DONE]`）。若下游按 usage 计费或统计，缓存命中会表现为"零 token 消耗"，写"缓存省 token"时要说清省的是后端算力还是计费。逃生开关：请求头 `x-higress-skip-ai-cache: on` 让当前请求**既不读也不写**缓存。GJSON 路径可自定义提取位置：`cacheKeyFrom`（默认 `messages.@reverse.0.content`）、`cacheValueFrom`、`cacheStreamValueFrom`、`cacheToolCallsFrom`。向量库支持 Chroma / DashVector / ElasticSearch（额外 `esUsername` / `esPassword`）/ Milvus / Pinecone / Qdrant / Weaviate；embedding 支持 OpenAI / Ollama / 讯飞星火（`appId` / `apiSecret`）/ TextIn（`textinAppId` / `textinSecretCode` / `textinMatryoshkaDim`）/ Hugging Face / Cohere。
+命中后不调后端、也不产生真实 token 消耗：响应由 `responseTemplate` / `streamResponseTemplate` 直接拼出，默认模板的 `id` / `model` 都是 `"from-cache"`、`finish_reason: "stop"`、**`usage` 三项 token 全为 0**（流式模板自带 `data:[DONE]`）；`ai-cache.hit` 只是 `SendHttpResponseWithDetail` 传给 Envoy 的 detail，不在响应体里。若下游按 usage 计费或统计，缓存命中会表现为"零 token 消耗"，写"缓存省 token"时要说清省的是后端算力还是计费。逃生开关：请求头 `x-higress-skip-ai-cache: on` 让当前请求**既不读也不写**缓存。GJSON 路径可自定义提取位置：`cacheKeyFrom`（默认 `messages.@reverse.0.content`）、`cacheValueFrom`、`cacheStreamValueFrom`、`cacheToolCallsFrom`。向量库支持 Chroma / DashVector / ElasticSearch（额外 `esUsername` / `esPassword`）/ Milvus / Pinecone / Qdrant / Weaviate；embedding 支持 OpenAI / Ollama / 讯飞星火（`appId` / `apiSecret`）/ TextIn（`textinAppId` / `textinSecretCode` / `textinMatryoshkaDim`）/ Hugging Face / Cohere。
 
 ### Safety and Masking
 
-`ai-security-guard`（默认阶段、priority 300）**没有 block / mask / audit 三种处置动作**。它的配置面是 `checkRequest`（默认 false）/ `checkResponse`（默认 false）两个开关加 `denyCode` / `denyMessage`，**只有"合规检查 + 拒绝"一种处置**，既没有"脱敏放行"也没有"只记录不拦截"；**脱敏属于另一个插件 `ai-data-masking`**。两个隐性代价：`checkResponse` 生效时**会使流式响应变成非流式**；`denyCode` **默认是 200 而不是 4xx**（`denyMessage` 默认返回一个 OpenAI 格式、内容为"阿里云内容安全的建议回答"的响应）——用状态码判断是否被拦截会全部漏判。其余字段：`requestCheckService` 默认 `llm_query_moderation`、`responseCheckService` 默认 `llm_response_moderation`、`requestContentJsonPath` 默认 `messages.@reverse.0.content`、`responseContentJsonPath` 默认 `choices.0.message.content`、`responseStreamContentJsonPath` 默认 `choices.0.delta.content`。
+`ai-security-guard`（默认阶段、priority 300）的配置面是 `checkRequest`（默认 false）/ `checkResponse`（默认 false）两段开关；**源码 v2.2.5 里确实有脱敏路径，但只在 `MultiModalGuard` / `MultiModalGuardForBase64` 下生效**：`riskAction` 与六个分维度动作（`sensitiveDataAction` 等）都只允许 `block` / `mask`，其中 `mask` 只对 `sensitiveData` 维度有效、其他维度配置 `mask` 会被降级为 `block`；默认的 `TextModerationPlus` 只比总 `riskLevelBar`，没有 mask 分支。三种处置说法里的 **audit（只记录不拦截）在源码中不存在**。两个隐性代价：`checkResponse` 对 `text/event-stream` 走的是 `NeedPauseStreamingResponse` + 逐块注入，**不会把流式变成非流式**，只会在攒批送检期间暂停；`denyCode` **默认是 200 而不是 4xx**，`denyMessage` 为空时回退 `很抱歉，我无法回答您的问题`（不是“阿里云内容安全的建议回答”）——用状态码判断是否被拦截会全部漏判。其余字段：`requestCheckService` 默认 `llm_query_moderation`、`responseCheckService` 默认 `llm_response_moderation`、`requestContentJsonPath` 默认 `messages.@reverse.0.content`、`responseContentJsonPath` 默认 `choices.0.message.content`、`responseStreamContentJsonPath` 默认 `choices.0.delta.content`；审核异常默认 fail-open。完整的请求/响应分段、SSE 攒批、五级动作优先级与三种拒绝外壳见 [AI Security Guard](/docs/CS/Framework/Higress/AI_Security_Guard.md)。
 
 它是**强绑定阿里云内容安全（Green）服务**的：`serviceName` / `servicePort` / `accessKey` / `secretKey` 必填，`serviceHost` 的说明就是"阿里云内容安全 endpoint 的域名"。开源 Higress 换检测方要走文档里"指定自定义内容安全检测服务"那条示例。同类绑定还有 `ai-rag`（对接阿里云向量检索服务）与 `ai-proxy` 的 `reasoningContentMode`（仅通义千问）。
 
@@ -380,7 +456,9 @@ cache:     { type: redis, serviceName: ..., cacheTTL: 0, cacheKeyPrefix: "higres
 
 ### MCP Hosting (mcp-server plugin)
 
-`mcp-server` Wasm 插件（默认阶段、priority 30）定位"无需编写代码，将现有 REST API 转换为 AI 助手可调用的工具"，并复用网关的统一认证 / 鉴权 / 限流 / 可观测。`server.type` 只有两个取值且**默认是 `rest`**（REST-to-MCP：网关自己实现 MCP 协议端点，把 `tools/call` 翻译成对后端 REST API 的 HTTP 调用，需写 `tools` / `requestTemplate` / `responseTemplate`）；`mcp-proxy` 才是代理后端已有的 MCP server，此时 `server.mcpServerURL` 与 `server.transport` 必填，`transport` 取 `http`（StreamableHTTP，新协议）或 `sse`（旧协议），**不写 tools 就代理后端全部工具**。内置 MCP 服务器（文档举例 `quark-search`）只需填 `server.name`、无需配 tools。工具白名单 `allowTools` 不填即允许全部；另有**动态工具权限**——通过请求头下发白名单，规则是 header 不存在或为空串时用配置的 `allowTools`、为纯空白串（如 `"  ,  ,  "`）时**禁止全部**、有值时与 `allowTools` **取交集**。
+`mcp-server` Wasm 插件（默认阶段、priority 30）定位"无需编写代码，将现有 REST API 转换为 AI 助手可调用的工具"，并复用网关的统一认证 / 鉴权 / 限流 / 可观测。`server.type` 只有两个取值且**默认是 `rest`**（REST-to-MCP：网关自己实现 MCP 协议端点，把 `tools/call` 翻译成对后端 REST API 的 HTTP 调用，需写 `tools` / `requestTemplate` / `responseTemplate`）；`mcp-proxy` 才是代理后端已有的 MCP server，此时 `server.mcpServerURL` 与 `server.transport` 必填，`transport` 取 `http`（StreamableHTTP，新协议）或 `sse`（旧协议），**不写 tools 就代理后端全部工具**。内置 MCP 服务器（文档举例 `quark-search`）只需填 `server.name`、无需配 tools。工具白名单 `allowTools` 不填即允许全部；另有**动态工具权限**——通过请求头 `x-envoy-allow-mcp-tools` 下发白名单，插件读取后立即从请求中删除该头：header 不存在或为空串时用配置的 `allowTools`、为纯空白/逗号串（如 `"  ,  ,  "`）时解析为空集并**禁止全部**、有值时与 `allowTools` **取交集**；配置与头都未限制时等价于允许全部。
+
+源码层还有几处与文档站印象不同的硬边界：这个端点只接受 POST JSON-RPC（GET / DELETE 均 405，不提供网关侧 SSE 会话）；协议分 legacy（`2024-11-05` / `2025-03-26` / `2025-06-18`，由 `initialize` 协商）与 modern（`2026-07-28`，必须带 `MCP-Protocol-Version`、`Mcp-Method`、`Mcp-Name` 三个镜像头，body 上限 1 MiB），modern 的直接工具调用前要做 schema 校验，校验不可用的工具只对 legacy 开放；REST 工具的凭证分下游抽取与上游注入两段，`applySecurity` 失败只记日志不阻断调用。完整链路见 [MCP Server](/docs/CS/Framework/Higress/MCP_Server.md)。
 
 安全默认值是这里最容易踩的一点：`server.passthroughAuthHeader` **默认 false**，未配置下游安全认证时网关会**主动移除 Authorization 头**，防止客户端凭证被错误传到后端。"配了需要 API Key 的后端 MCP 工具却总是 401"往往就是这个默认值。凭证体系分三级生效：工具级 `tools[].security`（`id` + `passthrough`）、工具级 `tools[].requestTemplate.security`（`id` + `credential`）、服务器级 `server.defaultDownstreamSecurity`（客户端 → 网关，覆盖所有 `tools/list` 与 `tools/call`）与 `server.defaultUpstreamSecurity`（网关 → 后端），**工具级可覆盖服务器级**；`passthrough=true` 时 `requestTemplate.security.credential` 被忽略。
 
@@ -388,12 +466,12 @@ cache:     { type: redis, serviceName: ..., cacheTTL: 0, cacheKeyPrefix: "higres
 
 ### AI Observability (ai-statistics)
 
-`ai-statistics`（默认阶段、priority 900）是 AI 观测的数据源，定位"提供 AI 可观测基础能力，包括 metric, log, trace"，并有一条前置：**其后需接 `ai-proxy` 插件，不接的话需要用户自行配置才生效**。默认零配置即可得到输入 token、输出 token、**首个 token 的 rt（仅流式）**、请求总 rt，支持**网关 / 路由 / 服务 / 模型四个观测维度**。
+`ai-statistics`（默认阶段、priority 900）是 AI 观测的数据源，定位"提供 AI 可观测基础能力，包括 metric, log, trace"，并有一条前置：**其后需接 `ai-proxy` 插件，不接的话需要用户自行配置才生效**。默认零配置即可得到输入 token、输出 token、**首个 token 的 rt（仅流式）**、请求总 rt，支持**网关 / 路由 / 服务 / 模型四个观测维度**。注意“零配置”不等于“全路径生效”：启用 `use_default_attributes` 或 `use_default_response_attributes` 且未显式配置 `enable_path_suffixes` 时，默认只匹配 `/completions` 与 `/messages`；既不启用默认属性也不配后缀时才是所有路径。流式响应不整体缓冲，而是由请求级 `sseFramer` 把被任意切分的字节块拼成完整 SSE 事件后再解析 usage 与错误，完整机制见 [AI Statistics](/docs/CS/Framework/Higress/AI_Statistics.md)。
 
 > [!NOTE]
 > **`ai-statistics` 是纯观测插件，不是管控插件的数据源**。源码（`ai-statistics/main.go`）从 LLM 响应体提取 token 用量后，只通过 Proxy-Wasm metric API 上报为 Envoy 指标 / 访问日志 / 链路 span，**自身不写 Redis、也不被 `ai-quota` / `ai-token-ratelimit` 调用**。限流与配额插件各自通过共享库 `pkg/tokenusage` 直接从响应体解析 token、并写各自独立的 Redis 前缀（`higress-token-ratelimit:` / `chat_quota:`）。因此"管控插件依赖 ai-statistics 取数"是文档把"功能配套、建议同装"误表述成了数据依赖——三者是**观测与管控解耦**的关系。
 
-六个 counter 指标共享前缀 `route_upstream_model_consumer_metric_`，后缀分别是 `input_token`、`output_token`、`llm_service_duration`（流式 + 非流式总耗时累加）、`llm_duration_count`、`llm_first_token_duration`（**流式请求首 token 延时累加，即 TTFT**）、`llm_stream_duration_count`；标签为 `ai_route`、`ai_cluster`、`ai_model`、`ai_consumer`。访问日志侧对应字段是 `input_token`、`output_token`、`model`、`llm_service_duration`、`llm_first_token_duration`。通用三支柱（指标端口、日志格式、追踪后端）在 [Observability](/docs/CS/Framework/Higress/Observability.md)。
+v2.2.5 一共写入 **8 个 counter**，命名格式是 `route.<route>.upstream.<cluster>.model.<model>.consumer.<consumer>.metric.<metricName>`：四个维度**拼进指标名**而不是做成 Prometheus label（每个 route × cluster × model × consumer 组合各自一个独立 counter，模型名或 consumer 取值多会直接放大时间序列数）。八个后缀为 `input_token`、`output_token`、`total_token`、`llm_first_token_duration`（**流式首块到达延时，即 TTFT 累加**）、`llm_service_duration`（请求开始到响应结束的总耗时累加）、`llm_duration_count`、`llm_stream_duration_count`、`llm_failure_count`（失败判定先于 usage，且不受 `disable_openai_usage` 影响）。耗时类也是 counter 累加，平均值要配 `*_count` 用 `rate` 相除；usage 缺失时只累计失败计数、跳过 token 与耗时指标。访问日志侧对应字段是 `input_token`、`output_token`、`total_token`、`model`、`llm_service_duration`、`llm_first_token_duration`、`chat_id`、`chat_round`、`session_id`。通用三支柱（指标端口、日志格式、追踪后端）在 [Observability](/docs/CS/Framework/Higress/Observability.md)，完整处理链与 SSE 帧重组见 [AI Statistics](/docs/CS/Framework/Higress/AI_Statistics.md)。
 
 扩展靠 `attributes`（每项 `key` / `value_source` / `value` / `rule` / `apply_to_log` / `apply_to_span`）：`value_source` 六种取值 `fixed_value` / `request_header` / `request_body` / `response_header` / `response_body` / `response_streaming_body`（body 类的 `value` 用 gjson jsonpath，header 类填 header key）；`rule` 决定从流式响应哪一段取值——`first` / `replace`（取最后一个）/ `append`（拼接，可用来取完整回答）。
 
@@ -415,42 +493,45 @@ HiMarket 不是网关组件：官方定义是"基于 Higress AI 网关构建的*
 
 | 流传说法 | 一手文档口径 | 处置 |
 | --- | --- | --- |
-| `ai-security-guard` 支持 block / mask / audit | 只有 `checkRequest` / `checkResponse` + `denyCode` / `denyMessage` | 废弃，mask 归 `ai-data-masking` |
+| `ai-security-guard` 支持 block / mask / audit | 无 audit；`block` / `mask` 配置存在，但 `mask` 仅在 `MultiModalGuard` 且仅 `sensitiveData` 维度生效，默认 `TextModerationPlus` 只有通过/拒绝 | 订正，通用敏感词脱敏仍归 `ai-data-masking` |
 | 多 API Key 轮询（round-robin） | 多个 token 时**随机**选取 | 改 |
 | 模型级 Fallback 是 `ai-proxy` 的能力 | 插件侧只有 apiToken 级 `failover`；模型级降级在**控制台 AI 路由管理** | 拆成两件事 |
 | token 计量在 `ai-proxy` 内 | 由 `ai-statistics` 承担 | 归属改正 |
 | 语义缓存阈值字段 `similarityThreshold` | `vector.threshold` + `vector.thresholdRelation`，默认组合不可用 | 字段名改正并写坑 |
 | nacos（任意版本）可作 MCP 注册源 | 仅 `nacos3` | 收窄 |
-| token 限流多条规则叠加生效 | `rule_items` 命中第一条即停 | 采信官方 |
+| token 限流多条规则叠加生效 | v2.2.5 源码确实如此：全部命中规则同时评估，任一触发即拒绝 | 旧结论反转，按源码订正 |
+| `mcp-server` 是“文档里的 30 行插件” / 只支持 REST-to-MCP | 插件入口只有 32 行，实现在共享框架 `pkg/mcp`（约 1.1 万行）；支持 REST、mcp-proxy、预注册 Go server、toolSet 四种形态；端点不接受 GET/DELETE，modern 协议做 schema 校验，`applySecurity` 失败不阻断调用 | 扩写并订正，见 [MCP Server](/docs/CS/Framework/Higress/MCP_Server.md) |
+| `ai-statistics` 的六个 counter 带 `ai_route` 等四个 label | v2.2.5 是 8 个 counter，且四个维度拼进指标名 `route.<r>.upstream.<c>.model.<m>.consumer.<consumer>.metric.<name>`，不是 label；`attributes` 只决定日志/span 字段，token 指标不依赖它 | 订正 |
+| `ai-quota` 需要 `ai-statistics` 提供 token 统计、管理接口走 JSON | 源码直接调 `pkg/tokenusage` 自解 usage，不依赖 `ai-statistics`；管理端点 body 用 `url.ParseQuery` 读表单；进站 Redis 错误按 403 拒绝（fail-close） | 订正 |
 | `openapi-to-mcpserver` 是独立工具 / 插件 | 官方文档站无页面；本仓源码里也**没有**这个目录（`plugins/wasm-go/extensions` 全清单已比对） | 不作为已核实名称写 |
-| 不存在 `mcp-router` | **源码里有且已读**：`plugins/wasm-go/extensions/mcp-router/` 是真实目录，基于 `mcp.LoadMCPFilter` 框架（`pkg/mcp`）；`higress-console` 的 marketplace `spec.yaml` 也已收录（确属发布插件）。**功能面已核**：为 MCP `tools/call` 做路由聚合，按工具名前缀 `server-name___tool-name`（`consts.ToolSetNameSplitter = "___"`，`pkg/mcp/consts/vars.go:18`）匹配 `servers[].name`，改写 `:authority`/`:path`、注入 `x-envoy-internal-route: true` 并剥离前缀后重路由；`domain` 省略则保留原域名。**注意 README_ZH 写的分隔符是 `/`，与源码 `___` 冲突，以源码为准** | 已核实 |
+| 不存在 `mcp-router` | **源码里有且已读**：`plugins/wasm-go/extensions/mcp-router/` 是真实目录，基于 `mcp.LoadMCPFilter` 框架（`pkg/mcp`）；`higress-console` 的 marketplace `spec.yaml` 也已收录（确属发布插件）。**功能面已核**：为 MCP `tools/call` 做路由聚合，按工具名前缀 `server-name___tool-name`（`consts.ToolSetNameSplitter = "___"`，`pkg/mcp/consts/vars.go`）匹配 `servers[].name`，改写 `:authority`/`:path`、注入 `x-envoy-internal-route: true` 并剥离前缀后重路由；`domain` 省略则保留原域名。**注意 README_ZH 写的分隔符是 `/`，与源码 `___` 冲突，以源码为准** | 已核实 |
 
 ### AI Plugin Unverified
 
 本页曾列的 AI 插件未决项已在 v2.2.5 源码中全部转正或界定范围，结论已移入正文；以下保留逐项核实记录与信源层级说明。
 
 > [!NOTE]
-> **`ai-proxy` 在 v2.2.5 已完整支持 OpenAI Responses API 与全套 Fine-Tuning API**（已从源码坐实）。`provider.go:54,103` 定义 `ApiNameResponses = "openai/v1/responses"` + `PathOpenAIResponses = "/v1/responses"`，并在 `main.go:72` 注册；Fine-Tuning 全套 9 个能力（`provider.go:55-63`：`ApiNameFineTuningJobs` / `RetrieveFineTuningJob` / `FineTuningJobEvents` / `FineTuningJobCheckpoints` / `CancelFineTuningJob` / `ResumeFineTuningJob` / `PauseFineTuningJob` / `FineTuningCheckpointPermissions` / `DeleteFineTuningCheckpointPermission`，对应 `/v1/fine_tuning/jobs` 及其子资源，`main.go:71` 等注册）。不止 OpenAI 一家：`qwen` / `doubao` / `vllm` / `groq` / `azure` 的 capabilities 映射也都包含 Responses（`needToProcessRequestBody(ApiNameResponses)=true` 表明走请求体转换、可用于 provider 间格式翻译）；`provider.go:881,888-893` 标注 Responses 与 Fine-Tuning 系列 `needProcessResponseBody = true`——前者维护 `previous_response_id` 对话状态、后者维护 job 状态。文档站若把这些 API 写成"不支持"，与源码直接冲突。
+> **`ai-proxy` 在 v2.2.5 已完整支持 OpenAI Responses API 与全套 Fine-Tuning API**（已从源码坐实）。`provider.go` 定义 `ApiNameResponses = "openai/v1/responses"` + `PathOpenAIResponses = "/v1/responses"`，并在 `main.go` 注册；Fine-Tuning 全套 9 个能力（`provider.go`：`ApiNameFineTuningJobs` / `RetrieveFineTuningJob` / `FineTuningJobEvents` / `FineTuningJobCheckpoints` / `CancelFineTuningJob` / `ResumeFineTuningJob` / `PauseFineTuningJob` / `FineTuningCheckpointPermissions` / `DeleteFineTuningCheckpointPermission`，对应 `/v1/fine_tuning/jobs` 及其子资源，`main.go` 等注册）。不止 OpenAI 一家：`qwen` / `doubao` / `vllm` / `groq` / `azure` 的 capabilities 映射也都包含 Responses（`needToProcessRequestBody(ApiNameResponses)=true` 表明走请求体转换、可用于 provider 间格式翻译）；`provider.go` 标注 Responses 与 Fine-Tuning 系列 `needProcessResponseBody = true`——前者维护 `previous_response_id` 对话状态、后者维护 job 状态。文档站若把这些 API 写成"不支持"，与源码直接冲突。
 
-**信源层级说明**：本页字段名、默认值**仍以官方文档站正文为主**（逐条 `[摘要级]`），但两类关键结论现已从源码坐实：① **阶段与优先级不再来自文档站**，改为 `higress-console` 的 marketplace `spec.yaml`（v2.2.5，commit `0279ce1a`）逐项抽取（见上方 Phase and Priority Registry 的 NOTE），旧表据此订正了 `ai-cache` / `ai-statistics` / `mcp-server` / `custom-response` / `hmac-auth-apisix` / `frontend-gray` / `opa` 七项；② **两个高频默认值已从 Go 配置结构体核实**——`ai-security-guard.denyCode` 默认 `200`（`config/config.go:68` `DefaultDenyCode`）、`ai-cache.vector.threshold` 默认 `1000` 且 `thresholdRelation` 默认 `lt`（`vector/provider.go:151-157`），与文档一致。本地源码树（v2.2.5）还确认了**插件的存在性与语言层归属**——`ai-load-balancer` 与 `mcp-router` 在 `plugins/wasm-go/extensions/`，认证基础族在 `plugins/wasm-cpp/`，`ai-data-masking` 在 `plugins/wasm-rust/`（见 [Source Map](/docs/CS/Framework/Higress/Source_Map.md)）。控制台"AI 路由管理"落成对象已从 `higress-console` 源码坐实，HiMarket 计量计费界定为跨仓库运行时问题，两条结论都在正文 Console Routing Persistence and Platform Boundary 段；`higress.io/load-balance` 注解取值集合（见上方 ai-load-balancer 段 NOTE）、`ai-proxy` 对 OpenAI Responses / Fine-Tuning 的支持（见上方 NOTE）、`ai-load-balancer` 在 v2.2.5 的策略集（含 `metrics_based` 别名、`AdaptiveScore` 已进入 `cluster_metrics.mode`）与 `mcp-router` 的功能面亦均已从源码坐实，见上方对应小节。
+**信源层级说明**：本页字段名、默认值**仍以官方文档站正文为主**（逐条 `[摘要级]`），但两类关键结论现已从源码坐实：① **阶段与优先级不再来自文档站**，改为 `higress-console` 的 marketplace `spec.yaml`（v2.2.5，commit `0279ce1a`）逐项抽取（见上方 Phase and Priority Registry 的 NOTE），旧表据此订正了 `ai-cache` / `ai-statistics` / `mcp-server` / `custom-response` / `hmac-auth-apisix` / `frontend-gray` / `opa` 七项；② **两个高频默认值已从 Go 配置结构体核实**——`ai-security-guard.denyCode` 默认 `200`（`config/config.go` `DefaultDenyCode`）、`ai-cache.vector.threshold` 默认 `1000` 且 `thresholdRelation` 默认 `lt`（`vector/provider.go`），与文档一致。本地源码树（v2.2.5）还确认了**插件的存在性与语言层归属**——`ai-load-balancer` 与 `mcp-router` 在 `plugins/wasm-go/extensions/`，认证基础族在 `plugins/wasm-cpp/`，`ai-data-masking` 在 `plugins/wasm-rust/`（见 [Source Map](/docs/CS/Framework/Higress/Source_Map.md)）。控制台"AI 路由管理"落成对象已从 `higress-console` 源码坐实，HiMarket 计量计费界定为跨仓库运行时问题，两条结论都在正文 Console Routing Persistence and Platform Boundary 段；`higress.io/load-balance` 注解取值集合（见上方 ai-load-balancer 段 NOTE）、`ai-proxy` 对 OpenAI Responses / Fine-Tuning 的支持（见上方 NOTE）、`ai-load-balancer` 在 v2.2.5 的策略集（含 `metrics_based` 别名、`AdaptiveScore` 已进入 `cluster_metrics.mode`）与 `mcp-router` 的功能面亦均已从源码坐实，见上方对应小节。
 
 > [!NOTE]
-> `ai-proxy` 的 provider 数是 38，与文档收录的 33 个 `type` 字符串不相等。`plugins/wasm-go/extensions/ai-proxy/provider/provider.go:130-167` 定义 38 个 `providerType*` 常量（37 个厂商类型 + 内部回退 `generic`），`:236` 的 `providerInitializers map[string]providerInitializer` 注册表也恰 38 项、与常量一一对应，`providerTypeAi360 = "ai360"` 就在 `:132`。文档那 33 个全部能在源码常量里找到，源码多出 `galadriel` / `kling` / `longcat` / `vllm` 四个厂商类型与内部 `generic`。另注：codegraph 的 `implements` 边把 `providerInitializer` 连出 40 条，其中混入 `ai-cache/vector/` 与 `ai-cache/cache/` 的同名类型，属于按名称匹配的误连，不能当 provider 数（口径见 [Call Graph Internals](/docs/CS/Framework/Higress/Call_Graph_Internals.md)）。
+> `ai-proxy` 的 provider 数是 38，与文档收录的 33 个 `type` 字符串不相等。`plugins/wasm-go/extensions/ai-proxy/provider/provider.go` 定义 38 个 `providerType*` 常量（37 个厂商类型 + 内部回退 `generic`），`provider.go` 的 `providerInitializers map[string]providerInitializer` 注册表也恰 38 项、与常量一一对应，`providerTypeAi360 = "ai360"` 就在常量定义里。文档那 33 个全部能在源码常量里找到，源码多出 `galadriel` / `kling` / `longcat` / `vllm` 四个厂商类型与内部 `generic`。另注：codegraph 的 `implements` 边把 `providerInitializer` 连出 40 条，其中混入 `ai-cache/vector/` 与 `ai-cache/cache/` 的同名类型，属于按名称匹配的误连，不能当 provider 数（口径见 [Call Graph](/docs/CS/Framework/Higress/Call_Graph.md)）。
+
+## Unverified
+
+- AI 插件大部分字段默认值仍以官方文档站正文为基线（见 AI Plugin Unverified）；已从源码坐实的只有 `ai-proxy` 的 provider 注册、`ai-cache` 阈值字段、`ai-statistics` 计量字段、`mcp-server` 与 `ai-load-balancer` 的关键行为，未在源码逐项复核的字段已标注文档来源。
+- 非 AI 插件中 6 个 Go 插件（`cluster-key-rate-limit`、`ip-restriction`、`waf`、`traffic-tag`、`cache-control`、`frontend-gray`）与 wasm-cpp 的 `key_auth` / `basic_auth` / `jwt_auth` / `request_block` / `key_rate_limit` 已按 v2.2.5 源码核实；wasm-cpp 其余插件（`bot_detect`、`hmac_auth`、`oauth`、`model_mapper`、`model_router`、`sni_misdirect` 等）、`custom_response` 与 wasm-assemblyscript 两个插件的字段默认值仍以文档站与 marketplace `spec.yaml` 为准，未逐个读源码。
+- 控制台 UI 的展示、表单校验与插件安装流程不在本页核实范围。
 
 ## Links
 
-- [Security and Auth](/docs/CS/Framework/Higress/Security_and_Auth.md)
 - [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)
-- [Source Map](/docs/CS/Framework/Higress/Source_Map.md)
+- [Security and Auth](/docs/CS/Framework/Higress/Security_and_Auth.md)
 - [Observability](/docs/CS/Framework/Higress/Observability.md)
-- [Deployment and Ops](/docs/CS/Framework/Higress/Deployment_and_Ops.md)
-- [Service Discovery](/docs/CS/Framework/Higress/Service_Discovery.md)
 - [WasmPlugin](/docs/CS/Framework/Istio/WasmPlugin.md)
-- [Envoy](/docs/CS/Framework/Istio/Envoy.md)
+- [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)
 - [Higress](/docs/CS/Framework/Higress/Higress.md)
-- [Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md)
-- [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)
-- [Call Graph Internals](/docs/CS/Framework/Higress/Call_Graph_Internals.md)
 
 ## References
 

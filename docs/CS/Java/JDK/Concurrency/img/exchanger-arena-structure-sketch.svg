@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="710" viewBox="0 0 960 710" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Exchanger 的 Node、Slot 与 arena 数据模型</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="710" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Exchanger 数据模型：线程本地 Node + 填充 Slot + 版本化 arena</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · Participant / Node / Slot / bound / VarHandle</text>
+
+  <!-- 左上：Participant 与 Node -->
+  <rect x="20" y="66" width="450" height="300" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 静态 Participant ThreadLocal：每个线程一个可复用 Node</text>
+
+  <rect x="34" y="98" width="148" height="64" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="116" font-size="8.4" fill="#1f2a3a" font-weight="600">static final Participant</text>
+  <text x="44" y="132" font-size="7.8" fill="#1f2a3a">participant</text>
+  <text x="44" y="147" font-size="7.4" fill="#495057">extends ThreadLocal&lt;Node&gt;</text>
+
+  <line x1="182" y1="130" x2="210" y2="130" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <text x="184" y="122" font-size="6.8" fill="#495057">get()</text>
+
+  <rect x="212" y="98" width="244" height="180" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="222" y="115" font-size="8.4" fill="#1f2a3a" font-weight="600">Node p（Thread A 持有，可复用）</text>
+  <text x="222" y="133" font-size="7.5" fill="#1f2a3a">seed: long — threadId 初始化，XorShift 种子</text>
+  <text x="222" y="149" font-size="7.5" fill="#1f2a3a">index: int — 上次 arena 下标，-1 起步</text>
+  <text x="222" y="165" font-size="7.5" fill="#1f2a3a">item: Object — 普通写，靠 ENTRY CAS 发布</text>
+  <text x="222" y="181" font-size="7.5" fill="#1f2a3a">match: volatile Object — 释放者写、offer 读</text>
+  <text x="222" y="197" font-size="7.5" fill="#1f2a3a">parked: volatile Thread — park 前写入</text>
+  <text x="222" y="215" font-size="7.3" fill="#495057">Node 跨调用、跨不同 Exchanger 复用</text>
+  <text x="222" y="230" font-size="7.3" fill="#495057">成功 / 取消后清理 item、match、parked</text>
+  <text x="222" y="248" font-size="7.3" fill="#495057">槽位 entry 只在 null ↔ Node 交替，无 ABA</text>
+  <text x="222" y="265" font-size="7.3" fill="#495057">Thread B 走同一个 participant.get()</text>
+
+  <text x="34" y="282" font-size="8" fill="#1f2a3a">· null 翻译：item = (x == null) ? participant : x</text>
+  <text x="34" y="299" font-size="8" fill="#1f2a3a">· 返回翻译：v == participant ? null : (V) v</text>
+  <text x="34" y="316" font-size="7.7" fill="#495057">· 原因：offer 靠 match != null 判断“已送达”，</text>
+  <text x="34" y="332" font-size="7.7" fill="#495057">  null 直接入槽会让等待者永远看不到非空 match</text>
+  <text x="34" y="352" font-size="7.7" fill="#495057">· 槽位占用看 Slot.entry != null，不看 item 是否为空</text>
+
+  <!-- 右上：Slot 数组与 bound -->
+  <rect x="480" y="66" width="460" height="300" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="494" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② arena：固定容量 Slot[]，@Contended 填充、按需懒创建</text>
+  <text x="494" y="104" font-size="7.8" fill="#1f2a3a">alen = clamp(ncpu / 2, 1, 256)；构造时仅 arena[0] = new Slot()</text>
+
+  <rect x="496" y="116" width="86" height="78" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="132" font-size="7.8" fill="#1f2a3a" font-weight="600">arena[0]</text>
+  <text x="506" y="149" font-size="7.4" fill="#1f2a3a">Slot @Contended</text>
+  <text x="506" y="165" font-size="7.4" fill="#1f2a3a">entry: Node</text>
+  <text x="506" y="182" font-size="7.1" fill="#495057">唯一会 park 的槽</text>
+
+  <rect x="592" y="116" width="86" height="78" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="602" y="132" font-size="7.8" fill="#1f2a3a" font-weight="600">arena[1]</text>
+  <text x="602" y="149" font-size="7.4" fill="#1f2a3a">Slot @Contended</text>
+  <text x="602" y="165" font-size="7.4" fill="#1f2a3a">entry: Node</text>
+  <text x="602" y="182" font-size="7.1" fill="#495057">懒创建</text>
+
+  <rect x="688" y="116" width="72" height="78" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="4 3" filter="url(#rough)"/>
+  <text x="700" y="145" font-size="8.6" fill="#1f2a3a">…</text>
+  <text x="696" y="166" font-size="7.2" fill="#495057">1 &lt; i &lt; m</text>
+
+  <rect x="770" y="116" width="76" height="78" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="780" y="132" font-size="7.8" fill="#1f2a3a" font-weight="600">arena[m]</text>
+  <text x="780" y="149" font-size="7.2" fill="#1f2a3a">当前有效</text>
+  <text x="780" y="165" font-size="7.4" fill="#1f2a3a">最大下标</text>
+  <text x="780" y="182" font-size="7.1" fill="#495057">m = bound &amp; 0xff</text>
+
+  <rect x="856" y="116" width="70" height="78" rx="5" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="4 3" filter="url(#rough)"/>
+  <text x="863" y="136" font-size="7.3" fill="#495057">alen − 1</text>
+  <text x="864" y="153" font-size="7.2" fill="#495057">可懒创建</text>
+  <text x="868" y="170" font-size="7.2" fill="#495057">当前 null</text>
+
+  <text x="496" y="216" font-size="7.7" fill="#1f2a3a">· Slot { Node entry; }：entry 通过 ENTRY VarHandle 访问</text>
+  <text x="496" y="233" font-size="7.7" fill="#1f2a3a">· @Contended：每个 Slot 独占 cache line，避免相邻槽伪共享</text>
+  <text x="496" y="250" font-size="7.7" fill="#1f2a3a">· 扩容：CAS(bound, b, b + 1 + SEQ)，再用 AA.CAS 建 Slot</text>
+  <text x="496" y="267" font-size="7.7" fill="#1f2a3a">· 缩容：CAS(bound, b, b − 1 + SEQ)，不回收既有 Slot</text>
+  <text x="496" y="284" font-size="7.7" fill="#495057">· Node 数量多且分散，不做填充；偶尔伪共享被视为可接受</text>
+
+  <rect x="496" y="308" width="320" height="36" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="504" y="323" font-size="7.3" fill="#1f2a3a">bit 31..8：版本号（每次成功扩/缩容 +SEQ）</text>
+  <text x="504" y="337" font-size="6.9" fill="#495057">默认 0；b != bound 用来丢弃过期的 misses 统计</text>
+
+  <rect x="816" y="308" width="110" height="36" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="824" y="323" font-size="7.5" fill="#1f2a3a" font-weight="600">bit 7..0：m</text>
+  <text x="824" y="337" font-size="6.9" fill="#495057">初始 0（只有槽 0）</text>
+
+  <!-- 底部：状态机与 VarHandle -->
+  <rect x="20" y="386" width="920" height="304" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="406" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 槽位提交点：offer / release / cancel，以及四个 VarHandle</text>
+
+  <rect x="34" y="418" width="428" height="258" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="46" y="436" font-size="8.5" fill="#1f2a3a" font-weight="600">Slot.entry 的状态转移（ENTRY 是唯一入口）</text>
+
+  <rect x="48" y="450" width="132" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="58" y="466" font-size="7.7" fill="#1f2a3a">entry = null</text>
+  <text x="58" y="481" font-size="7.1" fill="#495057">空槽位</text>
+
+  <line x1="180" y1="470" x2="238" y2="470" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <text x="186" y="461" font-size="6.6" fill="#1f2a3a">offer CAS</text>
+  <text x="186" y="488" font-size="6.6" fill="#495057">null → p</text>
+
+  <rect x="242" y="450" width="200" height="42" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="252" y="466" font-size="7.7" fill="#1f2a3a">entry = p（Node）</text>
+  <text x="252" y="481" font-size="7.1" fill="#495057">offer 线程在槽位上等待</text>
+
+  <rect x="48" y="512" width="132" height="42" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="58" y="528" font-size="7.7" fill="#1f2a3a">entry = q（Node）</text>
+  <text x="58" y="543" font-size="7.1" fill="#495057">已等待的 offer</text>
+
+  <line x1="180" y1="532" x2="238" y2="532" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <text x="186" y="523" font-size="6.6" fill="#1f2a3a">release CAS</text>
+  <text x="186" y="549" font-size="6.6" fill="#495057">q → null</text>
+
+  <rect x="242" y="512" width="200" height="42" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="252" y="528" font-size="7.7" fill="#1f2a3a">entry = null；v = q.item</text>
+  <text x="252" y="543" font-size="7.1" fill="#495057">随后写 q.match = item</text>
+
+  <text x="48" y="575" font-size="7.5" fill="#1f2a3a">· release 写 volatile match，仅 i == 0 且 parked != null 时 unpark</text>
+  <text x="48" y="592" font-size="7.5" fill="#1f2a3a">· cancel：CAS(p → null) 成功才清 item，并抛 IE / TimeoutException</text>
+  <text x="48" y="609" font-size="7.5" fill="#1f2a3a">· cancel CAS 失败 = release 已抢先，随后等 match 到达并成功返回</text>
+  <text x="48" y="626" font-size="7.5" fill="#1f2a3a">· 成功：MATCH.set(p, null)；退出时 offered != null 则 p.item = null</text>
+  <text x="48" y="643" font-size="7.5" fill="#1f2a3a">· 返回前 v == participant 翻译回 null；release 方也走同一条退出逻辑</text>
+  <text x="48" y="660" font-size="7.2" fill="#495057">· 提交点由 ENTRY CAS 保证：offer / release / cancel 三个 CAS 只有一个能赢</text>
+
+  <rect x="476" y="418" width="446" height="258" rx="6" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="488" y="436" font-size="8.5" fill="#1f2a3a" font-weight="600">四个 VarHandle（方法句柄，非 Unsafe）</text>
+
+  <rect x="488" y="448" width="82" height="34" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="500" y="462" font-size="7.8" fill="#1f2a3a" font-weight="600">BOUND</text>
+  <text x="497" y="476" font-size="6.6" fill="#495057">Exchanger.bound</text>
+  <text x="582" y="462" font-size="7.5" fill="#1f2a3a">对 int bound 做 volatile 读 / CAS</text>
+  <text x="582" y="477" font-size="7.2" fill="#495057">每轮开头读 b；扩缩容 CAS b ± 1 + SEQ</text>
+
+  <rect x="488" y="490" width="82" height="34" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="500" y="504" font-size="7.8" fill="#1f2a3a" font-weight="600">MATCH</text>
+  <text x="497" y="518" font-size="6.6" fill="#495057">Node.match</text>
+  <text x="582" y="504" font-size="7.5" fill="#1f2a3a">对 volatile Object match 写入</text>
+  <text x="582" y="519" font-size="7.2" fill="#495057">成功后 MATCH.set(p, null) 清空复用</text>
+
+  <rect x="488" y="532" width="82" height="34" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="500" y="546" font-size="7.8" fill="#1f2a3a" font-weight="600">ENTRY</text>
+  <text x="497" y="560" font-size="6.6" fill="#495057">Slot.entry</text>
+  <text x="582" y="546" font-size="7.5" fill="#1f2a3a">对 Node entry 做读与 CAS</text>
+  <text x="582" y="561" font-size="7.2" fill="#495057">offer / release / cancel 的唯一提交点</text>
+
+  <rect x="488" y="574" width="82" height="34" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="508" y="588" font-size="7.8" fill="#1f2a3a" font-weight="600">AA</text>
+  <text x="494" y="602" font-size="6.6" fill="#495057">Slot[] 元素</text>
+  <text x="582" y="588" font-size="7.5" fill="#1f2a3a">数组元素 CAS：懒创建 Slot</text>
+  <text x="582" y="603" font-size="7.2" fill="#495057">AA.CAS(a, nb, null, new Slot())</text>
+
+  <text x="488" y="629" font-size="7.3" fill="#495057">获取：MhUtil.findVarHandle(l, ...) / MethodHandles.arrayElementVarHandle</text>
+  <text x="488" y="646" font-size="7.3" fill="#495057">Slot.entry、Node.match 字段本身不是 volatile，访问必须走 VarHandle</text>
+  <text x="488" y="663" font-size="7.3" fill="#495057">xchg 循环头的 volatile 读 bound 也会带动后续普通字段读取刷新</text>
+</svg>

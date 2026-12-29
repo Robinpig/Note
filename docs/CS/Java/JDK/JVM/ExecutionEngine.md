@@ -283,34 +283,9 @@ AOT 载入；`_comp` 关掉 `UseInterpreter` 后第 1 行退化为"只为 adapte
 
 ## Dispatch Flow
 
-```dot
-digraph execution_engine {
-  rankdir=TB;
-  node [shape=box, style=rounded, fontname="Helvetica", fontsize=11];
-  edge [fontname="Helvetica", fontsize=10];
+![执行分派链路：解释器、热度事件、C1/C2 与 Deopt](./img/execution-engine-dispatch-sketch.svg)
 
-  link [label="Method 链接\nmake_adapters 先备好 AdapterBlob"];
-  i2i  [label="模板解释器\n_from_interpreted_entry == _i2i_entry"];
-  hot  [label="热度事件\nInvocationCounter 或 MethodData 溢出"];
-  pol  [label="CompilationPolicy::event\n定 comp_level 与 OSR bci"];
-  bro  [label="CompileBroker 编译线程\n产物落 CodeCache"];
-  set  [label="Method::set_code\n_from_compiled_entry = verified_entry_point\n_from_interpreted_entry = i2c"];
-  call [label="调用点 jump_from_interpreted\n只读 Method 上的缓存地址"];
-  ad   [label="AdapterBlob i2c 入口\n帧与寄存器布局转换"];
-  c1   [label="C1 nmethod\nlimited / full profile"];
-  c2   [label="C2 nmethod\n全量优化"];
-  de   [label="DeoptimizationBlob\n入口换回 c2i"];
-  aot  [label="AOTCodeCache 载入\n训练期产物免编译"];
-
-  link -> i2i -> hot -> pol -> bro -> set -> call;
-  call -> ad;
-  ad -> c1;
-  c1 -> c2 [label="profile 攒够后重编译"];
-  c2 -> de [label="uncommon trap"];
-  de -> i2i [label="回到解释器重新计数"];
-  aot -> call [style=dashed, label="复用同一入口缓存机制"];
-}
-```
+<p style="text-align: center;">图 1. 执行分派链路：解释器、热度事件、C1/C2 与 Deopt：Method 链接先准备 i2i/i2c adapter；解释器执行触发热度事件后由 CompilationPolicy 决定级别，CompileBroker 编译落 CodeCache，Method::set_code 更新入口；调用点读缓存地址经 AdapterBlob 进入 C1/C2，发生 uncommon trap 时经 DeoptimizationBlob 回到解释器</p>
 
 ## Links
 

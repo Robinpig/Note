@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="820" viewBox="0 0 960 820" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="820" fill="#ffffff"/>
+  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">HashMap.putVal：从 hash 到插入 / 覆盖 / 树化 / 扩容</text>
+  <text x="34" y="68" font-size="13" fill="#6C7A88">JDK 8+ 的 put 主路径；先定位桶，再决定覆盖、树化、尾插与扩容</text>
+  <rect x="330" y="88" width="300" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="480" y="117" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">put(key, value) → hash(key)</text>
+  <path d="M 480 134 L 480 150" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="340" y="150" width="280" height="40" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="480" y="175" font-size="10.8" fill="#22303C" text-anchor="middle">putVal(hash, key, value, false, true)</text>
+  <path d="M 480 190 L 480 206" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 480 206 L 600 236 L 480 266 L 360 236 Z" stroke="#D9822B" stroke-width="1.5" fill="#fbe9d7"/>
+  <text x="480" y="232" font-size="10.2" fill="#22303C" text-anchor="middle">table 为 null 或长度为 0？</text>
+  <text x="480" y="248" font-size="9.4" fill="#22303C" text-anchor="middle">是：先 resize() 建表</text>
+  <path d="M 480 266 L 480 288" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 480 288 L 640 322 L 480 356 L 320 322 Z" stroke="#D9822B" stroke-width="1.5" fill="#fbe9d7"/>
+  <text x="480" y="316" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">p = tab[i] 是否为空？</text>
+  <text x="480" y="334" font-size="9.5" fill="#22303C" text-anchor="middle">i = (n - 1) &amp; hash</text>
+  <path d="M 640 322 L 760 322 L 760 388" stroke="#4F8A5B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+  <text x="700" y="310" font-size="9.5" fill="#22303C" text-anchor="middle">是：空桶</text>
+  <rect x="650" y="392" width="220" height="46" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="760" y="420" font-size="10.2" fill="#22303C" text-anchor="middle">tab[i] = newNode(hash,key,val,null)</text>
+  <path d="M 760 438 L 760 660" stroke="#4B5B6B" stroke-width="1.8" fill="none"/>
+  <text x="480" y="372" font-size="9.6" fill="#22303C" text-anchor="middle">否：桶中已有节点</text>
+  <path d="M 480 356 L 480 386" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 480 386 L 640 420 L 480 454 L 320 420 Z" stroke="#D9822B" stroke-width="1.5" fill="#fbe9d7"/>
+  <text x="480" y="414" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">桶头 key 相等？</text>
+  <text x="480" y="432" font-size="8.8" fill="#22303C" text-anchor="middle">(hash 相等 &amp;&amp; == 或 equals)</text>
+  <path d="M 640 420 L 890 420 L 890 560" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="790" y="410" font-size="9.3" fill="#22303C" text-anchor="middle">是：记录 e = p</text>
+  <path d="M 480 454 L 480 478" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="492" y="472" font-size="9.5" fill="#22303C" text-anchor="start">否</text>
+  <path d="M 480 478 L 640 512 L 480 546 L 320 512 Z" stroke="#D9822B" stroke-width="1.5" fill="#fbe9d7"/>
+  <text x="480" y="506" font-size="10.3" fill="#22303C" text-anchor="middle" font-weight="700">p instanceof TreeNode？</text>
+  <path d="M 640 512 L 760 512 L 760 572" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="700" y="500" font-size="9.5" fill="#22303C" text-anchor="middle">是</text>
+  <rect x="640" y="576" width="240" height="48" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="760" y="596" font-size="9.8" fill="#22303C" text-anchor="middle">e = ((TreeNode)p).putTreeVal(...)</text>
+  <text x="760" y="614" font-size="9.3" fill="#22303C" text-anchor="middle">红黑树中查找或插入</text>
+  <path d="M 480 546 L 480 570" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="492" y="564" font-size="9.5" fill="#22303C" text-anchor="start">否：遍历链表</text>
+  <rect x="290" y="574" width="340" height="88" rx="8" fill="#ffffff" stroke="#33414F" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="460" y="596" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">沿 next 遍历链表</text>
+  <text x="460" y="616" font-size="9.6" fill="#22303C" text-anchor="middle">找到相等 key → 记录 e</text>
+  <text x="460" y="634" font-size="9.6" fill="#22303C" text-anchor="middle">到尾部 → 尾插 newNode</text>
+  <text x="460" y="652" font-size="9.6" fill="#22303C" text-anchor="middle">binCount ≥ 7 → treeifyBin</text>
+  <path d="M 460 662 L 460 676" stroke="#4B5B6B" stroke-width="1.8" fill="none"/>
+  <path d="M 890 560 L 890 676" stroke="#4B5B6B" stroke-width="1.8" fill="none"/>
+  <path d="M 760 624 L 760 676" stroke="#4B5B6B" stroke-width="1.8" fill="none"/>
+  <path d="M 760 438 L 760 660" stroke="#4B5B6B" stroke-width="1.8" fill="none"/>
+  <path d="M 290 620 L 210 620 L 210 690 L 320 690" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <rect x="320" y="676" width="460" height="56" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="550" y="698" font-size="9.5" fill="#22303C" text-anchor="middle">e != null（找到旧节点）→ 视 onlyIfAbsent 覆盖 value / afterNodeAccess / return oldValue</text>
+  <text x="550" y="718" font-size="9.5" fill="#22303C" text-anchor="middle">e == null（新节点）→ ++modCount，++size &gt; threshold 则 resize()，afterNodeInsertion(evict)</text>
+  <rect x="36" y="748" width="884" height="56" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="52" y="770" font-size="10.4" fill="#22303C" text-anchor="start">读法：JDK 8 先插入新节点再在尾部检查 ++size &gt; threshold 扩容；JDK 7 则先判断 resize 再插入，且头插法在并发扩容时可能形成环。</text>
+  <text x="52" y="790" font-size="10.4" fill="#22303C" text-anchor="start">桶冲突先是链表，链表长度达到 TREEIFY_THRESHOLD=8 且表容量 ≥ 64 才转红黑树；否则先 resize。</text>
+<text x="34" y="804" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+</svg>

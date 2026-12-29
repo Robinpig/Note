@@ -40,7 +40,7 @@ Shenandoah 的标记是经典三色抽象：
 
 Initial Mark 是 GC 周期的第一个 STW 暂停，做三件事：
 
-### 1. 扫描根集并染黑
+### 1. Scan Roots and Blacken
 
 GC Root 包括：
 
@@ -52,11 +52,11 @@ GC Root 包括：
 
 Initial Mark STW 把所有这些根引用标记为 **black**——它们是标记的起点。
 
-### 2. 武装 SATB 屏障
+### 2. Arm SATB Barriers
 
 SATB 标记需要知道"标记开始时堆里有哪些引用"。Initial Mark STW 武装 SATB 写屏障——在 C2 编译的代码里动态 patch 写入 flag，让所有引用写操作开始把被覆盖的旧值入 SATB 队列。
 
-### 3. 选 CSet（首次近似）
+### 3. Choose CSet (First Approximation)
 
 根据初始根集扫描得到的存活对象统计，**初步挑选**一轮 CSet。真正的 CSet 会在 Final Mark 阶段根据完整标记结果**最终确定**，但 Initial Mark 的初步选择让后续并发标记有了目标方向。
 
@@ -66,7 +66,7 @@ Initial Mark STW 的耗时与**根集大小**成正比（线程栈越多、类�
 
 Initial Mark 结束后，mutator 继续运行，**并发标记线程**开始遍历对象图。
 
-### SATB 原理
+### SATB Principles
 
 SATB 的正确性保证：**任何在标记开始时存活的对象，一定能被标记线程看到**。实现方式：
 
@@ -102,11 +102,11 @@ G1 没有 IGR 机制——G1 必须等 Final Mark 汇总完整 bitmap 后才能�
 
 Final Mark 是 GC 周期的第二个 STW 暂停，做四件事：
 
-### 1. 排空 SATB 缓冲区
+### 1. Drain SATB Buffers
 
 并发标记期间 SATB 队列不断积累旧值，Final Mark STW 必须把队列里**所有剩余的旧值**都标记完。这是 Final Mark STW 最耗时的部分。
 
-### 2. 处理弱 / 软 / 虚引用
+### 2. Process Weak/Soft/Phantom References
 
 弱引用、软引用、虚引用的处理必须在 STW 中完成，原因：
 
@@ -114,11 +114,11 @@ Final Mark 是 GC 周期的第二个 STW 暂停，做四件事：
 - `Reference.referent()` 与 Finalizer 的交互可能涉及对象图遍历，并发执行会产生竞争
 - Shenandoah 的经验是**弱引用处理占 Final Mark STW 时间的主要部分**
 
-### 3. 确定 CSet
+### 3. Finalize CSet
 
 Final Mark STW 汇总所有 Region 的存活数据统计，正式**确定**本轮要回收的 Region 集合（CSet）。选择策略见 [Shenandoah Evacuation](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Evacuation.md)。
 
-### 4. 触发并发疏散
+### 4. Trigger Concurrent Evacuation
 
 Final Mark STW 结束后，GC 启动并发疏散阶段，同时清除 SATB 写屏障的武装状态。
 

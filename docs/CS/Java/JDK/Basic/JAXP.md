@@ -43,7 +43,7 @@ JAXP 最大的工程风险不在 API 难用，而在**外部实体与解析器�
 
 ## Parsing Models
 
-### DOM：树模型
+### DOM: Tree Model
 
 ```java
 DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
@@ -56,7 +56,7 @@ NodeList nodes = doc.getElementsByTagNameNS("urn:orders", "item");
 
 DOM 会把整份文档建成 `Node` 树，内存约为 XML 大小的数倍到十几倍；能随机访问 `getParentNode` / `getElementsByTagNameNS`、修改后序列化，适合小文档与需要多次遍历的场景。大文件（几十 MB 以上）应改用 SAX/StAX，或流式拉出业务对象后释放 DOM。
 
-### SAX：推事件
+### SAX: Push Events
 
 ```java
 SAXParserFactory spf = SAXParserFactory.newInstance();
@@ -79,7 +79,7 @@ parser.parse(new File("order.xml"), handler);
 
 SAX 是单向事件流，内存与文档大小无关，但调用方只能被动响应；`characters` 不保证一次给完整文本，必须自己按元素缓冲。`DefaultHandler` 同时是 `ErrorHandler` 与 `EntityResolver`，不重写时错误只打日志/忽略，生产应覆盖 `error` / `fatalError` 并用 `SAXException` 中止。
 
-### StAX：拉事件
+### StAX: Pull Events
 
 ```java
 XMLInputFactory f = XMLInputFactory.newInstance();
@@ -100,7 +100,7 @@ StAX 由调用方 `next()` 决定何时推进，适合把 XML 映射到领域对
 
 ## XXE and XML Security
 
-### 攻击面
+### Attack Surface
 
 - **XXE（XML External Entity）**：`<!ENTITY xxe SYSTEM "file:///etc/passwd">` 让解析器读本地文件；`http://` 或 `ftp://` 外部实体可做 SSRF、延迟探测；参数实体可把数据拼进错误信息/响应。
 - **Billion Laughs / XML Bomb**：递归实体展开指数级放大；JDK 的实体限制默认能挡住大部分，但不应因此关闭全部加固。

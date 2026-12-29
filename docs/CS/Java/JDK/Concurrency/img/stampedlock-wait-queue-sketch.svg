@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+  </defs>
+  <rect width="960" height="540" fill="#ffffff"/>
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">StampedLock 的等待队列：读者与写者共用一条 CLH 链</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">节点按到达顺序排队；一个 ReaderNode 还可以带着 cowaiters 链上的一批读者</text>
+
+  <rect x="42" y="112" width="96" height="68" rx="9" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="90" y="140" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">head</text>
+  <text x="90" y="162" font-size="10" fill="#6C7A88" text-anchor="middle">已获锁哨兵</text>
+
+  <path d="M 138 146 L 186 146" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="194" y="104" width="150" height="84" rx="9" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="269" y="130" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">WriterNode</text>
+  <text x="208" y="152" font-size="10.5" fill="#22303C">prev / next</text>
+  <text x="208" y="170" font-size="10.5" fill="#22303C">waiter / status</text>
+
+  <path d="M 344 146 L 392 146" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="400" y="104" width="176" height="84" rx="9" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="488" y="130" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">ReaderNode</text>
+  <text x="414" y="152" font-size="10.5" fill="#22303C">prev / next / waiter</text>
+  <text x="414" y="170" font-size="10.5" fill="#22303C">cowaiters → 读者链</text>
+
+  <path d="M 576 146 L 624 146" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="632" y="104" width="156" height="84" rx="9" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="710" y="130" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">WriterNode</text>
+  <text x="646" y="152" font-size="10.5" fill="#22303C">prev / next</text>
+  <text x="646" y="170" font-size="10.5" fill="#22303C">next = null</text>
+
+  <path d="M 788 146 L 836 146" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="844" y="112" width="76" height="68" rx="9" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="882" y="140" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">tail</text>
+  <text x="882" y="162" font-size="10" fill="#6C7A88" text-anchor="middle">casTail 挂入</text>
+
+  <rect x="400" y="238" width="230" height="150" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="515" y="266" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">ReaderNode 的 cowaiters</text>
+  <path d="M 488 190 L 488 234" stroke="#A8577D" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <rect x="424" y="286" width="182" height="34" rx="6" fill="#ffffff" stroke="#33414F" stroke-width="1.4"/>
+  <text x="515" y="307" font-size="10.5" fill="#22303C" text-anchor="middle">ReaderNode 2</text>
+  <rect x="424" y="332" width="182" height="34" rx="6" fill="#ffffff" stroke="#33414F" stroke-width="1.4"/>
+  <text x="515" y="353" font-size="10.5" fill="#22303C" text-anchor="middle">ReaderNode 3</text>
+  <text x="515" y="381" font-size="10" fill="#6C7A88" text-anchor="middle">同一批读者共享入队，批量唤醒</text>
+
+  <rect x="52" y="432" width="390" height="78" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="247" y="458" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">prev 指针：稳定、用于判断前驱</text>
+  <text x="68" y="480" font-size="11" fill="#22303C">新节点通过 casTail 把自己挂到 tail 之后；</text>
+  <text x="68" y="498" font-size="11" fill="#22303C">抢锁时会回看前驱状态，必要时清理取消节点</text>
+
+  <rect x="468" y="432" width="440" height="78" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="688" y="458" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">next 指针：只在可唤醒时可见</text>
+  <text x="484" y="480" font-size="11" fill="#22303C">写者解锁或读锁归零时，从 head 向后找到第一个可唤醒节点；</text>
+  <text x="484" y="498" font-size="11" fill="#22303C">若它是 ReaderNode，则把 cowaiters 上的同批读者一并唤醒</text>
+</svg>

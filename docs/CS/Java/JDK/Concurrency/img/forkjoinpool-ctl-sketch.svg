@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640" viewBox="0 0 1000 640" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="640" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">ctl 的 64 位布局：计数 + 空闲线程栈</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">JDK 25 把“有多少人在跑 / 一共有多少线程 / 谁在等”压进一个 volatile long，CAS 一次完成状态转换</text>
+
+  <rect x="60" y="110" width="240" height="74" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="180" y="138" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">RC：released workers</text>
+  <text x="180" y="160" font-size="11" fill="#6C7A88" text-anchor="middle">bit 48–63 · 已释放（运行/扫描中）线程数</text>
+  <text x="180" y="176" font-size="10.5" fill="#3C6E9F" text-anchor="middle">RC_UNIT = 1L &lt;&lt; 48</text>
+
+  <rect x="300" y="110" width="240" height="74" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="420" y="138" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">TC：total workers</text>
+  <text x="420" y="160" font-size="11" fill="#6C7A88" text-anchor="middle">bit 32–47 · 已登记线程总数</text>
+  <text x="420" y="176" font-size="10.5" fill="#D9822B" text-anchor="middle">TC_UNIT = 1L &lt;&lt; 32</text>
+
+  <rect x="540" y="110" width="400" height="74" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="740" y="138" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">SP：等待线程栈顶（低 32 位）</text>
+  <text x="740" y="160" font-size="11" fill="#6C7A88" text-anchor="middle">低 16 位 = poolIndex；高 16 位 = 版本/状态，防止 Treiber 栈 ABA</text>
+  <text x="740" y="176" font-size="10.5" fill="#4F8A5B" text-anchor="middle">sp == 0 表示等待栈为空</text>
+
+  <text x="60" y="214" font-size="11" fill="#6C7A88">WMASK = 0xffffffffL；读取时 (int)ctl 就是 sp；RC/TC 用 short 强转保留符号，终止阶段允许短暂为负</text>
+
+  <rect x="60" y="248" width="280" height="150" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="200" y="274" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">deactivate：入栈并减少 RC</text>
+  <text x="74" y="298" font-size="11" fill="#22303C">1. w.phase = phase | IDLE</text>
+  <text x="74" y="320" font-size="11" fill="#22303C">2. w.stackPred = (int)ctl</text>
+  <text x="74" y="342" font-size="11" fill="#22303C">3. CAS ctl：RC - 1 + 栈顶 = activePhase</text>
+  <text x="74" y="364" font-size="10.5" fill="#6C7A88">成功即入栈；失败回退 phase 并重新扫描</text>
+  <text x="74" y="384" font-size="10.5" fill="#4F8A5B">入栈前用 w.phase 作为状态协议，避免漏信号</text>
+
+  <path d="M 342 322 L 388 322" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+
+  <rect x="396" y="248" width="280" height="150" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="536" y="274" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">signalWork：出栈或新建</text>
+  <text x="410" y="298" font-size="11" fill="#22303C">1. RC &gt;= parallelism 直接返回</text>
+  <text x="410" y="320" font-size="11" fill="#22303C">2. 栈非空：取顶 v，phase = sp，parking 则 unpark</text>
+  <text x="410" y="342" font-size="11" fill="#22303C">3. 栈空且 TC &lt; parallelism：TC + 1，createWorker</text>
+  <text x="410" y="364" font-size="10.5" fill="#6C7A88">成功 CAS 的线程负责唤醒/建线程，失败则重读重试</text>
+  <text x="410" y="384" font-size="10.5" fill="#4F8A5B">“空队列 push”与“取到任务后还有剩余”都会触发信号</text>
+
+  <path d="M 678 322 L 724 322" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+
+  <rect x="732" y="248" width="208" height="150" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
+  <text x="836" y="274" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">awaitWork：park</text>
+  <text x="746" y="298" font-size="11" fill="#22303C">LockSupport.park</text>
+  <text x="746" y="320" font-size="11" fill="#22303C">w.parking = 1</text>
+  <text x="746" y="342" font-size="11" fill="#22303C">超时：tryTrim</text>
+  <text x="746" y="364" font-size="10.5" fill="#6C7A88">keepAlive 默认 60s</text>
+  <text x="746" y="384" font-size="10.5" fill="#6C7A88">后续等待者快速级联退出</text>
+
+  <rect x="60" y="438" width="430" height="164" rx="10" fill="#f7f9fb" stroke="#33414F" stroke-width="2" filter="url(#rough)"/>
+  <text x="275" y="466" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">tryCompensate：阻塞前的四步决策</text>
+  <text x="76" y="492" font-size="11" fill="#22303C">① sp != 0 且 RC &lt;= parallelism → 唤醒栈顶空闲线程</text>
+  <text x="76" y="514" font-size="11" fill="#22303C">② RC &gt; minActive 且 TC &gt;= parallelism → 自己让出一个 RC 名额</text>
+  <text x="76" y="536" font-size="11" fill="#22303C">③ TC &lt; maxTotal 且 TC &lt; MAX_CAP → TC + 1，createWorker</text>
+  <text x="76" y="558" font-size="11" fill="#22303C">④ 都不行：saturate 返回 true 则不扩容；否则抛 RejectedExecutionException</text>
+  <text x="76" y="582" font-size="10.5" fill="#6C7A88">返回 UNCOMPENSATE 的调用者醒来后执行 uncompensate()：RC + 1</text>
+
+  <rect x="520" y="438" width="420" height="164" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="730" y="466" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">为什么要三个计数 / 指针分开</text>
+  <text x="536" y="492" font-size="11" fill="#22303C">• 一次 CAS 同时决定“谁来跑”，避免线程池级锁</text>
+  <text x="536" y="514" font-size="11" fill="#22303C">• 栈顶用 phase 而不是 WorkQueue 引用：防止 GC 被 ctl 钉住</text>
+  <text x="536" y="536" font-size="11" fill="#22303C">• phase 的版本位让并发的“更新计数 + 出栈”能检测 ABA</text>
+  <text x="536" y="558" font-size="11" fill="#22303C">• RC 与 TC 分离：可以在不新增线程时通过减少释放数让位</text>
+  <text x="536" y="580" font-size="10" fill="#4F8A5B">parallelism 可动态 setParallelism，只在下一次信号/等待时生效</text>
+</svg>

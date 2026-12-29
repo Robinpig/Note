@@ -60,7 +60,7 @@ G1 从 JDK 7 起就存在，但它在 **8 / 11 / 17 / 21 / 25** 五条 LTS 上�
 
 ## 8 to 11: Policy Split and Parallel Full GC
 
-### JDK 8：一个策略类、一个暂停函数、串行 Full GC
+### JDK 8: One Policy Class, One Pause Function, Serial Full GC
 
 JDK 8 的 `UseG1GC` 默认关闭：
 
@@ -101,7 +101,7 @@ private:
 
 所以 JDK 8 的 G1 Full GC 是**单线程 Mark-Compact**，暂停长；如果生产上看到 Full GC 几百毫秒到秒级，不要拿 JDK 11+ 的并行 Full GC 经验去解释。日志也还停留在 `G1Log` 体系：`PrintGCDetails` 映射到 `finer`，更多细节要用实验开关 `-XX:+UnlockExperimentalVMOptions -XX:G1LogLevel=finest` 才能看到，且不存在 `-Xlog:gc+phases`。
 
-### JDK 11：拆出 G1Policy，Full GC 并行化
+### JDK 11: G1Policy Extracted, Full GC Parallelized
 
 JDK 11 同时保留两个类，但职责已经完全分开：
 
@@ -157,7 +157,7 @@ phase4_do_compaction();
 
 ## 11 to 17: Taskization, NUMA and Parallel Phase Events
 
-### 年轻代：大函数拆出 helper，post-evac 任务化
+### Young Gen: Helpers Split from the Large Function, Post-Evac Taskified
 
 JDK 17 仍是“暂停函数驱动”，但入口已经拆成薄包装与实现：
 
@@ -173,7 +173,7 @@ void G1CollectedHeap::do_collection_pause_at_safepoint_helper(double target_paus
 
 同时出现 `g1YoungGCPostEvacuateTasks.hpp`，把 post-evacuation 的引用处理、失败恢复、释放 CSet、重建 free list 等拆成任务类。但此时还没有 `G1YoungCollector` 这个类；真正的收集器对象化要等到 JDK 21。
 
-### 阶段枚举洗牌：UpdateRS / ScanRS 变成 MergeRS / ScanHR
+### Phase Enum Reshuffle: UpdateRS / ScanRS Become MergeRS / ScanHR
 
 JDK 11 的 `GCParPhases` 还保留大量老根与 HCC 阶段：
 
@@ -239,7 +239,7 @@ enum GCParPhases {
 
 JDK 17 的顶层日志也扩展为四段再加 `Other`：`Pre Evacuate`、`Merge Heap Roots`、`Evacuate`、`Post Evacuate`，并把 `Post Evacuate` 再拆成 Cleanup 1 / 2。
 
-### JFR 与 NUMA：17 补齐的两块
+### JFR and NUMA: Two Pieces Added in 17
 
 - **并行阶段 JFR**：`G1GCParPhaseTimesTracker` 从 `g1GCPhaseTimes.hpp` 独立成文件，内部多了一个 `EventGCPhaseParallel _event`。tracker 在析构时既记录阶段耗时，也提交 `GCPhaseParallel` 事件；11 只有前者。
 - **G1 tracer 归位**：`G1NewTracer`、`G1OldTracer`、`G1MMUTracer` 从 `gc/shared/gcTrace.hpp` 收进 `gc/g1/g1Trace.hpp`，G1 自身的事件发射逻辑不再与共享 GC 框架混在一起。
@@ -248,7 +248,7 @@ JDK 17 的顶层日志也扩展为四段再加 `Other`：`Pre Evacuate`、`Merge
 
 ## 17 to 21: YoungCollector and G1CardSet
 
-### 年轻代从“函数”变成“对象”
+### Young Gen Moves from Functions to Objects
 
 JDK 21 的 `G1CollectedHeap` 不再直接铺开年轻代逻辑，而是在 helper 中构造收集器：
 
@@ -283,7 +283,7 @@ void G1FullCollector::phase5_reset_metadata() {
 
 多了 phase5 重置元数据，phase2 内部再拆 a / b / c / d 处理工作列表、转发指针、串行压缩与 Humongous 压缩；所以 JDK 17 与 21 的 Full GC 日志阶段数量不能直接对齐。
 
-### RSet：G1CardSet 进入，但仍是 per-region
+### RSet: G1CardSet Arrives, Still Per-Region
 
 JDK 21 把 `HeapRegionRemSet` 的内部卡集合换成 `G1CardSet`：
 
@@ -308,7 +308,7 @@ class HeapRegionRemSet : public CHeapObj<mtGC> {
 
 这一区别到 25 才变：按 [RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md) 的归属模型，25 中 `G1HeapRegionRemSet` 只保留 code roots、候选组指针与 tracking 状态，真正的 `G1CardSet` 由 `G1CSetCandidateGroup` 持有，同组 Region 共享。排查 RSet 内存占用时，21 应看 per-region `CardSet` 与内存管理器，25 还要看候选组数量与共享后的段池。
 
-### 疏散失败：从队列修复到 Region 位图
+### Evacuation Failure: From Queue Repair to Region Bitmaps
 
 JDK 8 / 11 / 17 的 `g1EvacFailure` 主要围绕“失败后如何修复仍留在原 Region 的对象引用”展开：修复脏卡 / 重脏队列、移除 self-forwarding、恢复 remset。JDK 21 新增 `G1EvacFailureRegions`，在每个收集周期用位图登记哪些 Region 转移失败：
 
@@ -330,7 +330,7 @@ class G1EvacFailureRegions {
 
 ## 21 to 25: Region Pinning and Shared CardSet
 
-### 进入 25 的新机制
+### New Mechanisms in 25
 
 JDK 25 在 21 的基础上吸收了两项 G1 特性：
 
@@ -346,7 +346,7 @@ JDK 25 在 21 的基础上吸收了两项 G1 特性：
 | PartialArray 状态 | 无 | `ResetPartialArrayStateManager` | 对应 `PartialArrayState` 分段扫描的生命周期管理 |
 | 旧阶段 | `RestorePreservedMarks`、`ClearRetainedRegionBitmaps` | 不再保留 | 25 的 retained / failure 管理已经换了内部结构 |
 
-### 25 的 RSet 归属变化
+### RSet Ownership Changes in 25
 
 25 的 `G1HeapRegionRemSet` 不再像 21 那样直接持有 `_card_set` 与 `_card_set_mm`，而是通过 `G1CSetCandidateGroup` 共享 `G1CardSet`；候选组内的 Region 会一起被转移，因此组内部互相引用可以省略记录，既省 CardSet 内存也减少合并工作量。源码结构、容器粗化与内存池见 [RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md) 与 [CardSet 内存管理](/docs/CS/Java/JDK/JVM/GC/G1/CardSetMemory.md)。
 
@@ -354,7 +354,7 @@ JDK 25 在 21 的基础上吸收了两项 G1 特性：
 
 ## Reading Logs and JFR Across Versions
 
-### 日志命令对照
+### Log Command Reference
 
 | LTS | 典型写法 | 注意 |
 | :-- | :-- | :-- |
@@ -368,7 +368,7 @@ JDK 25 在 21 的基础上吸收了两项 G1 特性：
 - **JDK 17 的顶层**才出现 `Merge Heap Roots`、Optional 两段与 Cleanup 1 / 2；因此拿 JDK 11 日志做解析的脚本，在 17 上会漏掉新出现的段名，不能假定顶层行数固定。
 - **JDK 21 / 25** 再把 pre / cleanup 内部细项补全，并机械地改名（如 `RemoveSelfForwardingPtr` → `RemoveSelfForwards`、`RestoreRetainedRegions` → `RestoreEvacuationFailedRegions`）。
 
-### JFR 事件对照
+### JFR Event Reference
 
 | 能力 | 8 | 11 | 17 | 21 | 25 |
 | :-- | :-- | :-- | :-- | :-- | :-- |

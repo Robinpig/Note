@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="580" viewBox="0 0 960 580" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="580" fill="#ffffff"/>
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">ctl 与 runState：一个 32 位整数同时保存“池状态”和“线程数”</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">COUNT_BITS = 29；高 3 位是 runState，低 29 位是 workerCount；CAS 更新 ctl 时两者一起原子变化</text>
+
+  <rect x="42" y="104" width="876" height="66" rx="9" fill="#f7f3e3" stroke="#B59B4C" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="122" y="143" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">高 3 位：runState</text>
+  <text x="480" y="143" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">低 29 位：workerCount（CAPACITY = (1&lt;&lt;29) - 1）</text>
+  <path d="M 264 104 L 264 170" stroke="#B59B4C" stroke-width="1.5"/>
+
+  <rect x="42" y="206" width="190" height="64" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="137" y="234" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">RUNNING</text>
+  <text x="137" y="256" font-size="10.5" fill="#6C7A88" text-anchor="middle">-1 &lt;&lt; 29</text>
+
+  <rect x="272" y="206" width="190" height="64" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="367" y="234" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">SHUTDOWN</text>
+  <text x="367" y="256" font-size="10.5" fill="#6C7A88" text-anchor="middle">0</text>
+
+  <rect x="502" y="206" width="190" height="64" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="597" y="234" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">STOP</text>
+  <text x="597" y="256" font-size="10.5" fill="#6C7A88" text-anchor="middle">1 &lt;&lt; 29</text>
+
+  <rect x="722" y="206" width="196" height="64" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
+  <text x="820" y="234" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">TIDYING</text>
+  <text x="820" y="256" font-size="10.5" fill="#6C7A88" text-anchor="middle">2 &lt;&lt; 29</text>
+
+  <rect x="722" y="330" width="196" height="64" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="820" y="358" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">TERMINATED</text>
+  <text x="820" y="380" font-size="10.5" fill="#6C7A88" text-anchor="middle">3 &lt;&lt; 29</text>
+
+  <path d="M 137 270 L 137 306 L 350 306 L 350 274" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <text x="238" y="300" font-size="10.5" fill="#22303C" text-anchor="middle">shutdown()</text>
+  <path d="M 137 206 L 137 186 L 597 186 L 597 202" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <text x="367" y="180" font-size="10.5" fill="#22303C" text-anchor="middle">shutdownNow() / (SHUTDOWN→STOP)</text>
+  <path d="M 462 238 L 720 238" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="596" y="226" font-size="10.5" fill="#22303C" text-anchor="middle">队列空 + wc=0</text>
+  <path d="M 820 270 L 820 326" stroke="#4B5B6B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="836" y="302" font-size="10.5" fill="#22303C">terminated() 完成</text>
+
+  <rect x="42" y="330" width="620" height="128" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="352" y="358" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">数值顺序即状态顺序</text>
+  <text x="58" y="384" font-size="11.5" fill="#22303C">RUNNING(-1) &lt; SHUTDOWN(0) &lt; STOP(1) &lt; TIDYING(2) &lt; TERMINATED(3)，所以代码用 `rs &gt;= SHUTDOWN` 判断“已关闭”</text>
+  <text x="58" y="408" font-size="11.5" fill="#22303C">RUNNING 接受新任务并消费队列；SHUTDOWN 不接新任务但消费队列；STOP 不接新任务也不消费队列，并中断 worker</text>
+  <text x="58" y="432" font-size="11.5" fill="#22303C">TIDYING 在 workers 为空时运行 terminated() 钩子；TERMINATED 后 awaitTermination 返回</text>
+  <text x="58" y="450" font-size="10.5" fill="#6C7A88">状态单调递增，但不必逐个经过</text>
+
+  <rect x="42" y="488" width="876" height="70" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="480" y="514" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">为什么把两者塞进一个 int</text>
+  <text x="480" y="538" font-size="11" fill="#22303C" text-anchor="middle">如果状态与工作线程数分开维护，扩缩容和 shutdown 竞态就需要额外锁；放进一个 ctl 后，一次 CAS 就能同时校验并修改两者。</text>
+</svg>

@@ -1,3 +1,7 @@
+## Introduction
+
+ZGC 把对象按大小分成 Small、Medium、Large 三条分配路径，分别落在不同规格的页面与线程本地分配缓冲上。本篇沿着 `ZObjectAllocator` 的分派入口，讲清各条路径的页选择、TLAB 与慢路径。
+
 ## Object Allocation
 
 ```cpp

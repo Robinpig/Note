@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="864" viewBox="0 0 960 864" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>TLS 1.3 1-RTT 握手时序：消息、状态与密钥切换点</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="864" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">TLS 1.3 1-RTT 握手：SSLHandshake 的 consumer / producer 与密钥切换点</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · sun.security.ssl.{ClientHello, ServerHello, EncryptedExtensions, CertificateMessage, CertificateVerify, Finished, NewSessionTicket}</text>
+
+  <!-- 阶段底色 -->
+  <rect x="20" y="64" width="920" height="176" rx="6" fill="#f2f2f2" stroke="#c8c8c8" stroke-width="1" filter="url(#rough)"/>
+  <text x="196" y="81" font-size="8.6" fill="#495057">阶段 1 · 明文记录：版本、套件、key_share 都还没确定</text>
+  <rect x="20" y="246" width="920" height="376" rx="6" fill="#e6f0ff" stroke="#b7cbe6" stroke-width="1" filter="url(#rough)"/>
+  <text x="28" y="262" font-size="8.6" fill="#2f4a6d">阶段 2 · 握手流量密钥：ServerHello 之后，双方用 client / server handshake traffic secret 加解密</text>
+  <rect x="20" y="628" width="920" height="112" rx="6" fill="#e7f4e7" stroke="#b6d3b6" stroke-width="1" filter="url(#rough)"/>
+  <text x="28" y="644" font-size="8.6" fill="#2d5a2d">阶段 3 · 应用流量密钥：Finished 之后，记录层改用 client / server application traffic secret</text>
+
+  <!-- 参与者（放在顶部，不遮挡消息文本） -->
+  <rect x="22" y="64" width="138" height="48" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="56" y="86" font-size="11" fill="#1f2a3a" font-weight="600">Client</text>
+  <text x="34" y="103" font-size="7.6" fill="#1f2a3a">ClientHandshakeContext</text>
+  <rect x="800" y="64" width="138" height="48" rx="8" fill="#d9efd9" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="834" y="86" font-size="11" fill="#1f2a3a" font-weight="600">Server</text>
+  <text x="818" y="103" font-size="7.6" fill="#1f2a3a">ServerHandshakeContext</text>
+  <line x1="160" y1="88" x2="800" y2="88" stroke="#9aa4af" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="170" y="120" font-size="7.6" fill="#495057">ClientHello / Client Finished →</text>
+  <text x="600" y="120" font-size="7.6" fill="#495057">← ServerHello / Server Finished</text>
+
+  <!-- ① ClientHello -->
+  <text x="196" y="139" font-size="9.2" fill="#1f2a3a" font-weight="600">① ClientHello</text>
+  <line x1="170" y1="147" x2="790" y2="147" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="196" y="165" font-size="7.9" fill="#1f2a3a">supported_versions · key_share · supported_groups · signature_algorithms · psk_key_exchange_modes · (PSK) · ALPN · SNI</text>
+  <text x="196" y="181" font-size="7.9" fill="#33415c">首个 key_share 默认 X25519MLKEM768（KEMKeyExchange），否则退到 X25519 / secp256r1；恢复时 PSK binder 覆盖截断的 ClientHello</text>
+
+  <!-- ② ServerHello -->
+  <text x="196" y="207" font-size="9.2" fill="#1f2a3a" font-weight="600">② ServerHello</text>
+  <line x1="790" y1="215" x2="170" y2="215" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="196" y="232" font-size="7.9" fill="#1f2a3a">legacy_version = TLS 1.2 · 选定套件 · key_share（选中的 group）· (PSK selected_identity) · 写 random</text>
+  <text x="196" y="248" font-size="7.6" fill="#33415c">可选 HRR 回环：重发 ClientHello2；transcript 替换为 message_hash(ClientHello1)（随机数为 SHA-256("HelloRetryRequest")）</text>
+
+  <!-- ③ EncryptedExtensions -->
+  <text x="196" y="279" font-size="9.2" fill="#1f2a3a" font-weight="600">③ EncryptedExtensions</text>
+  <line x1="790" y1="287" x2="170" y2="287" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="196" y="305" font-size="7.9" fill="#1f2a3a">ALPN、SNI 响应等连接级扩展从 ServerHello 移到这里；TLS 1.3 的 ServerHello 只放密钥交换与版本相关扩展</text>
+
+  <!-- ④ CertificateRequest -->
+  <text x="196" y="330" font-size="9.2" fill="#1f2a3a" font-weight="600">④ CertificateRequest（可选）</text>
+  <line x1="790" y1="339" x2="170" y2="339" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+  <text x="196" y="357" font-size="7.9" fill="#1f2a3a">仅在需要客户端证书（ClientAuthType / needClientAuth / wantClientAuth）时发送</text>
+
+  <!-- ⑤ Certificate -->
+  <text x="196" y="384" font-size="9.2" fill="#1f2a3a" font-weight="600">⑤ Certificate（服务端）</text>
+  <line x1="790" y1="393" x2="170" y2="393" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="196" y="411" font-size="7.9" fill="#1f2a3a">T13CertificateMessage：CertificateEntry 可带扩展；客户端调 checkServerTrusted(chain, "UNKNOWN", engine/socket)</text>
+
+  <!-- ⑥ CertificateVerify -->
+  <text x="196" y="441" font-size="9.2" fill="#1f2a3a" font-weight="600">⑥ CertificateVerify</text>
+  <line x1="790" y1="450" x2="170" y2="450" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="196" y="468" font-size="7.9" fill="#1f2a3a">signatureScheme + signature；待签 = 64 × 0x20 ‖ "TLS 1.3, server CertificateVerify" ‖ 0x00 ‖ transcript digest</text>
+
+  <!-- ⑦ server Finished -->
+  <text x="196" y="498" font-size="9.2" fill="#1f2a3a" font-weight="600">⑦ Finished（服务端）</text>
+  <line x1="790" y1="507" x2="170" y2="507" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="196" y="525" font-size="7.9" fill="#1f2a3a">verify_data = HMAC(finished_key(baseWriteSecret), transcript digest)；derive "derived" → Master Secret → 切换服务端应用写密钥</text>
+  <text x="196" y="541" font-size="7.9" fill="#33415c">客户端验证后：读密钥切到 server application traffic secret；handshakeKeyDerivation 改为基于 Master Secret</text>
+
+  <!-- ⑧ client Finished -->
+  <text x="196" y="570" font-size="9.2" fill="#1f2a3a" font-weight="600">⑧ Finished（客户端）</text>
+  <line x1="170" y1="579" x2="790" y2="579" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="196" y="597" font-size="7.9" fill="#1f2a3a">verify_data 用 baseWriteSecret = client hs traffic 计算；写出并 flush 后，写密钥切到 client application traffic secret</text>
+  <text x="196" y="613" font-size="7.9" fill="#33415c">服务端收 client Finished：校验后读密钥切到 client application traffic secret；若 serverNewSessionTicketCount &gt; 0 立即发 NST</text>
+
+  <!-- ⑨ NewSessionTicket -->
+  <text x="196" y="665" font-size="9.2" fill="#1f2a3a" font-weight="600">⑨ NewSessionTicket（post-handshake，默认 1 张）</text>
+  <line x1="790" y1="674" x2="170" y2="674" stroke="#1e1e1e" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+  <text x="196" y="692" font-size="7.9" fill="#1f2a3a">PSK = HKDF-Expand-Label(resumptionMasterSecret, "resumption", nonce, hashLen)；ticket 可为无状态加密串或会话缓存 id</text>
+  <text x="196" y="708" font-size="7.9" fill="#33415c">客户端 T13NewSessionTicketConsumer 用同一 nonce 重算 PSK；PSK identity 一次性使用（consumePskIdentity）</text>
+
+  <!-- Application Data -->
+  <text x="360" y="724" font-size="8.4" fill="#1f2a3a" font-weight="600">Application Data（双向，AEAD 加密，序列号各自递增）</text>
+  <line x1="170" y1="734" x2="790" y2="734" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="790" y1="734" x2="170" y2="734" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <!-- 页脚说明 -->
+  <rect x="20" y="750" width="920" height="100" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="34" y="770" font-size="9.4" fill="#1f2a3a" font-weight="600">读图要点：密钥切换顺序</text>
+  <text x="34" y="788" font-size="8" fill="#1f2a3a">1. 每一步由当前上下文里注册的 consumer / producer 决定，没有集中式 switch 状态机；消息类型不在表里就是 fatal UNEXPECTED_MESSAGE。</text>
+  <text x="34" y="804" font-size="8" fill="#1f2a3a">2. 服务端：ServerHello 后装 server hs 写 / client hs 读；写出自己的 Finished 后写密钥切 server app；收 client Finished 后读切 client app。</text>
+  <text x="34" y="820" font-size="8" fill="#1f2a3a">3. 客户端：收 ServerHello 后相反；收 server Finished 后读切 server app；发完 client Finished 后写切 client app。Finished 的 verify_data 用 baseSecret，不用 handshakeKeyDerivation。</text>
+  <text x="34" y="836" font-size="8" fill="#1f2a3a">4. JDK 25 不支持 0-RTT（early_data）：SSLTransport.decode 在握手完成前收到 APPLICATION_DATA 直接 fatal；恢复是 NewSessionTicket + PSK 的 1-RTT resumption。</text>
+</svg>

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="580" viewBox="0 0 960 580" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="580" fill="#ffffff"/>
+  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">Safepoint 停顿拆解：总暂停 = TTSP + VM Operation</text>
+  <text x="34" y="68" font-size="13" fill="#6C7A88">应用线程到达安全点的时间与执行 VM 操作的时间要分开看，否则容易误判根因</text>
+  <rect x="70" y="120" width="820" height="70" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="480" y="150" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">Total Pausable Pause Time（应用可感知的暂停窗口）</text>
+  <text x="480" y="174" font-size="10.2" fill="#22303C" text-anchor="middle">从发起 safepoint 请求开始，到 VM 操作完成并恢复所有线程为止</text>
+  <rect x="70" y="214" width="520" height="146" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="330" y="242" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">Time to Safepoint（TTSP）</text>
+  <text x="330" y="266" font-size="10.4" fill="#22303C" text-anchor="middle">从发起请求到所有线程到达安全点</text>
+  <rect x="92" y="288" width="150" height="52" rx="8" fill="#ffffff" stroke="#D9822B" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="167" y="310" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">spin / block</text>
+  <text x="167" y="328" font-size="9.2" fill="#22303C" text-anchor="middle">等待线程到达</text>
+  <rect x="258" y="288" width="150" height="52" rx="8" fill="#ffffff" stroke="#D9822B" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="333" y="310" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">sync</text>
+  <text x="333" y="328" font-size="8.6" fill="#22303C" text-anchor="middle">JNI / 进入安全点同步</text>
+  <text x="490" y="316" font-size="9.4" fill="#22303C" text-anchor="middle">慢线程可能仍在执行长循环/JNI</text>
+  <rect x="70" y="380" width="330" height="70" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="235" y="408" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">cleanup</text>
+  <text x="235" y="430" font-size="9.4" fill="#22303C" text-anchor="middle">安全点收尾、统计/日志</text>
+  <rect x="420" y="380" width="170" height="70" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="505" y="408" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">VM Operation</text>
+  <text x="505" y="430" font-size="9.1" fill="#22303C" text-anchor="middle">GC / deopt / jstack 等</text>
+  <rect x="612" y="214" width="278" height="236" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="751" y="242" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">VM Thread 执行的操作</text>
+  <text x="631" y="268" font-size="9.6" fill="#22303C" text-anchor="start">只有 VMThread 能执行安全点操作</text>
+  <text x="631" y="292" font-size="9.6" fill="#22303C" text-anchor="start">• GC（G1 / ZGC / ...）</text>
+  <text x="631" y="314" font-size="9.6" fill="#22303C" text-anchor="start">• 偏向锁撤销 / 去优化</text>
+  <text x="631" y="336" font-size="9.6" fill="#22303C" text-anchor="start">• jstack / Thread Dump / JVMTI</text>
+  <text x="631" y="358" font-size="9.6" fill="#22303C" text-anchor="start">• Monitor Deflation / IC 清理</text>
+  <text x="631" y="384" font-size="9.4" fill="#6C7A88" text-anchor="start">线程在轮询页（PollingPage）</text>
+  <text x="631" y="404" font-size="9.4" fill="#6C7A88" text-anchor="start">访问不可读页触发 segfault</text>
+  <text x="631" y="424" font-size="9.4" fill="#6C7A88" text-anchor="start">由 HotSpot 接管并挂起线程</text>
+  <rect x="70" y="486" width="820" height="54" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="88" y="510" font-size="10.4" fill="#22303C" text-anchor="start">读法：排查卡顿时先看 TTSP 是否大（少数线程迟迟不到安全点，常见于 JNI 阻塞或长计数循环），再看 VM Operation 本身耗时；</text>
+  <text x="88" y="530" font-size="10.4" fill="#22303C" text-anchor="start">日志同时打开 safepoint 与 gc 才能区分这两段，常见参数 -XX:+PrintSafepointStatistics、-XX:PrintSafepointStatisticsCount=1。</text>
+<text x="34" y="564" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+</svg>

@@ -2,7 +2,15 @@
 
 [Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md) 与 [Source Map](/docs/CS/Framework/Higress/Source_Map.md) 逐文件读源码，回答函数在哪、做什么；这一页读符号图，回答谁实现谁、同一条推送有几条入口、某个类型在全仓被造出来几次。证据来自两个仓库各自的 `.codegraph/codegraph.db`（CodeGraph 1.6.2、extraction 27、schema v11），基准是主仓 v2.2.5（`4deae1dd`）与 standalone aio-v2.2.5（`36882509`）。
 
-符号图能看到单文件读不到的扇入扇出，但图本身不是事实。两库的边按名称解析，跨包同名会误连；本页把 `nodes` / `implements` / `unresolved_refs` 当候选证据，`calls` 边只用来定位，写进正文的结论一律回源码核过。凡是靠一段代码就能说清的，源码直接贴在正文里；`路径:行号` 只用于回查。这套口径也是枢纽页 Verification Protocol 的第三层信源。
+符号图能看到单文件读不到的扇入扇出，但图本身不是事实。两库的边按名称解析，跨包同名会误连；本页把 `nodes` / `implements` / `unresolved_refs` 当候选证据，`calls` 边只用来定位，写进正文的结论一律回源码核过。凡是靠一段代码就能说清的，源码直接贴在正文里；路径写到文件与函数。这套口径也是枢纽页 Verification Protocol 的第三层信源。
+
+<div style="text-align: center;">
+
+![CodeGraph 索引的使用边界](./img/higress-call-graph.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. CodeGraph 索引的使用边界：读法。</p>
 
 ## Index Shape
 
@@ -22,7 +30,7 @@
 
 `calls` 边的 `metadata.resolvedBy` 分布（主仓）：`exact-match` 12485、`instance-method` 6636、`import` 533、`qualified-name` 521、无标记 2059。超过一半是纯名称匹配，误连不难找：`pkg/bootstrap/server.go` 的 `Start` 同时连到 `Server::Start` 与 `pkg/cmd/server_test.go` 的 `delayedServer::Start`；`initXdsServer` 连到 `plugins/wasm-go/pkg/mcp/server/schema_validator.go` 的 `schemaDiagnosticReason::String`；`writeJSON` 连到 `plugins/wasm-go/examples/jwt-auth/handler/verify.go` 的 `ErrDenied::Error`。三条都是同名跨包串线，与真实调用无关。standalone 的 218 条 calls 同样是 `exact-match` 121 / `instance-method` 80 / `import` 14 / `framework` 3。
 
-`implements` 也不干净：`plugins/wasm-go/extensions/ai-proxy/provider/provider.go:223` 的 `providerInitializer` 接口被图上 40 条 implements 边连到 `milvusProviderInitializer` / `redisProviderInitializer` / `chromaProviderInitializer` 等来自 `ai-cache/vector/` 与 `ai-cache/cache/` 的类型。回源码看，真实机制是一张显式注册表（`:234-236` 起）：
+`implements` 也不干净：`plugins/wasm-go/extensions/ai-proxy/provider/provider.go` 的 `providerInitializer` 接口被图上 40 条 implements 边连到 `milvusProviderInitializer` / `redisProviderInitializer` / `chromaProviderInitializer` 等来自 `ai-cache/vector/` 与 `ai-cache/cache/` 的类型。回源码看，真实机制是一张显式注册表（起）：
 
 ```go
 providerInitializers = map[string]providerInitializer{
@@ -41,9 +49,9 @@ providerInitializers = map[string]providerInitializer{
 }
 ```
 
-`:130-167` 定义 38 个 `providerType*` 常量，这张 map 恰 38 项一一对应（含内部回退 `generic`，且 `providerTypeAi360` 在 `:132` 真实存在）。图上那 40 条是假象，源码里是 38 个显式注册项。图在这里的作用是指出存在一组同构类型，数量得回源码数。
+`provider.go` 定义 38 个 `providerType*` 常量，这张 map 恰 38 项一一对应（含内部回退 `generic`，且 `providerTypeAi360` 在常量里真实存在）。图上那 40 条是假象，源码里是 38 个显式注册项。图在这里的作用是指出存在一组同构类型，数量得回源码数。
 
-反倒是 `unresolved_refs` 更可靠：它保留解析失败的调用原文（`reference_name` / `file_path` / `line` / `status='failed'`）并带 `from_node_id`。跨包调用全落在这里，例如主仓 `s.xdsServer.ConfigUpdate`（`pkg/bootstrap/server.go:212`）、standalone 的 `converter.RegisterConverters`（`apiserver.go:200`）、`codec.NewFlatAwareCodec`（`:187`）、`registry.NewFileREST`（`:188`）、`registry.NewNacosREST`（`:194`）全是 `failed`。要数全仓某方法有几个调用点，得查这张表再用 `grep` 复核。下面两节的计数都按这个口径。
+反倒是 `unresolved_refs` 更可靠：它保留解析失败的调用原文（`reference_name` / `file_path` / `line` / `status='failed'`）并带 `from_node_id`。跨包调用全落在这里，例如主仓 `s.xdsServer.ConfigUpdate`（`pkg/bootstrap/server.go`）、standalone 的 `converter.RegisterConverters`（`apiserver.go`）、`codec.NewFlatAwareCodec`、`registry.NewFileREST`、`registry.NewNacosREST`全是 `failed`。要数全仓某方法有几个调用点，得查这张表再用 `grep` 复核。下面两节的计数都按这个口径。
 
 ## Interface Implementation Matrix
 
@@ -56,15 +64,15 @@ providerInitializers = map[string]providerInitializer{
 
 ## Push Entry Points
 
-全仓非测试代码里 `ConfigUpdate(` 共 10 个调用点，分三类触发源。过去把 `bootstrap/server.go:212` 当作入队事件到 xDS push 的唯一汇流点，只在方法/对象层面成立，在调用点层面不成立：
+全仓非测试代码里 `ConfigUpdate(` 共 10 个调用点，分三类触发源。过去把 `bootstrap/server.go` 当作入队事件到 xDS push 的唯一汇流点，只在方法/对象层面成立，在调用点层面不成立：
 
 | 类别 | 位置 | 触发源 |
 | --- | --- | --- |
-| 合成 Meta handler | `pkg/bootstrap/server.go:212` | `initRegistryEventHandlers` 把 `configHandler` 注册到 `common.IngressIR.All()` 的六个 GVK（`:216-219`），reason 为 `model.ConfigUpdate` |
-| `XDSUpdater` 接口间接 | `pkg/cert/certmgr.go:182`；`pkg/ingress/config/ingress_config.go:1524`、`:1553`、`:1578`、`:2288`；`kingress_config.go:470`；`secret_config_mgr.go:153`；`kube/configmap/controller.go:212` | `higress-https` 配置变更、Http2Rpc 增删、auth Secret 变更、MCP server 注解变更、ConfigMap 派生件变更 |
-| krt 集合事件 | `kube/gateway/istio/controller.go:631`（泛型 `pushXds`） | Gateway API 移植层的 krt 事件，先聚合 `ConfigKey` 集合再推 |
+| 合成 Meta handler | `pkg/bootstrap/server.go` | `initRegistryEventHandlers` 把 `configHandler` 注册到 `common.IngressIR.All()` 的六个 GVK，reason 为 `model.ConfigUpdate` |
+| `XDSUpdater` 接口间接 | `pkg/cert/certmgr.go`；`pkg/ingress/config/ingress_config.go`、、；`kingress_config.go`；`secret_config_mgr.go`；`kube/configmap/controller.go` | `higress-https` 配置变更、Http2Rpc 增删、auth Secret 变更、MCP server 注解变更、ConfigMap 派生件变更 |
+| krt 集合事件 | `kube/gateway/istio/controller.go`（泛型 `pushXds`） | Gateway API 移植层的 krt 事件，先聚合 `ConfigKey` 集合再推 |
 
-第一类入口长这样（`bootstrap/server.go:199-219`），`Full: true` 与 `AlwaysPushLabel` 分别出现在两端：
+第一类入口长这样（`bootstrap/server.go`），`Full: true` 与 `AlwaysPushLabel` 分别出现在两端：
 
 ```go
 func (s *Server) initRegistryEventHandlers() error {
@@ -90,7 +98,7 @@ func (s *Server) initRegistryEventHandlers() error {
 }
 ```
 
-回调签名里的 `prev` 和 `event` 都没被用到，注释说的"仅 spec 变化才推"并未实现，真正的去重在更上游的 `shouldProcessIngressUpdate`。第三类入口则是唯一先做集合去重、空集合直接 return 的一处（`kube/gateway/istio/controller.go:614-636`）：
+回调签名里的 `prev` 和 `event` 都没被用到，注释说的"仅 spec 变化才推"并未实现，真正的去重在更上游的 `shouldProcessIngressUpdate`。第三类入口则是唯一先做集合去重、空集合直接 return 的一处（`kube/gateway/istio/controller.go`）：
 
 ```go
 func pushXds[T any](xds model.XDSUpdater, f func(T) model.ConfigKey) func(events []krt.Event[T]) {
@@ -119,7 +127,7 @@ func pushXds[T any](xds model.XDSUpdater, f func(T) model.ConfigKey) func(events
 }
 ```
 
-它们最终是同一个对象：`bootstrap/server.go:240` 把 `s.xdsServer` 作为 `xdsUpdater` 传给 `translation.NewIngressTranslation`，后者再原样注入两个配置存储（`translation.go:46-54`）：
+它们最终是同一个对象：`bootstrap/server.go` 把 `s.xdsServer` 作为 `xdsUpdater` 传给 `translation.NewIngressTranslation`，后者再原样注入两个配置存储（`translation.go`）：
 
 ```go
 func NewIngressTranslation(localKubeClient kube.Client, xdsUpdater istiomodel.XDSUpdater, namespace string, options common.Options) *IngressTranslation {
@@ -136,7 +144,7 @@ func NewIngressTranslation(localKubeClient kube.Client, xdsUpdater istiomodel.XD
 
 `cert.NewServer` 与 `gateway.NewController` 拿的也是同一指针。十条入口、三类触发器，落到一个 `*xds.DiscoveryServer.ConfigUpdate`，且十条全部构造 `Full: true`。`AlwaysPushLabel` 与 `ProxyNeedsPush` 恒真带来的放大效应因此没法靠少发几次事件规避：直接推送路径绕过了 handler 广播。
 
-另有两处细节。`notifyXDSFullUpdate`（`ingress_config.go:2279-2292`）全仓只有 `:496` 一个调用者（MCP server 注解变更），且传 `updatedConfigName=nil`；`ConfigsUpdated` 因此恒为 nil，是一次不带任何 ConfigKey 的全量推送：
+另有两处细节。`notifyXDSFullUpdate`（`ingress_config.go`）全仓只有一个调用者（MCP server 注解变更），且传 `updatedConfigName=nil`；`ConfigsUpdated` 因此恒为 nil，是一次不带任何 ConfigKey 的全量推送：
 
 ```go
 func (m *IngressConfig) notifyXDSFullUpdate(GVK config.GroupVersionKind, reason istiomodel.TriggerReason, updatedConfigName *util.ClusterNamespacedName) {
@@ -158,7 +166,7 @@ func (m *IngressConfig) notifyXDSFullUpdate(GVK config.GroupVersionKind, reason 
 
 ## Generator Graph
 
-`pkg/ingress/mcp/generator.go` 的七个 generator 类型与六次 pull 在图里可对上：`unresolved_refs` 中 `c.Environment.List` 恰好 6 条，分别落在 `:54` / `:87` / `:105` / `:123` / `:141` / `:159`，对应 ServiceEntry / VirtualService / DestinationRule / EnvoyFilter / Gateway / WasmPlugin 六个 `Generate`；第七个 `FallbackGenerator::Generate`（`:175-178`）恒返回空 resources，没有 `List`。注册侧是 `bootstrap/server.go:387-401`，六行赋值之后把未覆盖的 gvk 全塞 `FallbackGenerator`，并把 `ProxyNeedsPush` 硬置恒真：
+`pkg/ingress/mcp/generator.go` 的七个 generator 类型与六次 pull 在图里可对上：`unresolved_refs` 中 `c.Environment.List` 恰好 6 条，分别落在 `generator.go` 的六处 `Generate`，对应 ServiceEntry / VirtualService / DestinationRule / EnvoyFilter / Gateway / WasmPlugin 六个 `Generate`；第七个 `FallbackGenerator::Generate`（同文件）恒返回空 resources，没有 `List`。注册侧是 `bootstrap/server.go`，六行赋值之后把未覆盖的 gvk 全塞 `FallbackGenerator`，并把 `ProxyNeedsPush` 硬置恒真：
 
 ```go
 s.xdsServer.Generators[gvk.WasmPlugin.String()] = &mcp.WasmPluginGenerator{Environment: s.environment, Server: s.xdsServer, GeneratorOptions: generatorOptions}
@@ -178,9 +186,9 @@ s.xdsServer.ProxyNeedsPush = func(proxy *model.Proxy, req *model.PushRequest) (*
 }
 ```
 
-`GeneratorOptions` 只喂了 `KeepConfigLabels` / `KeepConfigAnnotations` 两个字段，`pkg/cmd/server.go:89-102` 读进来的 `DebounceAfter` / `DebounceMax` / `EnableEDSDebounce` 在这里完全没被消费，是死字段。
+`GeneratorOptions` 只喂了 `KeepConfigLabels` / `KeepConfigAnnotations` 两个字段，`pkg/cmd/server.go` 读进来的 `DebounceAfter` / `DebounceMax` / `EnableEDSDebounce` 在这里完全没被消费，是死字段。
 
-有两处不对称，单文件通读容易漏掉。其一是只有 `ServiceEntryGenerator::Generate` 排序（`:50-77`），注释逐字说明目的是让 IP 分配逻辑确定性地给同一 ServiceEntry 分配同一个 IP；紧随其后的 `GenerateDeltas` 是 `TODO` 并返回 false：
+有两处不对称，单文件通读容易漏掉。其一是只有 `ServiceEntryGenerator::Generate` 排序，注释逐字说明目的是让 IP 分配逻辑确定性地给同一 ServiceEntry 分配同一个 IP；紧随其后的 `GenerateDeltas` 是 `TODO` 并返回 false：
 
 ```go
 func (c ServiceEntryGenerator) Generate(proxy *model.Proxy, w *model.WatchedResource,
@@ -211,9 +219,9 @@ func (c ServiceEntryGenerator) GenerateDeltas(proxy *model.Proxy, updates *model
 }
 ```
 
-其余五个 `Generate` 直接把 `List` 结果交给 `generate()`。其二是 `GenerateDeltas` 的签名分两批：前五个四参数（proxy / updates / w），`WasmPluginGenerator`（`:163`）与 `FallbackGenerator`（`:180`）多一个 `push *model.PushContext`，但七处函数体一律 `// TODO: delta implement` 并返回 `(..., false, nil)`，只有 `ServiceEntryGenerator` 在 `:36-39` 声明了 `XdsDeltaResourceGenerator` 断言。签名分两批是紧跟 fork 接口演进留下的残骸，与两种 delta 实现无关。
+其余五个 `Generate` 直接把 `List` 结果交给 `generate()`。其二是 `GenerateDeltas` 的签名分两批：前五个四参数（proxy / updates / w），`WasmPluginGenerator`与 `FallbackGenerator`多一个 `push *model.PushContext`，但七处函数体一律 `// TODO: delta implement` 并返回 `(..., false, nil)`，只有 `ServiceEntryGenerator` 在声明了 `XdsDeltaResourceGenerator` 断言。签名分两批是紧跟 fork 接口演进留下的残骸，与两种 delta 实现无关。
 
-`generate()`（`:186-236`）把每个 config 包成 `mcp.Resource`，`Metadata.Name = path.Join(namespace, name)`，labels / annotations 是否保留由 `GeneratorOptions` 两个布尔控制；`config.Extra` 则写进 protobuf 字段号 100 的 unknown field（`addExtraToUnknownFields:240-268`），绕过 fork 侧 proto 未扩展的限制：
+`generate()`把每个 config 包成 `mcp.Resource`，`Metadata.Name = path.Join(namespace, name)`，labels / annotations 是否保留由 `GeneratorOptions` 两个布尔控制；`config.Extra` 则写进 protobuf 字段号 100 的 unknown field（`addExtraToUnknownFields`），绕过 fork 侧 proto 未扩展的限制：
 
 ```go
 func addExtraToUnknownFields(resource *mcp.Resource, extra map[string]any) error {
@@ -244,19 +252,19 @@ func addExtraToUnknownFields(resource *mcp.Resource, extra map[string]any) error
 
 ## EnvoyFilter Factory Census
 
-全仓普查 `networking.EnvoyFilter{` 构造点，可以把"唯一制造点"的说法精确化：非测试代码共 9 处，分两族。`pkg/ingress/config/ingress_config.go` 内 4 处是路由翻译族——`:1756` http2rpc、`:1910` basic-auth、`:2062` proxy / service-proxy、`:2273` MCP SSE 会话保持；`pkg/ingress/kube/configmap/` 内 5 处是 ConfigMap 派生族——`global.go:367`、`gzip.go:258`、`mcp_server.go:385`、`:448`、`tracing.go:317`。
+全仓普查 `networking.EnvoyFilter{` 构造点，可以把"唯一制造点"的说法精确化：非测试代码共 9 处，分两族。`pkg/ingress/config/ingress_config.go` 内 4 处是路由翻译族—— http2rpc、 basic-auth、 proxy / service-proxy、 MCP SSE 会话保持；`pkg/ingress/kube/configmap/` 内 5 处是 ConfigMap 派生族——`global.go`、`gzip.go`、`mcp_server.go`、、`tracing.go`。
 
-`convertEnvoyFilter`（`:821`）只是路由翻译族的唯一制造点。另一族由 configmap controller 直接产出，经 `IngressConfig.cachedEnvoyFilters` 缓存在 `List` 的 `gvk.EnvoyFilter` 独立分支提前返回（`:336-353`）。McpBridge 变更广播的 `mcpbridge-envoyfilter` 合成 Meta 因此要同时顾及两族来源。
+`convertEnvoyFilter`只是路由翻译族的唯一制造点。另一族由 configmap controller 直接产出，经 `IngressConfig.cachedEnvoyFilters` 缓存在 `List` 的 `gvk.EnvoyFilter` 独立分支提前返回。McpBridge 变更广播的 `mcpbridge-envoyfilter` 合成 Meta 因此要同时顾及两族来源。
 
 ## WasmPlugin Graph
 
-把同一套普查用在插件上：与 WasmPlugin 命名节点相关的边是 `contains 482` / `references 148` / `calls 118` / `instantiates 94` / `implements 68` / `imports 46`，但 `ingress_config.go` 内真正 calls 到 WasmPlugin 命名目标的只有 3 条——`:376` `convertWasmPlugin`、`:1355` `WasmPluginLister::WasmPlugins`、`:1372` `convertIstioWasmPlugin`。那 118 条绝大多数来自 `wasmplugin.pb.go` / clientset / informer 的生成代码里同名字段访问，不能当"插件被调用的次数"。`unresolved_refs` 更干净：`config.AddOrUpdateWasmPlugin` 与 `config.DeleteWasmPlugin` 都在 `:223`，`gvk.WasmPlugin.String` 在 `bootstrap/server.go:387`。
+把同一套普查用在插件上：与 WasmPlugin 命名节点相关的边是 `contains 482` / `references 148` / `calls 118` / `instantiates 94` / `implements 68` / `imports 46`，但 `ingress_config.go` 内真正 calls 到 WasmPlugin 命名目标的只有 3 条——`convertWasmPlugin`、`WasmPluginLister::WasmPlugins`、`convertIstioWasmPlugin`。那 118 条绝大多数来自 `wasmplugin.pb.go` / clientset / informer 的生成代码里同名字段访问，不能当"插件被调用的次数"。`unresolved_refs` 更干净：`config.AddOrUpdateWasmPlugin` 与 `config.DeleteWasmPlugin` 都在 `ingress_config.go`；`gvk.WasmPlugin.String` 在 `bootstrap/server.go`。
 
-回源码 `grep 'extensions.WasmPlugin{'`（`pkg/` + `registry/`，排除测试）得恰好 3 处：`ingress_config.go:433` 内置 inference endpoint picker、`:1200` CR 转换、`registry/memory/cache.go:115` MCP 自动插件，与 `List(gvk.WasmPlugin)` 的三条来源对得上。图负责指路，定性还得回源码。三段构造代码与完整加载链见 [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)。
+回源码 `grep 'extensions.WasmPlugin{'`（`pkg/` + `registry/`，排除测试）得恰好 3 处：`ingress_config.go` 内置 inference endpoint picker、 CR 转换、`registry/memory/cache.go` MCP 自动插件，与 `List(gvk.WasmPlugin)` 的三条来源对得上。图负责指路，定性还得回源码。三段构造代码与完整加载链见 [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)。
 
 ## Console API Surface in hgctl
 
-图里的 25 个 `route` 节点中，9 个属于 `hgctl/pkg/agent/services/service.go`：`POST /v1/service-sources`、`PUT /v1/mcpServer`（两处）、`POST /v1/ai/providers`、`POST /v1/ai/routes`、`POST /v1/routes`、`POST /api/v1/gateways`、`POST /api/v1/products`，以及 `gateway_config_test.go:52` 的 `ANY /`。这些是 hgctl agent 调 Higress Console REST API 的客户端端点，与网关数据面路由无关；控制台管理面的服务来源、AI 路由管理、产品与网关，在 CLI 侧都能对上。另两条自有 HTTP 端点 `ANY /ready` 与 `ANY /registry/watcherStatus` 落在 `pkg/bootstrap/server.go:482-483`，其余 route 节点来自 wasm 插件对外调用向量库与模型厂商的 URL 字面量。
+图里的 25 个 `route` 节点中，9 个属于 `hgctl/pkg/agent/services/service.go`：`POST /v1/service-sources`、`PUT /v1/mcpServer`（两处）、`POST /v1/ai/providers`、`POST /v1/ai/routes`、`POST /v1/routes`、`POST /api/v1/gateways`、`POST /api/v1/products`，以及 `gateway_config_test.go` 的 `ANY /`。这些是 hgctl agent 调 Higress Console REST API 的客户端端点，与网关数据面路由无关；控制台管理面的服务来源、AI 路由管理、产品与网关，在 CLI 侧都能对上。另两条自有 HTTP 端点 `ANY /ready` 与 `ANY /registry/watcherStatus` 落在 `pkg/bootstrap/server.go`，其余 route 节点来自 wasm 插件对外调用向量库与模型厂商的 URL 字面量。
 
 ## Unverified
 
@@ -268,9 +276,9 @@ func addExtraToUnknownFields(resource *mcp.Resource, extra map[string]any) error
 ## Links
 
 - [Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md)
-- [Service Registry Internals](/docs/CS/Framework/Higress/Service_Registry_Internals.md)
+- [Service Registry](/docs/CS/Framework/Higress/Service_Registry.md)
 - [Plugin System](/docs/CS/Framework/Higress/Plugin.md)
-- [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)
+- [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)
 - [Higress](/docs/CS/Framework/Higress/Higress.md)
 
 ## References

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Semaphore：公平与非公平、多许可队头阻塞与使用边界</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="760" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Semaphore：公平与非公平、多许可队头阻塞与使用边界</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · Semaphore.java · 公平性只是一个 hasQueuedPredecessors 检查；利用许可计数时真正要防的是“抢跑、队头阻塞与无 owner 误用”</text>
+
+  <!-- 顶部：公平 vs 非公平时序 -->
+  <rect x="20" y="66" width="920" height="232" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 同一时刻：state=1，等待队列已有 T2；此时新线程 T3 调用 acquire()</text>
+
+  <rect x="34" y="98" width="440" height="186" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="116" font-size="8.2" fill="#1f2a3a" font-weight="600">公平模式 new Semaphore(1, true)</text>
+  <text x="44" y="136" font-size="7.2" fill="#1f2a3a">T3: FairSync.tryAcquireShared(1)</text>
+  <text x="44" y="153" font-size="7.2" fill="#1f2a3a">  → hasQueuedPredecessors() 为 true → return -1</text>
+  <text x="44" y="170" font-size="7.2" fill="#1f2a3a">  → AQS 把 T3 的 SharedNode 挂到队尾（T2 之后）</text>
+  <text x="44" y="190" font-size="7.2" fill="#1f2a3a">许可持有者 T1 release()：state 0→1，signalNext(head=T2)</text>
+  <text x="44" y="207" font-size="7.2" fill="#1f2a3a">T2 被唤醒，重试 tryAcquireShared：无前驱，CAS 1→0 成功</text>
+  <text x="44" y="224" font-size="7.2" fill="#1f2a3a">T2 成为 head，signalNextIfShared(T2) 唤醒 T3；T3 重试</text>
+  <text x="44" y="241" font-size="7.2" fill="#1f2a3a">此时 state=0，T3 失败重新 park，等待 T2 释放</text>
+  <text x="44" y="262" font-size="7.1" fill="#495057">结果：严格按“进入队列的顺序”获得许可（但不承诺实时性）</text>
+
+  <rect x="484" y="98" width="442" height="186" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="494" y="116" font-size="8.2" fill="#1f2a3a" font-weight="600">非公平模式 new Semaphore(1, false)（默认）</text>
+  <text x="494" y="136" font-size="7.2" fill="#1f2a3a">T3: NonfairSync.tryAcquireShared(1) → nonfairTryAcquireShared</text>
+  <text x="494" y="153" font-size="7.2" fill="#1f2a3a">  → 不看队列，直接用 CAS 把 state 从 1 减到 0 → 成功</text>
+  <text x="494" y="170" font-size="7.2" fill="#1f2a3a">T3 直接进入临界区 / 拿走资源（barging，抢在 T2 前面）</text>
+  <text x="494" y="190" font-size="7.2" fill="#1f2a3a">T1 release()：state 0→1，signalNext(head=T2)</text>
+  <text x="494" y="207" font-size="7.2" fill="#1f2a3a">T2 被唤醒重试：state 已被 T3 占走，remaining=-1，重新 park</text>
+  <text x="494" y="224" font-size="7.2" fill="#1f2a3a">T3 后续 release() 时 state 0→1，才再次唤醒 T2</text>
+  <text x="494" y="241" font-size="7.2" fill="#1f2a3a">若 T3 总能抢在新来者之前，T2 可能反复被插队（吞吐换公平）</text>
+  <text x="494" y="262" font-size="7.1" fill="#495057">结果：并发线程更容易直接 CAS 成功；排队者醒后常需再等</text>
+
+  <!-- 左中：多许可队头阻塞 -->
+  <rect x="20" y="312" width="450" height="256" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="332" font-size="10.2" fill="#1f2a3a" font-weight="600">② 多许可请求：原子全拿 vs 队头阻塞</text>
+  <text x="34" y="352" font-size="7.3" fill="#1f2a3a">场景：state=4，队首 T1 调用 acquire(5)，后面 T2 调用 acquire(1)。</text>
+  <text x="34" y="370" font-size="7.3" fill="#1f2a3a">• T1 不会先扣 4 个再等 1 个：remaining = 4 - 5 = -1，直接入队。</text>
+  <text x="34" y="388" font-size="7.3" fill="#1f2a3a">  这避免了“拿着部分许可等剩余许可”造成的 hold-and-wait 死锁。</text>
+  <text x="34" y="406" font-size="7.3" fill="#1f2a3a">• 公平模式：T2 到达时 hasQueuedPredecessors() 为 true，即使 state=4</text>
+  <text x="34" y="424" font-size="7.3" fill="#1f2a3a">  足够 T2 拿 1 个，也只能排到 T1 之后 —— 这就是队头阻塞。</text>
+  <text x="34" y="442" font-size="7.3" fill="#1f2a3a">• 非公平模式：T2 直接 nonfair CAS 4→3 拿走 1 个，不排在 T1 后面；</text>
+  <text x="34" y="460" font-size="7.3" fill="#1f2a3a">  如果后续小请求持续插队，队首的大请求可能长期等不到 5 个。</text>
+  <text x="34" y="482" font-size="7.2" fill="#b23a3a">公平只保证“谁先有权尝试”，不保证大请求能尽早凑齐许可。</text>
+  <text x="34" y="500" font-size="7.2" fill="#495057">工程做法：延迟敏感的小请求与批量大请求分开信号量；大请求配超时/</text>
+  <text x="34" y="517" font-size="7.2" fill="#495057">中断，或改为分配合约（固定每批 permit 数）避免跨级竞争。</text>
+  <text x="34" y="540" font-size="7.1" fill="#495057">等待者被中断/超时取消：不会留下“半扣减”，因为从未 CAS 过中间状态。</text>
+  <text x="34" y="557" font-size="7.1" fill="#495057">取消的节点标 CANCELLED，release 唤醒 head 时跳过它。</text>
+
+  <!-- 右中：API 公平/中断矩阵 -->
+  <rect x="482" y="312" width="458" height="256" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="496" y="332" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 方法边界：公平性与中断的逐项对照</text>
+
+  <rect x="496" y="344" width="430" height="212" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="360" font-size="7.4" fill="#1f2a3a" font-weight="600">API</text>
+  <text x="650" y="360" font-size="7.4" fill="#1f2a3a" font-weight="600">公平 Semaphore</text>
+  <text x="772" y="360" font-size="7.4" fill="#1f2a3a" font-weight="600">中断/等待</text>
+  <line x1="506" y1="366" x2="916" y2="366" stroke="#1e1e1e" stroke-width="0.7"/>
+
+  <text x="506" y="382" font-size="7.1" fill="#1f2a3a">acquire()</text>
+  <text x="650" y="382" font-size="7.1" fill="#1f2a3a">被保证排在有前驱之后</text>
+  <text x="772" y="382" font-size="7.1" fill="#1f2a3a">可中断，抛 IE</text>
+  <text x="506" y="400" font-size="7.1" fill="#1f2a3a">acquire(n)</text>
+  <text x="650" y="400" font-size="7.1" fill="#1f2a3a">一次拿齐 n，n&lt;0 抛 IAE</text>
+  <text x="772" y="400" font-size="7.1" fill="#1f2a3a">可中断，抛 IE</text>
+  <text x="506" y="418" font-size="7.1" fill="#1f2a3a">acquireUninterruptibly()</text>
+  <text x="650" y="418" font-size="7.1" fill="#1f2a3a">被保证不插队</text>
+  <text x="772" y="418" font-size="7.1" fill="#1f2a3a">不取消，返回前补置中断</text>
+  <text x="506" y="436" font-size="7.1" fill="#1f2a3a">tryAcquire()</text>
+  <text x="650" y="436" font-size="7.1" fill="#b23a3a">无视 fair，直接 CAS 抢</text>
+  <text x="772" y="436" font-size="7.1" fill="#1f2a3a">不阻塞、不抛 IE</text>
+  <line x1="506" y1="444" x2="916" y2="444" stroke="#1e1e1e" stroke-width="0.7"/>
+  <text x="506" y="460" font-size="7.1" fill="#1f2a3a">tryAcquire(t, unit)</text>
+  <text x="650" y="460" font-size="7.1" fill="#1f2a3a">走 FairSync（遵守公平）</text>
+  <text x="772" y="460" font-size="7.1" fill="#1f2a3a">超时 false；可中断</text>
+  <text x="506" y="478" font-size="7.1" fill="#1f2a3a">tryAcquire(n,t,unit)</text>
+  <text x="650" y="478" font-size="7.1" fill="#1f2a3a">一次拿齐 n，遵守公平</text>
+  <text x="772" y="478" font-size="7.1" fill="#1f2a3a">超时 false；可中断</text>
+  <text x="506" y="496" font-size="7.1" fill="#1f2a3a">release() / release(n)</text>
+  <text x="650" y="496" font-size="7.1" fill="#1f2a3a">无所有权，任意线程释放</text>
+  <text x="772" y="496" font-size="7.1" fill="#1f2a3a">成功即 signalNext(head)</text>
+  <text x="506" y="514" font-size="7.1" fill="#1f2a3a">availablePermits()</text>
+  <text x="650" y="514" font-size="7.1" fill="#1f2a3a">state 瞬时快照，可能为负</text>
+  <text x="772" y="514" font-size="7.1" fill="#1f2a3a">监控/测试用，不可作控制</text>
+  <text x="506" y="534" font-size="7.2" fill="#b23a3a">tryAcquire(0, TimeUnit.SECONDS)：既遵守公平，也检测入口中断；</text>
+  <text x="506" y="550" font-size="7.1" fill="#495057">Javadoc 指出它是尊重公平模式的“立即尝试”替代品（超时≤0：够就成功，否则 false）。</text>
+
+  <!-- 底部：使用边界 -->
+  <rect x="20" y="580" width="920" height="150" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="600" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 使用边界与常见误用</text>
+  <text x="34" y="619" font-size="7.2" fill="#1f2a3a">• 二元信号量不是锁：没有 owner，任何线程可 release，不可重入（同一线程再 acquire 会自锁）；适合互斥访问或跨线程交接，</text>
+  <text x="34" y="636" font-size="7.2" fill="#1f2a3a">  需要所有权/重入/条件队列时用 ReentrantLock；release 不应由不相关线程随意调用，否则许可被凭空放大。</text>
+  <text x="34" y="653" font-size="7.2" fill="#1f2a3a">• permits &gt; 1 不保护共享变量：只限制“同时进入的线程数”，多个持有者可并发读写；共享状态仍需锁或并发容器。</text>
+  <text x="34" y="670" font-size="7.2" fill="#1f2a3a">• 资源池模板：先 acquire 再取资源；取到后才在 finally 归还并 release；若取出失败（null）不要 release，否则许可泄漏/膨胀。</text>
+  <text x="34" y="687" font-size="7.2" fill="#1f2a3a">• acquire 必须在 try 之前且仅成功后配 finally release；acquire 抛中断异常时没有持有许可，不能盲目 release。</text>
+  <text x="34" y="704" font-size="7.2" fill="#b23a3a">• release 超过初始许可数不会报错（直到 int 溢出抛 Error）；负初始许可、drain 置 0、reducePermits 可让许可为负——监控需允许负数。</text>
+  <text x="34" y="721" font-size="7.2" fill="#495057">• 虚拟线程场景：acquire 阻塞在 LockSupport.park，不占载体线程，但排队者仍占内存；高并发限流应配合超时、队列上限或有界并发结构。</text>
+
+  <text x="24" y="752" font-size="7.1" fill="#495057">读法：公平看“队列里有没有前驱”，非公平看“CAS 能不能抢到”；多许可请求全拿全扣，因此队头阻塞与队列唤醒重试是理解 Semaphore 性能行为的两个关键。</text>
+</svg>

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Exchanger 的 arena 自适应扩缩容与 XorShift 采样</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="760" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">Exchanger 的 arena 自适应：bound 版本号、misses 反馈与 XorShift 采样</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · MMASK / SEQ / SPINS / misses / BOUND / AA</text>
+
+  <!-- 左上：bound 位域 -->
+  <rect x="20" y="66" width="440" height="232" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① volatile int bound：低 8 位是 m，高位是版本号</text>
+
+  <rect x="34" y="98" width="286" height="46" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="117" font-size="7.8" fill="#1f2a3a" font-weight="600">bit 31..8：序列 / 版本号</text>
+  <text x="44" y="134" font-size="7.2" fill="#495057">每次成功扩缩容 +SEQ（SEQ = 256）</text>
+
+  <rect x="326" y="98" width="120" height="46" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="336" y="117" font-size="7.8" fill="#1f2a3a" font-weight="600">bit 7..0：m</text>
+  <text x="336" y="134" font-size="7.2" fill="#495057">有效最大下标 0..255</text>
+
+  <text x="34" y="164" font-size="7.8" fill="#1f2a3a">· m = b &amp; MMASK（MMASK = 0xff）；初始 bound = 0 → 只用槽 0</text>
+  <text x="34" y="181" font-size="7.8" fill="#1f2a3a">· 扩容：BOUND.CAS(this, b, b + 1 + SEQ) —— m 加 1，版本加 1</text>
+  <text x="34" y="198" font-size="7.8" fill="#1f2a3a">· 缩容：BOUND.CAS(this, b, b − 1 + SEQ) —— m 减 1，版本加 1</text>
+  <text x="34" y="215" font-size="7.8" fill="#1f2a3a">· 过期判断：b != bound → 丢弃本轮的 misses（置 0）</text>
+  <text x="34" y="232" font-size="7.8" fill="#1f2a3a">· 每个外层循环开头 b = bound 是一次 volatile 读</text>
+  <text x="34" y="249" font-size="7.6" fill="#495057">· 版本号让每次修改都改变整个 int，避免旧决策误改新 bound</text>
+  <text x="34" y="266" font-size="7.6" fill="#495057">· bound 只决定有效范围，不改变 arena 数组长度与已创建 Slot</text>
+  <text x="34" y="283" font-size="7.6" fill="#495057">· misses 是单次 xchg 的局部变量，初始 0，不跨调用保存</text>
+
+  <!-- 右上：构造与容量 -->
+  <rect x="480" y="66" width="460" height="232" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="494" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② 构造容量：数组定长，Slot 懒创建、缩容不回收</text>
+
+  <rect x="494" y="98" width="432" height="66" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="504" y="115" font-size="7.6" fill="#1f2a3a">int h = (ncpu = Runtime.getRuntime().availableProcessors()) &gt;&gt;&gt; 1;</text>
+  <text x="504" y="131" font-size="7.6" fill="#1f2a3a">int size = (h == 0) ? 1 : (h &gt; MMASK) ? MMASK + 1 : h;</text>
+  <text x="504" y="147" font-size="7.6" fill="#1f2a3a">(arena = new Slot[size])[0] = new Slot();</text>
+  <text x="504" y="160" font-size="7.1" fill="#495057">size = clamp(ncpu / 2, 1, 256)</text>
+
+  <text x="494" y="184" font-size="7.8" fill="#1f2a3a">· ncpu = 1 → h = 0 → size = 1；ncpu = 4 → size = 2；8 → 4</text>
+  <text x="494" y="201" font-size="7.8" fill="#1f2a3a">· ncpu = 512 → h = 256 → 封顶 size = 256（MMASK + 1）</text>
+  <text x="494" y="218" font-size="7.8" fill="#1f2a3a">· 初始仅 arena[0] 非空，其余位置是 null</text>
+  <text x="494" y="235" font-size="7.8" fill="#1f2a3a">· 扩容到 nb：只有 nb &lt; alen 才 CAS bound，再 AA.CAS 建 Slot</text>
+  <text x="494" y="252" font-size="7.8" fill="#1f2a3a">· 其他线程看到 bound 已涨但 a[nb] == null 时，重采样新下标</text>
+  <text x="494" y="269" font-size="7.8" fill="#1f2a3a">· 缩容只降 bound，不置空 Slot；再次扩容可复用旧 Slot</text>
+  <text x="494" y="286" font-size="7.5" fill="#495057">· ncpu 同时用于自旋判断：ncpu &gt; 1 才允许自旋</text>
+
+  <!-- 中部：misses 反馈 -->
+  <rect x="20" y="310" width="920" height="212" rx="8" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="330" font-size="10.2" fill="#1f2a3a" font-weight="600">③ misses 带符号反馈：release 冲突推向扩容，spinout 推向缩容</text>
+
+  <rect x="34" y="342" width="278" height="166" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="360" font-size="8.4" fill="#1f2a3a" font-weight="600">Release 冲突（尝试扩容）</text>
+  <text x="44" y="378" font-size="7.3" fill="#1f2a3a">ENTRY.CAS(s, q, null) 失败</text>
+  <text x="44" y="394" font-size="7.3" fill="#1f2a3a">i = -1，强制重新随机选下标</text>
+  <text x="44" y="410" font-size="7.3" fill="#1f2a3a">b != bound → misses = 0（过期）</text>
+  <text x="44" y="426" font-size="7.3" fill="#1f2a3a">misses &lt;= 2 → ++misses（先攒 0→1→2→3）</text>
+  <text x="44" y="442" font-size="7.3" fill="#1f2a3a">misses &gt; 2 后再冲突 → 尝试 grow：</text>
+  <text x="44" y="458" font-size="7.3" fill="#1f2a3a">nb = (b + 1) &amp; 0xff；nb &lt; alen 才继续</text>
+  <text x="44" y="474" font-size="7.3" fill="#1f2a3a">misses = 0；CAS(bound, b, b + 1 + SEQ)</text>
+  <text x="44" y="490" font-size="7.3" fill="#1f2a3a">成功且 a[nb] == null → AA.CAS 建 Slot</text>
+
+  <rect x="330" y="342" width="300" height="166" rx="6" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="342" y="360" font-size="8.4" fill="#1f2a3a" font-weight="600">misses 的符号语义</text>
+  <text x="342" y="379" font-size="7.5" fill="#1f2a3a">· misses &gt; 0：累计 release 冲突</text>
+  <text x="342" y="396" font-size="7.5" fill="#1f2a3a">· misses 从 0 起步，先增后减</text>
+  <text x="342" y="413" font-size="7.5" fill="#1f2a3a">· 每次 spinout：若 misses ≥ 0 就 --</text>
+  <text x="342" y="430" font-size="7.5" fill="#1f2a3a">· 从 0 开始：第 1 次 spinout → −1</text>
+  <text x="342" y="447" font-size="7.5" fill="#1f2a3a">· 第 2 次 spinout（负值）才尝试缩容</text>
+  <text x="342" y="464" font-size="7.5" fill="#1f2a3a">· 正计数要先被 spinout 抵消</text>
+  <text x="342" y="481" font-size="7.5" fill="#1f2a3a">· 任一分支发现 b != bound → 归零</text>
+  <text x="342" y="498" font-size="7.3" fill="#495057">· 扩缩容成功后 misses 也重置为 0</text>
+
+  <rect x="648" y="342" width="278" height="166" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="658" y="360" font-size="8.4" fill="#1f2a3a" font-weight="600">Spinout（尝试缩容）</text>
+  <text x="658" y="378" font-size="7.3" fill="#1f2a3a">取消路径：非零槽位自旋后 cancel，</text>
+  <text x="658" y="394" font-size="7.3" fill="#1f2a3a">或槽 0 中断/超时 cancel CAS 成功</text>
+  <text x="658" y="410" font-size="7.3" fill="#1f2a3a">i = -1；b != bound → misses = 0</text>
+  <text x="658" y="426" font-size="7.3" fill="#1f2a3a">misses ≥ 0 → --misses（先抵消冲突）</text>
+  <text x="658" y="442" font-size="7.3" fill="#1f2a3a">misses &lt; 0 且 (b &amp; 0xff) != 0：</text>
+  <text x="658" y="458" font-size="7.3" fill="#1f2a3a">misses = 0</text>
+  <text x="658" y="474" font-size="7.3" fill="#1f2a3a">BOUND.CAS(this, b, b − 1 + SEQ)</text>
+  <text x="658" y="490" font-size="7.3" fill="#1f2a3a">m 不会减到负数；Slot 不回收</text>
+
+  <line x1="312" y1="425" x2="330" y2="425" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="630" y1="425" x2="648" y2="425" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <!-- 左下：XorShift -->
+  <rect x="20" y="536" width="450" height="206" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="556" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 随机采样：线程本地 XorShift，不硬划分线程</text>
+
+  <rect x="34" y="568" width="422" height="54" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="44" y="585" font-size="7.5" fill="#1f2a3a">long r = p.seed;  r ^= r &lt;&lt; 13;  r ^= r &gt;&gt;&gt; 7;  r ^= r &lt;&lt; 17;</text>
+  <text x="44" y="601" font-size="7.5" fill="#1f2a3a">i = p.index = (int)((p.seed = r) % (m + 1));</text>
+  <text x="44" y="615" font-size="7.1" fill="#495057">下标范围 0..m；m == 0 时顶部已强制 i = 0，不进入随机分支</text>
+
+  <text x="34" y="642" font-size="7.8" fill="#1f2a3a">· 会触发重新采样的时机：初始 index &lt; 0、index 越界 /</text>
+  <text x="44" y="658" font-size="7.8" fill="#1f2a3a">槽位为 null、release 冲突、cancel（spinout）</text>
+  <text x="34" y="675" font-size="7.8" fill="#1f2a3a">· seed 初始化为 Thread.threadId()，之后每次移动更新</text>
+  <text x="34" y="692" font-size="7.8" fill="#1f2a3a">· 模数至多 256；类注释引 Knuth：偏差可忽略，无需拒绝采样</text>
+  <text x="34" y="709" font-size="7.8" fill="#1f2a3a">· 不能按线程固定分区：必须保留任意两线程碰面的概率</text>
+  <text x="34" y="726" font-size="7.6" fill="#495057">· 竞争时随机分散到更多槽；空闲时 spinout 推动 bound 收缩</text>
+
+  <!-- 右下：读法校正与边界 -->
+  <rect x="480" y="536" width="460" height="206" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="494" y="556" font-size="10.2" fill="#1f2a3a" font-weight="600">⑤ 容易读错的细节与边界</text>
+
+  <text x="494" y="578" font-size="7.8" fill="#1f2a3a">· 扩容触发点是同一 bound 下的第 4 次 release 冲突：</text>
+  <text x="504" y="594" font-size="7.8" fill="#1f2a3a">前三次只做 ++misses，代码是 misses &lt;= 2 时递增</text>
+  <text x="494" y="611" font-size="7.8" fill="#1f2a3a">· 缩容从 0 开始数需要两次 spinout（0→−1 后再 shrink）</text>
+  <text x="494" y="628" font-size="7.8" fill="#1f2a3a">· grow 只对 release 冲突计数；offer 的 ENTRY CAS 失败不计</text>
+  <text x="494" y="645" font-size="7.8" fill="#1f2a3a">· 扩容先 CAS bound，再懒建 Slot；未建好的槽位不会被使用</text>
+  <text x="494" y="662" font-size="7.8" fill="#1f2a3a">· 缩容条件是 m != 0；缩到 0 后所有线程都落到槽位 0</text>
+  <text x="494" y="679" font-size="7.8" fill="#1f2a3a">· 数组长度 alen 在构造后固定；bound 不可能超过 alen − 1</text>
+  <text x="494" y="696" font-size="7.8" fill="#1f2a3a">· 不对称阈值（4 次冲突 vs 2 次 spinout）用于避免来回抖动</text>
+  <text x="494" y="713" font-size="7.6" fill="#495057">· 若只背类注释“第三次碰撞就扩容”，会与源码分支差一次计数</text>
+  <text x="494" y="730" font-size="7.6" fill="#495057">· misses 与 bound 都是局部快照 + CAS：失败就交给下一轮重试</text>
+</svg>

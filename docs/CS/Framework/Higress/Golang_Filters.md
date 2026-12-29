@@ -5,7 +5,7 @@
 - **`mcp-session`**：把 MCP（Model Context Protocol）会话层挂到网关上——按 `match_list` 匹配请求、处理 SSE 会话与消息回传、用户级配置（`/config`）、按用户限流、把上游响应从 REST/SSE 形态改写。
 - **`mcp-server`**：在网关进程内直接实现 MCP server（JSON-RPC 的 `initialize` / `tools/list` / `tools/call` 等），按 `servers[].type` 从注册表里装配 `higress-api`、`higress-ops`、`rag`、`tool-search`、`database` 等内置工具集。
 
-和 Wasm 插件不同，这两个插件**不在 `WasmPlugin` CRD 里**，而是由控制面 `pkg/ingress/kube/configmap/mcp_server.go` 读取 `higress-config` ConfigMap 的 `mcpServer` 段，生成两个带 ECDS 引用的 `EnvoyFilter` 注入 filter 链。这一页讲的都是这条真实装载链，而不是插件 README 的抽象描述。
+和 Wasm 插件不同，这两个插件**不在 `WasmPlugin` CRD 里**，而是由控制面 `pkg/ingress/kube/configmap/mcp_server.go` 读取 `higress-config` ConfigMap 的 `mcpServer` 段，生成两个带 ECDS 引用的 `EnvoyFilter` 注入 filter 链。这一页讲的都是这条真实装载链，而不是插件 README 的抽象描述。两个 EF 在 Envoy 配置树上的层级、插入锚点及与其它 EF 的关系见 [EnvoyFilter](/docs/CS/Framework/Higress/EnvoyFilter.md)。
 
 ## Build and Loading
 
@@ -178,6 +178,26 @@ RedisNotEnabledResponseBody = "Redis is not enabled, SSE connection is not suppo
 
 `HandleMessage` 负责 POST 的 JSON-RPC：解析 `sessionId` 查询参数，`server.WithContext(...)` 注入 `ClientID`/`SessionID`，还把 `Authorization` 头（给 Higress Console API）和 `X-Istiod-Token` 头（给 Istiod debug API）挂到 context 上；有响应且带 `sessionId` 时回 202（标准 SSE 语义，结果走 SSE 流），不带 `sessionId` 时回 200（兼容 streamable HTTP）；通知类消息一律 202 无 body。注释掉的 `// _, ok := s.sessions.Load(sessionID)` 说明 session 校验目前没启用。
 
+### 认证上下文与凭据隔离
+
+`common/auth.go` 只做两件事：把 `Authorization` 头与 Istiod token 放进请求级 context。SSE 入口从 HTTP 请求里取 `Authorization`，非空时 `WithAuthHeader`；有 `istiodToken` 时 `WithIstiodToken`。这两个上下文值不会自动写进所有出站请求，而是由具体 server 实现决定是否使用——例如 Higress Console 客户端在发请求前读 `GetAuthHeader(ctx)`，没有就报 `no authentication credentials available`，不会匿名调用控制台 API。
+
+两种认证模型并存，不要混为一谈：
+
+- `BasicAuthProvider`：面向 MCP 客户端访问网关上的 MCP Server。`common/basicauth.go` 要求实例配置 `username` 非空，比较时用 `subtle.ConstantTimeCompare` 分别比对用户名与密码，长度与内容都不走短路；密码是秘钥时不会通过提前返回泄漏长度。用户名空表示不启用 Basic 认证。
+- 透传的 `Authorization`：`mcp-session` 把客户端头放进 context，供 `higress-api` 这类代理型 server 继续调用 Console；`higress-ops` 的 `istiodToken` 则单独放另一个 context key，避免和控制台凭据混用。
+
+`common/crypto.go` 用 `sha256.Sum256(secret)` 派生 32 字节 AES key，AES-GCM 加密，输出为 `nonce || ciphertext` 的 base64 字符串；解密时先按 base64 解码并检查长度是否至少为 nonce 大小，再拆分 nonce、`gcm.Open` 校验认证标签。它用于 Redis 用户级配置的加解密，不是通用密钥管理。
+
+`common/registry.go` 的 `ServerRegistry` 保存的是"配置原型"而不是运行中实例：`NewServerConfig` 会优先调用实现 `ServerCloner` 的 `Clone`，否则用反射复制指针指向的结构体，从而让每个 server 条目独立解析、互不污染配置。未实现克隆且不是非 nil 指针的类型会返回 nil，在装配阶段被当作未知类型跳过。
+
+### SSE Endpoint 解析与 Redis 保活
+
+SSE 路径里有两个容易被当成"框架细节"的实现：
+
+- **endpoint 事件解析**：`findEndpointUrl` 按行扫描 SSE 流找 `event: endpoint`，只接受紧随其后的 `data:` 行，其它事件会跳过 event 行、data 行和事件间的空行；换行符按 WHATWG 规则识别 `\r\n`、`\r`、`\n`，遇到 `\n\r` 直接报错并跳过该段响应。`rewriteEndpointUrl` 只在规则开启 `enable_path_rewrite` 且匹配类型为 prefix 时改写：先去掉 scheme 与 host 只留路径，要求以 `PathRewritePrefix` 开头，再按路径末尾与后缀开头是否有 `/` 拼接回 `MatchRulePath`；若 endpoint 以完整 URL 形式返回，scheme 与 host 会被丢弃，只保留路径。
+- **Redis 重连**：`RedisClient` 启动一个 5 秒周期的 `keepAlive`，每轮只做 `PING`，失败则 `reconnect`：关闭旧 client、按原 address/username/password/db 重新创建 client 并再次 `PING`，失败仅打日志，下一周期继续重试。订阅侧在独立 goroutine 消费 `pubsub.Channel()`，`stopChan` 关闭或 channel 关闭即退出并 `Close` pubsub；每条消息回调包了 `recover`，单条回调 panic 不会杀死订阅循环。
+
 ### 用户级配置与限流
 
 - 配置存储：`handler/config_store.go` 的 `RedisConfigStore`，key 由 `GetConfigStoreKey(serverName, uid)` 生成；`/config` 的 GET 返回 `{"success":true,"config":{...}}`，POST 接收 `{"config":{...}}` 写入；之后普通请求读到的是 `GetEncodedConfig` 返回的编码串，随 `x-higress-mcpserver-config` 头传给上游 MCP server 实现。
@@ -237,11 +257,79 @@ _ "github.com/alibaba/higress/plugins/golang-filter/mcp-server/servers/tool-sear
 | --- | --- | --- |
 | `higress-api` | `higressURL`、可选 `description` | 调 Higress Console API：路由、服务、AI 路由、AI Provider、MCP Server、插件（request-block / custom-response / 通用插件配置）的增删改查工具 |
 | `higress-ops` | `istiodURL`、`envoyAdminURL`、`namespace`（默认 `higress-system`）、**必填** `username`/`password`、可选 `istiodToken` | Istiod 与 Envoy 调试接口工具；强制 HTTP Basic（`GetBasicAuthCredentials`）；`istiodToken` 缺失时日志警告跨 Pod 访问可能 401 |
-| `rag` | 默认配置含 splitter（recursive，500/50）、threshold 0.5、topK 10、Embedding `openai`、LLM `gpt-4o`、VectorDB `milvus`；支持 `username`/`password` Basic 认证 | 文档切分、向量入库与检索问答工具 |
-| `tool-search` | `vector`（`type` / `vectorWeight` / `tableName` 默认 `apig_mcp_tools` / `host` / `port` / `database` / `username` / `password`）与 `embedding`（`apiKey` / `baseURL` 默认 DashScope 兼容模式 / `model` 默认 `text-embedding-v4` / `dimensions` 默认 1024） | 用 Milvus 向量检索预置的 MCP 工具元数据；单测上限 1000 个工具 |
+| `rag` | 默认配置含 splitter（recursive，500/50）、threshold 0.5、topK 10、Embedding `openai`、LLM `gpt-4o`、VectorDB `milvus`；支持 `username`/`password` Basic 认证 | 5 个工具：`create-chunks-from-text`、`list-chunks`、`delete-chunk`、`search-chunks`、`chat` |
+| `tool-search` | `vector`（`type` / `vectorWeight` / `tableName` 默认 `apig_mcp_tools` / `host` / `port` / `database` / `username` / `password`）与 `embedding`（`apiKey` / `baseURL` 默认 DashScope 兼容模式 / `model` 默认 `text-embedding-v4` / `dimensions` 默认 1024） | 唯一工具 `x_higress_tool_search`：用 Milvus 向量检索预置的 MCP 工具元数据并转成工具定义；结果上限 1000 |
 | `database` | `dsn`、`dbType`（`mysql` / `postgres` / `clickhouse` / `sqlite`）、可选 `description` | 四个工具：`query`（只读 SQL）、`execute`（insert/update/delete）、`list tables`、`describe table`；GORM 惰性重连 |
 | `nacos-mcp-registry` | `serverAddr`、`serviceMatcher`（map）、`namespace` / `ak` / `sk` / `regionId` | 从 Nacos 发现远程 MCP 服务：`CreateNacosMcpRegistry` 同时建 config client（Nacos 8848）与 naming client；工具变更通过 `OnToolChanged` 刷回 `MCPServer`；`registry/remote.go` 把工具调用映射成 HTTP 请求（`invokeContext.method/path`、`parametersMapping` 参数位置映射、`fixed-query-token` 凭证） |
-| `nginx-migration` | `gatewayName` / `gatewayNamespace` / `defaultNamespace` / `defaultHostname` / `ragConfigPath` | 不在 `config.go` 的默认导入里：`integration/server.go` 带 `//go:build higress_integration`，另有独立的 `standalone` 目录（`cmd/main.go`），需单独构建才可用 |
+| `nginx-migration` | `gatewayName` / `gatewayNamespace` / `defaultNamespace` / `defaultHostname` / `ragConfigPath` | 7 个 Nginx/Lua 迁移工具（见下文）；不在 `config.go` 默认导入里：`integration/server.go` 带 `//go:build higress_integration`，另有独立 `standalone` 入口，需单独构建 |
+
+### higress-api 工具清单
+
+`higress-api` 实际注册 **33 个** MCP 工具（早期页面误记为 31，漏掉了两个专用插件更新工具），按 Console 资源分六组，全部通过 `higress.NewHigressClient` 调控制台 REST API；客户端固定 30 秒超时，**每个请求必须带 context 里的 `Authorization`**，缺失时在发 HTTP 前就返回错误。
+
+| 分组 | 工具名 |
+| --- | --- |
+| 路由（5） | `list-routes`、`get-route`、`add-route`、`update-route`、`delete-route` |
+| 服务来源（5） | `list-service-sources`、`get-service-source`、`add-service-source`、`update-service-source`、`delete-service-source` |
+| AI 路由（5） | `list-ai-routes`、`get-ai-route`、`add-ai-route`、`update-ai-route`、`delete-ai-route` |
+| AI Provider（5） | `list-ai-providers`、`get-ai-provider`、`add-ai-provider`、`update-ai-provider`、`delete-ai-provider` |
+| MCP Server（8） | `list-mcp-servers`、`get-mcp-server`、`add-or-update-mcp-server`、`delete-mcp-server`、`list-mcp-server-consumers`、`add-mcp-server-consumers`、`delete-mcp-server-consumers`、`swagger-to-mcp-config` |
+| 插件（5） | `list-plugin-instances`、`get-plugin`、`delete-plugin`、`update-request-block-plugin`、`update-custom-response-plugin` |
+
+四组 CRUD 接口的入参骨架相同：`list-*` 无必填参数；`get-*` / `delete-*` 必填 `name`；`add-*` 必填 `configurations`；`update-*` 必填 `name` + `configurations`。对照 Console REST 路径分别是 `/v1/routes`、`/v1/service-sources`、`/v1/ai/routes`、`/v1/ai/providers` 及各自的 `/<name>`，新增用 `POST`、更新用 `PUT`、删除用 `DELETE`。各资源的 `configurations` 必填字段与关键约束：
+
+| 资源 | `configurations` 必填字段 | 关键约束 / 实现细节 |
+| --- | --- | --- |
+| 路由 | `name`、`path`、`services` | `path` 需 `matchType`（`PRE` / `EQUAL` / `REGULAR`）+ `matchValue`；`services[]` 需 `name` / `port` / `weight`；`domains` 描述注明只允许一个域名（留空匹配全部）；新增时会先校验 services 里的服务来源存在（`GET /v1/service-sources/<name>`） |
+| 服务来源 | `name`、`type`、`domain`、`port` | `type` 枚举 `static` / `dns` / `consul` / `nacos3` / `nacos2` / `nacos1` / `eureka` / `zookeeper`；`properties` 按类型追加配置（如 `nacos3` 的 `enableMCPServer` 开启时要求 `mcpServerBaseUrl` 与 `mcpServerExportDomains`） |
+| AI 路由 | `name`、`upstreams` | `upstreams[]` 需 `provider` / `weight`（schema 注释要求权重和为 100），可选 `modelMapping`；支持 `pathPredicate`（仅 `PRE`）、`headerPredicates` / `urlParamPredicates`（`EQUAL` / `PRE` / `REGULAR`）、`modelPredicates`（`EQUAL` / `PRE`）、`authConfig`、`fallbackConfig`（`RAND` / `SEQ`，`SEQ` 只允许一个上游） |
+| AI Provider | `name`、`type`、`protocol` | `type` 枚举 26 家（`qwen`、`openai`、`moonshot`、`azure`、`deepseek`、`claude`、`gemini` 等）；`protocol` 仅 `openai/v1` 或 `original`；可带 `tokens[]`、`tokenFailoverConfig`（阈值/健康检查间隔/模型）与 `rawConfigs` |
+| MCP Server | `name`、`type`、`dsn`、`services` | `type` 枚举 `OPEN_API` / `DATABASE` / `DIRECT_ROUTE`；`services[].name` 必须是 `serviceName.serviceType` 格式，handler 会反查 `GET /v1/service-sources/<serviceSourceName>` 存在性；`add-or-update-mcp-server` 用 `PUT /v1/mcpServer`（路径不带 name），没有独立 `update-mcp-server` |
+| MCP 消费者 / 转换 | `mcpServerName` + `consumers[]` / `content` | 新增与删除都走 `/v1/mcpServer/consumers`（删除用带 body 的 `DELETE`）；`swagger-to-mcp-config` 只收 Swagger `content`，`POST /v1/mcpServer/swaggerToMcpConfig`；列表支持 `mcpServerName` / `consumerName` / `pageNum` / `pageSize` 查询参数 |
+| 插件 | `scope` / `name` + `scope` / `scope` + `enabled` + `configurations` | `scope` 枚举 `GLOBAL` / `DOMAIN` / `SERVICE` / `ROUTE`，非 `GLOBAL` 必须带 `resource_name`；路径模板为 `/v1/global/plugin-instances[/<plugin>]`、`/v1/domains|services|routes/<resource>/plugin-instances[/<plugin>]`；两个 `update-*` 工具先 `GET` 当前实例，把传入的 `configurations` 按字段合并后再 `PUT` 回写：`custom-response` 的 `body` 仅非空字符串、`status_code` 仅非零时覆盖，`headers` / `enable_on_status` 为 `nil` 时不覆盖；`request-block` 的 `block_bodies` / `block_headers` / `block_urls` 为 `nil` 时不覆盖、`blocked_code` 仅非零时覆盖，而 **`case_sensitive` 无条件覆盖**（请求里省略该字段会把已有配置重置为 `false`） |
+
+配置层面只需 `higressURL`（必填）与可选 `description`；`higressURL` 指向 Console 地址，而不是网关数据面地址。源码版本常量为 `1.0.0`。
+
+### nginx-migration：两套入口、同一组 7 个工具
+
+`servers/higress/nginx-migration` 不是默认编进 `mcp-server` 的 server 类型，它有两个独立入口：`standalone/`（独立进程，自带 MCP 工具定义与 `parse_nginx_config` 等 JSON schema 描述，不经过 `mcp-server/config.go` 的空白导入）与 `integration/`（带 `//go:build higress_integration`，通过 `RegisterNginxConfigTools`、`RegisterLuaPluginTools`、`RegisterToolChainTools` 把同一批工具注册到 `mcp-server` 的 `MCPServer` 上；`adapter.go` 把 raw schema 转成 `mcp.NewToolWithRawSchema` 并包一层 `AdaptSimpleHandler`）。两边暴露的工具名一致：
+
+| 工具名 | 作用 |
+| --- | --- |
+| `parse_nginx_config` | 解析并分析 Nginx 配置结构、复杂度 |
+| `convert_to_higress` | 把 Nginx 配置转换成 Higress 资源 |
+| `analyze_lua_plugin` | 分析 Lua 插件，产出供后续转换使用的分析结果 |
+| `generate_conversion_hints` | 根据 `analyze_lua_plugin` 的 JSON 结果和插件名生成代码转换模板 |
+| `validate_wasm_code` | 校验生成的 Go WASM 插件代码语法、API 使用与配置结构 |
+| `generate_deployment_config` | 为验证通过的 WASM 插件生成部署配置包（插件名、Go 代码、可选 config_schema、namespace） |
+| `convert_lua_to_wasm` | 把 Lua 插件转换成 Go WASM 插件代码 |
+
+集成版工具链的输入输出关系是串行的：`analyze_lua_plugin` 的结果作为 `generate_conversion_hints` 的 `analysis_result`，`generate_conversion_hints` 产出代码交给 `validate_wasm_code`（必填 `go_code`、`plugin_name`），验证通过后再交给 `generate_deployment_config`（必填 `plugin_name`、`go_code`）。`migrationCtx.ragConfigPath` 缺省为 `config/rag.json`。
+
+### rag：Milvus 上的 5 个知识库工具
+
+`servers/rag` 实现 `BasicAuthProvider`，`ParseConfig` 要求 `username` 与 `password` 都非空（否则拒绝装配），并注册 5 个工具：
+
+| 工具 | 作用 |
+| --- | --- |
+| `create-chunks-from-text` | 递归切分输入文本（默认 chunk 500 / overlap 50）→ Embedding → 写入 Milvus，返回创建的 chunk 信息 |
+| `list-chunks` | 列出集合内知识片段（含 id、content、metadata、created_at 等字段） |
+| `delete-chunk` | 按 id 删除单个 chunk |
+| `search-chunks` | 对 query 做 embedding 后在 Milvus 做向量检索，返回 topK 结果 |
+| `chat` | 先 `SearchChunks` 取 topK 片段，再把片段拼进提示词交给 LLM 生成回答 |
+
+数据面细节：
+
+- 集合 schema 共 5 个字段：`id`、`content`、`vector`、`metadata`、`created_at`。建索引默认用 **HNSW**（`entity.NewIndexHNSW(metricType, m, efConstruction)`），度量类型经 `GetMetricType` 映射（默认 `IP`），搜索参数在 HNSW 分支默认 `efSearch=16`（`entity.NewIndexHNSWSearchParam(16)`）；检索输出字段用 mapper 的原始字段全集。
+- Embedding 走 Go `openai` 兼容客户端，按配置的 `model` 与 `dimensions` 发 embedding 请求；LLM 默认 `gpt-4o`。两者分别由 `embedding` 与 `llm` 段配置。
+- **默认阈值不会生效**：`RAGClient.SearchChunks(query, topK, threshold)` 会把 `Threshold` 放进 `vectordb.SearchOptions`，但 `MilvusProvider.SearchDocs` 从未读取 `options.Threshold`（`rag/` 目录里只有 `rag_client.go` 引用 `Threshold`），所以实际过滤只靠 `topK`，配置里的 `threshold: 0.5` 只是透传占位。要限制低分结果需要在 DataPlane/调用方另行过滤 `Score`。
+
+### tool-search：单个 x_higress_tool_search
+
+`servers/tool-search` 只注册一个 MCP 工具 `x_higress_tool_search`（描述为 "Higress MCP Tools Searcher"），入参只有查询文本，用于按自然语言找预置的 MCP 工具定义：
+
+- 装配时 `NewSearchService` 要求 `vector.type` 可用且配置齐全（host/port/database/username/password/tableName）；默认集合名 `apig_mcp_tools`，默认 embedding 为 DashScope 兼容模式（`text-embedding-v4`、1024 维），`baseURL`、`apiKey`、表名、维度都可由配置覆盖。
+- 检索流程与 `rag` 共用同一套 `MilvusVectorStoreProvider` 思想，但查询侧只输出 `id`、`content`、`metadata` 三列（`outputFields := []string{"id", "content", "metadata"}`，构造函数里初始化用的四列含 `created_at`，真正 search 时不含它），再把每条记录的 metadata 解析成 `ToolDefinition` 返回，最多返回 `maxTools` 条（单测按 1000 个工具覆盖）。
 
 ### MCPServer 核心
 
@@ -265,12 +353,13 @@ _ "github.com/alibaba/higress/plugins/golang-filter/mcp-server/servers/tool-sear
 | 多副本 / 多 worker 下 SSE 收不到消息 | SSE 流和 POST 消息可能落在不同 worker 或不同 Pod，必须靠 Redis pub/sub 桥接；无 Redis 时 SSE 被拒是设计行为 |
 | 大请求被 413 | 非限流路径不会缓冲 body（`skipRequestBody=true`），如果开了用户级限流，body 会被完整缓冲并受 Envoy buffer 限制，这是已知设计取舍（#3238） |
 | `nginx-migration` 配了但解析时报 `server nginx-migration is not registered` | 该 server 带 `higress_integration` 构建标签，不在默认 `mcp-server` 包的导入列表里 |
+| `rag` 配了 `threshold` 但不生效 | `MilvusProvider.SearchDocs` 未读取 `SearchOptions.Threshold`，检索只按 `topK` 截断；需在调用侧按 `Score` 过滤 |
 
 ## Verification Protocol
 
 ### Sources and Verification Rules
 
-- 源码基线：`E:\Projects\higress-2.2.5\plugins\golang-filter\`（`main.go`、`mcp-session/`、`mcp-server/`、`README.md`）与 `pkg/ingress/kube/configmap/mcp_server.go`、`pkg/ingress/config/ingress_config.go`、`helm/core/values.yaml`。
+- 源码基线：`<higress-2.2.5>/plugins/golang-filter/`（`main.go`、`mcp-session/`、`mcp-server/`、`README.md`）与 `pkg/ingress/kube/configmap/mcp_server.go`、`pkg/ingress/config/ingress_config.go`、`helm/core/values.yaml`。
 - 代码块均为原文摘录，路径保留但不写行号；表格中的"不支持 / 默认值"逐条对照源码常量与结构体字段。
 
 ### Disproved Claims
@@ -282,22 +371,21 @@ _ "github.com/alibaba/higress/plugins/golang-filter/mcp-server/servers/tool-sear
 - ❌ "`error_text` 可以通过 ConfigMap 配"——控制器侧结构体没有该字段。
 - ❌ "SSE endpoint 改写对所有 upstream 生效"——仅 SSE upstream 且规则 `enable_path_rewrite: true`、`match_rule_type: prefix` 时才改写，`ParseMatchList` 对不满足的会打警告。
 - ❌ "mcp-server 会把请求转发给上游"——`DecodeData` 用 `httptest.NewRecorder` 调本地 `HandleMessage` 后 `SendLocalReply`，是进程内应答。
+- ❌ "`rag` 的 threshold 会过滤低分片段"——`Threshold` 传到 `MilvusProvider.SearchDocs` 后未被读取，实际只按 topK 返回。
+- ❌ "`nginx-migration` 只有集成版才有工具清单，standalone 是个空壳"——两套入口暴露同一组 7 个工具，只是注册方式不同。
 
 ## Unverified
 
-- `mcp-session/common/registry.go`、`auth.go`、`basicauth`、`crypto` 的具体实现未逐行读，只确认存在；`BasicAuthProvider` 的密码比较是否常量时间未核实。
-- `mcp-session/common/redis.go` 的 `keepAlive` / `reconnect` 重试间隔与 `Subscribe` 断线重连细节未读。
-- `mcp-session/filter.go` 末尾 100 余行（`checkJSONRPCMethod` 之后的辅助函数、`findEndpointUrl` 的完整解析）未逐行读；`endpoint` 事件解析只确认了 JSON-RPC `ping`/`endpoint` 结构。
-- `mcp-server/servers/higress/higress-api` 下每个 tools 文件的具体工具名与入参 schema 未逐个列出（只确认 route/service/ai_provider/ai_route/mcp_server/plugins 六组注册入口）。
-- `nginx-migration` 的 `standalone/` 与 `integration/` 两个入口的完整工具清单未读。
-- `rag` / `tool-search` 内部 Milvus 与 embedding 的请求细节未逐行读。
+- `mcp-session/common/redis.go` 的 `Subscribe` 在 Redis 服务端主动断开时的行为依赖 go-redis `pubsub.Channel()` 自动重连，本页只核到本地 `stopChan` / channel 关闭退出与回调 recover，未做断网实测。
+- `higress-api` 33 个工具的 schema、必填字段与 Console 路径已按 `plugins/golang-filter/mcp-server/servers/higress/higress-api` 源码逐组核对；Console 服务端实现不在本仓，未做实际调用联调，`higress-api` 通过 gateway 代理 `/v1/*` 时的路由前缀重写细节也未实测。
+- `rag` / `tool-search` 的 Milvus 检索效果（召回质量、HNSW 参数取值的实际延迟）与 embedding 服务端的返回结构未做端到端实测，只按客户端请求构造与响应解析代码核对。
 
 ## Links
 
 - [Higress](/docs/CS/Framework/Higress/Higress.md)
 - [AI Gateway](/docs/CS/Framework/Higress/AI_Gateway.md)
 - [Plugin System](/docs/CS/Framework/Higress/Plugin.md)
-- [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)
+- [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)
 - [Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md)
 - [Service Discovery](/docs/CS/Framework/Higress/Service_Discovery.md)
 

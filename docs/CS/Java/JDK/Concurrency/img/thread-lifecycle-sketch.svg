@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="640" fill="#ffffff"/>
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">Thread 的生命周期：6 个 Java 状态与 JVM 内部状态的对应</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">`Thread.State` 是线程对外可见的稳定视图；RUNNABLE 同时覆盖就绪与正在运行</text>
+
+  <rect x="42" y="112" width="166" height="70" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="125" y="142" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">NEW</text>
+  <text x="125" y="164" font-size="10.5" fill="#6C7A88" text-anchor="middle">已创建，尚未 start</text>
+
+  <path d="M 208 147 L 292 147" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="250" y="135" font-size="11" fill="#22303C" text-anchor="middle">start()</text>
+
+  <rect x="300" y="102" width="330" height="90" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="465" y="132" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">RUNNABLE</text>
+  <text x="465" y="156" font-size="11.5" fill="#22303C" text-anchor="middle">就绪（等待 CPU 时间片）+ 正在运行</text>
+  <text x="465" y="178" font-size="10.5" fill="#6C7A88" text-anchor="middle">yield() 只让出 CPU，不改变 Java 状态</text>
+
+  <path d="M 630 147 L 736 147" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="683" y="135" font-size="11" fill="#22303C" text-anchor="middle">run() 返回 / 异常退出</text>
+
+  <rect x="744" y="112" width="174" height="70" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
+  <text x="831" y="142" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">TERMINATED</text>
+  <text x="831" y="164" font-size="10.5" fill="#6C7A88" text-anchor="middle">执行体已结束</text>
+
+  <rect x="300" y="270" width="250" height="86" rx="10" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="425" y="300" font-size="14.5" font-weight="700" fill="#22303C" text-anchor="middle">BLOCKED</text>
+  <text x="425" y="322" font-size="11.5" fill="#22303C" text-anchor="middle">等待 monitor 锁</text>
+  <text x="425" y="342" font-size="10.5" fill="#6C7A88" text-anchor="middle">进入 synchronized 临界区失败时</text>
+
+  <rect x="650" y="270" width="250" height="86" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="775" y="300" font-size="14.5" font-weight="700" fill="#22303C" text-anchor="middle">WAITING</text>
+  <text x="775" y="322" font-size="11.5" fill="#22303C" text-anchor="middle">无限期等待</text>
+  <text x="775" y="342" font-size="10.5" fill="#6C7A88" text-anchor="middle">wait() / join() / LockSupport.park()</text>
+
+  <rect x="650" y="430" width="250" height="86" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="775" y="460" font-size="14.5" font-weight="700" fill="#22303C" text-anchor="middle">TIMED_WAITING</text>
+  <text x="775" y="482" font-size="11.5" fill="#22303C" text-anchor="middle">带超时的等待</text>
+  <text x="775" y="502" font-size="10.5" fill="#6C7A88" text-anchor="middle">sleep(n) / wait(n) / join(n) / parkNanos</text>
+
+  <path d="M 400 192 L 400 264" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="388" y="226" font-size="10.5" fill="#6C7A88" text-anchor="end">争锁失败</text>
+  <path d="M 425 270 L 425 198" stroke="#4F8A5B" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="438" y="248" font-size="10.5" fill="#4F8A5B">获得 monitor</text>
+
+  <path d="M 540 192 L 690 264" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <text x="612" y="222" font-size="10.5" fill="#6C7A88">wait / join / park</text>
+
+  <path d="M 700 430 L 560 356" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <text x="600" y="400" font-size="10.5" fill="#6C7A88">超时</text>
+  <path d="M 650 392 L 570 320" stroke="#4B5B6B" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="590" y="360" font-size="10" fill="#6C7A88" text-anchor="end">wait/join 被唤醒后需重抢 monitor</text>
+
+  <path d="M 775 270 L 775 202" stroke="#4B5B6B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+  <text x="788" y="242" font-size="10.5" fill="#6C7A88">notify / unpark / 中断</text>
+
+  <rect x="42" y="430" width="540" height="170" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="312" y="458" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">状态转换的边界</text>
+  <text x="58" y="484" font-size="11.5" fill="#22303C">NEW 只由 start() 离开；重复 start 抛 IllegalThreadStateException</text>
+  <text x="58" y="508" font-size="11.5" fill="#22303C">RUNNABLE 不区分 ready / running，yield() 仍是 RUNNABLE</text>
+  <text x="58" y="532" font-size="11.5" fill="#22303C">BLOCKED 只表示等 monitor；I/O 阻塞通常仍是 RUNNABLE</text>
+  <text x="58" y="556" font-size="11.5" fill="#22303C">WAITING / TIMED_WAITING 区分是否带超时；被中断不直接结束线程</text>
+  <text x="58" y="580" font-size="11.5" fill="#22303C">TERMINATED 是终态，不能再次启动</text>
+
+  <rect x="42" y="614" width="876" height="0" fill="none"/>
+</svg>

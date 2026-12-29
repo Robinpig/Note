@@ -408,3 +408,9 @@ Code Cache分区的好处是降低内存碎片的产生，提高运行效率
 - [Execution Engine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md)
 - [Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)
 - [Startup Acceleration](/docs/CS/Java/JDK/JVM/Startup_Acceleration.md)
+
+## References
+
+1. [OpenJDK 25 codeCache.hpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/code/codeCache.hpp)
+2. [OpenJDK 25 codeCache.cpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/code/codeCache.cpp)
+3. [JEP 197: Segmented Code Cache](https://openjdk.org/jeps/197)

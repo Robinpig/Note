@@ -3,15 +3,9 @@
 
 
 
-<div style="text-align: center;">
+![Map 家族：键值映射的接口与实现分层](./img/map-hierarchy-sketch.svg)
 
-![Fig.1. Map](./img/Map.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. Fig.1. Map
-</p>
+<p style="text-align: center;">图 1. Map 家族：键值映射的接口与实现分层：Map 下扩展出 SortedMap/NavigableMap（有序键）与 ConcurrentMap（并发契约），AbstractMap 提供骨架；实现包括 HashMap/LinkedHashMap、TreeMap、Hashtable/Properties、ConcurrentHashMap 及 WeakHashMap/IdentityHashMap/EnumMap</p>
 
 ## Summary
 
@@ -384,7 +378,9 @@ public V put(K key, V value) {
 
 
 
-![put](img/HashMap-put.png)
+![HashMap.putVal：从 hash 到插入 / 覆盖 / 树化 / 扩容](./img/hashmap-put-flow-sketch.svg)
+
+<p style="text-align: center;">图 2. HashMap.putVal：从 hash 到插入 / 覆盖 / 树化 / 扩容：先 hash(key) 定位桶；空桶直接 newNode，桶头 key 相等则记录旧节点，桶为红黑树则 putTreeVal，否则遍历链表并尾插、长度达阈值 treeifyBin；找到旧节点按 onlyIfAbsent 决定覆盖，新节点则 ++size 超阈值 resize</p>
 
 
 
@@ -498,7 +494,7 @@ JDK1.8 vs JDK1.7 at resize
 1. don't need calc hash again
 2. add at tail vs add at head
 
-todo JDK1.7 resize 
+JDK 7 的 `resize()` 在扩容时用 `indexFor(hash, newCapacity)` 重新计算桶位（按新容量取模），并把旧桶链表**头插**到新桶；JDK 8 改为利用原 hash 的高位判断节点是否跨桶、分别以尾插拼到低位链 `lo` 与高位链 `hi`，不再重复计算 hash。头插也是 JDK 7 并发扩容可能把链表反转甚至成环的原因之一。
 
 #### treeifyBin
 

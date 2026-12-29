@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="620" fill="#ffffff"/>
+  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">java.lang.ref 引用类型：强弱软虚与 FinalReference</text>
+  <text x="34" y="68" font-size="13" fill="#6C7A88">Reference 抽象类是 GC 与对象生命周期之间的协议层，不能由用户直接继承</text>
+  <rect x="350" y="100" width="260" height="64" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="2" filter="url(#rough)"/>
+  <text x="480" y="126" font-size="15" fill="#22303C" text-anchor="middle" font-weight="700">Reference&lt;T&gt;</text>
+  <text x="480" y="148" font-size="10.5" fill="#22303C" text-anchor="middle">referent + queue + next + discovered</text>
+  <rect x="36" y="210" width="180" height="72" rx="8" fill="#f3f4f6" stroke="#5B6570" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="126" y="238" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">强引用 Strong</text>
+  <text x="126" y="260" font-size="10" fill="#22303C" text-anchor="middle">普通 new / 局部变量</text>
+  <text x="126" y="294" font-size="10" fill="#6C7A88" text-anchor="start">不继承 Reference；可达即不回收</text>
+  <rect x="250" y="210" width="180" height="72" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="340" y="238" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">SoftReference&lt;T&gt;</text>
+  <text x="340" y="260" font-size="10" fill="#22303C" text-anchor="middle">内存不足时由 GC 清除</text>
+  <rect x="460" y="210" width="180" height="72" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="550" y="238" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">WeakReference&lt;T&gt;</text>
+  <text x="550" y="260" font-size="10" fill="#22303C" text-anchor="middle">下一次 GC 判定即刻清除</text>
+  <rect x="670" y="210" width="180" height="72" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="760" y="238" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">PhantomReference&lt;T&gt;</text>
+  <text x="760" y="260" font-size="9.8" fill="#22303C" text-anchor="middle">get() 恒为 null，仅做回收通知</text>
+  <path d="M 340 164 L 340 206" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 550 164 L 550 206" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 760 164 L 760 206" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 414 164 L 414 190 L 760 190 L 760 206" stroke="#4B5B6B" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="300" y="330" width="360" height="64" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="480" y="354" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">FinalReference（包内私有）</text>
+  <text x="480" y="376" font-size="10.5" fill="#22303C" text-anchor="middle">服务于 finalization，不由用户创建</text>
+  <path d="M 480 164 L 480 326" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="700" y="330" width="224" height="100" rx="8" fill="#f3f4f6" stroke="#5B6570" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="812" y="354" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">ReferenceQueue&lt;T&gt;</text>
+  <text x="812" y="376" font-size="10" fill="#22303C" text-anchor="middle">引用对象入队后由</text>
+  <text x="812" y="394" font-size="10" fill="#22303C" text-anchor="middle">ReferenceHandler 线程处理</text>
+  <text x="812" y="412" font-size="9.8" fill="#22303C" text-anchor="middle">Cleaner 基于 PhantomReference</text>
+  <path d="M 650 362 L 696 362" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="36" y="468" width="884" height="110" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="56" y="494" font-size="12" fill="#22303C" text-anchor="start" font-weight="700">可达性强度从高到低：强引用 → 软引用 → 弱引用 → 虚引用（Phantom）</text>
+  <text x="56" y="518" font-size="10.8" fill="#22303C" text-anchor="start">Soft 适合内存敏感缓存；Weak 适合 WeakHashMap 这类规范化映射；Phantom 配合 ReferenceQueue 做 post-mortem 清理；</text>
+  <text x="56" y="540" font-size="10.8" fill="#22303C" text-anchor="start">FinalReference 仅服务 finalize 机制，JDK 9 起 finalization 已标记废弃，资源回收应优先用 try-with-resources 或 Cleaner。</text>
+  <text x="56" y="562" font-size="10.8" fill="#22303C" text-anchor="start">Reference 的四个引用状态（Active → Pending → Enqueued → Inactive）由 GC 与 ReferenceHandler 协作推进。</text>
+<text x="34" y="604" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+</svg>

@@ -34,7 +34,9 @@ ZGC 的回收周期由以下阶段组成，仅三次与堆大小无关的短暂 
 
 由于 remap 非常消耗时间，该子阶段会在下一个回收周期的并发标记子阶段合并执行。
 
-![ZGC Concurrent Phases](../img/ZGC-Concurrent.png)
+![ZGC 回收周期：三次短暂 STW + 全并发的标记与重定位](./img/zgc-cycle-sketch.svg)
+
+<p style="text-align: center;">图 1. ZGC 回收周期：三次短暂 STW + 全并发的标记与重定位：时间轴依次为 Pause Mark Start（STW）、Concurrent Mark/Remap、Pause Mark End（STW）、Concurrent Prepare for Relocate、Pause Relocate Start（STW）、Concurrent Relocate；remap 合并进下一轮并发标记，停顿与堆大小解耦</p>
 
 ### Generational Transition Timeline
 

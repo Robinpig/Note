@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="880" viewBox="0 0 960 880" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>CompletableFuture 依赖动作的触发路径：unipush、tryFire 与 postFire</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="880" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">一次 thenApply 的完整旅程：unipush 挂栈、tryFire 触发、postFire 收尾</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · uniApplyStage / UniApply.tryFire / UniCompletion.claim / postComplete</text>
+
+  <!-- 入口 -->
+  <rect x="330" y="62" width="300" height="34" rx="7" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="350" y="84" font-size="10" fill="#1f2a3a" font-weight="600">source.thenApply(fn)  →  uniApplyStage(null, fn)</text>
+  <line x1="480" y1="96" x2="480" y2="108" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="310" y="110" width="340" height="38" rx="7" fill="#fff8e1" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="326" y="126" font-size="9.2" fill="#1f2a3a" font-weight="600">uniApplyStage(e, fn) 先看 source.result</text>
+  <text x="326" y="141" font-size="8.2" fill="#1f2a3a">result == null ? 慢路径 : 快路径</text>
+
+  <!-- 分支箭头 -->
+  <path d="M310,129 L160,129 L160,172" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="205" y="124" font-size="8.2" fill="#495057">result != null（已完成）</text>
+  <path d="M650,129 L740,129 L740,172" fill="none" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="666" y="124" font-size="8.2" fill="#495057">result == null（未完成）</text>
+
+  <!-- 快路径 -->
+  <rect x="20" y="176" width="280" height="150" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="32" y="195" font-size="9.6" fill="#1f2a3a" font-weight="600">快路径：uniApplyNow(r, e, fn)</text>
+  <text x="32" y="212" font-size="7.9" fill="#1f2a3a">d = newIncompleteFuture()</text>
+  <text x="32" y="227" font-size="7.9" fill="#1f2a3a">AltResult(ex != null) → d.result = encodeThrowable(x, r)</text>
+  <text x="32" y="242" font-size="7.9" fill="#1f2a3a">（异常传播，跳过 fn）</text>
+  <text x="32" y="259" font-size="7.9" fill="#1f2a3a">e != null → e.execute(new UniApply(null, d, this, f))</text>
+  <text x="32" y="274" font-size="7.9" fill="#1f2a3a">e == null → 当前线程 f.apply(t)</text>
+  <text x="32" y="289" font-size="7.9" fill="#1f2a3a">　　　　 → d.result = d.encodeValue(结果)</text>
+  <text x="32" y="306" font-size="7.9" fill="#1f2a3a">抛 Throwable → d.result = encodeThrowable(ex)</text>
+  <text x="32" y="320" font-size="7.5" fill="#495057">注意：快路径也分同步执行与提交 executor 两种</text>
+
+  <!-- 慢路径 -->
+  <rect x="320" y="176" width="620" height="150" rx="8" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="334" y="195" font-size="9.6" fill="#1f2a3a" font-weight="600">慢路径：压栈等待，返回未完成的 d</text>
+  <text x="334" y="213" font-size="8.3" fill="#1f2a3a">d = newIncompleteFuture();    unipush(new UniApply&lt;T,V&gt;(e, d, this, fn));</text>
+  <text x="334" y="231" font-size="8.3" fill="#1f2a3a">unipush 循环 tryPushStack(c)：NEXT.set(c, h) 之后 CAS(STACK, h, c)，失败就重读栈顶</text>
+  <text x="334" y="249" font-size="8.3" fill="#1f2a3a">压栈期间若发现 result != null：NEXT.set(c, null) 让 c 脱链，随后 c.tryFire(SYNC)</text>
+  <text x="334" y="267" font-size="8.3" fill="#1f2a3a">压栈成功 → 直接 return d；此时 d 仍未完成，等源完成时被 postComplete 弹出</text>
+  <text x="334" y="287" font-size="8" fill="#495057">e 的来源：thenApply → null；thenApplyAsync(fn) → defaultExecutor()；thenApplyAsync(fn, ex) → ex</text>
+  <text x="334" y="304" font-size="8" fill="#495057">栈是 LIFO：同一源上的多个依赖谁先被触发没有 FIFO 保证，也不应依赖顺序</text>
+
+  <!-- 左下：mode 说明 -->
+  <rect x="20" y="352" width="280" height="398" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="32" y="372" font-size="9.8" fill="#1f2a3a" font-weight="600">tryFire 的三种 mode</text>
+  <text x="32" y="396" font-size="8.6" fill="#1f2a3a" font-weight="600">SYNC = 0：立即尝试</text>
+  <text x="32" y="412" font-size="7.7" fill="#1f2a3a">公共入口 / 快路径重试调用；</text>
+  <text x="32" y="427" font-size="7.7" fill="#1f2a3a">mode &lt;= 0 时先 claim()：</text>
+  <text x="32" y="442" font-size="7.7" fill="#1f2a3a">无 executor 就当前线程执行，</text>
+  <text x="32" y="457" font-size="7.7" fill="#1f2a3a">有 executor 就提交并返回 null。</text>
+  <line x1="32" y1="470" x2="288" y2="470" stroke="#adb5bd" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="32" y="490" font-size="8.6" fill="#1f2a3a" font-weight="600">ASYNC = 1：executor 内执行</text>
+  <text x="32" y="506" font-size="7.7" fill="#1f2a3a">由 run() / exec() 调用，</text>
+  <text x="32" y="521" font-size="7.7" fill="#1f2a3a">mode &gt; 0 不再 claim，直接做动作；</text>
+  <text x="32" y="536" font-size="7.7" fill="#1f2a3a">完成后 postFire(a, 1) 直接收尾。</text>
+  <line x1="32" y1="549" x2="288" y2="549" stroke="#adb5bd" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="32" y="569" font-size="8.6" fill="#1f2a3a" font-weight="600">NESTED = -1：链式传播</text>
+  <text x="32" y="585" font-size="7.7" fill="#1f2a3a">由 postComplete 调用；</text>
+  <text x="32" y="600" font-size="7.7" fill="#1f2a3a">返回已完成且有依赖的 d，</text>
+  <text x="32" y="615" font-size="7.7" fill="#1f2a3a">让外层循环继续迭代而不是递归；</text>
+  <text x="32" y="630" font-size="7.7" fill="#1f2a3a">遇到异步阶段 claim 提交后停住。</text>
+  <line x1="32" y1="643" x2="288" y2="643" stroke="#adb5bd" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="32" y="663" font-size="7.9" fill="#495057">线程规则：非 async 回调在触发</text>
+  <text x="32" y="678" font-size="7.9" fill="#495057">postComplete 的线程上执行，可能是</text>
+  <text x="32" y="693" font-size="7.9" fill="#495057">完成源的线程，也可能是任何随后</text>
+  <text x="32" y="708" font-size="7.9" fill="#495057">调用完成方法的线程；*Async 才由</text>
+  <text x="32" y="723" font-size="7.9" fill="#495057">传入或默认 executor 线程执行。</text>
+
+  <!-- 中央流程 -->
+  <line x1="650" y1="326" x2="650" y2="346" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="320" y="350" width="620" height="38" rx="7" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="334" y="365" font-size="8.8" fill="#1f2a3a" font-weight="600">源完成（任意线程）：internalComplete → RESULT.compareAndSet(this, null, r)</text>
+  <text x="334" y="380" font-size="8.8" fill="#1f2a3a">接着 postComplete()：CAS 弹出 stack 顶 h（STACK h→h.next）→ h.tryFire(NESTED)</text>
+  <line x1="630" y1="388" x2="630" y2="402" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="320" y="406" width="620" height="82" rx="7" fill="#fff8e1" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="334" y="423" font-size="9.2" fill="#1f2a3a" font-weight="600">UniApply.tryFire(NESTED) 先做三项预检</text>
+  <text x="334" y="439" font-size="8.1" fill="#1f2a3a">· d.result != null（已被别人完成）→ 直接放弃；src / dep / fn 任一为 null → 返回 null</text>
+  <text x="334" y="454" font-size="8.1" fill="#1f2a3a">· 源 r 是 AltResult(ex != null) → d.completeThrowable(x, r)，不执行 fn，异常直接传播</text>
+  <text x="334" y="469" font-size="8.1" fill="#1f2a3a">· 否则 mode &lt;= 0 时先 claim()，抢不到就返回 null（可能已被另一路触发 / 已提交）</text>
+
+  <line x1="630" y1="488" x2="630" y2="494" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="320" y="496" width="620" height="102" rx="7" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="334" y="514" font-size="9.2" fill="#1f2a3a" font-weight="600">claim()：ForkJoinTask tag 0 → 1，只有一个调用者能执行 fn</text>
+  <rect x="334" y="522" width="290" height="66" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="345" y="539" font-size="8.2" fill="#1f2a3a" font-weight="600">executor == null（非 async / 快路径）</text>
+  <text x="345" y="555" font-size="7.9" fill="#1f2a3a">claim() 返回 true → 当前线程执行 fn</text>
+  <text x="345" y="570" font-size="7.9" fill="#1f2a3a">d.completeValue(f.apply(t))</text>
+  <text x="345" y="583" font-size="7.5" fill="#495057">此时当前线程正是完成源的线程</text>
+  <rect x="636" y="522" width="290" height="66" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="647" y="539" font-size="8.2" fill="#1f2a3a" font-weight="600">executor != null（*Async）</text>
+  <text x="647" y="555" font-size="7.9" fill="#1f2a3a">executor = null; e.execute(this); 返回 false</text>
+  <text x="647" y="570" font-size="7.9" fill="#1f2a3a">稍后 run() → tryFire(ASYNC)（mode=1 不再 claim）</text>
+  <text x="647" y="583" font-size="7.5" fill="#495057">fn 在 executor 线程上执行并完成 d</text>
+
+  <line x1="630" y1="598" x2="630" y2="606" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <rect x="320" y="610" width="620" height="96" rx="7" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="334" y="628" font-size="9.2" fill="#1f2a3a" font-weight="600">收尾：d.postFire(a, mode)</text>
+  <text x="334" y="646" font-size="8.1" fill="#1f2a3a">· 源 a 的栈：a.result == null 时 a.cleanStack() 清死节点；mode &gt;= 0 且 a 已完成 → a.postComplete()</text>
+  <text x="334" y="663" font-size="8.1" fill="#1f2a3a">· 自己的栈：如果 d 已完成且 d.stack 非空 —— mode &lt; 0 返回 d 给外层 postComplete 继续迭代；</text>
+  <text x="334" y="678" font-size="8.1" fill="#1f2a3a">　　　　　　　　　　　　　　　　　 mode &gt;= 0 则直接调用 d.postComplete()</text>
+  <text x="334" y="696" font-size="8.1" fill="#1f2a3a">· 清字段：src = null; snd = null; dep = null; fn = null（让已触发节点尽快可回收）</text>
+
+  <!-- 底部：关键结论 -->
+  <rect x="20" y="766" width="920" height="96" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="34" y="786" font-size="9.6" fill="#1f2a3a" font-weight="600">读图结论</text>
+  <text x="34" y="805" font-size="8.3" fill="#1f2a3a">① 公共方法只做参数检查与“选路”，真正的动作封装成 Completion 节点；源未完成就压栈，源已完成就快路径直接跑或提交。</text>
+  <text x="34" y="823" font-size="8.3" fill="#1f2a3a">② 触发由“源完成方”驱动：postComplete 弹出节点，tryFire 用 claim 保证至多一次；同步链在同一个循环里迭代，异步阶段在此分叉到 executor。</text>
+  <text x="34" y="841" font-size="8.3" fill="#1f2a3a">③ d.postFire 返回 d 只是 NESTED 模式的“接力棒”；ASYNC / SYNC 模式下它会自行把下游栈倒干净，调用者不再关心传播。</text>
+</svg>

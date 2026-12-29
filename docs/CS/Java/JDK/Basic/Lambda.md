@@ -1,3 +1,7 @@
+## Introduction
+
+Lambda 表达式是 Java 8 引入的匿名函数写法，也是 `invokedynamic` + `LambdaMetafactory` 在运行期生成函数对象的语法入口。本篇从语法、方法引用与函数式接口出发，延伸到 Stream 的迭代模型与并行流的边界。
+
 ## Lambda expressions
 
 In computer programming, an anonymous function (function literal, lambda abstraction, lambda function, lambda expression or block) is a function definition that is not bound to an identifier.
@@ -125,6 +129,8 @@ public static final #58= #57 of #61;    // Lookup=class java/lang/invoke/MethodH
 > See [Bytecodes meet Combinators: invokedynamic on the JVM](http://cr.openjdk.java.net/~jrose/pres/200910-VMIL.pdf).
 
 ### Method Handles
+
+> 本节保留旧书摘式笔记；`java.lang.invoke` 的源码级讲解（MethodHandle 家族、Lookup、LambdaMetafactory、ConstantBootstraps 与 condy）见 **[MethodHandle](/docs/CS/Java/JDK/Basic/MethodHandle.md)**。
 
 A method handle is a typed, directly executable reference to an underlying method, constructor, field, or similar low-level operation, with optional transformations of arguments or return values.
 These transformations are quite general, and include such patterns as conversion, insertion, deletion, and substitution.
@@ -304,6 +310,8 @@ They are really there to **bundle up blocks of code as data**. Consequently, the
 
 ## Stream
 
+> 本节保留旧书摘式笔记；`java.util.stream` 的源码级讲解（Pipeline、Spliterator 切分、并行任务与 Gatherer）见 **[Stream](/docs/CS/Java/JDK/Collection/Stream.md)**。
+
 Classes in the new `java.util.stream` package provide a Stream API to support functional-style operations on streams of elements.
 The Stream API is integrated into the Collections API, which enables bulk operations on collections, such as sequential or parallel map-reduce transformations.
 
@@ -419,11 +427,9 @@ while(iterator.hasNext()) {
 }
 ```
 
-<div style="text-align: center;">
+![外部迭代（External Iteration）：调用方负责拉取元素](./img/stream-external-iteration-sketch.svg)
 
-![External Iteration](../img/Stream-External-Iteration.png)
-
-</div>
+<p style="text-align: center;">图 1. 外部迭代（External Iteration）：调用方负责拉取元素：左侧应用代码持有 Iterator 并显式写 while/hasNext/next 循环；右侧集合只负责维护游标、回答 hasNext 与返回下一个元素；循环条件、过滤和短路退出都在应用侧</p>
 
 ##### **Internal Iteration**
 
@@ -435,11 +441,9 @@ long count = allArtists.stream()
                        .count();
 ```
 
-<div style="text-align: center;">
+![内部迭代（Internal Iteration）：把遍历交给 Stream / 集合实现](./img/stream-internal-iteration-sketch.svg)
 
-![Internal Iteration](../img/Stream-Internal-Iteration.png)
-
-</div>
+<p style="text-align: center;">图 2. 内部迭代（Internal Iteration）：把遍历交给 Stream / 集合实现：应用只声明 stream().filter(...).count()；filter 是惰性操作，只构建流水线，count 终结操作才触发内部遍历；遍历、匹配、计数与短路由库实现控制</p>
 
 <!-- tabs:end -->
 

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 860" width="1240" height="860" font-family="'Comic Sans MS','Chalkboard SE','PingFang SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="2" seed="11" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arr" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,4 L0,8" fill="none" stroke="#4a4a4a" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <rect width="1240" height="860" fill="#fbf7ec"/>
+  <g filter="url(#rough)">
+    <text x="40" y="52" font-size="23" font-weight="700" fill="#2f2a24">Higress 资源作用域与集群身份：watchNamespace 管到哪，多集群代码到哪为止</text>
+    <text x="40" y="78" font-size="13.5" fill="#6b6358">基线 higress v2.2.5 · 主仓 pkg/ 真实调用点 · 绿色 = 真实边界 · 红色 = 只有字段与 map，没有写入方</text>
+
+    <!-- left: watchNamespace -->
+    <rect x="40" y="104" width="380" height="330" rx="14" fill="#eef8f3" stroke="#5a5247" stroke-width="1.6"/>
+    <text x="58" y="130" font-size="15.5" font-weight="700" fill="#2f2a24">1. --watchNamespace 真正限制谁</text>
+    <text x="58" y="154" font-size="12.5" fill="#3d3832">传入 common.Options.WatchNamespace，后续分两路：</text>
+    <text x="58" y="180" font-size="12.5" fill="#2c5d3f">✔ informer 直接按该 namespace 过滤</text>
+    <text x="76" y="201" font-size="12" fill="#3d3832">Ingress v1 / v1beta1（外加 shouldProcessIngress）</text>
+    <text x="76" y="221" font-size="12" fill="#3d3832">Knative Ingress 与其 Service informer</text>
+    <text x="76" y="241" font-size="12" fill="#3d3832">Secret（secret controller）</text>
+    <text x="76" y="261" font-size="12" fill="#3d3832">McpBridge / WasmPlugin / Http2Rpc informer</text>
+    <text x="58" y="290" font-size="12.5" fill="#8c3a28">✘ 不受 watchNamespace 限制</text>
+    <text x="76" y="311" font-size="12" fill="#3d3832">Gateway API（GatewayClass / Gateway / HTTPRoute…）</text>
+    <text x="76" y="331" font-size="12" fill="#3d3832">　crdclient 无 namespace 参数，全集群 watch</text>
+    <text x="76" y="351" font-size="12" fill="#3d3832">higress-config 控制器：只看 PodNamespace</text>
+    <text x="76" y="371" font-size="12" fill="#3d3832">statusSyncer / ACME 配置：只看 SystemNamespace</text>
+    <text x="58" y="399" font-size="11.5" fill="#6b6358">→ watchNamespace 不是租户隔离边界；跨入口混用时会有漏网</text>
+
+    <!-- right top: system ns -->
+    <rect x="470" y="104" width="730" height="170" rx="14" fill="#eef4fa" stroke="#5a5247" stroke-width="1.6"/>
+    <text x="488" y="130" font-size="15.5" font-weight="700" fill="#2f2a24">2. 固定命名空间：PodNamespace（系统）</text>
+    <text x="488" y="154" font-size="12.5" fill="#3d3832">POD_NAMESPACE 默认 higress-system；Bootstrap 把它当 SystemNamespace 传入 Options，同时是 IngressConfig.namespace：</text>
+    <rect x="490" y="168" width="330" height="86" rx="10" fill="#fffdf4" stroke="#7d8894" stroke-width="1.3"/>
+    <text x="504" y="190" font-size="12.5" font-weight="700" fill="#2f2a24">higress-config 控制器</text>
+    <text x="504" y="210" font-size="11.5" fill="#3d3832">watch：PodNamespace 内所有 ConfigMap</text>
+    <text x="504" y="228" font-size="11.5" fill="#3d3832">handler 只认 name=higress-config</text>
+    <text x="504" y="245" font-size="11.5" fill="#3d3832">其它 CM 只入队后被名字过滤掉</text>
+    <rect x="852" y="168" width="330" height="86" rx="10" fill="#fffdf4" stroke="#7d8894" stroke-width="1.3"/>
+    <text x="866" y="190" font-size="12.5" font-weight="700" fill="#2f2a24">状态与证书</text>
+    <text x="866" y="210" font-size="11.5" fill="#3d3832">statusSyncer 列 SystemNamespace 的 LB Service</text>
+    <text x="866" y="228" font-size="11.5" fill="#3d3832">证书 ConfigMgr 也只读 PodNamespace</text>
+    <text x="866" y="245" font-size="11.5" fill="#3d3832">与 watchNamespace 无关</text>
+
+    <!-- middle: cluster-id pipeline -->
+    <rect x="470" y="300" width="730" height="300" rx="14" fill="#fdf2e9" stroke="#5a5247" stroke-width="1.6"/>
+    <text x="488" y="326" font-size="15.5" font-weight="700" fill="#2f2a24">3. cluster-id 的两层：控制器身份 → 注解 → 回查 map</text>
+    <rect x="490" y="342" width="195" height="108" rx="10" fill="#fffdf4" stroke="#7d8894" stroke-width="1.3"/>
+    <text x="502" y="363" font-size="12.5" font-weight="700" fill="#2f2a24">① AddLocalCluster</text>
+    <text x="502" y="382" font-size="11.5" fill="#3d3832">唯一注册点（主仓只有本地）</text>
+    <text x="502" y="400" font-size="11.5" fill="#3d3832">server 把 "Kubernetes" 归一成 ""</text>
+    <text x="502" y="418" font-size="11.5" fill="#3d3832">NewIngressConfig 再做一次</text>
+    <text x="502" y="436" font-size="11.5" fill="#3d3832">map[""] = 本地 controller</text>
+
+    <rect x="705" y="342" width="230" height="108" rx="10" fill="#fffdf4" stroke="#7d8894" stroke-width="1.3"/>
+    <text x="717" y="363" font-size="12.5" font-weight="700" fill="#2f2a24">② List() 盖内部注解</text>
+    <text x="717" y="382" font-size="11.5" fill="#3d3832">DeepCopy Ingress 后写入</text>
+    <text x="717" y="400" font-size="11.5" fill="#3d3832">internal.higress.io/cluster-id</text>
+    <text x="717" y="418" font-size="11.5" fill="#3d3832">internal.higress.io/raw-cluster-id</text>
+    <text x="717" y="436" font-size="11.5" fill="#3d3832">用户同键会被覆盖</text>
+
+    <rect x="955" y="342" width="228" height="108" rx="10" fill="#fffdf4" stroke="#7d8894" stroke-width="1.3"/>
+    <text x="967" y="363" font-size="12.5" font-weight="700" fill="#2f2a24">③ 转换时查 map</text>
+    <text x="967" y="382" font-size="11.5" fill="#3d3832">GetClusterId(annotations)</text>
+    <text x="967" y="400" font-size="11.5" fill="#3d3832">→ remoteIngressControllers[id]</text>
+    <text x="967" y="418" font-size="11.5" fill="#3d3832">nil → continue 静默跳过</text>
+    <text x="967" y="436" font-size="11.5" fill="#3d3832">默认 id="" 正好命中本地</text>
+
+    <path d="M685 396 L703 396" stroke="#4a4a4a" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+    <path d="M935 396 L953 396" stroke="#4a4a4a" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+
+    <text x="490" y="476" font-size="12" fill="#3d3832">派生资源：Gateway / VirtualService 元数据带 internal.higress.io/cluster-id（取首个路由所属 cluster；无路由则取原始注解）</text>
+    <text x="490" y="496" font-size="12" fill="#3d3832">注解解析：createWrapperConfigs 按 clusterId 建 ClusterSecretLister / ClusterServiceList 两份 map；default-backend 与 mirror 按 config.ClusterId 取 service lister</text>
+    <text x="490" y="516" font-size="12" fill="#8c3a28">RawClusterId 在主仓没有任何赋值点 → 始终空串 → ToKubernetesIngressResource 的 cluster 参数恒为空</text>
+    <text x="490" y="536" font-size="11.5" fill="#6b6358">（凭据名函数位于 fork；Higress 只负责传参。map 空时注解处理器只打 error 日志，不阻断）</text>
+    <text x="490" y="560" font-size="12" fill="#3d3832">结论：集群注解是"多集群路由表"的内部协议；单集群下 "" 是唯一合法键，不是用户可配字段。</text>
+
+    <path d="M420 270 L468 380" stroke="#4a4a4a" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+
+    <!-- bottom left: multi cluster checklist -->
+    <rect x="40" y="464" width="380" height="300" rx="14" fill="#fbeceb" stroke="#b5543c" stroke-width="1.6"/>
+    <text x="58" y="490" font-size="15.5" font-weight="700" fill="#8c3a28">4. 多集群：只有接口，没有实现</text>
+    <text x="58" y="515" font-size="12" fill="#3d3832">✔ remoteIngressControllers / remoteGatewayControllers</text>
+    <text x="76" y="534" font-size="11.5" fill="#3d3832">按 cluster.ID 建 map，但写入只有 AddLocalCluster</text>
+    <text x="58" y="559" font-size="12" fill="#3d3832">✘ --clusterRegistriesNamespace：默认 ""，无消费点</text>
+    <text x="58" y="579" font-size="12" fill="#3d3832">✘ RawClusterId：声明 + 读取，无赋值</text>
+    <text x="58" y="599" font-size="12" fill="#3d3832">△ --clusterAliases：只传给 NewDiscoveryServer</text>
+    <text x="58" y="619" font-size="12" fill="#3d3832">△ istio-kubeconfig：Helm 可选 Secret，仅挂给 discovery</text>
+    <text x="76" y="638" font-size="11.5" fill="#3d3832">higress serve 不挂它，仍用 in-cluster / --kubeconfig</text>
+    <text x="58" y="663" font-size="12" fill="#3d3832">✘ global.multiCluster.enabled：模板从未引用</text>
+    <text x="58" y="683" font-size="12" fill="#3d3832">△ gateway.networkGateway：只换 Service 端口 + 网络视图</text>
+    <text x="58" y="703" font-size="12" fill="#3d3832">△ meshNetworks：原样写入 higress-config</text>
+    <text x="58" y="729" font-size="11.5" fill="#6b6358">→ 主仓能多集群分发配置的前提，是 fork/外部代码先往 map 里加 controller</text>
+    <text x="58" y="748" font-size="11.5" fill="#6b6358">　主仓自身没有这条路径，也没有集群 Secret 监听器</text>
+
+    <!-- bottom right: three cluster ids -->
+    <rect x="470" y="624" width="730" height="140" rx="14" fill="#fffdf4" stroke="#5a5247" stroke-width="1.6"/>
+    <text x="488" y="650" font-size="15.5" font-weight="700" fill="#2f2a24">5. 三个"集群名"各说各话</text>
+    <text x="488" y="674" font-size="12" fill="#3d3832">higress serve：flag --clusterID 默认 "Kubernetes"，Bootstrap 归一成 "" 后作为 map 键；Helm 不注入 CLUSTER_ID</text>
+    <text x="488" y="696" font-size="12" fill="#3d3832">discovery：env CLUSTER_ID ← Helm global.multiCluster.clusterName（默认 Kubernetes）</text>
+    <text x="488" y="718" font-size="12" fill="#3d3832">Gateway Pod：Istio 元数据 ISTIO_META_CLUSTER_ID ← 顶层 clusterName（默认 Kubernetes）</text>
+    <text x="488" y="742" font-size="11.5" fill="#6b6358">三者默认空→Kubernetes 时看起来一致，实际来源与归一化都不同；详见 Helm Chart 页。</text>
+
+    <text x="40" y="812" font-size="12" fill="#6b6358">源码：pkg/ingress/config/{ingress_config,kingress_config}.go · pkg/ingress/kube/{common/tool,common/controller,controller/model,secret/controller,gateway/controller,ingressv1/controller}.go</text>
+    <text x="40" y="836" font-size="12" fill="#6b6358">pkg/ingress/kube/annotations/{default_backend,mirror,upstreamtls}.go · pkg/bootstrap/server.go · pkg/cmd/server.go · helm/core/templates</text>
+  </g>
+</svg>

@@ -128,7 +128,7 @@ EPollSelectorImpl(SelectorProvider sp) throws IOException {
 }
 ```
 
-### doSelect 主流程
+### doSelect Main Flow
 
 ```java
 protected int doSelect(Consumer<SelectionKey> action, long timeout) throws IOException {
@@ -160,7 +160,7 @@ protected int doSelect(Consumer<SelectionKey> action, long timeout) throws IOExc
 - **兴趣事件变更是延迟应用的**：`setEventOps` 只把 key 塞进 `updateKeys` 队列，`processUpdateQueue()` 在下次 `select` 时才真正调用 `EPoll.ctl`。新增（`registeredEvents==0`→`EPOLL_CTL_ADD`）、修改（`EPOLL_CTL_MOD`）、移除（`EPOLL_CTL_DEL`）三态由 `translateInterestOps()` 与已注册事件比对决定。
 - **`EPOLL_CTL_DEL` 时 events 传 0**；`EPOLL_CTL_ADD/MOD` 时 events 由各 key 的 Java 兴趣位翻译而来（`SelectionKey.OP_READ=1`/`OP_WRITE=4` 恰与 `EPOLLIN=0x1`/`EPOLLOUT=0x4` 数值一致，connect/accept 再映射到对应的 EPOLLOUT/EPOLLIN 语义）。
 
-### 事件解码
+### Event Decoding
 
 ```java
 private int processEvents(int numEntries, Consumer<SelectionKey> action) {
@@ -184,7 +184,7 @@ private int processEvents(int numEntries, Consumer<SelectionKey> action) {
 
 因为注册时把 `fd` 写进了 `epoll_event.data.fd`，收割时**直接用 `getDescriptor` 取出 fd，再用 `fdToKey` 这个 `HashMap` O(1) 反查 `SelectionKeyImpl`**，避免了在就绪数组里反复匹配 channel。
 
-### wakeup 与中断
+### wakeup and Interruption
 
 `wakeup()` 不再写 pipe，而是对 `EventFD` 做一次 `eventfd.set()`；阻塞在 `epoll_wait` 的线程因 eventfd 可读而返回，`processEvents` 检测到 eventfd 描述符即 `clearInterrupt()` 排空它。这条路径同样服务于 `Selector.close()` 与线程中断。
 
@@ -252,6 +252,16 @@ int events = EPoll.getEvents(eventAddress);
 每个注册都用 `(events | EPOLLONESHOT)`，事件触发后通过 `EPOLL_CTL_MOD` 重新武装。因此：
 
 > **结论（订正常见误解）**：JDK 的 `AsynchronousChannel` 在 Linux 上**完全不依赖内核 AIO（`io_submit` / `io_getevents`）**，而是 `epoll + 线程池（或 `ForkJoinPool` 托管阻塞线程）` 的封装。与 NIO 共用同一套 epoll 核心，只是多了"事件 → 队列 → 回调"的派发层，所以没有数量级上的性能优势——这也是 Netty 等框架普遍绕过原生 AIO 的原因。真正想要内核级异步文件 I/O，仍要等 [io_uring](/docs/CS/Java/JDK/IO/Uring.md)（经 JUring / Netty incubator 接入）。
+
+## LTS Differences
+
+| LTS | Linux Selector 实现差异 |
+| :-- | :-- |
+| 8 | Linux 下 `SelectorProvider` 仍解析为 `EPollSelectorProvider`，其 `Selector` 实现 `EPollSelectorImpl` 依赖 `sun.nio.ch.EPollArrayWrapper` 封装 `epoll_create` / `epoll_ctl` / `epoll_wait`；异步 channel 组在 Linux 上同样基于 epoll，旧资料均以 `EPollArrayWrapper` 描述 |
+| 11 | 11 给 `Selector` 新增回调式选择 `select(Consumer<SelectionKey>, long)` / `select(Consumer)` / `selectNow(Consumer)`；Linux 底层实现形态未变，仍属 `EPollArrayWrapper` 时代布局 |
+| 17 | 12–17 `Selector` 公共 API 无新增；13 / 15 重写 `Socket` / `DatagramSocket`（JEP 353 / 373）只改 TCP/UDP socket 层，Linux selector 仍以 epoll 为核心；16 的 Unix-Domain Socket Channel 可注册到同一个 `Selector` |
+| 21 | 19–21 虚拟线程（19 预览 → 21 转正）接入 NIO poller，阻塞式 `Selector` / `SocketChannel` 等待可在虚拟线程上卸载；`Selector` 公共 API 保持 11 的形态，`EPollSelectorImpl` 仍是 Linux 默认实现 |
+| 25 | JDK 25 重构 native 封装：`EPollArrayWrapper` 被 `EPoll`（无实例工具类，持有 `create` / `ctl` / `wait` 三个 native 方法）取代，同时新增 `EPollPoller` 与 `EPollPort`；`EPollSelectorImpl` 改为基于 `EPollPoller`，Linux 上 `AsynchronousChannelGroup` 对应的 `EPollPort` 也复用 `EPoll`。看到 `EPollArrayWrapper` 的教程对应 8–17 时代的代码布局 |
 
 ## Links
 

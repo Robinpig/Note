@@ -38,7 +38,7 @@ Shenandoah 分代比 ZGC 分代**晚了 3 个 JDK 版本**（JDK 24 vs JDK 21）
 - 任一时刻，一个 Region 要么 free、要么专属于 young、要么专属于 old
 - **没有** Region 可以同时属两代，也没有 Region 可以部分转移代属
 
-### Generation Size 与 Quota
+### Generation Size and Quota
 
 每一代的大小 = 已占用 Region 数量 + 一部分**空闲 Region 配额**。两代配额之间可以**临时越界借用**，但越界会加速触发 GC：
 
@@ -47,7 +47,7 @@ Shenandoah 分代比 ZGC 分代**晚了 3 个 JDK 版本**（JDK 24 vs JDK 21）
 
 越界不会立即 OOM，但持续越界会把 GC 频率推到极致，最终可能退化或 Full GC。
 
-### 与 G1 代布局对比
+### Comparison with G1 Generation Layout
 
 | 维度 | G1 Young/Old | Shenandoah Generational |
 | --- | --- | --- |
@@ -56,11 +56,11 @@ Shenandoah 分代比 ZGC 分代**晚了 3 个 JDK 版本**（JDK 24 vs JDK 21）
 | 代间转移 | STW 做 tenuring | 并发 tenuring（GC 周期内自动） |
 | Mixed GC | Young + 部分 Old（STW 并发 CSet） | young/mixed 都**并发**，不 STW |
 
-## Remembered Set（跨代引用）
+## Remembered Set (Cross-Generation References)
 
 分代 Shenandoah 的 RSet 有两个来源：
 
-### 1. Card Marking（写屏障 + 卡表）
+### 1. Card Marking (Write Barrier + Card Table)
 
 借用 Parallel / CMS 的 card marking 代码：
 
@@ -68,7 +68,7 @@ Shenandoah 分代比 ZGC 分代**晚了 3 个 JDK 版本**（JDK 24 vs JDK 21）
 - 当 mutator 写 old generation Region 的一个字段时，SATB 写屏障顺便把该字段所在的 card 标记为 dirty
 - dirty card 集合就是 old→young 跨代引用的候选位置
 
-### 2. 并发 RSet 扫描
+### 2. Concurrent RSet Scanning
 
 Shenandoah 相比 G1 独有的优势：RSet 扫描可以**与 mutator 并发执行**，不需要 STW。原因：
 
@@ -77,7 +77,7 @@ Shenandoah 相比 G1 独有的优势：RSet 扫描可以**与 mutator 并发执�
 
 这直接导致 Shenandoah 的 young GC 也是并发的——G1 young GC 必须 STW。
 
-### 与 ZGC RSet 对比
+### Comparison with ZGC RSet
 
 | 维度 | Shenandoah Generational | Generational ZGC |
 | --- | --- | --- |

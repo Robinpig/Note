@@ -16,13 +16,9 @@
 与现代数据结构库常见的做法一样，Java 集合库将接口和实现分开
 常见的集合类关系图如下:
 
-<div style="text-align: center;">
+![Java 集合框架：Collection 与 Map 两条主干](./img/collection-framework-sketch.svg)
 
-![Fig.1. Collection](img/Collection.png)
-
-</div>
-
-<p style="text-align: center;">Fig.1. Collection</p>
+<p style="text-align: center;">图 1. Java 集合框架：Collection 与 Map 两条主干：Iterable 下接 Collection，再分 List、Set、Queue 三条支线并列出各自实现；右侧列出 Map 及其 HashMap、LinkedHashMap、TreeMap、Hashtable、ConcurrentHashMap 等实现；虚线标明 Map 不继承 Collection</p>
 
 Map接口和Collection接口是所有集合框架的父接口
 
@@ -303,13 +299,9 @@ The elements of a sequenced collection have an encounter order, where conceptual
 Given any two elements, one element is either before (closer to the first element) or after (closer to the last element) the other element.
 (**Note that this definition does not imply anything about physical positioning of elements, such as their locations in a computer's memory.**)
 
-<div style="text-align: center;">
+![SequencedCollection：统一首尾操作与反转视图（JDK 21）](./img/sequenced-collection-sketch.svg)
 
-![Fig.2. SequencedCollection](img/SequencedCollection.png)
-
-</div>
-
-<p style="text-align: center;">Fig.2. SequencedCollection</p>
+<p style="text-align: center;">图 2. SequencedCollection：统一首尾操作与反转视图（JDK 21）：SequencedCollection 在 Collection 上补充 addFirst/addLast、getFirst/getLast、removeFirst/removeLast 与 reversed()；List、SequencedSet、Deque 继承该契约，Map 侧独立扩展出 SequencedMap</p>
 
 ```java
 public interface SequencedCollection<E> extends Collection<E> {
@@ -699,6 +691,24 @@ static final class MapN<K,V> ...   // key/value 交替存一张表
 
 另外 **`Set.of` / `Map.of` 的迭代顺序在每次 JVM 启动都是随机的**（`ImmutableCollections.SALT32L`），这是刻意的防御设计，细节见 [Set.md](/docs/CS/Java/JDK/Collection/Set.md?id=iteration-order)。
 
+## LTS Differences
+
+五条 LTS 的集合 API 差异按升级路径累积列出。标注「`@since`」的条目取自 `jdk-25.0.5-ga` 源码的实际注解；JDK 8 与 11 的旧行为只按 JSR / JEP 与 API 文档口径，未在旧版源码逐条复核。
+
+| LTS | 集合相关变化 |
+| :-- | :-- |
+| 8 | JSR 335 引入 `java.util.stream` 与 `Spliterator`，接口默认方法落地：`Iterable.forEach`、`Collection.removeIf`、`List.sort` / `replaceAll`、`Map.getOrDefault` / `computeIfAbsent` / `computeIfPresent` / `compute` / `merge` / `forEach` / `replaceAll`；`HashMap` 冲突桶树化（`TREEIFY_THRESHOLD = 8`、`UNTREEIFY_THRESHOLD = 6`、`MIN_TREEIFY_CAPACITY = 64`）；`ConcurrentHashMap` 去掉 `Segment` 分段锁，改为 CAS + 桶头 `synchronized` 的分箱锁；`Arrays.parallelSort`、`Arrays.stream` |
+| 11 | 相对 8 的累积：9 的 `List.of` / `Set.of` / `Map.of`（JEP 269）、`Map.entry`、`Stream.ofNullable` / `takeWhile` / `dropWhile` / `iterate(seed, hasNext, next)`、`Collectors.filtering` / `mapping` / `flatMapping`；10 的 `List.copyOf` / `Set.copyOf` / `Map.copyOf`、`Collectors.toUnmodifiableList` / `toUnmodifiableSet` / `toUnmodifiableMap`；11 的 `Collection.toArray(IntFunction<T[]>)` 默认方法（`@since 11`） |
+| 17 | 相对 11 的累积：12 `Collectors.teeing`；16 `Stream.toList()`（返回不可修改列表）、`Stream.mapMulti`；17 `Map.Entry.copyOf` |
+| 21 | JEP 431 Sequenced Collections：新增 `SequencedCollection` / `SequencedSet` / `SequencedMap` 三接口；`List` 增加 `addFirst` / `addLast` / `getFirst` / `getLast` / `removeFirst` / `removeLast` / `reversed`（均 `@since 21`），`Deque`、`LinkedHashSet` 提供 `reversed()`；`SequencedMap` 增加 `putFirst` / `putLast` / `pollFirstEntry` / `pollLastEntry` 与 `sequencedKeySet` / `sequencedValues` / `sequencedEntrySet`；`Collections` 增加 `unmodifiableSequencedCollection` / `unmodifiableSequencedSet` / `unmodifiableSequencedMap` 与 `newSequencedSetFromMap` |
+| 25 | 相对 21 的累积：24 的 `Stream.gather(Gatherer)` 与 `Gatherers`（JEP 485，`@since 24`）；25 的集合接口本身无新增 API。JDK 25 源码里的默认常量未变：`HashMap.DEFAULT_INITIAL_CAPACITY = 1 << 4`（16）、`DEFAULT_LOAD_FACTOR = 0.75f`、`ArrayList.DEFAULT_CAPACITY = 10`（无参构造时为空数组，首次 `add` 才分配扩容） |
+
+升级时几个容易踩的语义差异：
+
+- **不可变工厂不是普通列表**：`List.of` / `Set.of` / `Map.of` / `List.copyOf` / `Stream.toList()` 返回不可修改实例（`add` / `set` / `remove` 抛 `UnsupportedOperationException`），且不接受 `null`；从 8 升 11 时把 `Collections.emptyList()` 写成 `List.of()` 没问题，但把 `Collectors.toList()` 直接换成 `toUnmodifiableList()` 会改变下游是否可改写的语义。
+- **并发容器语义**：JDK 8 起 `ConcurrentHashMap` 已无 `Segment` 分段锁，迭代器是弱一致（不抛 `ConcurrentModificationException`）；`HashMap` 等的迭代器仍是 fail-fast，并发修改会抛 `ConcurrentModificationException`。这一差异在 8 → 17 的迁移里依然成立，不会因版本升高而改变。
+- **`reversed()` 是视图**：JDK 21 的 `List.reversed()`、`Deque.reversed()` 返回原容器的反向视图，不是拷贝，修改原列表反向视图可见；`List.getFirst` 等等效于原 `get(0)`，但空列表会抛 `NoSuchElementException` 而非 `IndexOutOfBoundsException`（后者是 `get(0)` 的行为）。
+
 ## This Directory Navigation
 
 集合框架按**接口 → 实现 → 工具类**组织：
@@ -706,6 +716,7 @@ static final class MapN<K,V> ...   // key/value 交替存一张表
 - 接口与总览：本页，含 `Iterable` / `Iterator` / `ListIterator` / `Spliterator`、`Sequenced` 三件套（JDK 21 起的顺序集合）、Fail-Fast 与 Fail-Safe、`Arrays` 与 `Collections` 工具类、不可变集合工厂
 - 四类实现：[List](/docs/CS/Java/JDK/Collection/List.md)、[Set](/docs/CS/Java/JDK/Collection/Set.md)、[Queue](/docs/CS/Java/JDK/Collection/Queue.md)、[Map](/docs/CS/Java/JDK/Collection/Map.md)
 - 特殊实现：[WeakHashMap](/docs/CS/Java/JDK/Collection/WeakHashMap.md)（键为弱引用的哈希表）
+- 惰性流水线：[Stream](/docs/CS/Java/JDK/Collection/Stream.md)（`java.util.stream` 的 Spliterator 切分、并行任务与 Gatherer）
 
 ## Links
 

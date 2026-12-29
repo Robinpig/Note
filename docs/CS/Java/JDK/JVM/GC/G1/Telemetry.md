@@ -75,7 +75,7 @@ void G1GCPhaseTimes::record_gc_pause_end() {
 
 `reset()` 会把所有 `_gc_par_phases[]` 置回 `uninitialized`，把 serial 字段清零；也就是说每一轮暂停都是“全新的一张表”，不会把上一轮的时间累进来。
 
-### 暂停内外的边界
+### Boundary Inside and Outside Pauses
 
 `G1GCPhaseTimes::print()` 会把顶层耗时拼成四段，再与 `_gc_pause_time_ms` 对账：
 
@@ -94,7 +94,7 @@ Other = _gc_pause_time_ms - accounted_ms
 - `Root Region Scan Waiting`、`Verify Before`、`Verify After` 虽然发生在 young GC 期间，但不在 `G1Policy` 的暂停计时区间内，也不计入 `_gc_pause_time_ms`；日志会在最前 / 最后用 `debug_time` 单独打印它们。
 - `Prepare Concurrent Start` 里的 `ResetMarkingState` / `NoteStartOfMark` 是并发任务的**触发**开销；真正并发执行的时间不在暂停墙钟里。
 
-### 每 worker 的 `GCWorkerTotal` 与 `Other`
+### Per-Worker `GCWorkerTotal` and `Other`
 
 `record_gc_pause_end()` 还会为每个启动过的 worker 算两行账：
 
@@ -152,7 +152,7 @@ WorkerDataArray<double>* _gc_par_phases[GCParPhasesSentinel];
 
 <p style="text-align: center;">图 2. G1 阶段树与 WorkerDataArray 汇总：左侧为 `gc+phases` 的顶层串行段及其 debug / trace 子阶段；右侧为 worker 槽上的未初始化值、有效采样如何变成 min / avg / max / diff / sum / Workers，以及 work item 数组并排打印。</p>
 
-### 顶层阶段树（JDK 25）
+### Top-Level Phase Tree (JDK 25)
 
 下表按 `G1GCPhaseTimes::print()` 的调用顺序列出主要节点。`enum` 名用于源码检索，日志里优先看显示标题；例如 `ScanHR` 的标题是 `Scan Heap Roots (ms):`，`ObjCopy` 的标题是 `Object Copy (ms):`。
 
@@ -174,7 +174,7 @@ WorkerDataArray<double>* _gc_par_phases[GCParPhasesSentinel];
 
 这棵树对应的是 [YoungCollector](/docs/CS/Java/JDK/JVM/GC/G1/YoungCollector.md) 中的任务批次：`Pre batch` 落到 `Pre Evacuate`，`PrepareEvacuationTask` 落到 `Region Register`，`G1MergeHeapRootsTask` 落到 `Merge Heap Roots`，`Evacuate` 落到并行段，`post_evacuate_cleanup_1 / 2` 落到两个 Cleanup 段。但两者不是一一同名的：日志节点按**可比较的耗时**组织，任务批次按**可并行的调度**组织。
 
-### 为什么顶层是串行时间，子项却并行
+### Why the Top Level Is Serial Time While Children Are Parallel
 
 顶层 `Pre Evacuate / Merge Heap Roots / Evacuate / Post Evacuate` 多数来自 serial 计时字段，是墙钟意义下的一段；而 `Evacuate` 内的 `WorkerDataArray` 是每个 worker 各自记账，`sum` 可以远大于墙钟时间。例如 8 个 worker 各运行 10ms，`Evacuate Collection Set` 可能只有约 12ms，而 `ScanHR` 这一行的 `Sum` 可达 80ms。这不是日志矛盾，而是两种视角：
 
@@ -258,7 +258,7 @@ G1GCParPhaseTimesTracker::~G1GCParPhaseTimesTracker() {
 - **`allow_multiple_record` 决定覆盖还是累加**：默认 `false` 表示每 worker 每暂停只记一次；设成 `true` 后同一 worker 可以多次进入同一阶段，耗时累加。
 - **析构时提交 JFR**：`_event` 是 `EventGCPhaseParallel`，事件名取 `phase_name(_phase)`（即 `short_name()`），时间区间是 `Ticks::now() - _start_time`，自动带 `gcId` 与 `gcWorkerId`。
 
-### 疏散阶段的 trim 时间转移
+### Trim Time Transfer in the Evacuation Phase
 
 疏散扫描中有一个特殊情况：worker 在扫描 RSet / code root 时，可能调用 `pss->trim_queue()` 顺手把已经入队的对象复制掉。如果这段复制时间留在 `ScanHR` 或 `CodeRoots` 里，会得出“根扫描很贵、对象复制很便宜”的假象。G1 用三层 tracker 专门修这个口径：
 
@@ -314,7 +314,7 @@ JFR 是 G1 对外最完整的结构化接口。理解它要先分清两类事件
 | `jdk.G1HeapRegionTypeChange` | `G1HeapRegion::report_region_type_change()` → `G1HeapRegionTracer` | Region 类型切换瞬间：`index`、`from`、`to`、`start`、`used` | 默认 false（`gc-enabled-high=false`） |
 | `jdk.G1HeapRegionInformation` | `G1HeapRegionEventSender::send_events()` | 周期性全量快照：`index`、`type`、`start`、`used`，period `everyChunk` | 默认 false |
 
-### Young GC 的 JFR 时序
+### JFR Timeline of Young GC
 
 `G1YoungCollector::collect()` 中 `G1YoungGCJFRTracerMark` 的基类 `G1JFRTracerMark` 负责“开一圈”：
 
@@ -332,7 +332,7 @@ JFR 是 G1 对外最完整的结构化接口。理解它要先分清两类事件
 
 这里有一个常被误解的点：**G1 young / mixed 暂停的日志子阶段不会自动变成 JFR `GCPhasePause` 的 Level1..4 事件**。因为 `G1YoungGCTraceTime` 构造时传的 timer 是 `nullptr`（只用于 `gc` Info 日志），真正的子阶段记录在 `G1GCPhaseTimes` 的 serial 字段与 `WorkerDataArray` 里，另外通过 `GCPhaseParallel` 暴露给 JFR。相反，Full GC 的 `GCTraceTime(Info, gc, phases)` 会传入 `scope()->timer()`，所以它的 `Phase 1..5` 会进入 `GCTimer`，从而在 JFR 中按层级发出 `GCPhasePause*` 事件；并发阶段由 `ConcurrentGCTimer` 发出 `GCPhaseConcurrent*`，而 Remark / Cleanup 这两个用同一 `gc_timer_cm` 注册的 STW 阶段则要另算，见下一节。想在 JFR 里看 young 暂停的 `MergeRS / ScanHR / ObjCopy` 分阶段耗时，应该看 `GCPhaseParallel`（按 worker 聚合）或直接看 `gc+phases` 日志，而不是期待 `GCPhasePauseLevel2` 出现这些名字。
 
-### IHOP、MMU 与疏散统计的触发点
+### Trigger Points for IHOP, MMU, and Evacuation Stats
 
 - **IHOP 事件在 `G1Policy::record_young_collection_end()` 中触发**：只有当 `gc_cause != GCCause::_g1_periodic_collection` 时才执行 `update_ihop_prediction()`，随后 `_ihop_control->send_trace_event(...)`。周期性 GC 不会更新 IHOP 也不会发这组事件，因为该场景下的分配速率与标记时长不具代表性。`G1BasicIHOP` 是基类事件，`G1AdaptiveIHOP` 额外带预测字段，自适应开关关闭时通常只看得到 `Basic`。
 - **MMU 事件在 `G1MMUTracker` 里触发**：每次 `record_pause()` 都会用滑动窗口计算 `slice_time` 与 `max_gc_time`，再调用 `G1MMUTracer::report_mmu()`。字段单位是毫秒：`timeSlice`、`gcTime`、`pauseTarget`。它不是“暂停耗时事件”，而是“窗口预算事件”。
@@ -427,7 +427,7 @@ public:
 - Full GC 的并行阶段没有 `WorkerDataArray` 的 `min / avg / max / diff` 摘要，日志给的是阶段墙钟；要知道实际用了多少 worker，需查并行任务相关日志或 JFR，不能从 `gc+phases` 的 `Workers: N` 行推出（那一行只属于 Young / Mixed 的 `G1GCPhaseTimes`）；
 - `G1FullGCTracer` 继承 `OldGCTracer(G1Full)`，所以 Full GC 的 JFR `GarbageCollection` / 统计事件走 old/full 路径；`G1FullGCScope` 中的 `_heap_printer` 生命周期覆盖整个 `G1FullCollector::collect()`，其析构发生在 Phase 1..5 之后，因此 `gc+heap` 的详细堆信息会打印在详细 GC 日志的最后，避免被各 Phase 行穿插打散——这与 Young GC 中先建 `G1HeapPrinterMark`、再建暂停计时作用域的手法一致。
 
-### Cross-Check: 同一组日志该看哪一类
+### Cross-Check: Which Log to Read for the Same Data
 
 | 你看到的现象 | 属于哪条计时链路 | 验证方式 |
 | :-- | :-- | :-- |
@@ -520,7 +520,7 @@ G1MonitoringScope::~G1MonitoringScope() {
 
 `G1MonitoringSupport::memory_usage()` 返回 `MemoryUsage(InitialHeapSize, _overall_used, _overall_committed, max_capacity)`，pool 的 `Usage` 也在同一把 `MonitoringSupport_lock` 下读取快照。因此 JMX 看到的“堆整体”是直接的 used / committed / max，而“分代 / 分池”是上述规则推导出来的逻辑视图。
 
-### JFR 的 `G1HeapSummary` 不是这条链路
+### JFR `G1HeapSummary` Is Not Part of This Path
 
 `G1HeapSummary` 由 `G1CollectedHeap::create_g1_heap_summary()` 直接构造：`heap_summary` 来自 `create_heap_space_summary()`，`heap_used` 取 `used()` 或 `used_unlocked()`，`eden_used_bytes`、`survivor_used_bytes`、`old_gen_used_bytes` 从 Region 状态直接取，`eden_capacity_bytes = young_list_target_length × GrainBytes - survivor_used_bytes`，`numberOfRegions`（源码取 `num_committed_regions()`）是物理提交 Region 数。它和 `G1MonitoringSupport` 的“逻辑 Eden / Old committed”不是同一套公式，所以在 JFR 里看到 `edenTotalSize` 与 JMX 的 `EC` 不一致是正常的。
 
@@ -572,7 +572,7 @@ void G1HeapRegion::report_region_type_change(G1HeapRegionTraceType::Type to) {
 | 某个 Region 何时变质 | JFR `G1HeapRegionTypeChange`（默认关） | `index`、`from`、`to`、`used` | 瞬时事件、量大；与 `gc+region=trace` 日志可互相对照，但日志是文本不是结构化时间线 |
 | 某一时刻所有 Region 的布局 | JFR `G1HeapRegionInformation`（默认关，period `everyChunk`） | `index`、`type`、`start`、`used` | 触发时在 safepoint 遍历全堆；周期是 chunk 粒度，不是每 GC |
 
-### 一条实用的下钻顺序
+### A Practical Drill-Down Order
 
 1. **先用顶层日志 / JFR 定暂停类型与总耗时**：`gc` Info 或 JFR `GarbageCollection` / `G1GarbageCollection` 确认是 Young、Mixed、Remark、Cleanup 还是 Full。
 2. **用 `gc+phases=debug` 找大段**：看 `Pre Evacuate`、`Merge Heap Roots`、`Evacuate`、`Post Evacuate` 与 `Other` 哪个占大头；只有 `Other` 大时才去查边界（`Verify*`、暂停外工作）。

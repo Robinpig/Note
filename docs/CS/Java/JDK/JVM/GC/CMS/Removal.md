@@ -4,7 +4,7 @@ CMS（Concurrent Mark Sweep）是 HotSpot 家族中**首个把并发引入生产
 
 但 CMS 的设计是**过渡性的**——它的并发标记（增量更新）和标记-清除本质上无法解决**浮动垃圾 → CMF → Full GC**的问题链。G1（Region 化）、Shenandoah（并发重定位）、ZGC（着色指针+读屏障）分别从不同方向突破了 CMS 的限制。
 
-### JEP 时间线
+### JEP Timeline
 
 | JEP | Release | 动作 |
 | --- | --- | --- |
@@ -19,11 +19,11 @@ CMS（Concurrent Mark Sweep）是 HotSpot 家族中**首个把并发引入生产
 
 CMS 的移除与 ZGC/Shenandoah 转正几乎在同一年完成——这不是巧合。
 
-## 四个结构性缺陷
+## Four Structural Flaws
 
 CMS 的问题不是"实现 bug"，而是**架构设计缺陷**。G1/ZGC/Shenandoah 的继任都是在架构层面解决了这些缺陷。
 
-### 缺陷 1：标记-清除不压缩
+### Flaw 1: Mark-Sweep Does Not Compact
 
 - **表现**：老年代碎片化——长期运行后即使总空闲足够，也无法分配大对象（没有连续空闲块）
 - **触发**：大对象分配失败时，CMS 会触发一次 **Full GC mark-compact**（等价 CMF 路径）
@@ -33,7 +33,7 @@ CMS 的问题不是"实现 bug"，而是**架构设计缺陷**。G1/ZGC/Shenando
   - **Shenandoah**：**并发重定位**（speculative copy + Brooks pointer），evacuation 与 mutator 并发
   - **ZGC**：**并发重定位**（self-healing + colored pointer），relocation 与 mutator 并发
 
-### 缺陷 2：浮动垃圾 + CMF
+### Flaw 2: Floating Garbage + CMF
 
 - **表现**：增量更新不取消标记 → 标记期间变成不可达的对象不会被取消标记 → 这些浮动垃圾**占据真实内存直到下一周期**
 - **后果**：如果浮动垃圾太多、CMS 没在老年代填满前完成 sweep → **CMF** → 退化成 Full GC mark-compact
@@ -43,7 +43,7 @@ CMS 的问题不是"实现 bug"，而是**架构设计缺陷**。G1/ZGC/Shenando
   - **Shenandoah/ZGC**：SATB + 并发重定位 → 即使有浮动垃圾（实际也很少），evacuation/relocation 阶段**顺手搬掉**
   - **所有现役收集器**：**没有 CMF 这种退化机制**——最差也是 Shenandoah Degenerated GC（STW 并发 evacuation）或 ZGC Emergency Collection，不放弃自身逻辑
 
-### 缺陷 3：CPU 占用高
+### Flaw 3: High CPU Usage
 
 - **表现**：CMS 并发阶段持续占用 **1 ~ ceil(N/4)** 个处理器（N = CPU 核数）
 - **根因**：CMS 必须全程维持并发标记线程——增量更新写屏障 + SATB marker queue 是持续写入的
@@ -53,7 +53,7 @@ CMS 的问题不是"实现 bug"，而是**架构设计缺陷**。G1/ZGC/Shenando
   - **Shenandoah**：并发重定位与 mutator 并发，读屏障（LRB）极低开销，写屏障也被优化到 fast path 极快
   - **ZGC**：load barrier fast path 1-2 条指令，store barrier（分代模式）act-once 语义——mutator 开销在所有现役收集器中最低
 
-### 缺陷 4：维护成本 + ParNew 紧耦合
+### Flaw 4: Maintenance Cost + Tight ParNew Coupling
 
 - **表现**：CMS 代码路径复杂（`gc/cms/` 目录约 20 KLOC），与 ParNew（新生代收集器）**紧耦合**——CMS 直接调用 ParNew 的 live bits、young→old 引用扫描、tenuring 等
 - **根因**：CMS 是 HotSpot 中**第一个并发收集器**，没有现代 GC 框架（CollectedHeap、GC 接口、统一 barrier set）——很多基础设施是为 CMS 定制的
@@ -62,7 +62,7 @@ CMS 的问题不是"实现 bug"，而是**架构设计缺陷**。G1/ZGC/Shenando
   - **Shenandoah/ZGC**：从头设计在现代 GC 框架上，不依赖任何历史遗留
   - **最终结果**：CMS 源码树中 `gc/cms/` 目录整个删除（JEP 363 描述），JDK 源码中再无 CMS 代码
 
-## 为什么是 JDK 14 移除，不是更早
+## Why Removed in JDK 14, Not Earlier
 
 JEP 291（JDK 9）弃用 CMS，JEP 363（JDK 14）才移除——中间隔了 5 年。原因：
 
@@ -71,7 +71,7 @@ JEP 291（JDK 9）弃用 CMS，JEP 363（JDK 14）才移除——中间隔了 5 
 3. **ZGC/Shenandoah 从 JDK 11/12 开始实验，JDK 15 转正**——在 CMS 移除后真正提供同等或更好的低延迟能力
 4. **没有社区维护者**：JEP 291 描述"没有可信的贡献者接手 CMS 维护"
 
-## 迁移路径
+## Migration Path
 
 CMS 移除后的官方推荐：
 
@@ -97,7 +97,7 @@ java -XX:+UseShenandoahGC
 java -XX:+UseZGC
 ```
 
-## JEP 363 的移除范围
+## Removal Scope of JEP 363
 
 JEP 363（JDK 14）移除的内容：
 

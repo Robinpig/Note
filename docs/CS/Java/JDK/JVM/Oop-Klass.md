@@ -129,17 +129,9 @@ class ObjArrayKlass : public ArrayKlass {
 }  
 ```
 
-```dot
-digraph g{
-    rankdir="LR"
-    Obj[label="InstanceKlass", shape=box]
-    One[label="ObjArrayKlass \n (1 dimension)", shape=box]
-    Two[label="ObjArrayKlass \n (2 dimension)", shape=box]
-    One->Obj[label="_element_klass \n _bottom_klass"]
-    Two->Obj[label="_bottom_klass"]
-    Two->One[label="_element_klass"]
-}
-```
+![ObjArrayKlass：多维数组的 _element_klass 与 _bottom_klass](./img/objarrayklass-sketch.svg)
+
+<p style="text-align: center;">图 2. ObjArrayKlass：多维数组的 _element_klass 与 _bottom_klass：1 维 ObjArrayKlass 的 _element_klass 与 _bottom_klass 都指向元素 InstanceKlass；2 维数组的 _element_klass 指向低一维 ObjArrayKlass，_bottom_klass 仍指向最底层元素类，供 OopMap 与 GC 遍历使用</p>
 
 
 ### oop_oop_iterate
@@ -376,27 +368,9 @@ oopDesc is abstract, and no virtual functions allowed.
 This hierarchy is a representation hierarchy, i.e.
 if A is a superclass of B, A's representation is a prefix of B's representation.
 
-<div style="text-align: center;">
+![Oop 表示层继承：oopDesc 是实例与数组的前缀](./img/oop-hierarchy-sketch.svg)
 
-```dot
-strict digraph {
-    oopDesc [shape="polygon" ]
-    arrayOopDesc [shape="polygon" ]
-    oopDesc -> arrayOopDesc 
-    instanceOopDesc [shape="polygon" ]
-    oopDesc -> instanceOopDesc
-    objArrayOopDesc [shape="polygon" ]
-    typeArrayOopDesc [shape="polygon" ]
-    arrayOopDesc -> objArrayOopDesc
-    arrayOopDesc -> typeArrayOopDesc
-}
-```
-</div>
-
-
-<p style="text-align: center;">
-Fig.2. Oop hierarchy.
-</p>
+<p style="text-align: center;">图 3. Oop 表示层继承：oopDesc 是实例与数组的前缀：oopDesc 下分 instanceOopDesc（Java 对象）与 arrayOopDesc（数组公共头）；arrayOopDesc 再分 objArrayOopDesc（Obj[]）与 typeArrayOopDesc（int[] 等基本类型数组）；父类布局始终是子类前缀，GC 可按 Klass 统一分发 oop_iterate</p>
 
 
 <div class="center">

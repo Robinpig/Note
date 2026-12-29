@@ -18,7 +18,7 @@ Shenandoah 的屏障体系与 ZGC 形成鲜明对比：
 
 LRB 是 Shenandoah 读路径上唯一的屏障。详细机制见 [Shenandoah Brooks Pointer](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)。这里只总结关键点。
 
-### C2 伪代码
+### C2 Pseudocode
 
 ```cpp
 void ShenandoahBarrierSet::compile_resolve_oop() {
@@ -35,7 +35,7 @@ void ShenandoahBarrierSet::compile_resolve_oop() {
 
 这种"无分支、无条件"的屏障实现让 LRB 比 ZGC load barrier fast path **简单得多**。ZGC 必须先 shift 剥离 metadata bits，再 test 判断是否需要 slow path（relocation 修复）。
 
-### 与 ZGC Load Barrier 开销对比
+### Cost Comparison with ZGC Load Barrier
 
 在对象未被重定位时：
 
@@ -48,11 +48,11 @@ Shenandoah 用 per-object 8 bytes（或 mark word bits）换来了更简单的�
 
 Shenandoah 用 SATB（Snapshot-At-The-Beginning）并发标记算法。SATB 正确性的维护依赖一道**写屏障**——当 mutator 覆盖某个堆对象的引用字段时，必须把**被覆盖的旧值**交给 GC 标记线程扫描。
 
-### 问题场景
+### Problem Scenarios
 
 初始标记（Initial Mark）STW 结束时，GC 对所有 GC Roots 做了快照。在后续并发标记期间，如果 mutator 把对象 A 的某个字段从 B 改成 C（假设 B 原本"应该被标记"但还没被标记线程扫到），GC 就可能漏掉 B。SATB 写屏障确保：**任何在标记开始时被引用、后来又被断开的对象，都会被 GC 看到**。
 
-### 写屏障逻辑
+### Write Barrier Logic
 
 ```cpp
 void ShenandoahBarrierSet::satb_store_oop(oop* p, oop v) {
@@ -69,7 +69,7 @@ void ShenandoahBarrierSet::satb_store_oop(oop* p, oop v) {
 }
 ```
 
-### Fast Path 优化
+### Fast Path Optimization
 
 SATB 写屏障的 fast path 只在**标记周期进行中**才真正执行——当 GC 不在标记时，写屏障退化成纯 store。具体优化：
 
@@ -78,7 +78,7 @@ SATB 写屏障的 fast path 只在**标记周期进行中**才真正执行——
 
 这让 SATB 写屏障的非标记期开销几乎为零。
 
-### 与 G1 / CMS SATB 写屏障对比
+### Comparison with G1/CMS SATB Write Barriers
 
 Shenandoah 的 SATB 写屏障与 G1（SATB 模式）、CMS（SATB 模式）的实现几乎相同——都是"覆盖 → 入队旧值"。差异在于：
 
@@ -90,7 +90,7 @@ Shenandoah 的 SATB 写屏障与 G1（SATB 模式）、CMS（SATB 模式）的�
 
 这是 Shenandoah 特有的第二道写屏障。SATB 写屏障负责标记正确性，疏散写屏障负责**维持 from-region 不变式：写入永远不发生在 from-region**。
 
-### 不变式
+### Invariants
 
 Shenandoah 并发疏散期间有一个核心不变式：
 
@@ -98,7 +98,7 @@ Shenandoah 并发疏散期间有一个核心不变式：
 
 如果没有这条不变式，并发 GC 线程在拷贝对象时，mutator 可能同时修改 from-region 的副本——GC 线程读到的是部分更新后的对象，拷贝出去的是不一致数据。
 
-### 写屏障逻辑
+### Write Barrier Logic
 
 ```cpp
 void ShenandoahBarrierSet::evacuation_store_oop(oop* p, oop v) {
@@ -122,7 +122,7 @@ void ShenandoahBarrierSet::evacuation_store_oop(oop* p, oop v) {
 }
 ```
 
-### 双屏障顺序
+### Dual Barrier Ordering
 
 当两道写屏障同时生效（并发标记 + 并发疏散都在进行时），顺序至关重要：
 
@@ -133,7 +133,7 @@ void ShenandoahBarrierSet::evacuation_store_oop(oop* p, oop v) {
 4. 存入新值
 ```
 
-### evacuation_in_progress Flag 的可见性
+### Visibility of evacuation_in_progress Flag
 
 `evacuation_in_progress` flag 在 **Final Mark STW 期间被置位**，在**所有拷贝工作完成时被并发清除**。这个 flag 的读写顺序必须严格：
 
@@ -142,7 +142,7 @@ void ShenandoahBarrierSet::evacuation_store_oop(oop* p, oop v) {
 
 Shenandoah 在写屏障里用了**保守策略**：先检查 `evacuation_in_progress` flag → 如果为 true 就检查对象是否在 CSet。这样即使 flag 从 true 翻到 false，也只会多做一次不必要的 speculation copy（回滚成本极低）。
 
-## Read vs Write Barrier 分工
+## Read vs Write Barrier Responsibilities
 
 | Barrier | 插入位置 | 做什么 | Fast Path | Slow Path |
 | --- | --- | --- | --- | --- |
@@ -152,7 +152,7 @@ Shenandoah 在写屏障里用了**保守策略**：先检查 `evacuation_in_prog
 
 注意疏散写屏障不只在堆引用写时触发——**对象加锁（mark word 写）**也需要它，因为 mark word 写也算堆内写操作。
 
-## 与 ZGC Barrier 体系对比
+## Comparison with the ZGC Barrier System
 
 | 维度 | Shenandoah | Generational ZGC |
 | --- | --- | --- |

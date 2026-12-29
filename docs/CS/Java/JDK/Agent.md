@@ -17,6 +17,33 @@ Agent 有两条加载时机，对应两套入口方法：
 
 同一个 agent jar **可以同时实现 `premain` 与 `agentmain`**（双入口），从而既支持启动加载也支持运行时注入。
 
+## How The Agent Gets Loaded
+
+`premain` / `agentmain` 不是由启动器直接反射调用的。两路都先进 `libinstrument` 的 `JPLISAgent`，再由它把控制权交给 Java 侧：
+
+| 环节 | 启动期（`-javaagent`） | 运行期（Attach） |
+| :-- | :-- | :-- |
+| 本地入口 | `Agent_OnLoad`，阶段为 `JVMTI_PHASE_ONLOAD` | `Agent_OnAttach`，阶段为 `JVMTI_PHASE_LIVE` |
+| 建 JVMTI 环境 | `createNewJPLISAgent` → `GetEnv` | 同左，但不再注册 `VMInit` |
+| Java 实例创建时机 | `VMInit` 回调里的 `processJavaStart` | `Agent_OnAttach` 里直接创建 |
+| 回调换装 | `setLivePhaseEventHandlers` 把 `VMInit` 换成 `ClassFileLoadHook` | 同样换装，只是本来就没有 `VMInit` |
+| jar 的位置 | system class path（`Boot-Class-Path` 另外进 boot 层） | system class path |
+| 入口方法 | `premain`，在 `main` 之前返回 | `agentmain`，在 attach 线程里执行 |
+
+两条路都有一个「先注册、后启用」的细节：`ClassFileLoadHook` 在入口方法执行前就装好回调，但只有第一次 `addTransformer` 才真正打开事件。所以没注册转换器的 agent 对类加载没有额外开销。
+
+动态挂载还有一道闸门，写在 `invoke_Agent_OnAttach` 里：
+
+```cpp
+  if (!EnableDynamicAgentLoading) {
+    st->print_cr("Dynamic agent loading is not enabled. "
+                 "Use -XX:+EnableDynamicAgentLoading to launch target VM.");
+    return false;
+  }
+```
+
+JDK 25 中该开关默认仍为 `true`，但只要命令行没显式写过，加载后就会打印「未来版本将默认禁止」的警告。生产环境依赖 attach 时，显式加 `-XX:+EnableDynamicAgentLoading` 既消警告也把行为钉死。失败时三个返回码分别对应「jar 或 manifest 有问题」「无法加入 class path」「入口方法调用失败」，在宿主侧表现为 `AgentLoadException` 的三条不同文案。
+
 ## Manifest Attributes
 
 Agent jar 的 `META-INF/MANIFEST.MF` 通过以下属性声明行为（`Instrumentation.md` 已逐条对应到 `Instrumentation` API）：
@@ -62,13 +89,22 @@ JVM 定义增强后的类
 
 ## Relationship with Instrumentation
 
-本篇聚焦 **Agent 的打包、生命周期与生态**；`Instrumentation` 实例的具体 API（`addTransformer`/`redefineClasses`/`retransformClasses`/`getObjectSize` 等）、JVM TI 对重定义的硬限制，以及模块化下的改写约束，集中在 [Instrumentation](/docs/CS/Java/JDK/Basic/Instrumentation.md)。两者是同一机制的两层：Agent 是「**如何被加载进 JVM**」，Instrumentation 是「**加载后能用它做什么**」。
+这条链分三层，相邻两层之间只隔一次函数调用：
+
+| 层 | 承载页 | 回答的问题 |
+| :-- | :-- | :-- |
+| Agent | 本篇 | 怎么打包、怎么被装进来、入口方法何时执行 |
+| Instrumentation | [Instrumentation](/docs/CS/Java/JDK/Basic/Instrumentation.md) | 装进来之后能做什么：转换器表、重定义/重转换、类路径增强 |
+| JVMTI | [JVMTI](/docs/CS/Java/JDK/JVM/JVMTI.md) | 底下靠什么：环境、能力集、事件控制器 |
+
+本篇聚焦第一层。`Instrumentation` 的 API 细节、JVM TI 对重定义的硬限制、模块化下的改写约束，都在第二层那一页；第三层则是这本笔记里 `JVM/` 下的独立分册，因为它的消费方远不止 agent。
 
 ## Links
 
 - [JDK](/docs/CS/Java/JDK/JDK.md)
 - [ASM](/docs/CS/Java/JDK/ASM.md)
 - [Instrumentation](/docs/CS/Java/JDK/Basic/Instrumentation.md)
+- [JVMTI](/docs/CS/Java/JDK/JVM/JVMTI.md)
 - [Java Agent 示例](/docs/CS/Java/JDK/Extension/AgentDemoExample.md)
 - [Project Loom](/docs/CS/Java/JDK/Loom.md)
 - [Serviceability](/docs/CS/Java/JDK/JVM/Serviceability.md)
@@ -78,3 +114,4 @@ JVM 定义增强后的类
 1. [JEP 159: Enhanced Class Redefinition](https://openjdk.org/jeps/159)
 2. [Package java.lang.instrument](https://docs.oracle.com/en/java/javase/25/docs/api/java.instrument/java/lang/instrument/package-summary.html)
 3. [The Attach API (com.sun.tools.attach)](https://docs.oracle.com/en/java/javase/25/docs/api/jdk.attach/com/sun/tools/attach/package-summary.html)
+4. [JEP 451: Prepare to Disallow the Dynamic Loading of Agents](https://openjdk.org/jeps/451)

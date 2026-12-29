@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="460" viewBox="0 0 1160 460" font-family="'PingFang SC','Comic Sans MS',sans-serif">
+<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2"/></filter></defs>
+<rect width="1160" height="460" fill="#fbf7ec"/>
+<text x="32" y="44" font-size="24" font-weight="700" fill="#2b2b2b">AI 相关 Wasm 插件：按目录与职责分族（v2.2.5）</text>
+<g filter="url(#rough)" stroke="#4a4a4a" stroke-width="1.7">
+<rect x="28" y="72" width="180" height="62" rx="10" fill="#eef6ff"/>
+<text x="44" y="97" font-size="15" font-weight="700" fill="#222">协议入口与适配</text>
+<text x="44" y="117" font-size="11" fill="#555">4 个目录</text>
+<rect x="228" y="72" width="902" height="62" rx="10" fill="#fffdf7"/>
+<text x="248" y="96" font-size="13" fill="#222">ai-proxy · model-mapper · model-router · ai-endpoint-picker</text>
+<text x="248" y="118" font-size="12" fill="#555">代理多厂商 / 模型名映射 / 提取 provider 到 header / cluster 内按上游指标选 endpoint</text>
+
+<rect x="28" y="144" width="180" height="62" rx="10" fill="#eaf7ea"/>
+<text x="44" y="169" font-size="15" font-weight="700" fill="#222">路由与负载均衡</text>
+<text x="44" y="189" font-size="11" fill="#555">4 个目录</text>
+<rect x="228" y="144" width="902" height="62" rx="10" fill="#fffdf7"/>
+<text x="248" y="168" font-size="13" fill="#222">ai-load-balancer · ai-intent · mcp-router · mcp-server</text>
+<text x="248" y="190" font-size="12" fill="#555">endpoint/cluster 策略（global_least_request、prefix_cache）/ 意图识别 / MCP tools/call 按前缀改路由 / Wasm MCP 示例</text>
+
+<rect x="28" y="216" width="180" height="76" rx="10" fill="#fff2d9"/>
+<text x="44" y="241" font-size="15" font-weight="700" fill="#222">上下文与提示词</text>
+<text x="44" y="261" font-size="11" fill="#555">10 个目录</text>
+<rect x="228" y="216" width="902" height="76" rx="10" fill="#fffdf7"/>
+<text x="248" y="240" font-size="13" fill="#222">ai-context-limit · ai-history · ai-prompt-decorator · ai-prompt-template · ai-rag · ai-search</text>
+<text x="248" y="260" font-size="13" fill="#222">ai-image-reader · ai-transformer · ai-json-resp · ai-agent</text>
+<text x="248" y="280" font-size="12" fill="#555">token 估算裁剪 / 历史对话 / 提示词前后插入与替换 / 检索增强 / OCR / 结构化输出 / API Agent</text>
+
+<rect x="28" y="302" width="180" height="62" rx="10" fill="#f4ecff"/>
+<text x="44" y="327" font-size="15" font-weight="700" fill="#222">流量治理</text>
+<text x="44" y="347" font-size="11" fill="#555">4 个目录</text>
+<rect x="228" y="302" width="902" height="62" rx="10" fill="#fffdf7"/>
+<text x="248" y="326" font-size="13" fill="#222">ai-token-ratelimit · ai-quota · ai-cache · ai-security-guard</text>
+<text x="248" y="348" font-size="12" fill="#555">Redis Token 限流 / consumer 配额（依赖认证与 ai-statistics）/ 流式与非流式缓存 / 内容安全</text>
+
+<rect x="28" y="374" width="180" height="54" rx="10" fill="#ffe9e4"/>
+<text x="44" y="406" font-size="15" font-weight="700" fill="#222">可观测</text>
+<rect x="228" y="374" width="902" height="54" rx="10" fill="#fffdf7"/>
+<text x="248" y="398" font-size="13" fill="#222">ai-statistics</text>
+<text x="248" y="417" font-size="12" fill="#555">metric / log / trace；通常接在 ai-proxy 之后，否则需要额外配置才能拿到 AI 属性</text>
+</g>
+<text x="32" y="449" font-size="12" fill="#555">另有非 Wasm 路径：plugins/golang-filter 的 mcp-session 与 mcp-server，经系统设置 mcpServer 配置启用。</text>
+</svg>

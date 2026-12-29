@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>InheritableThreadLocal：线程创建时的复制与失败模式</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="720" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">InheritableThreadLocal：线程创建瞬间的复制与三个失败模式</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · InheritableThreadLocal.java / ThreadLocal.java / Thread.java / ThreadBuilders.java</text>
+
+  <!-- 左上复制流程 -->
+  <rect x="20" y="66" width="460" height="322" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 创建线程时复制：createInheritedMap</text>
+
+  <rect x="34" y="98" width="196" height="134" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="7.5" fill="#1f2a3a" font-weight="600">parent.inheritableThreadLocals</text>
+  <rect x="44" y="124" width="176" height="28" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="0.9" filter="url(#rough)"/>
+  <text x="54" y="142" font-size="6.9" fill="#1f2a3a">key A (live) → value v</text>
+  <rect x="44" y="157" width="176" height="28" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="0.9" filter="url(#rough)"/>
+  <text x="54" y="175" font-size="6.9" fill="#b23a3a">key B = null (stale) → old</text>
+  <rect x="44" y="190" width="176" height="28" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="0.9" filter="url(#rough)"/>
+  <text x="54" y="208" font-size="6.9" fill="#1f2a3a">key C (live) → value w</text>
+
+  <line x1="234" y1="165" x2="268" y2="165" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+  <text x="230" y="153" font-size="6.6" fill="#1f2a3a">复制</text>
+
+  <rect x="272" y="98" width="194" height="134" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="282" y="115" font-size="7.5" fill="#1f2a3a" font-weight="600">child.inheritableThreadLocals</text>
+  <rect x="282" y="124" width="174" height="28" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.9" filter="url(#rough)"/>
+  <text x="292" y="142" font-size="6.9" fill="#1f2a3a">key A → childValue(v)</text>
+  <rect x="282" y="157" width="174" height="28" rx="4" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="0.9" filter="url(#rough)"/>
+  <text x="292" y="175" font-size="6.9" fill="#495057">B 被跳过，不复制 stale</text>
+  <rect x="282" y="190" width="174" height="28" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="0.9" filter="url(#rough)"/>
+  <text x="292" y="208" font-size="6.9" fill="#1f2a3a">key C → childValue(w)</text>
+
+  <text x="34" y="250" font-size="7.7" fill="#1f2a3a" font-weight="600">Thread 构造 / Builder 创建路径：</text>
+  <text x="34" y="267" font-size="7.1" fill="#1f2a3a">1. 若未设置 NO_INHERIT_THREAD_LOCALS：parentMap = parent.inheritableThreadLocals</text>
+  <text x="44" y="282" font-size="7.1" fill="#1f2a3a">parentMap != null &amp;&amp; size &gt; 0 → this.inheritableThreadLocals = createInheritedMap(parentMap)</text>
+  <text x="34" y="299" font-size="7.1" fill="#1f2a3a">2. 新表 table = new Entry[len]（与父表同长度），阈值 setThreshold(len)</text>
+  <text x="34" y="315" font-size="7.1" fill="#1f2a3a">3. 遍历父表：key=e.get()；key==null 跳过；value=key.childValue(e.value)</text>
+  <text x="34" y="331" font-size="7.1" fill="#1f2a3a">4. h = key.threadLocalHashCode &amp; (len-1)；while table[h]!=null h=nextIndex；放入并 size++</text>
+  <text x="34" y="351" font-size="7.1" fill="#b23a3a">重算而不 clone：跳过 stale、调用 childValue、消除空洞并保持线性探测链完整。</text>
+  <text x="34" y="368" font-size="7" fill="#495057">hash 属于 ThreadLocal key（所有线程相同），不是线程 identity hash；同一 key 本可同槽，但不能直接搬数组。</text>
+
+  <!-- 右上继承规则 -->
+  <rect x="496" y="66" width="444" height="322" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="510" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">② 继承规则、map 路由与 childValue</text>
+
+  <rect x="510" y="98" width="416" height="104" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="520" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">InheritableThreadLocal&lt;T&gt; extends ThreadLocal&lt;T&gt;</text>
+  <text x="520" y="132" font-size="7.1" fill="#1f2a3a">protected T childValue(T parentValue) { return parentValue; } // 默认浅拷贝</text>
+  <text x="520" y="149" font-size="7.1" fill="#1f2a3a">getMap(Thread t) { return t.inheritableThreadLocals(); }</text>
+  <text x="520" y="165" font-size="7.1" fill="#1f2a3a">createMap(Thread t, T v) { t.setInheritableThreadLocals(new ThreadLocalMap(this, v)); }</text>
+  <text x="520" y="183" font-size="7.1" fill="#495057">普通 ThreadLocal 走 threadLocals，不会自动继承到子线程。</text>
+  <text x="520" y="197" font-size="7" fill="#495057">复制发生在父线程构造 Thread 时（child.start() 之前）。</text>
+
+  <rect x="510" y="212" width="416" height="108" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="520" y="229" font-size="7.8" fill="#1f2a3a" font-weight="600">开关与容易误读的点</text>
+  <text x="520" y="245" font-size="7.1" fill="#1f2a3a">· 5 参 Thread 构造器：inheritInheritableThreadLocals=false 可关闭继承</text>
+  <text x="520" y="261" font-size="7.1" fill="#1f2a3a">· Thread.Builder.inheritInheritableThreadLocals(false)：平台/虚拟线程都支持</text>
+  <text x="520" y="277" font-size="7.1" fill="#1f2a3a">· 默认 true；关闭后子线程 inheritableThreadLocals 为 null，CCL 回到系统类加载器</text>
+  <text x="520" y="293" font-size="7.1" fill="#1f2a3a">· ThreadLocal.childValue() 抛 UnsupportedOperationException：内部工厂分发</text>
+  <text x="520" y="308" font-size="7.1" fill="#495057">  用 instance 分支替代 instanceof；不是给业务覆写的公共 API。</text>
+
+  <text x="510" y="340" font-size="7.1" fill="#b23a3a">继承只发生在线程创建那一刻，不是每次提交任务都复制；</text>
+  <text x="510" y="355" font-size="7.1" fill="#495057">线程池复用线程时，inheritableThreadLocals 停留在旧值。</text>
+  <text x="510" y="373" font-size="7.1" fill="#1f2a3a">关闭继承：Thread.ofPlatform().inheritInheritableThreadLocals(false)</text>
+
+  <!-- 底部三个失败模式 -->
+  <rect x="20" y="398" width="920" height="306" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="418" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 三个失败模式与替代方案</text>
+
+  <rect x="34" y="430" width="286" height="220" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="46" y="448" font-size="8" fill="#1f2a3a" font-weight="600">失败模式 1：线程池复用</text>
+  <text x="46" y="465" font-size="7.1" fill="#1f2a3a">任务的提交不会新建线程，因此不触发复制；</text>
+  <text x="46" y="480" font-size="7.1" fill="#1f2a3a">池线程继续携带上一次任务留下的 inheritable 值：</text>
+  <text x="46" y="496" font-size="7.1" fill="#b23a3a">子任务拿不到父线程新值，还可能读到不相关旧值。</text>
+  <text x="46" y="513" font-size="7.1" fill="#1f2a3a">这是数据串号，不是继承失败。</text>
+  <text x="46" y="532" font-size="7.1" fill="#1f2a3a">过渡方案 TTL（TransmittableThreadLocal）：</text>
+  <text x="46" y="547" font-size="7.1" fill="#1f2a3a">提交时 capture 父上下文 → 执行前 replay →</text>
+  <text x="46" y="562" font-size="7.1" fill="#1f2a3a">任务结束 restore；把继承时刻从建线程改为提交。</text>
+  <text x="46" y="581" font-size="7.1" fill="#495057">仍保留可变与泄漏问题，需配任务边界 remove/restore。</text>
+  <text x="46" y="601" font-size="7.1" fill="#1f2a3a">业务建议：显式传参 / 请求作用域 / ThreadLocal remove。</text>
+  <text x="46" y="624" font-size="6.9" fill="#495057">Executors 默认线程工厂不保证继承你期望的任务上下文。</text>
+
+  <rect x="336" y="430" width="286" height="220" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="348" y="448" font-size="8" fill="#1f2a3a" font-weight="600">失败模式 2：浅拷贝共享可变对象</text>
+  <text x="348" y="465" font-size="7.1" fill="#1f2a3a">默认 childValue(parentValue) 原样返回引用：</text>
+  <text x="348" y="480" font-size="7.1" fill="#1f2a3a">父线程、子线程指向同一个可变实例；</text>
+  <text x="348" y="495" font-size="7.1" fill="#b23a3a">任一方修改都对所有线程可见，违背“每线程一份”。</text>
+  <text x="348" y="512" font-size="7.1" fill="#1f2a3a">做法：覆写 childValue 做深拷贝，或让值不可变：</text>
+  <text x="358" y="528" font-size="7" fill="#1f2a3a">protected User childValue(User p) {</text>
+  <text x="368" y="542" font-size="7" fill="#1f2a3a">return p == null ? null : p.copyForChild();</text>
+  <text x="358" y="556" font-size="7" fill="#1f2a3a">}</text>
+  <text x="348" y="574" font-size="7.1" fill="#495057">深拷贝有成本；优先不可变值（String、record、不可变快照）。</text>
+  <text x="348" y="592" font-size="7.1" fill="#1f2a3a">若值本身持有线程/连接/大缓冲，不要复制。</text>
+  <text x="348" y="612" font-size="7.1" fill="#495057">继承后子线程修改容器结构仍可能并发不安全。</text>
+
+  <rect x="638" y="430" width="288" height="220" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="650" y="448" font-size="8" fill="#1f2a3a" font-weight="600">失败模式 3：虚拟线程与内存放大</text>
+  <text x="650" y="465" font-size="7.1" fill="#1f2a3a">虚拟线程同样有 ThreadLocalMap（分配在堆上）；</text>
+  <text x="650" y="480" font-size="7.1" fill="#1f2a3a">每个 fork 都可能复制一张 inheritable map：</text>
+  <text x="650" y="495" font-size="7.1" fill="#1f2a3a">百万级虚拟线程会放大内存与复制语义负担。</text>
+  <text x="650" y="512" font-size="7.1" fill="#1f2a3a">可关闭继承：Thread.ofVirtual()</text>
+  <text x="660" y="526" font-size="7.1" fill="#1f2a3a">.inheritInheritableThreadLocals(false)；</text>
+  <text x="650" y="544" font-size="7.1" fill="#b23a3a">但根本方案是 ScopedValue（JDK 25 正式）：</text>
+  <text x="650" y="560" font-size="7.1" fill="#1f2a3a">不可变、绑定作用域、自动失效、结构化 fork</text>
+  <text x="650" y="575" font-size="7.1" fill="#1f2a3a">只读继承；不需要手写 remove。</text>
+  <text x="650" y="594" font-size="7.1" fill="#495057">JDK 25 另提供 jdk.traceVirtualThreadLocals 属性：</text>
+  <text x="650" y="609" font-size="7.1" fill="#495057">虚拟线程 set / 初始化 ThreadLocal 时打印栈轨迹，</text>
+  <text x="650" y="624" font-size="7.1" fill="#495057">用于排查虚拟线程滥用 ThreadLocal。</text>
+
+  <text x="34" y="680" font-size="7.3" fill="#b23a3a">一句话：继承是“建线程时复制一次”，不是“任务提交时复制”；线程池、浅拷贝和虚拟线程会把这两个前提全部打破。</text>
+  <text x="34" y="697" font-size="7.1" fill="#1f2a3a">新代码优先显式传参或 ScopedValue；必须使用 InheritableThreadLocal 时，确保值不可变/可复制、线程不复用或提交边界已捕获并还原。</text>
+</svg>

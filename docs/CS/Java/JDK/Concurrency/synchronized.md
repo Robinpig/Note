@@ -41,7 +41,9 @@ ACC_SYNCHRONIZED
 
 ## Process
 
-![sychronized](https://notfound9.github.io/interviewGuide/static/sychronize.png)
+![synchronized 的锁升级：对象头 Mark Word 指向哪里](./img/synchronized-monitor-inflation-sketch.svg)
+
+<p style="text-align: center;">图 1. synchronized 的锁升级：对象头 Mark Word 指向哪里：从左到右展示无锁、偏向锁、轻量级锁、重量级锁的 Mark Word 指向，竞争升级时从保存线程 ID 或栈上锁记录指针，最终切到 ObjectMonitor；底部标出 _owner/_recursions/_EntryList/_WaitSet 与栈上 BasicLock 锁记录的对应关系</p>
 
 
 

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>CyclicBarrier：dowait 的锁内分支与等待循环</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="760" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">CyclicBarrier：dowait 的锁内分支与等待循环</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · CyclicBarrier.java · 只在持有 ReentrantLock 时访问 count / generation；Condition 负责等待，finally 保证 unlock</text>
+
+  <!-- 顶部入口 -->
+  <rect x="20" y="66" width="920" height="186" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① dowait 入口：锁、代际快照与中断优先检查</text>
+
+  <rect x="34" y="98" width="440" height="140" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="7.6" fill="#1f2a3a" font-weight="600">private int dowait(boolean timed, long nanos)</text>
+  <text x="44" y="131" font-size="7.1" fill="#1f2a3a">    throws InterruptedException, BrokenBarrierException, TimeoutException {</text>
+  <text x="44" y="147" font-size="7.1" fill="#1f2a3a">    final ReentrantLock lock = this.lock;</text>
+  <text x="44" y="163" font-size="7.1" fill="#1f2a3a">    lock.lock();</text>
+  <text x="44" y="179" font-size="7.1" fill="#1f2a3a">    try {</text>
+  <text x="44" y="195" font-size="7.1" fill="#1f2a3a">        final Generation g = generation;</text>
+  <text x="44" y="211" font-size="7.1" fill="#1f2a3a">        if (g.broken) throw new BrokenBarrierException();</text>
+  <text x="44" y="227" font-size="7.1" fill="#1f2a3a">        if (Thread.interrupted()) { breakBarrier(); throw new InterruptedException(); }</text>
+
+  <rect x="484" y="98" width="442" height="140" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="494" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">入口的四个顺序语义</text>
+  <text x="494" y="133" font-size="7.2" fill="#1f2a3a">1. 先 lock.lock()，再读取 generation 到局部变量 g</text>
+  <text x="494" y="149" font-size="7.2" fill="#1f2a3a">2. 若 g.broken：直接抛 BrokenBarrierException，不动 count</text>
+  <text x="494" y="165" font-size="7.2" fill="#1f2a3a">3. 若入口中断位已置位：先 breakBarrier() 再抛 InterruptedException</text>
+  <text x="494" y="181" font-size="7.2" fill="#1f2a3a">4. 之后 int index = --count：在锁内决定谁是最后到达者</text>
+  <text x="494" y="199" font-size="7.1" fill="#b23a3a">入口中断检查在 --count 之前：被中断的线程不会“顺手 trip”一轮</text>
+  <text x="494" y="215" font-size="7.1" fill="#495057">g 是进入时的代际快照；等待循环用 g 与新 generation 比较来判断是否换代</text>
+  <text x="494" y="230" font-size="7" fill="#495057">index = parties-1 表示第一个到达；index = 0 表示最后到达并负责 trip</text>
+
+  <!-- 左中：最后到达者 -->
+  <rect x="20" y="266" width="450" height="312" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="286" font-size="10.2" fill="#1f2a3a" font-weight="600">② 最后到达者（index == 0）：执行命令并换代</text>
+
+  <rect x="34" y="298" width="422" height="132" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="315" font-size="7.6" fill="#1f2a3a" font-weight="600">if (index == 0) {  // tripped</text>
+  <text x="44" y="331" font-size="7.1" fill="#1f2a3a">    Runnable command = barrierCommand;</text>
+  <text x="44" y="347" font-size="7.1" fill="#1f2a3a">    if (command != null) {</text>
+  <text x="44" y="363" font-size="7.1" fill="#1f2a3a">        try { command.run(); }</text>
+  <text x="44" y="379" font-size="7.1" fill="#1f2a3a">        catch (Throwable ex) { breakBarrier(); throw ex; }</text>
+  <text x="44" y="395" font-size="7.1" fill="#1f2a3a">    }</text>
+  <text x="44" y="411" font-size="7.1" fill="#1f2a3a">    nextGeneration();</text>
+  <text x="44" y="425" font-size="7.1" fill="#1f2a3a">    return 0;</text>
+
+  <rect x="34" y="440" width="422" height="74" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="457" font-size="7.7" fill="#1f2a3a" font-weight="600">命令抛异常的全有或全无</text>
+  <text x="44" y="474" font-size="7.1" fill="#1f2a3a">catch (Throwable ex) 覆盖 Exception 与 Error；先 breakBarrier()</text>
+  <text x="44" y="490" font-size="7.1" fill="#1f2a3a">再原样 throw ex：原始异常只在最后到达线程传播</text>
+  <text x="44" y="505" font-size="7.1" fill="#b23a3a">被 signalAll 唤醒的其他线程看到 g.broken，全部抛 BrokenBarrierException</text>
+
+  <rect x="34" y="524" width="422" height="42" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="541" font-size="7.4" fill="#1f2a3a">nextGeneration()：trip.signalAll(); count = parties; generation = new Generation();</text>
+  <text x="44" y="557" font-size="7.1" fill="#495057">全程仍持锁；等待者必须等 unlock 后才能重新获取锁并继续检查</text>
+
+  <!-- 右中：非最后到达者等待循环 -->
+  <rect x="482" y="266" width="458" height="312" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="496" y="286" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 非最后到达者：在 trip 上循环等待，直到三选一退出</text>
+
+  <rect x="496" y="298" width="430" height="150" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="315" font-size="7.6" fill="#1f2a3a" font-weight="600">for (;;) {</text>
+  <text x="506" y="331" font-size="7.1" fill="#1f2a3a">    try {</text>
+  <text x="506" y="347" font-size="7.1" fill="#1f2a3a">        if (!timed) trip.await();</text>
+  <text x="506" y="363" font-size="7.1" fill="#1f2a3a">        else if (nanos &gt; 0L) nanos = trip.awaitNanos(nanos);</text>
+  <text x="506" y="379" font-size="7.1" fill="#1f2a3a">    } catch (InterruptedException ie) {</text>
+  <text x="506" y="395" font-size="7.1" fill="#1f2a3a">        if (g == generation &amp;&amp; !g.broken) { breakBarrier(); throw ie; }</text>
+  <text x="506" y="411" font-size="7.1" fill="#1f2a3a">        else { Thread.currentThread().interrupt(); }</text>
+  <text x="506" y="427" font-size="7.1" fill="#1f2a3a">    }</text>
+  <text x="506" y="442" font-size="7.0" fill="#495057">    // 退出判断见下方</text>
+
+  <rect x="496" y="458" width="430" height="106" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="475" font-size="7.7" fill="#1f2a3a" font-weight="600">醒来后的三个判断（顺序很重要）</text>
+  <text x="506" y="492" font-size="7.1" fill="#1f2a3a">1. if (g.broken) throw new BrokenBarrierException();</text>
+  <text x="506" y="508" font-size="7.1" fill="#1f2a3a">2. if (g != generation) return index;      // 正常换代</text>
+  <text x="506" y="524" font-size="7.1" fill="#1f2a3a">3. if (timed &amp;&amp; nanos &lt;= 0L) { breakBarrier(); throw new TimeoutException(); }</text>
+  <text x="506" y="541" font-size="7.1" fill="#b23a3a">先判 broken：reset 会先 break 旧代再建新代，旧等待者先看到 broken → BBE，不会 return index</text>
+  <text x="506" y="556" font-size="7" fill="#495057">中断恢复分支、正常换代 return 时，旧的 g.broken 为 false，g != generation 成立</text>
+
+  <!-- 底部：异常与锁释放 -->
+  <rect x="20" y="598" width="920" height="140" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="618" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 边界细节：await() 的包装、timeout &lt;= 0 与 finally unlock()</text>
+  <text x="34" y="638" font-size="7.3" fill="#1f2a3a">• await() 调 dowait(false, 0L)；catch (TimeoutException toe) { throw new Error(toe); // cannot happen }——非定时路径不会走超时分支。</text>
+  <text x="34" y="655" font-size="7.3" fill="#1f2a3a">• await(timeout, unit) 调 dowait(true, unit.toNanos(timeout))；非最后到达且 nanos &lt;= 0 时跳过 await，随后立即 breakBarrier() 并抛 TimeoutException。</text>
+  <text x="34" y="672" font-size="7.3" fill="#1f2a3a">• 最后到达者即使 timeout &lt;= 0 也不睡眠：仍执行命令、nextGeneration() 并返回 0；超时只影响“要不要等别人”。</text>
+  <text x="34" y="689" font-size="7.3" fill="#1f2a3a">• dowait 的 try { ... } finally { lock.unlock(); } 保证无论正常返回、IE、BBE、TimeoutException 还是 command 抛 Error，锁都会释放。</text>
+  <text x="34" y="706" font-size="7.3" fill="#b23a3a">• 等待循环允许虚假唤醒：醒来后既未 broken 也未换代且未超时，会回到 for(;;) 继续 trip.await()，不是 try-catch 退出。</text>
+
+  <text x="24" y="752" font-size="7.2" fill="#495057">读法：dowait 的全部魔法都在“同一把锁下的 --count + 一个 Condition + Generation 身份比较”，异常路径都通过 breakBarrier() 传染给整组等待者。</text>
+</svg>

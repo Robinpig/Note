@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="824" viewBox="0 0 960 824" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>ScopedValue 从 where 构造 Carrier 到 run/call 压栈与 finally 恢复的生命周期</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="824" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">ScopedValue 绑定生命周期：where 只造 Carrier，run/call 才压 Snapshot，finally 恢复</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · ScopedValue.where → Carrier.run/call → runWith → 嵌套/重绑定/结构化继承</text>
+
+  <!-- 面板1：构造 Carrier -->
+  <rect x="20" y="66" width="920" height="158" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① 构造 Carrier：只做不可变映射，不改变任何线程绑定</text>
+
+  <rect x="34" y="98" width="278" height="112" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">ScopedValue.where(key, value)</text>
+  <text x="44" y="132" font-size="7.2" fill="#1f2a3a">return Carrier.of(key, value);</text>
+  <text x="44" y="148" font-size="7.2" fill="#1f2a3a">new Carrier(key, value, prev)</text>
+  <text x="44" y="164" font-size="7.1" fill="#495057">链式 where(k2,v2) 返回新 Carrier，prev = 旧链</text>
+  <text x="44" y="180" font-size="7.1" fill="#495057">value 可为 null；key 为 null → NPE</text>
+  <text x="44" y="198" font-size="7.1" fill="#1f2a3a">Carrier.get(key) 可脱离作用域读取映射</text>
+
+  <line x1="312" y1="154" x2="346" y2="154" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+
+  <rect x="350" y="98" width="276" height="112" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="360" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">Carrier 链表（不可变、线程安全）</text>
+  <rect x="360" y="124" width="70" height="38" rx="3" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="366" y="138" font-size="6.8" fill="#1f2a3a">C2: K2=v2</text>
+  <text x="366" y="152" font-size="6.5" fill="#495057">prev ↓</text>
+  <line x1="430" y1="143" x2="442" y2="143" stroke="#1e1e1e" stroke-width="1.1" marker-end="url(#ah)"/>
+  <rect x="446" y="124" width="70" height="38" rx="3" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="452" y="138" font-size="6.8" fill="#1f2a3a">C1: K1=v1</text>
+  <text x="452" y="152" font-size="6.5" fill="#495057">prev → null</text>
+  <text x="360" y="180" font-size="7.1" fill="#1f2a3a">同 key 后加入者在前 → 读取时遮蔽旧值</text>
+  <text x="360" y="196" font-size="7" fill="#495057">bitmask 逐节点累积；多个值一次绑定比嵌套 run 更优</text>
+
+  <line x1="626" y1="154" x2="660" y2="154" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#ah)"/>
+
+  <rect x="664" y="98" width="262" height="112" rx="5" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="674" y="115" font-size="7.8" fill="#1f2a3a" font-weight="600">此时线程上的状态不变</text>
+  <text x="674" y="132" font-size="7.2" fill="#1f2a3a">Thread.scopedValueBindings() 仍指向旧状态</text>
+  <text x="674" y="148" font-size="7.1" fill="#495057">可能是 NEW_THREAD_BINDINGS / EMPTY / Snapshot</text>
+  <text x="674" y="164" font-size="7.1" fill="#1f2a3a">Carrier.run / Carrier.call 才真正进入作用域</text>
+  <text x="674" y="180" font-size="7.1" fill="#495057">同一 Carrier 可复用；每次 run 新建 Snapshot</text>
+  <text x="674" y="198" font-size="7" fill="#495057">scope 不是 AutoCloseable，不存在 close() 漏调</text>
+
+  <!-- 面板2：runWith -->
+  <rect x="20" y="240" width="920" height="290" rx="8" fill="#f2f2f2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="260" font-size="10.2" fill="#1f2a3a" font-weight="600">② Carrier.run / call → runWith：进入 try 压快照，finally 恢复 prev 并双向失效缓存</text>
+
+  <rect x="34" y="274" width="566" height="242" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="44" y="290" font-size="7.8" fill="#1f2a3a" font-weight="600">Carrier.run(Runnable) / Carrier.call(CallableOp)</text>
+
+  <rect x="44" y="298" width="546" height="38" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="54" y="314" font-size="7.2" fill="#1f2a3a">1. Objects.requireNonNull(op) → null 直接 NPE，不产生半初始化状态</text>
+  <text x="54" y="329" font-size="7.2" fill="#1f2a3a">2. Cache.invalidate(bitmask) → 清掉即将绑定 key 的旧缓存候选槽位</text>
+
+  <line x1="316" y1="336" x2="316" y2="344" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="44" y="348" width="546" height="38" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="54" y="364" font-size="7.2" fill="#1f2a3a">3. prevSnapshot = scopedValueBindings() → 必要时先走 Thread.findScopedValueBindings() 栈查找</text>
+  <text x="54" y="379" font-size="7.2" fill="#1f2a3a">4. newSnapshot = new Snapshot(this, prevSnapshot) → bitmask = 当前 Carrier | prev.bitmask</text>
+
+  <line x1="316" y1="386" x2="316" y2="394" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="44" y="398" width="546" height="60" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="54" y="414" font-size="7.3" fill="#1f2a3a" font-weight="600">@Hidden @ForceInline private runWith(Snapshot newSnapshot, op)</text>
+  <text x="54" y="429" font-size="7.1" fill="#1f2a3a">try { Thread.setScopedValueBindings(newSnapshot); Thread.ensureMaterializedForStackWalk(newSnapshot);</text>
+  <text x="54" y="443" font-size="7.1" fill="#1f2a3a">      ScopedValueContainer.run/call(op); }  // 结果/异常原样传播</text>
+  <text x="54" y="454" font-size="6.8" fill="#495057">VM 识别 runWith 为特殊方法：改名/改签名需同步更新 JVM_FindScopedValueBindings()</text>
+
+  <line x1="316" y1="458" x2="316" y2="466" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="44" y="470" width="546" height="38" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="54" y="486" font-size="7.2" fill="#1f2a3a">5. finally { Reference.reachabilityFence(newSnapshot);  // 防提前回收/失效</text>
+  <text x="54" y="501" font-size="7.2" fill="#1f2a3a">            Thread.setScopedValueBindings(newSnapshot.prev); Cache.invalidate(bitmask); }</text>
+
+  <rect x="614" y="274" width="312" height="242" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="624" y="290" font-size="7.8" fill="#1f2a3a" font-weight="600">线程快照指针的变化（同一线程）</text>
+
+  <rect x="624" y="300" width="292" height="42" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="634" y="316" font-size="7.2" fill="#1f2a3a">进入前：thread.bindings = S1（外层）</text>
+  <text x="634" y="332" font-size="7" fill="#495057">若 USER 已绑 "alice"，缓存中可能是 alice</text>
+
+  <line x1="770" y1="342" x2="770" y2="350" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="624" y="354" width="292" height="50" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="634" y="370" font-size="7.2" fill="#1f2a3a">作用域内：thread.bindings = S2</text>
+  <text x="634" y="386" font-size="7" fill="#1f2a3a">S2.bindings = 本次 Carrier；S2.prev = S1</text>
+  <text x="634" y="399" font-size="6.8" fill="#495057">内层同 key 先命中；其他 key 继续找 S1</text>
+
+  <line x1="770" y1="404" x2="770" y2="412" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="624" y="416" width="292" height="42" rx="4" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="634" y="432" font-size="7.2" fill="#1f2a3a">退出后：thread.bindings = S1（恢复）</text>
+  <text x="634" y="448" font-size="7" fill="#495057">正常返回 / 异常 / Error 都走 finally；缓存再次清空</text>
+
+  <rect x="624" y="468" width="292" height="40" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="634" y="484" font-size="7.1" fill="#1f2a3a">JEP 506 拒绝 AutoCloseable 方案：</text>
+  <text x="634" y="499" font-size="6.9" fill="#495057">用户忘 close 或 StackOverflowError 会破坏完整性</text>
+
+  <!-- 面板3：嵌套/重绑定与结构化继承 -->
+  <rect x="20" y="544" width="920" height="258" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="564" font-size="10.2" fill="#1f2a3a" font-weight="600">③ 嵌套与重绑定、跨线程结构化继承、边界违例</text>
+
+  <rect x="34" y="576" width="432" height="212" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="44" y="593" font-size="7.9" fill="#1f2a3a" font-weight="600">嵌套 run：新 Snapshot 遮蔽外层，退出恢复</text>
+  <text x="44" y="611" font-size="7.3" fill="#1f2a3a">where(USER, "alice").run(() -&gt; {   // S1: USER 绑定 alice</text>
+  <text x="52" y="627" font-size="7.3" fill="#1f2a3a">print(USER.get());               // alice</text>
+  <text x="52" y="643" font-size="7.3" fill="#1f2a3a">where(USER, "bob").run(() -&gt; {  // S2.prev = S1</text>
+  <text x="60" y="659" font-size="7.3" fill="#1f2a3a">print(USER.get());           // bob（内层先命中）</text>
+  <text x="52" y="675" font-size="7.3" fill="#1f2a3a">});                             // finally: 恢复 S1</text>
+  <text x="52" y="691" font-size="7.3" fill="#1f2a3a">print(USER.get());               // alice</text>
+  <text x="44" y="708" font-size="7.3" fill="#1f2a3a">});                                // 恢复未绑定</text>
+  <text x="44" y="727" font-size="7.1" fill="#495057">· 子作用域不修改外层 Snapshot / Carrier；Carrier 可安全复用</text>
+  <text x="44" y="743" font-size="7.1" fill="#495057">· 同层链式 where 重复 key：后加入者在表头 → 遮蔽旧值</text>
+  <text x="44" y="759" font-size="7.1" fill="#495057">· 绑定不可变；线程之间各自持有自己的 Snapshot 指针</text>
+  <text x="44" y="776" font-size="7.1" fill="#495057">· 子线程 fork 继承创建 scope 时捕获的快照，而不是实时跟随父线程</text>
+
+  <rect x="480" y="576" width="446" height="212" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="490" y="593" font-size="7.9" fill="#1f2a3a" font-weight="600">ScopedValue 与 StructuredTaskScope（JDK 25 仍是预览 JEP 505）</text>
+
+  <rect x="490" y="602" width="426" height="78" rx="4" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="500" y="618" font-size="7.2" fill="#1f2a3a">where(NAME, "duke").run(() -&gt; {</text>
+  <text x="500" y="633" font-size="7.2" fill="#1f2a3a">  try (var scope = StructuredTaskScope.open()) {  // 创建时捕获 S</text>
+  <text x="500" y="648" font-size="7.2" fill="#1f2a3a">    scope.fork(() -&gt; NAME.get());  // 子线程继承 S，指针共享不复制值表</text>
+  <text x="500" y="663" font-size="7.2" fill="#1f2a3a">    scope.join();                    // 子任务结束前不离开 run</text>
+  <text x="500" y="676" font-size="7.2" fill="#1f2a3a">  }</text>
+
+  <rect x="490" y="690" width="426" height="44" rx="4" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="500" y="706" font-size="7.2" fill="#1f2a3a">子线程 rebind：where(NAME,"x").run(...) 只新建子线程自己的 Snapshot，</text>
+  <text x="500" y="721" font-size="7.2" fill="#1f2a3a">不影响父线程；共享 value 必须不可变或全部访问同步。</text>
+
+  <rect x="490" y="742" width="426" height="38" rx="4" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
+  <text x="500" y="757" font-size="7.1" fill="#1f2a3a">未 close 的 scope → run/call 退出时检测 structure violation，抛 StructureViolationException</text>
+  <text x="500" y="771" font-size="7.1" fill="#1f2a3a">（普通 Thread / ExecutorService / ForkJoinPool 不继承 ScopedValue 绑定）</text>
+</svg>

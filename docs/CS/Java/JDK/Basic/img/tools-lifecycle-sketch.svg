@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>JDK 工具链：左侧 javac → jar / jmod → jlink / jpackage 构建链，右侧运行时状态的三条读取通道（Attach、PerfData、Serviceability Agent）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="37" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+    <marker id="ahb" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#2f6fb3" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="32" font-size="15.5" fill="#1e1e1e" font-weight="600">JDK 工具链：构建打包链路与运行时三条诊断通道</text>
+  <text x="30" y="52" font-size="10.2" fill="#495057">jdk-25.0.5-ga — 工具按模块归属，诊断工具按「读状态的通道」分组</text>
+
+  <!-- 左分区：构建与打包 -->
+  <rect x="24" y="68" width="432" height="474" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#rough)"/>
+  <text x="40" y="90" font-size="10.6" fill="#1f2a3a" font-weight="600">构建与打包（jdk.compiler / jdk.jartool / jdk.jlink / jdk.jpackage）</text>
+
+  <rect x="46" y="104" width="388" height="46" rx="8" fill="#f8f1d8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="62" y="124" font-size="10.4" fill="#1f2a3a" font-weight="600">① javac（jdk.compiler）</text>
+  <text x="62" y="140" font-size="8.4" fill="#1f2a3a">.java → .class；编译器内部管线见 JVM/Javac.md</text>
+
+  <line x1="240" y1="150" x2="240" y2="172" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <rect x="46" y="176" width="388" height="58" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="62" y="196" font-size="10.4" fill="#1f2a3a" font-weight="600">② jar / jmod</text>
+  <text x="62" y="212" font-size="8.4" fill="#1f2a3a">jar：jdk.jartool，ToolProvider "jar"，模块化 JAR / 多版本 JAR</text>
+  <text x="62" y="227" font-size="8.4" fill="#1f2a3a">jmod：jdk.jlink，ZIP + 魔数 "JM"1.0，七个 section（classes/conf/…/bin）</text>
+
+  <line x1="240" y1="234" x2="240" y2="256" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <rect x="46" y="260" width="388" height="66" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="62" y="280" font-size="10.4" fill="#1f2a3a" font-weight="600">③ jlink（jdk.jlink，ToolProvider "jlink"）</text>
+  <text x="62" y="296" font-size="8.4" fill="#1f2a3a">Jlink.build → addAutoEnabledPlugins → Plugin 管道 → ImageFileCreator</text>
+  <text x="62" y="311" font-size="8.4" fill="#1f2a3a">产出 lib/modules（jimage：magic/version/resource_count/table/strings）</text>
+
+  <line x1="240" y1="326" x2="240" y2="348" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <rect x="46" y="352" width="388" height="62" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="62" y="372" font-size="10.4" fill="#1f2a3a" font-weight="600">④ jpackage（jdk.jpackage，ToolProvider "jpackage"）</text>
+  <text x="62" y="388" font-size="8.4" fill="#1f2a3a">Bundlers（ServiceLoader&lt;Bundler&gt;）→ AppImageBundler(id "app")</text>
+  <text x="62" y="403" font-size="8.4" fill="#1f2a3a">JLinkRuntimeBuilder → 调用 jlink 生成 runtime → dmg / pkg / exe / msi / deb / rpm</text>
+
+  <line x1="240" y1="414" x2="240" y2="436" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <rect x="46" y="440" width="388" height="50" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="62" y="460" font-size="10.4" fill="#1f2a3a" font-weight="600">⑤ 依赖与升级扫描（jdk.jdeps）</text>
+  <text x="62" y="476" font-size="8.4" fill="#1f2a3a">javap · jdeps · jdeprscan · jnativescan；ToolProvider 有 javap / jdeps / jnativescan</text>
+
+  <!-- 右分区：运行时诊断三通道 -->
+  <rect x="472" y="68" width="464" height="474" rx="8" fill="#eaf4ea" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#rough)"/>
+  <text x="488" y="90" font-size="10.6" fill="#1f2a3a" font-weight="600">运行时诊断：从 JVM 读状态的三条通道</text>
+
+  <rect x="546" y="104" width="292" height="56" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="562" y="122" font-size="10.4" fill="#1f2a3a" font-weight="600">运行中的 JVM 进程</text>
+  <text x="562" y="138" font-size="8.4" fill="#1f2a3a">Java 堆 / 线程 / JVM flag / PerfData / 事件缓冲区</text>
+  <text x="562" y="151" font-size="8.4" fill="#1f2a3a">（或崩溃留下的 core 文件）</text>
+
+  <!-- 三个通道框 -->
+  <line x1="510" y1="160" x2="510" y2="188" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="488" y="192" width="200" height="84" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="502" y="210" font-size="10.2" fill="#1f2a3a" font-weight="600">通道 A：Attach API</text>
+  <text x="502" y="226" font-size="8.4" fill="#1f2a3a">jcmd / jmap / jstack / jinfo</text>
+  <text x="502" y="241" font-size="8.4" fill="#1f2a3a">VirtualMachine.attach(pid) →</text>
+  <text x="502" y="255" font-size="8.4" fill="#1f2a3a">HotSpotVirtualMachine.executeJCmd</text>
+  <text x="502" y="269" font-size="8.4" fill="#1f2a3a">需存活 + 同用户；jmap/jstack 已弃 -F</text>
+
+  <rect x="704" y="192" width="216" height="84" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="718" y="210" font-size="10.2" fill="#1f2a3a" font-weight="600">通道 B：PerfData（JVMstat）</text>
+  <text x="718" y="226" font-size="8.4" fill="#1f2a3a">jps / jstat / jcmd -l</text>
+  <text x="718" y="241" font-size="8.4" fill="#1f2a3a">读 hsperfdata_&lt;user&gt;/&lt;pid&gt;</text>
+  <text x="718" y="255" font-size="8.4" fill="#1f2a3a">MonitoredHost / MonitoredVm</text>
+  <text x="718" y="269" font-size="8.4" fill="#1f2a3a">只读计数器；残留文件会误报</text>
+
+  <rect x="488" y="300" width="432" height="80" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="502" y="318" font-size="10.2" fill="#1f2a3a" font-weight="600">通道 C：Serviceability Agent（jhsdb）</text>
+  <text x="502" y="334" font-size="8.4" fill="#1f2a3a">SALauncher 模式：clhsdb / hsdb / jstack / jmap / jinfo / jsnap</text>
+  <text x="502" y="349" font-size="8.4" fill="#1f2a3a">--pid &lt;pid&gt;（读活进程内存） · --core &lt;core&gt; --exe &lt;exe&gt;（离线）</text>
+  <text x="502" y="364" font-size="8.4" fill="#1f2a3a">不依赖目标 JVM 配合，可分析僵死进程与 core；要求版本/符号匹配</text>
+
+  <!-- 底部：JFR 与 jshell -->
+  <rect x="24" y="554" width="300" height="58" rx="8" fill="#fde7d6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="40" y="574" font-size="10.2" fill="#1f2a3a" font-weight="600">JFR（jdk.jfr）</text>
+  <text x="40" y="590" font-size="8.4" fill="#1f2a3a">-XX:StartFlightRecording / jcmd JFR.start 产生 .jfr</text>
+  <text x="40" y="604" font-size="8.4" fill="#1f2a3a">jfr print / view / summary 分析；-XX:+FlightRecorder 已弃用</text>
+
+  <rect x="342" y="554" width="346" height="58" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="358" y="574" font-size="10.2" fill="#1f2a3a" font-weight="600">jshell（jdk.jshell）</text>
+  <text x="358" y="590" font-size="8.4" fill="#1f2a3a">TaskFactory → ToolProvider.getSystemJavaCompiler() + MemoryFileManager</text>
+  <text x="358" y="604" font-size="8.4" fill="#1f2a3a">默认 failover: jdi(hostname) → jdi(launch) → jdi（remote agent 进程）</text>
+
+  <text x="24" y="630" font-size="8.2" fill="#6b7280">源码：jdk.jlink / jdk.jpackage / jdk.jcmd / jdk.jdeps / jdk.hotspot.agent / jdk.jfr / jdk.jshell（jdk-25.0.5-ga）</text>
+</svg>

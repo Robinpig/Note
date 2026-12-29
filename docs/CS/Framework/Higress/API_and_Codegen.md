@@ -8,6 +8,14 @@ Higress 的三个自有 CRD——`McpBridge`、`Http2Rpc`、`WasmPlugin`——�
 - 生成出的 CRD 清单不只给 Helm 装 CRD，还被 `api/kubernetes/crd_contract.go` 用 `//go:embed` 打进二进制，供控制面启动时做 CRD 版本 / 关键字段契约检查（见 [Config Pipeline](/docs/CS/Framework/Higress/Config_Pipeline.md) 的 CRD Version Gate）；
 - 这套"proto → CRD → client"的形态与 Istio 同源，因此目录命名（`cue.yaml`、`kubetype-gen`、`preserveUnknownFields`）都带着 Istio 的痕迹。
 
+<div style="text-align: center;">
+
+![API 与代码生成链](./img/higress-codegen-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. API 与代码生成链：读法。</p>
+
 ## Source Layout
 
 ```
@@ -82,7 +90,7 @@ cue-gen -verbose -f=./cue.yaml -crd=true
 
 ### Step 2: cue-gen 生成 CRD
 
-`api/cue.yaml` 指定 module、OpenAPI 自包含（`selfContained: true`）、过滤 `min.*|max.*` 字段，扫描目录 `networking/v1` 与 `extensions/v1alpha1`（`mode: perFile`），并定义 `all` 汇总文件 `higress.gen.json`。`cue-gen -verbose -f=./cue.yaml -crd=true` 产出 `api/kubernetes/customresourcedefinitions.gen.yaml`。
+`api/cue.yaml` 指定 module、OpenAPI 自包含（`selfContained: true`）、过滤 `min.*|max.*` 字段，扫描目录 `networking/v1` 与 `extensions/v1alpha1`（`mode: perFile`），并定义了 `all.oapiFilename: higress.gen.json`。不过 `api/gen.sh` 实际只执行 `cue-gen -verbose -f=./cue.yaml -crd=true`，没有传 OpenAPI 输出相关开关，仓库内也不存在 `higress.gen.json` 的引用点或生成物；所以在 v2.2.5 的 `make gen-api` 链路里，`all` 段是**未被消费的配置**，真正产出的是 `api/kubernetes/customresourcedefinitions.gen.yaml`。
 
 ### Step 3: client 生成
 
@@ -105,6 +113,13 @@ kube_source_packages = ... github.com/alibaba/higress/v2/api/networking/v1, \
 | `informer-gen` | `--versioned-clientset-package $(kube_clientset_package)/versioned --listers-package ...` | `client/pkg/informers/externalversions/...` |
 
 两个工程细节：在构建容器里（`IN_BUILD_CONTAINER=1`）生成器会把代码写进 `$GOPATH/src/github.com/alibaba/higress/v2/client/pkg/`，因此 `move_generated` 负责拷回并清掉 GOPATH 下的副本；`rename_generated_files` 把所有非 `doc.go`、非 `*.gen.go` 的 `.go` 重命名为 `*.gen.go`，让生成物在仓库里一眼可辨。
+
+`kubetype-gen` 在 v2.2.5 生成的顶层封装类型一共 6 个，正好对应三个 CRD 及其 List，每个包固定是 `doc.go` + `register.gen.go` + `types.gen.go` + `zz_generated.deepcopy.gen.go` 四个文件：
+
+| 包 | 生成类型 |
+| --- | --- |
+| `client/pkg/apis/extensions/v1alpha1` | `WasmPlugin`、`WasmPluginList` |
+| `client/pkg/apis/networking/v1` | `Http2Rpc`、`Http2RpcList`、`McpBridge`、`McpBridgeList` |
 
 顶层 Makefile 的入口：`gen-api: prebuild` 进入 `api/` 执行 `./gen.sh`（`prebuild` 会同步 submodule，`cue-gen` 的公共 proto 来自 `external/api/common-protos`）；`gen-client: gen-api` 进入 `client/` 执行 `make generate-k8s-client`。
 
@@ -151,7 +166,7 @@ type CRDContract struct {
 
 ### Sources and Verification Rules
 
-- 源码基线：`E:\Projects\higress-2.2.5\api\`、`client\Makefile`、`Makefile.core.mk`、`helm\core\crds\`。
+- 源码基线：`<higress-2.2.5>/api/`（含 `gen.sh`、`cue.yaml`、`buf.gen.yaml`）、`client/Makefile`、`client/pkg/apis/`、`Makefile.core.mk`、`helm/core/crds/`。
 - 生成器行为按 Makefile 与 `gen.sh` 原文记录；未实际执行生成（需要 buf / cue-gen / code-generator 工具链与 submodule）。
 
 ### Disproved Claims
@@ -164,11 +179,9 @@ type CRDContract struct {
 
 ## Unverified
 
-- 未实际执行 `make gen-api` / `make gen-client`（本机无 buf / cue-gen / code-generator 工具链与子模块），生成器命令与参数只按 Makefile 原文抄录。
+- 未实际执行 `make gen-api` / `make gen-client`（本机无 buf / cue-gen / code-generator 工具链与子模块），生成器命令与参数只按 Makefile、`api/gen.sh` 与 `client/Makefile` 原文抄录；`cue.yaml` 的 `all.oapiFilename` 已确认在本仓生成脚本中无消费点，但 `cue-gen` 在未显式执行 OpenAPI 模式时内部是否仍读取该字段未实测。
 - `helm/core/crds/customresourcedefinitions.gen_lt1.16.yaml` 的来源与是否仍被外部脚本消费未核实，只确认当前仓库内无引用。
 - `api/github.com`、`google`、`istio.io` 等目录下的符号链接目标未逐一核对（依赖 submodule 内容）。
-- `cue.yaml` 里 `all.oapiFilename: higress.gen.json` 的产物是否在本次构建中被使用、落在哪里未核实。
-- `client/pkg/apis` 下 kubetype-gen 生成的精确类型清单未逐个列出。
 
 ## Links
 
@@ -176,7 +189,7 @@ type CRDContract struct {
 - [Higress](/docs/CS/Framework/Higress/Higress.md)
 - [Build and Release](/docs/CS/Framework/Higress/Build_and_Release.md)
 - [Source Map](/docs/CS/Framework/Higress/Source_Map.md)
-- [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md)
+- [Plugin Loading](/docs/CS/Framework/Higress/Plugin_Loading.md)
 - [Service Discovery](/docs/CS/Framework/Higress/Service_Discovery.md)
 
 ## References

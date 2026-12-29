@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="660" viewBox="0 0 1000 660" font-family="PingFang SC, Noto Sans SC, sans-serif">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2"/>
+    </filter>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#3b3a36"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="660" fill="#fbf7ec"/>
+  <text x="40" y="46" font-size="23" font-weight="700" fill="#2f2b24">mcp-server：从 JSON-RPC 到上游 REST 的完整链路</text>
+  <g filter="url(#rough)" stroke="#3b3a36" stroke-width="1.6">
+    <rect x="30" y="72" width="180" height="170" rx="12" fill="#fffdf6"/>
+    <rect x="245" y="72" width="200" height="170" rx="12" fill="#fffdf6"/>
+    <rect x="480" y="72" width="225" height="170" rx="12" fill="#eef6ec"/>
+    <rect x="740" y="72" width="230" height="170" rx="12" fill="#fffdf6"/>
+    <rect x="30" y="290" width="290" height="150" rx="12" fill="#f6eef7"/>
+    <rect x="350" y="290" width="300" height="150" rx="12" fill="#fffdf6"/>
+    <rect x="680" y="290" width="290" height="150" rx="12" fill="#fffdf6"/>
+    <rect x="30" y="490" width="940" height="140" rx="12" fill="#fffdf6"/>
+  </g>
+  <text x="48" y="102" font-size="16" font-weight="700">① 请求头闸门</text>
+  <text x="48" y="126" font-size="12.5">移除 accept-encoding / 镜像头</text>
+  <text x="48" y="144" font-size="12.5">ValidateOrigin（Origin 信任）</text>
+  <text x="48" y="162" font-size="12.5">GET / DELETE → 405</text>
+  <text x="48" y="180" font-size="12.5">无 body → 400</text>
+  <text x="48" y="198" font-size="12.5">现代身份头 → body 上限 1 MiB</text>
+  <text x="48" y="216" font-size="12" fill="#8a6d3b">legacy 上限 100 MiB</text>
+
+  <text x="262" y="102" font-size="16" font-weight="700">② 请求体分代</text>
+  <text x="262" y="126" font-size="12.5">legacy：无 MCP-Protocol-Version</text>
+  <text x="262" y="144" font-size="12.5">→ HandleJsonRpcMethod</text>
+  <text x="262" y="164" font-size="12.5">modern：2026-07-28 +</text>
+  <text x="262" y="182" font-size="12.5">Mcp-Method / Mcp-Name</text>
+  <text x="262" y="200" font-size="12.5">→ PrepareRequestWithPolicy</text>
+  <text x="262" y="218" font-size="12" fill="#8a6d3b">版本不支持头阶段即拒绝</text>
+
+  <text x="496" y="102" font-size="16" font-weight="700">③ 方法路由</text>
+  <text x="496" y="126" font-size="12.5">initialize：协商三个 legacy 版本</text>
+  <text x="496" y="144" font-size="12.5">ping → {}</text>
+  <text x="496" y="162" font-size="12.5">notifications/* → 202</text>
+  <text x="496" y="180" font-size="12.5">tools/list → allowTools 过滤</text>
+  <text x="496" y="198" font-size="12.5">tools/call → 权限 + 参数校验</text>
+  <text x="496" y="216" font-size="12.5">server/discover（仅 modern）</text>
+
+  <text x="756" y="102" font-size="16" font-weight="700">④ 工具实现</text>
+  <text x="756" y="126" font-size="12.5">rest（默认）：模板 → RouteCall</text>
+  <text x="756" y="144" font-size="12.5">mcp-proxy：反向代理上游 MCP</text>
+  <text x="756" y="162" font-size="12.5">预注册 Go server（quark/amap）</text>
+  <text x="756" y="180" font-size="12.5">toolSet → ComposedMCPServer</text>
+  <text x="756" y="198" font-size="12.5">只出 tools/list，call 交 mcp-router</text>
+  <text x="756" y="216" font-size="12" fill="#8a6d3b">type 缺省 = rest</text>
+
+  <text x="48" y="318" font-size="16" font-weight="700">allowTools 双闸门</text>
+  <text x="48" y="342" font-size="12.5">配置 allowTools × 头 x-envoy-allow-mcp-tools</text>
+  <text x="48" y="360" font-size="12.5">头读取后立即 RemoveHttpRequestHeader</text>
+  <text x="48" y="378" font-size="12.5">头为空串 = 未设置；" , " → 空集合</text>
+  <text x="48" y="396" font-size="12.5">→ 交集为空 → 拒绝全部工具</text>
+  <text x="48" y="414" font-size="12.5">两者都没配 = nil = 不限制</text>
+  <text x="48" y="432" font-size="12" fill="#8a6d3b">未授权调用返回 InvalidParams</text>
+
+  <text x="368" y="318" font-size="16" font-weight="700">REST 模板与参数</text>
+  <text x="368" y="342" font-size="12.5">数据：config + args；模板函数 getRealIP/getSocketIP</text>
+  <text x="368" y="360" font-size="12.5">URL 为空 → direct response（只渲染响应模板）</text>
+  <text x="368" y="378" font-size="12.5">参数位置：path/query/header/cookie/body</text>
+  <text x="368" y="396" font-size="12.5">argsToJsonBody / argsToUrlParam / argsToFormBody 三选一</text>
+  <text x="368" y="414" font-size="12.5">有 Body 模板则优先；无则按位置组装</text>
+  <text x="368" y="432" font-size="12" fill="#8a6d3b">Prepend/AppendBody 与 Body 互斥</text>
+
+  <text x="698" y="318" font-size="16" font-weight="700">凭证两段流</text>
+  <text x="698" y="342" font-size="12.5">downstream：tools[].security / defaultDownstream</text>
+  <text x="698" y="360" font-size="12.5">按 scheme 从请求抽并移除；仅 passthrough 保留</text>
+  <text x="698" y="378" font-size="12.5">upstream：requestTemplate.security / defaultUpstream</text>
+  <text x="698" y="396" font-size="12.5">有透传凭证优先，否则配置 credential → defaultCredential</text>
+  <text x="698" y="414" font-size="12.5">passthroughAuthHeader 默认 false → 剥 Authorization</text>
+  <text x="698" y="432" font-size="12" fill="#8a6d3b">applySecurity 失败仅日志，请求继续</text>
+
+  <text x="48" y="518" font-size="16" font-weight="700">现代协议 schema 校验与结果</text>
+  <text x="48" y="542" font-size="12.5">启动/重载编译 direct tool 快照：schema 无法验证 → legacy-only 或 validation-unavailable</text>
+  <text x="48" y="562" font-size="12.5">modern tools/call 前 validateArguments；失败 → isError 文本结果；工具不可用 → 拦截并计 mcp_server_schema_validation_unavailable_*</text>
+  <text x="48" y="582" font-size="12.5">上游 2xx：image/* → 图片结果；否则响应模板 / prepend+append / 原始 body，空串补 "success"</text>
+  <text x="48" y="602" font-size="12.5">非 2xx：errorResponseTemplate 可读 body + _headers；无模板 → "call failed, status: ..., response: ..."</text>
+
+  <g stroke="#3b3a36" stroke-width="1.6" marker-end="url(#arr)" fill="none">
+    <path d="M210,157 L245,157"/>
+    <path d="M445,157 L480,157"/>
+    <path d="M705,157 L740,157"/>
+    <path d="M120,242 L120,290"/>
+    <path d="M497,242 L497,290"/>
+    <path d="M825,242 L825,290"/>
+  </g>
+</svg>

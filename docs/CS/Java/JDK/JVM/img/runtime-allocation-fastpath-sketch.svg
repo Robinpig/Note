@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="800" viewBox="0 0 960 800" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="800" fill="#ffffff"/>
+  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">对象分配快路径：TLAB 优先，其次 inline contiguous，失败进 slow path</text>
+  <text x="34" y="68" font-size="13" fill="#6C7A88">对应 HotSpot 快速分配分支；大对象按 PretenureSizeThreshold 走慢路径或直接进老年代</text>
+  <rect x="360" y="88" width="240" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="480" y="117" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">分配请求（new / 数组）</text>
+  <path d="M 480 134 L 480 158" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 480 156 L 630 196 L 480 236 L 330 196 Z" stroke="#D9822B" stroke-width="1.5" fill="#fbe9d7"/>
+  <text x="480" y="190" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">UseTLAB 开启？</text>
+  <text x="480" y="210" font-size="9.5" fill="#22303C" text-anchor="middle">线程本地分配缓冲区</text>
+  <path d="M 630 196 L 780 196 L 780 330" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="700" y="184" font-size="10" fill="#22303C" text-anchor="middle">否</text>
+  <path d="M 480 236 L 480 266" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <text x="494" y="256" font-size="10" fill="#22303C" text-anchor="start">是</text>
+  <rect x="320" y="270" width="320" height="82" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="480" y="296" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">尝试在 TLAB 中分配</text>
+  <text x="480" y="316" font-size="9.4" fill="#22303C" text-anchor="middle">指针碰撞（bump-the-pointer），线程本地无锁</text>
+  <text x="480" y="336" font-size="9" fill="#22303C" text-anchor="middle">TLAB 空间够 → 成功；不够 → 尝试 refill / 走慢路径</text>
+  <path d="M 320 326 L 282 326 L 282 562 L 360 562 L 360 590" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="286" y="560" font-size="9.4" fill="#22303C" text-anchor="start">成功</text>
+  <path d="M 420 352 L 420 374 L 290 374 L 290 430 L 296 430" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="305" y="368" font-size="9.2" fill="#22303C" text-anchor="start">TLAB 不足且 refill 失败</text>
+  <path d="M 780 334 L 910 372 L 780 410 L 650 372 Z" stroke="#D9822B" stroke-width="1.5" fill="#fbe9d7"/>
+  <text x="780" y="366" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">inline contiguous 开启？</text>
+  <text x="780" y="386" font-size="8.8" fill="#22303C" text-anchor="middle">UseTLAB 关闭时走 Eden 连续分配</text>
+  <path d="M 780 410 L 780 448" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="792" y="432" font-size="10" fill="#22303C" text-anchor="start">是</text>
+  <rect x="630" y="452" width="300" height="76" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="780" y="478" font-size="11.3" fill="#22303C" text-anchor="middle" font-weight="700">在 Eden 中连续分配</text>
+  <text x="780" y="498" font-size="9.3" fill="#22303C" text-anchor="middle">若撞到堆边界（heap end）→ slow path</text>
+  <path d="M 650 372 L 612 372 L 612 460 L 584 460" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="600" y="360" font-size="9.4" fill="#22303C" text-anchor="middle">否</text>
+  <path d="M 640 490 L 600 490 L 600 430 L 584 430" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="608" y="506" font-size="9" fill="#22303C" text-anchor="end">heap end</text>
+  <rect x="300" y="402" width="280" height="66" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="440" y="428" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">进入 slow path</text>
+  <text x="440" y="448" font-size="9.2" fill="#22303C" text-anchor="middle">CollectedHeap::mem_allocate / TLAB refill</text>
+  <path d="M 780 528 L 780 562 L 500 562 L 500 590" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <path d="M 440 468 L 440 590" stroke="#4B5B6B" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <rect x="300" y="594" width="360" height="64" rx="8" fill="#fff6e5" stroke="#D9822B" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="480" y="620" font-size="11.3" fill="#22303C" text-anchor="middle" font-weight="700">初始化对象内存为 0 值，设置对象头</text>
+  <text x="480" y="642" font-size="9.8" fill="#22303C" text-anchor="middle">然后执行构造方法 &lt;init&gt; / 返回引用</text>
+  <rect x="36" y="692" width="884" height="86" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="52" y="716" font-size="10.5" fill="#22303C" text-anchor="start">读法：最常见的路径是 UseTLAB + TLAB 指针碰撞，成功即初始化返回；TLAB 不够时先尝试 refill TLAB，仍失败或大对象则进入 slow path。</text>
+  <text x="52" y="738" font-size="10.5" fill="#22303C" text-anchor="start">大的对象通常直接走慢路径；Serial/ParNew 下可由 PretenureSizeThreshold 直接分配到老年代；具体路径随 GC 与 CollectedHeap 实现不同。</text>
+<text x="34" y="784" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+</svg>

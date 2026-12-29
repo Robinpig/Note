@@ -14,11 +14,9 @@ JDK 的安全能力分为两块：**密码学与 TLS 的 API 体系（JCA / JCE 
 
 ![JCA/JSSE 安全架构与 JDK 25 安全边界](./img/security-architecture-sketch.svg)
 
-</div>
+<p style="text-align: center;">图 1. JCA/JSSE 安全架构：应用经 getInstance 选 Provider 的 SPI 引擎，TLS 侧由 SSLContext 串起 KeyStore 与 TrustManager，底部是 SecurityManager 退场后的新边界。</p>
 
-<p style="text-align: center;">
-图 1. JCA/JSSE 安全架构：应用经 getInstance 选 Provider 的 SPI 引擎，TLS 侧由 SSLContext 串起 KeyStore 与 TrustManager，底部是 SecurityManager 退场后的新边界。
-</p>
+</div>
 
 ## JCA Architecture and Providers
 
@@ -225,7 +223,7 @@ SSLContext ctx = SSLContext.getInstance("TLS");
 ctx.init(kmf.getKeyManagers(), tmf.getTrustManagers(), null);
 ```
 
-`SSLContext.getInstance("TLS")` 返回可用的 TLS 协议上下文；JDK 25 的默认协议版本仍是 TLS 1.3 / TLS 1.2（TLSv1 / TLSv1.1 在 `jdk.tls.disabledAlgorithms` 中默认禁用）：
+`SSLContext.getInstance("TLS")` 返回可用的 TLS 协议上下文；JDK 25 的默认协议版本仍是 TLS 1.3 / TLS 1.2（TLSv1 / TLSv1.1 在 `jdk.tls.disabledAlgorithms` 中默认禁用）。实现层（`sun.security.ssl` 的 `SSLContextImpl`、`TransportContext`、握手状态机与记录层）见 [TLS](/docs/CS/Java/JDK/Basic/TLS.md)：
 
 ```properties
 jdk.tls.disabledAlgorithms=SSLv3, TLSv1, TLSv1.1, DTLSv1.0, RC4, DES, \
@@ -251,7 +249,7 @@ jdk.tls.disabledAlgorithms=SSLv3, TLSv1, TLSv1.1, DTLSv1.0, RC4, DES, \
 
 ### TLS 1.3
 
-JDK 11 起支持 TLS 1.3（JEP 332）。TLS 1.3 1-RTT 握手、前向保密，移除了 RSA 密钥传输、CBC 与压缩等旧能力；默认套件以 `TLS_AES_256_GCM_SHA384`、`TLS_AES_128_GCM_SHA256`、`TLS_CHACHA20_POLY1305_SHA256` 为主。JDK 25 继续支持 TLS 1.2 以兼容存量；TLS 1.3 的会话恢复与 0-RTT 在 JDK 中按标准实现，但是否启用 0-RTT 取决于服务端与客户端配置，不应当作为默认优化项。
+JDK 11 起支持 TLS 1.3（JEP 332）。TLS 1.3 默认 1-RTT 握手、强制前向保密，在 TLS 1.3 中移除了 RSA 密钥传输、CBC 套件与压缩等旧能力；默认套件以 `TLS_AES_256_GCM_SHA384`、`TLS_AES_128_GCM_SHA256`、`TLS_CHACHA20_POLY1305_SHA256` 为主。JDK 25 继续支持 TLS 1.2（含 CBC 套件）以兼容存量；**JDK 25 不支持 0-RTT（`early_data`）**，TLS 1.3 会话恢复只走 `NewSessionTicket` + PSK 的 1-RTT resumption，实现细节、密钥调度与记录层见 [TLS](/docs/CS/Java/JDK/Basic/TLS.md)。
 
 ## SecurityManager Retirement and New Boundaries
 

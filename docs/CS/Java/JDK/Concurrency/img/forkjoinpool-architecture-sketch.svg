@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="700" fill="#ffffff"/>
+
+  <text x="34" y="42" font-size="24" font-weight="700" fill="#22303C">ForkJoinPool 的整体结构：一个队列数组，两类队列</text>
+  <text x="34" y="70" font-size="14" fill="#6C7A88">WorkQueue[] 同时登记外部提交队列（偶数槽）与工作线程本地队列（奇数槽），任务在数组内部完成窃取</text>
+
+  <rect x="40" y="104" width="220" height="170" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="2" filter="url(#rough)"/>
+  <text x="150" y="132" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">外部提交者</text>
+  <text x="56" y="160" font-size="11.5" fill="#22303C">main / 普通线程 / 虚拟线程</text>
+  <text x="56" y="184" font-size="11.5" fill="#22303C">execute / submit / invoke</text>
+  <text x="56" y="208" font-size="11" fill="#6C7A88">ThreadLocalRandom.probe 选偶数列</text>
+  <text x="56" y="230" font-size="11" fill="#6C7A88">phase 里 IDLE 位充当自旋锁</text>
+  <text x="56" y="252" font-size="11" fill="#3C6E9F">调用者也可以帮助执行自己的任务</text>
+
+  <rect x="300" y="96" width="400" height="260" rx="10" fill="#f7f9fb" stroke="#33414F" stroke-width="2" filter="url(#rough)"/>
+  <text x="500" y="124" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">WorkQueue[] queues</text>
+  <text x="500" y="146" font-size="10.5" fill="#6C7A88" text-anchor="middle">长度始终为 2 的幂；扫描和信号只通过下标寻找队列，不持有 WorkQueue 引用</text>
+
+  <g font-size="10.5" text-anchor="middle">
+    <rect x="314" y="166" width="54" height="126" rx="6" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.6"/>
+    <text x="341" y="184" font-size="11" font-weight="700" fill="#D9822B">0</text>
+    <text x="341" y="208" fill="#22303C">外部队列</text>
+    <text x="341" y="228" fill="#6C7A88">array</text>
+    <text x="341" y="246" fill="#6C7A88">top / base</text>
+    <text x="341" y="266" fill="#D9822B">phase 锁</text>
+
+    <rect x="378" y="166" width="54" height="126" rx="6" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6"/>
+    <text x="405" y="184" font-size="11" font-weight="700" fill="#4F8A5B">1</text>
+    <text x="405" y="208" fill="#22303C">工作队列</text>
+    <text x="405" y="228" fill="#6C7A88">array</text>
+    <text x="405" y="246" fill="#6C7A88">top / base</text>
+    <text x="405" y="266" fill="#4F8A5B">owner 专属</text>
+
+    <rect x="442" y="166" width="54" height="126" rx="6" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.6"/>
+    <text x="469" y="184" font-size="11" font-weight="700" fill="#D9822B">2</text>
+    <text x="469" y="208" fill="#22303C">外部队列</text>
+    <text x="469" y="228" fill="#6C7A88">共享提交</text>
+    <text x="469" y="246" fill="#6C7A88">按提交者哈希</text>
+    <text x="469" y="266" fill="#D9822B">偶 / 奇交替</text>
+
+    <rect x="506" y="166" width="54" height="126" rx="6" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6"/>
+    <text x="533" y="184" font-size="11" font-weight="700" fill="#4F8A5B">3</text>
+    <text x="533" y="208" fill="#22303C">工作队列</text>
+    <text x="533" y="228" fill="#6C7A88">array</text>
+    <text x="533" y="246" fill="#6C7A88">top / base</text>
+    <text x="533" y="266" fill="#4F8A5B">可被窃取</text>
+
+    <rect x="570" y="166" width="54" height="126" rx="6" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.6"/>
+    <text x="597" y="184" font-size="11" font-weight="700" fill="#D9822B">4</text>
+    <text x="597" y="208" fill="#22303C">外部队列</text>
+    <text x="597" y="228" fill="#6C7A88">共享提交</text>
+    <text x="597" y="246" fill="#6C7A88">可扩容</text>
+    <text x="597" y="266" fill="#D9822B">512 起步</text>
+
+    <rect x="634" y="166" width="54" height="126" rx="6" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.6"/>
+    <text x="661" y="184" font-size="11" font-weight="700" fill="#4F8A5B">5</text>
+    <text x="661" y="208" fill="#22303C">工作队列</text>
+    <text x="661" y="228" fill="#6C7A88">array</text>
+    <text x="661" y="246" fill="#6C7A88">top / base</text>
+    <text x="661" y="266" fill="#4F8A5B">64 起步</text>
+  </g>
+  <text x="500" y="320" font-size="11" fill="#6C7A88" text-anchor="middle">偶数槽 = 外部提交队列；奇数槽 = 工作线程队列；扩容时共享队列会按 phase 里的 id 重排</text>
+
+  <rect x="744" y="104" width="222" height="250" rx="10" fill="#f3d9e6" stroke="#A8577D" stroke-width="2" filter="url(#rough)"/>
+  <text x="855" y="132" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">池级控制字段</text>
+  <text x="758" y="160" font-size="11.5" font-weight="700" fill="#A8577D">volatile long ctl</text>
+  <text x="758" y="182" font-size="10.5" fill="#22303C">RC：released 工作线程数</text>
+  <text x="758" y="202" font-size="10.5" fill="#22303C">TC：total 已登记线程数</text>
+  <text x="758" y="222" font-size="10.5" fill="#22303C">低 32 位：空闲线程 Treiber 栈</text>
+  <text x="758" y="248" font-size="11.5" font-weight="700" fill="#A8577D">volatile long runState</text>
+  <text x="758" y="270" font-size="10.5" fill="#22303C">SHUTDOWN / STOP / CLEANED</text>
+  <text x="758" y="288" font-size="10.5" fill="#22303C">TERMINATED + 版本号 seqlock</text>
+  <text x="758" y="312" font-size="10.5" fill="#6C7A88">parallelism、config(FIFO、maxSpares、</text>
+  <text x="758" y="330" font-size="10.5" fill="#6C7A88">minActive、CLEAR_TLS) 分列保存</text>
+
+  <rect x="40" y="404" width="250" height="214" rx="10" fill="#f7f3e3" stroke="#B59B4C" stroke-width="2" filter="url(#rough)"/>
+  <text x="165" y="432" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">ForkJoinTask</text>
+  <text x="56" y="460" font-size="11.5" fill="#22303C">volatile int status</text>
+  <text x="56" y="482" font-size="10.5" fill="#6C7A88">DONE(负号位) / ABNORMAL / THROWN</text>
+  <text x="56" y="500" font-size="10.5" fill="#6C7A88">bit 24 NO_USER_HELP / 低 16 位用户 tag</text>
+  <text x="56" y="526" font-size="11.5" fill="#22303C">transient volatile Aux aux</text>
+  <text x="56" y="548" font-size="10.5" fill="#6C7A88">等待者 Treiber 栈；异常完成时节点</text>
+  <text x="56" y="566" font-size="10.5" fill="#6C7A88">同时兼作“异常持有者”</text>
+  <text x="56" y="594" font-size="10.5" fill="#B59B4C">fork 入队；join 先帮助执行，再等待</text>
+
+  <rect x="320" y="404" width="210" height="124" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="425" y="430" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">Worker A（奇数槽 1）</text>
+  <text x="334" y="454" font-size="11" fill="#22303C">push → top++</text>
+  <text x="334" y="474" font-size="11" fill="#22303C">pop → top-1（LIFO）</text>
+  <text x="334" y="496" font-size="10.5" fill="#4F8A5B">空队列时 runWorker 扫描别人</text>
+  <text x="334" y="516" font-size="10.5" fill="#6C7A88">scan 从伪随机起点按奇数步长</text>
+
+  <rect x="572" y="404" width="210" height="124" rx="10" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="2" filter="url(#rough)"/>
+  <text x="677" y="430" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">Worker B（奇数槽 3）</text>
+  <text x="586" y="454" font-size="11" fill="#22303C">poll → base（窃取）</text>
+  <text x="586" y="474" font-size="11" fill="#22303C">CAS 把槽位置 null</text>
+  <text x="586" y="496" font-size="10.5" fill="#4F8A5B">成功后记 w.source = 被窃队列下标</text>
+  <text x="586" y="516" font-size="10.5" fill="#6C7A88">留待别的 join 通过 source 链找回</text>
+
+  <rect x="810" y="404" width="156" height="176" rx="10" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="888" y="430" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">三种执行姿态</text>
+  <text x="822" y="456" font-size="10.5" fill="#22303C">1. 跑自己本地队列</text>
+  <text x="822" y="478" font-size="10.5" fill="#22303C">2. 扫描窃取别人</text>
+  <text x="822" y="500" font-size="10.5" fill="#22303C">3. 挂到 ctl 栈等待</text>
+  <text x="822" y="526" font-size="10" fill="#6C7A88">有任务先唤醒/新建</text>
+  <text x="822" y="546" font-size="10" fill="#6C7A88">无任务逐步 deactivate</text>
+  <text x="822" y="566" font-size="10" fill="#6C7A88">空闲超时回收</text>
+
+  <path d="M 260 190 L 300 190" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <text x="280" y="178" font-size="10" fill="#6C7A88" text-anchor="middle">push</text>
+  <path d="M 700 150 C 750 150, 760 190, 744 210" stroke="#4B5B6B" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="720" y="140" font-size="10" fill="#6C7A88">ctl / runState</text>
+  <path d="M 341 292 C 341 350, 425 360, 425 404" stroke="#3C6E9F" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#arb)"/>
+  <text x="310" y="344" font-size="10" fill="#3C6E9F">poll 窃取外部队列</text>
+  <path d="M 661 292 C 661 340, 677 365, 677 404" stroke="#3C6E9F" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#arb)"/>
+  <text x="620" y="344" font-size="10" fill="#3C6E9F">poll 窃取工作队列</text>
+  <path d="M 530 470 L 570 470" stroke="#4B5B6B" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <text x="550" y="458" font-size="10" fill="#6C7A88" text-anchor="middle">steal</text>
+  <path d="M 760 500 L 808 500" stroke="#4B5B6B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+</svg>

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" font-family="Virgil, 'Xingkai SC', 'Kaiti SC', KaiTi, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="620" fill="#ffffff"/>
+  <text x="34" y="42" font-size="23" font-weight="700" fill="#22303C">List 家族：有序、可索引、可重复</text>
+  <text x="34" y="68" font-size="13" fill="#6C7A88">AbstractList 提供迭代器骨架，AbstractSequentialList 面向链式访问；实现按底层结构选型</text>
+  <rect x="390" y="90" width="180" height="46" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="480" y="119" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">Collection&lt;E&gt;</text>
+  <rect x="390" y="160" width="180" height="48" rx="8" fill="#fbe9d7" stroke="#D9822B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="480" y="191" font-size="14" fill="#22303C" text-anchor="middle" font-weight="700">List&lt;E&gt;</text>
+  <path d="M 480 136 L 480 156" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="150" y="256" width="250" height="64" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="275" y="282" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">AbstractList&lt;E&gt;</text>
+  <text x="275" y="302" font-size="9.4" fill="#22303C" text-anchor="middle">iterator / listIterator / equals / hashCode</text>
+  <rect x="560" y="256" width="270" height="64" rx="8" fill="#e7f4e4" stroke="#4F8A5B" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="695" y="282" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">AbstractSequentialList&lt;E&gt;</text>
+  <text x="695" y="302" font-size="9.4" fill="#22303C" text-anchor="middle">基于 ListIterator 实现 get/set/add/remove</text>
+  <path d="M 480 208 L 480 230 L 275 230 L 275 252" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 480 230 L 695 230 L 695 252" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="36" y="370" width="210" height="92" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="141" y="396" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">ArrayList</text>
+  <text x="141" y="418" font-size="9.8" fill="#22303C" text-anchor="middle">Object[] 连续数组</text>
+  <text x="141" y="438" font-size="9.4" fill="#22303C" text-anchor="middle">随机访问 O(1)，扩容 1.5 倍</text>
+  <rect x="266" y="370" width="210" height="92" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="371" y="396" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">LinkedList</text>
+  <text x="371" y="418" font-size="9.8" fill="#22303C" text-anchor="middle">双向链表，实现 Deque</text>
+  <text x="371" y="438" font-size="9.4" fill="#22303C" text-anchor="middle">两端 O(1)，随机访问 O(n)</text>
+  <rect x="496" y="370" width="200" height="92" rx="8" fill="#ffffff" stroke="#4F8A5B" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="596" y="396" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Vector / Stack</text>
+  <text x="596" y="418" font-size="9.8" fill="#22303C" text-anchor="middle">数组实现，方法同步</text>
+  <text x="596" y="438" font-size="9.2" fill="#22303C" text-anchor="middle">Stack 继承 Vector（历史遗留）</text>
+  <rect x="716" y="370" width="200" height="92" rx="8" fill="#f3d9e6" stroke="#A8577D" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="816" y="396" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">CopyOnWriteArrayList</text>
+  <text x="816" y="418" font-size="9.8" fill="#22303C" text-anchor="middle">写时复制，读无锁</text>
+  <text x="816" y="438" font-size="9.2" fill="#22303C" text-anchor="middle">适合读多写少；写操作复制整数组</text>
+  <path d="M 141 320 L 141 366" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 275 320 L 371 366" stroke="#4B5B6B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 400 192 L 596 192 L 596 366" stroke="#4B5B6B" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <path d="M 570 208 L 816 208 L 816 366" stroke="#4B5B6B" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="36" y="492" width="880" height="76" rx="8" fill="#eef4fa" stroke="#3C6E9F" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="52" y="516" font-size="10.5" fill="#22303C" text-anchor="start">读法：List 保证元素按插入顺序排列并可按下标访问；数组实现胜在随机读，链表实现胜在已知节点附近插入/删除；</text>
+  <text x="52" y="538" font-size="10.5" fill="#22303C" text-anchor="start">List.of / List.copyOf 返回不可变列表（禁止 null，实现 RandomAccess）；subList 是原列表的视图，结构性修改会触发 fail-fast。</text>
+<text x="34" y="604" font-size="10.5" fill="#6C7A88">图注：手绘风格示意；源码口径以 JDK 25 为准</text>
+</svg>

@@ -829,3 +829,9 @@ Serial 是 HotSpot **最古老、实现最简单**的收集器，自 JDK 1.0 起
 
 - [Garbage Collection](/docs/CS/Java/JDK/JVM/GC/GC.md)
 - [Card Table](/docs/CS/Java/JDK/JVM/GC/CardTable.md)
+
+## References
+
+1. [Java SE 25 HotSpot Garbage Collector Tuning Guide](https://docs.oracle.com/en/java/javase/25/gctuning/)
+2. [OpenJDK 25 serialHeap.cpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/serial/serialHeap.cpp)
+3. [OpenJDK 25 defNewGeneration.cpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/serial/defNewGeneration.cpp)

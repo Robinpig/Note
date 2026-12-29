@@ -368,6 +368,29 @@ N 趋于无穷时收敛到 \(1/F\)。这条公式的工程含义比它的数学�
 
 `System.nanoTime()` 包个循环测并发性能是不可信的：JIT 会把循环消掉、把常量折叠、把结果缓存进寄存器。JMH 用黑盒消费、`@State` 隔离、fork 独立 JVM 来对抗这些，并发基准必须走它。
 
+## LTS Differences
+
+五条 LTS 的并发 API 与默认值按升级路径累积列出。JDK 25 列的 API 与默认值取自 `jdk-25.0.5-ga` 源码（`java/util/concurrent`、`java/lang/Thread.java`、`VirtualThread.java`）；JDK 8 / 11 / 17 / 21 的早期版本行为按 JEP 与 API 文档口径，未在旧版源码逐条复核。
+
+| LTS | 并发 API 与默认值 |
+| :-- | :-- |
+| 8 | 引入 `CompletableFuture`、`StampedLock`、`LongAdder` / `LongAccumulator`、`ThreadLocalRandom` 强化；`ConcurrentHashMap` 去掉 `Segment` 改 CAS + 桶头 `synchronized`（见 [Collection](/docs/CS/Java/JDK/Collection/Collection.md)）；`ForkJoinPool.commonPool` 的并行度默认 `max(1, availableProcessors - 1)`（可用系统属性 `java.util.concurrent.ForkJoinPool.common.parallelism` 覆盖）。`Executors.newFixedThreadPool(n)` 固定 `core = max = n` + 无界 `LinkedBlockingQueue`；`newCachedThreadPool()` 是 `0..Integer.MAX_VALUE`、`60s` 空闲、`SynchronousQueue` |
+| 11 | 相对 8 的累积：9 `VarHandle`（JEP 193）与 `Flow` 响应式流（JEP 266）；`Thread.onSpinWait()`（`@since 9`）；`CompletableFuture` 9 补齐 `newIncompleteFuture` / `defaultExecutor` / `copy` / `completeAsync` / `orTimeout` / `completeOnTimeout` / `delayedExecutor` / `completedStage` / `failedFuture` / `failedStage`（均 `@since 9`）；10、11 本身并发包无新增 API |
+| 17 | 相对 11 的累积：12 `CompletableFuture.exceptionallyAsync` / `exceptionallyCompose` / `exceptionallyComposeAsync`（`@since 12`）；12–17 其余并发公共 API 无重大变更 |
+| 21 | 相对 17 的累积：19 `ExecutorService` 支持 `AutoCloseable` 的 `close()`、`CompletableFuture.resultNow` / `exceptionNow` / `state`、`ForkJoinPool.lazySubmit` / `setParallelism`、`Thread.sleep(Duration)` / `join(Duration)` / `threadId()`（均 `@since 19`）；21 虚拟线程转正（JEP 444）：`Thread.ofVirtual()` / `ofPlatform()` / `startVirtualThread` / `isVirtual`、`Executors.newVirtualThreadPerTaskExecutor()` / `newThreadPerTaskExecutor(ThreadFactory)`（`@since 21`）；`StructuredTaskScope`（19 孵化 JEP 428 → 21 预览 JEP 453）与 `ScopedValue`（19 预览 JEP 429）；`ForkJoinPool` 仍为 `AbstractExecutorService` 子类 |
+| 25 | 相对 21 的累积：24 JEP 491，`synchronized` 内阻塞不再 pinning 载体线程；25 `ScopedValue` 转正（JEP 506）、`StructuredTaskScope` 第五轮预览（JEP 505，`open()` + `Joiner`、`FailedException` / `TimeoutException` / `Configuration` 均 `@since 25`）；**25 起 `ForkJoinPool implements ScheduledExecutorService`**，新增 `schedule` / `scheduleAtFixedRate` / `scheduleWithFixedDelay` / `submitWithTimeout` / `cancelDelayedTasksOnShutdown` / `getDelayedTaskCount`（均 `@since 25`，延迟任务的行为对齐 `ScheduledThreadPoolExecutor` 的默认策略） |
+
+两个容易记错的默认值（JDK 25 源码）：
+
+- **公共 `ForkJoinPool`**：未设 `java.util.concurrent.ForkJoinPool.common.parallelism` 时，并行度 `pc = Math.max(1, Runtime.getRuntime().availableProcessors() - 1)`；默认最大备用线程 `common.maximumSpares` 与线程工厂都可用同名系统属性覆盖。
+- **虚拟线程默认调度器**（`VirtualThread.createDefaultScheduler`）：并行度 = `availableProcessors`（不是 `-1`），最大池大小 = `max(parallelism, 256)`，`minRunnable = max(parallelism / 2, 1)`，FIFO（`asyncMode = true`），载体线程空闲保持 30 秒；可用 `jdk.virtualThreadScheduler.parallelism` / `.maxPoolSize` / `.minRunnable` 覆盖。
+
+升级踩坑：
+
+- 8 → 11 用 `CompletableFuture` 补全能力时，`completeOnTimeout` / `orTimeout`（9）与自定义线程池的交互变化需要回归；`CompletableFuture` 默认执行器在 JDK 25 源码里是 `ForkJoinPool.asyncCommonPool()`（commonPool 单例，并行度 0 会被拉到 2；JDK 8 在 common pool 并行度不大于 1 时会退回每任务新建线程的 `ThreadPerTaskExecutor`），默认并行度受容器 CPU 视图影响，容器里务必显式指定执行器。
+- 17 → 21 注意 19 的 `ExecutorService.close()` 语义：`ExecutorService` 从 19 起实现 `AutoCloseable`，`close()` 默认先 `shutdown()` 再等待终止，是优雅关闭而不是立即中断；需要立刻打断并取回未执行任务时用 `shutdownNow()`。
+- 21 → 25：`StructuredTaskScope` 的 `ShutdownOnFailure` / `ShutdownOnSuccess` 在 25 已改造成 `open()` + `Joiner`（`Joiner.allSuccessfulOrThrow()` / `anySuccessfulResultOrThrow()`），老代码即使开了 `--enable-preview` 也需改写。
+
 ## Version Changes
 
 | 版本 | 变化 | 对本页结论的影响 |
@@ -397,7 +420,7 @@ N 趋于无穷时收敛到 \(1/F\)。这条公式的工程含义比它的数学�
 这个目录按**四层阶梯**组织，所以最好的读法是"从下往上，每层带着一个问题读"——不是按书的目录顺序，而是按依赖顺序：
 
 - **想知道"为什么错"**：从 [JMM](/docs/CS/Java/JDK/Concurrency/JMM.md) 起，配 [volatile](/docs/CS/Java/JDK/Concurrency/volatile.md) 与 [VarHandle](/docs/CS/Java/JDK/Concurrency/VarHandle.md)。这一层读完，双检锁、安全发布、`final` 语义都能自己推；想彻底绕开共享，再看 [ThreadLocal](/docs/CS/Java/JDK/Concurrency/ThreadLocal.md) 与 [ScopedValues](/docs/CS/Java/JDK/Concurrency/ScopedValues.md)。
-- **想知道"锁怎么实现"**：从 [Parker](/docs/CS/Java/JDK/Concurrency/Parker.md)（JVM 层阻塞原语）到 [AQS](/docs/CS/Java/JDK/Concurrency/AQS.md)（state + 等待队列），再看 [ReentrantLock](/docs/CS/Java/JDK/Concurrency/ReentrantLock.md)、[ReadWriteLock](/docs/CS/Java/JDK/Concurrency/ReadWriteLock.md)、[StampedLock](/docs/CS/Java/JDK/Concurrency/StampedLock.md) 三个上层视图。AQS 读懂，`Semaphore` / `CountDownLatch` / `Phaser` 都只是 state 的不同解释。
+- **想知道"锁怎么实现"**：从 [Parker](/docs/CS/Java/JDK/Concurrency/Parker.md)（JVM 层阻塞原语）到 [AQS](/docs/CS/Java/JDK/Concurrency/AQS.md)（state + 等待队列），再看 [ReentrantLock](/docs/CS/Java/JDK/Concurrency/ReentrantLock.md)、[ReadWriteLock](/docs/CS/Java/JDK/Concurrency/ReadWriteLock.md)、[StampedLock](/docs/CS/Java/JDK/Concurrency/StampedLock.md) 三个上层视图。AQS 读懂，`Semaphore` / `CountDownLatch` 都只是 state 的不同解释；[Phaser](/docs/CS/Java/JDK/Concurrency/Phaser.md) 不走 AQS，而是自己用打包 `long state` + 根共享 `evenQ` / `oddQ` 等待栈实现分层屏障。
 - **想知道"任务怎么跑"**：从 [Thread](/docs/CS/Java/JDK/Concurrency/Thread.md) 的七种状态到 [ThreadPoolExecutor](/docs/CS/Java/JDK/Concurrency/ThreadPoolExecutor.md) 的 `ctl` 状态机，再到 [ForkJoinPool](/docs/CS/Java/JDK/Concurrency/ForkJoinPool.md) 的工作窃取；结果的表达走 [Future](/docs/CS/Java/JDK/Concurrency/Future.md) 与 [CompletableFuture](/docs/CS/Java/JDK/Concurrency/CompletableFuture.md)，定时与周期执行见 [sche](/docs/CS/Java/JDK/sche.md)。
 - **想知道"Loom 之后怎么写"**：先 [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md)（挂载/卸载、载体调度器、pinning 现状），再 [StructuredTaskScope](/docs/CS/Java/JDK/Concurrency/StructuredTaskScope.md) 与 [ScopedValues](/docs/CS/Java/JDK/Concurrency/ScopedValues.md)（作用域化的并发与上下文）。
 - **横向对照**：并发容器在 [Collection](/docs/CS/Java/JDK/Collection/Collection.md) 子树（`ConcurrentHashMap`、`CopyOnWriteArrayList`、阻塞队列），OS 层的调度与死锁在 [OS](/docs/CS/OS/OS.md)，C++ 侧对照见 [C++ Concurrency](/docs/CS/C++/Concurrency.md)。

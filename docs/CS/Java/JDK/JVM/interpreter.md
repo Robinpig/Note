@@ -2087,3 +2087,9 @@ src/hotspot/share/interpreter/zero/
 - [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)
 - [ClassFile](/docs/CS/Java/JDK/JVM/ClassFile.md)
 - [Card Table](/docs/CS/Java/JDK/JVM/GC/CardTable.md)
+
+## References
+
+1. [OpenJDK 25 templateInterpreter.cpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/interpreter/templateInterpreter.cpp)
+2. [OpenJDK 25 bytecodeInterpreter.cpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/interpreter/bytecodeInterpreter.cpp)
+3. [OpenJDK 25 interpreter.hpp](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/interpreter/interpreter.hpp)

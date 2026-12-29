@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="790" viewBox="0 0 960 790" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>ThreadLocalRandom：localInit、nextSeed 与每线程状态</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="790" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15.5" fill="#1e1e1e" font-weight="600">ThreadLocalRandom：current() 初始化、nextSeed 推进与每线程/载体 probe 共享</text>
+  <text x="24" y="49" font-size="10" fill="#495057">jdk-25.0.5-ga · ThreadLocalRandom.java / Thread.java · probe=0 作为未初始化标记；虚拟线程拥有自己的 seed，但 probe 与载体线程共享</text>
+
+  <!-- 顶部：current 与 localInit -->
+  <rect x="20" y="66" width="920" height="258" rx="8" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="86" font-size="10.2" fill="#1f2a3a" font-weight="600">① current() 的双检查与 JDK 25 localInit()：静态发号 + 写当前线程字段</text>
+
+  <rect x="34" y="98" width="252" height="108" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="115" font-size="7.7" fill="#1f2a3a" font-weight="600">public static ThreadLocalRandom current()</text>
+  <text x="44" y="133" font-size="7.1" fill="#1f2a3a">if (U.getInt(Thread.currentThread(), PROBE) == 0)</text>
+  <text x="44" y="149" font-size="7.1" fill="#1f2a3a">    localInit();</text>
+  <text x="44" y="165" font-size="7.1" fill="#1f2a3a">return instance;</text>
+  <text x="44" y="184" font-size="7.1" fill="#495057">• 检查的是“当前线程自己”的 PROBE，不是 carrier 的</text>
+  <text x="44" y="199" font-size="7.1" fill="#495057">• 返回静态单例，所有调用共享同一个对象引用</text>
+
+  <rect x="300" y="98" width="626" height="214" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="310" y="115" font-size="7.7" fill="#1f2a3a" font-weight="600">static final void localInit()（JDK 25 原文）</text>
+  <text x="310" y="131" font-size="6.9" fill="#1f2a3a">long seed = RandomSupport.mixMurmur64(seeder.getAndAdd(SEEDER_INCREMENT));</text>
+  <text x="310" y="145.4" font-size="6.9" fill="#1f2a3a">Thread t = Thread.currentThread(), carrier;</text>
+  <text x="310" y="159.8" font-size="6.9" fill="#1f2a3a">U.putLong(t, SEED, seed);</text>
+  <text x="310" y="174.2" font-size="6.9" fill="#1f2a3a">int probe = 0; // if virtual, share probe with carrier</text>
+  <text x="310" y="188.6" font-size="6.9" fill="#1f2a3a">if ((carrier = JLA.currentCarrierThread()) != t &amp;&amp;</text>
+  <text x="310" y="203" font-size="6.9" fill="#1f2a3a">    (probe = U.getInt(carrier, PROBE)) == 0) {</text>
+  <text x="310" y="217.4" font-size="6.9" fill="#1f2a3a">    seed = RandomSupport.mixMurmur64(seeder.getAndAdd(SEEDER_INCREMENT));</text>
+  <text x="310" y="231.8" font-size="6.9" fill="#1f2a3a">    U.putLong(carrier, SEED, seed);</text>
+  <text x="310" y="246.2" font-size="6.9" fill="#1f2a3a">}</text>
+  <text x="310" y="260.6" font-size="6.9" fill="#1f2a3a">if (probe == 0 &amp;&amp; (probe = probeGenerator.addAndGet(PROBE_INCREMENT)) == 0)</text>
+  <text x="310" y="275" font-size="6.9" fill="#1f2a3a">    probe = 1; // skip 0</text>
+  <text x="310" y="289.4" font-size="6.9" fill="#1f2a3a">if (carrier != t) U.putInt(carrier, PROBE, probe);</text>
+  <text x="310" y="303.8" font-size="6.9" fill="#1f2a3a">U.putInt(t, PROBE, probe);</text>
+
+  <rect x="34" y="216" width="252" height="104" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="233" font-size="7.6" fill="#1f2a3a" font-weight="600">静态 seeder 与可选安全种子</text>
+  <text x="44" y="250" font-size="7.1" fill="#1f2a3a">seeder = mixMurmur64(currentTimeMillis)</text>
+  <text x="44" y="266" font-size="7.1" fill="#1f2a3a">         ^ mixMurmur64(nanoTime);</text>
+  <text x="44" y="282" font-size="7.1" fill="#1f2a3a">每次初始化：seeder.getAndAdd(SEEDER_INCREMENT)</text>
+  <text x="44" y="298" font-size="6.9" fill="#495057">-Djava.util.secureRandomSeed=true 时：</text>
+  <text x="44" y="313" font-size="6.9" fill="#495057">static 块用 SecureRandom.getSeed(8) 重置初值</text>
+
+  <!-- 左下：平台线程 vs 虚拟线程 -->
+  <rect x="20" y="338" width="450" height="252" rx="8" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="358" font-size="10.2" fill="#1f2a3a" font-weight="600">② 平台线程 vs 虚拟线程：seed 各归各，probe 跟载体走</text>
+
+  <rect x="34" y="370" width="206" height="146" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="387" font-size="7.7" fill="#1f2a3a" font-weight="600">平台线程 t（carrier == t）</text>
+  <text x="44" y="405" font-size="7.1" fill="#1f2a3a">Thread t {</text>
+  <text x="44" y="421" font-size="7.1" fill="#1f2a3a">  seed    = mixMurmur64(seeder + Δ)</text>
+  <text x="44" y="437" font-size="7.1" fill="#1f2a3a">  probe   = probeGenerator += 0x9e3779b9</text>
+  <text x="44" y="453" font-size="7.1" fill="#1f2a3a">             （结果为 0 时改成 1）</text>
+  <text x="44" y="469" font-size="7.1" fill="#1f2a3a">  secondary = 0（首次用次级随机时再生成）</text>
+  <text x="44" y="489" font-size="7.1" fill="#495057">seed、probe 都只写当前线程自己；</text>
+  <text x="44" y="504" font-size="7.1" fill="#495057">之后 nextX 只读/写 seed，无共享状态。</text>
+
+  <rect x="250" y="370" width="206" height="146" rx="5" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="260" y="387" font-size="7.7" fill="#1f2a3a" font-weight="600">虚拟线程 v（carrier = c）</text>
+  <text x="260" y="405" font-size="7.1" fill="#1f2a3a">VirtualThread v { seed = 独立一份 }</text>
+  <text x="260" y="421" font-size="7.1" fill="#1f2a3a">  probe ← c.probe（与载体相同）</text>
+  <text x="260" y="437" font-size="7.1" fill="#1f2a3a">Carrier c { seed 独立；probe 共享 }</text>
+  <text x="260" y="453" font-size="7.1" fill="#1f2a3a">若 c.probe==0：先给 c 生成 seed，</text>
+  <text x="260" y="469" font-size="7.1" fill="#1f2a3a">再生成 probe 并同时写到 c 和 v</text>
+  <text x="260" y="489" font-size="7.1" fill="#495057">为何共享 probe：载体线程数量有限，</text>
+  <text x="260" y="504" font-size="7.1" fill="#495057">共享可减少哈希/竞争分散的冲突率</text>
+
+  <rect x="34" y="524" width="422" height="52" rx="5" fill="#fbe9d7" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="542" font-size="7.1" fill="#1f2a3a">getProbe() / advanceProbe(r) 操作的是 JLA.currentCarrierThread() 的 PROBE：</text>
+  <text x="44" y="560" font-size="7.1" fill="#495057">平台线程即自己；虚拟线程读写载体的 probe。advanceProbe 用 xorshift 13/17/5。</text>
+
+  <!-- 右下：nextSeed -->
+  <rect x="482" y="338" width="458" height="252" rx="8" fill="#f3d9e6" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="496" y="358" font-size="10.2" fill="#1f2a3a" font-weight="600">③ nextSeed()：每线程恒定偶数增量 + 黄金比例奇数</text>
+
+  <rect x="496" y="370" width="430" height="98" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="387" font-size="7.7" fill="#1f2a3a" font-weight="600">final long nextSeed()（JDK 25 原文）</text>
+  <text x="506" y="405" font-size="7.1" fill="#1f2a3a">Thread t; long r; // read and update per-thread seed</text>
+  <text x="506" y="421" font-size="7.1" fill="#1f2a3a">U.putLong(t = Thread.currentThread(), SEED,</text>
+  <text x="506" y="437" font-size="7.1" fill="#1f2a3a">          r = U.getLong(t, SEED) + (t.threadId() &lt;&lt; 1) + GOLDEN_GAMMA);</text>
+  <text x="506" y="453" font-size="7.1" fill="#1f2a3a">return r; // 返回的是“更新后的新 seed”</text>
+
+  <rect x="496" y="478" width="430" height="98" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="506" y="495" font-size="7.7" fill="#1f2a3a" font-weight="600">为什么用 threadId 构造 gamma？</text>
+  <text x="506" y="512" font-size="7.1" fill="#1f2a3a">• gamma(t) = GOLDEN_GAMMA + 2 * threadId：GOLDEN_GAMMA 为奇数，</text>
+  <text x="506" y="528" font-size="7.1" fill="#1f2a3a">  加偶数仍为奇数，保证 2^64 满周期（Weyl 序列步长必须为奇数）。</text>
+  <text x="506" y="544" font-size="7.1" fill="#1f2a3a">• 不同线程 gamma 不同：等价于每线程一个独立 SplittableRandom 序列；</text>
+  <text x="506" y="560" font-size="7.1" fill="#1f2a3a">  threadId 连续分配时高位与 GOLDEN_GAMMA 相同，保持良好混合/统计质量。</text>
+  <text x="506" y="575" font-size="7.1" fill="#495057">• 用 Unsafe.putLong/getLong 普通读写，不用 CAS：字段只被当前线程修改。</text>
+
+  <!-- 底部：方法映射与 secondary -->
+  <rect x="20" y="602" width="920" height="172" rx="8" fill="#e7f4e4" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="34" y="622" font-size="10.2" fill="#1f2a3a" font-weight="600">④ 方法映射、次级种子与 JDK 内部访问</text>
+
+  <rect x="34" y="634" width="272" height="126" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="44" y="651" font-size="7.7" fill="#1f2a3a" font-weight="600">核心输出</text>
+  <text x="44" y="668" font-size="7.1" fill="#1f2a3a">nextInt()   = mix32(nextSeed())</text>
+  <text x="44" y="684" font-size="7.1" fill="#1f2a3a">nextLong()  = RandomSupport.mixMurmur64(nextSeed())</text>
+  <text x="44" y="700" font-size="7.1" fill="#1f2a3a">next(bits)  = nextInt() &gt;&gt;&gt; (32 - bits)</text>
+  <text x="44" y="716" font-size="7.1" fill="#1f2a3a">mix32(z)：Murmur3 64-bit 混合后再取高 32 位</text>
+  <text x="44" y="732" font-size="7.1" fill="#495057">（第二次 xor 的低位不影响高 32 位，故可直接 >>> 32）</text>
+  <text x="44" y="748" font-size="7.1" fill="#495057">nextBoolean/Float/Double 继承 Random 走 next(bits)</text>
+
+  <rect x="318" y="634" width="292" height="126" rx="5" fill="#f7f3e3" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="328" y="651" font-size="7.7" fill="#1f2a3a" font-weight="600">nextSecondarySeed()：与公开序列隔离</text>
+  <text x="328" y="668" font-size="7.1" fill="#1f2a3a">r = U.getInt(t, SECONDARY);</text>
+  <text x="328" y="684" font-size="7.1" fill="#1f2a3a">if (r != 0) r ^= r&lt;&lt;13; r ^= r&gt;&gt;&gt;17; r ^= r&lt;&lt;5;</text>
+  <text x="328" y="700" font-size="7.1" fill="#1f2a3a">else r = mix32(seeder.getAndAdd(SEEDER_INCREMENT));</text>
+  <text x="328" y="716" font-size="7.1" fill="#1f2a3a">if (r == 0) r = 1;</text>
+  <text x="328" y="732" font-size="7.1" fill="#495057">用于自适应自旋/阻塞等 JDK 内部临时随机；</text>
+  <text x="328" y="748" font-size="7.1" fill="#495057">不消耗主 seed，避免扰动用户可见序列。</text>
+
+  <rect x="622" y="634" width="304" height="126" rx="5" fill="#eef4fa" stroke="#1e1e1e" stroke-width="1.1" filter="url(#rough)"/>
+  <text x="632" y="651" font-size="7.7" fill="#1f2a3a" font-weight="600">SharedSecrets / Access 与 stream proxy</text>
+  <text x="632" y="668" font-size="7.1" fill="#1f2a3a">Access 静态块注册 JavaUtilConcurrentTLRAccess：</text>
+  <text x="632" y="684" font-size="7.1" fill="#1f2a3a">暴露 nextSecondarySeed / getProbe / advanceProbe</text>
+  <text x="632" y="700" font-size="7.1" fill="#1f2a3a">给其他 JDK 内部类（如并发容器）调用。</text>
+  <text x="632" y="716" font-size="7.1" fill="#1f2a3a">ints()/longs()/doubles() 使用静态 PROXY：</text>
+  <text x="632" y="732" font-size="7.1" fill="#495057">每次取值都调用 current()，流在哪个线程消费</text>
+  <text x="632" y="748" font-size="7.1" fill="#495057">就用哪个线程的 seed，避免流跨线程持有旧 seed。</text>
+
+  <text x="24" y="787" font-size="7.1" fill="#495057">读法：current() 检查当前线程 probe 是否为 0；localInit 用全局 Atomic seed 生成一份线程私有种，之后 nextSeed 只对当前线程字段做一次加法与混合。</text>
+</svg>

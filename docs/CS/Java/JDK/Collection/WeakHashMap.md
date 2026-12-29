@@ -460,3 +460,9 @@ expungeStaleEntries方法代码如下。
 
 ## Links
 - [Collection](/docs/CS/Java/JDK/Collection/Collection.md)
+
+## References
+
+1. [WeakHashMap (Java SE 25 & JDK 25)](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/WeakHashMap.html)
+2. [OpenJDK 25 WeakHashMap.java](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/java.base/share/classes/java/util/WeakHashMap.java)
+3. [java.lang.ref package (Java SE 25)](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ref/package-summary.html)
