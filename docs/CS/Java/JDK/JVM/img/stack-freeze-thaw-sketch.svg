@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="617" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">Loom 打破连续栈：载体栈段 + 堆上 StackChunk 链，freeze / thaw 搬的是后者</text>
+  <text x="34" y="74" font-size="12.0" fill="#33424F" text-anchor="start">已挂载的虚拟线程栈 = 载体线程栈上的一截 + 其下若干堆 chunk；返回屏障把两截接起来</text>
+  <rect x="36" y="100" width="460" height="512" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 载体线程栈（高地址 → 低地址）</text>
+  <rect x="58" y="144" width="416" height="58" rx="8" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="166" font-size="11.6" fill="#16232E" text-anchor="start" font-weight="600">carrier frames / scheduler</text>
+  <text x="70" y="184" font-size="9.9" fill="#33424F" text-anchor="start">普通载体线程调用栈</text>
+  <rect x="58" y="214" width="416" height="62" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="236" font-size="11.6" fill="#16232E" text-anchor="start" font-weight="600">Continuation.run / enterSpecial</text>
+  <text x="70" y="254" font-size="9.9" fill="#33424F" text-anchor="start">enterSpecial frame</text>
+  <rect x="58" y="288" width="416" height="98" rx="8" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="310" font-size="11.6" fill="#16232E" text-anchor="start" font-weight="600">ContinuationEntry</text>
+  <text x="70" y="328" font-size="9.9" fill="#33424F" text-anchor="start">pc / rbp / argsize / cont / chunk / parent</text>
+  <text x="70" y="342" font-size="9.9" fill="#33424F" text-anchor="start">JavaThread::_cont_entry = entry-&gt;sp()</text>
+  <rect x="58" y="398" width="416" height="62" rx="8" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="420" font-size="11.6" fill="#16232E" text-anchor="start" font-weight="600">continuation frames</text>
+  <text x="70" y="438" font-size="9.9" fill="#33424F" text-anchor="start">仍在载体栈上的当前段（可能为空）</text>
+  <rect x="58" y="472" width="416" height="86" rx="8" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="494" font-size="11.6" fill="#16232E" text-anchor="start" font-weight="600">bottom frame：return barrier pc</text>
+  <text x="70" y="512" font-size="9.9" fill="#33424F" text-anchor="start">冷热路径：最底帧的返回地址被换成 return barrier</text>
+  <text x="70" y="526" font-size="9.9" fill="#33424F" text-anchor="start">return 时触发下一段 chunk 的 thaw</text>
+  <rect x="58" y="570" width="416" height="58" rx="8" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="592" font-size="11.6" fill="#16232E" text-anchor="start" font-weight="600">doYield / safepoint stub</text>
+  <text x="70" y="610" font-size="9.9" fill="#33424F" text-anchor="start">freeze 时传入的 sp</text>
+  <path d="M 496 360 L 572 360" stroke="#5A3F88" stroke-width="2.2" fill="none" marker-end="url(#ar)"/>
+  <text x="536" y="342" font-size="11.0" fill="#5A3F88" text-anchor="middle" font-weight="600">freeze</text>
+  <text x="536" y="386" font-size="11.0" fill="#2F6B4F" text-anchor="middle" font-weight="600">thaw</text>
+  <rect x="552" y="100" width="532" height="512" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="570" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② Java 堆上的 StackChunk 链</text>
+  <rect x="574" y="144" width="488" height="62" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="818.0" y="163.744" font-size="11.7" fill="#16232E" text-anchor="middle" font-weight="600">stackChunkOopDesc : instanceOopDesc</text>
+  <text x="818.0" y="182.744" font-size="10.0" fill="#33424F" text-anchor="middle">Entire oop in heap: MemAllocator::allocate()；chunk 头部字段：</text>
+  <text x="818.0" y="197.744" font-size="10.0" fill="#33424F" text-anchor="middle">parent / sp / pc / argsize / flags / lockstack / max_thawing_size</text>
+  <rect x="574" y="232" width="236" height="132" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="692.0" y="271.68" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">tail chunk（更老）</text>
+  <text x="692.0" y="290.68" font-size="10.0" fill="#33424F" text-anchor="middle">FLAG_HAS_INTERPRETED_FRAMES</text>
+  <text x="692.0" y="305.68" font-size="10.0" fill="#33424F" text-anchor="middle">帧内部指针相对 fp 存偏移</text>
+  <text x="692.0" y="320.68" font-size="10.0" fill="#33424F" text-anchor="middle">可能已被 GC transform</text>
+  <text x="692.0" y="335.68" font-size="10.0" fill="#33424F" text-anchor="middle">槽内 oop 变 narrowOop</text>
+  <rect x="826" y="232" width="236" height="132" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="944.0" y="271.68" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">head chunk（更新）</text>
+  <text x="944.0" y="290.68" font-size="10.0" fill="#33424F" text-anchor="middle">parent 指向上一个 chunk</text>
+  <text x="944.0" y="305.68" font-size="10.0" fill="#33424F" text-anchor="middle">当前栈顶帧所在段</text>
+  <text x="944.0" y="320.68" font-size="10.0" fill="#33424F" text-anchor="middle">解冻时从 tail 逐段还原</text>
+  <text x="944.0" y="335.68" font-size="10.0" fill="#33424F" text-anchor="middle">回载体栈后 decode 宽 oop</text>
+  <path d="M 818 298 L 822 298" stroke="#2F6B4F" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="820" y="280" font-size="9.6" fill="#2F6B4F" text-anchor="middle">parent</text>
+  <line x1="574" y1="382" x2="1062" y2="382" stroke="#C9D2D8" stroke-width="1.1"/>
+  <text x="574" y="404" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">HAS_INTERPRETED_FRAMES</text>
+  <text x="760" y="404" font-size="10.2" fill="#33424F" text-anchor="start">慢速 freeze 标记；通常含解释器 / deopt / stub 帧</text>
+  <text x="574" y="434" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">GC_MODE / HAS_BITMAP</text>
+  <text x="760" y="434" font-size="10.2" fill="#33424F" text-anchor="start">transform 后进入，bitmap 记录哪些槽是 oop</text>
+  <text x="574" y="464" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">HAS_LOCKSTACK</text>
+  <text x="760" y="464" font-size="10.2" fill="#33424F" text-anchor="start">线程 lock stack 已复制进 chunk 头部</text>
+  <text x="574" y="494" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">PREEMPTED</text>
+  <text x="760" y="494" font-size="10.2" fill="#33424F" text-anchor="start">在 VM 内被抢占卸载（而不是普通 yield）</text>
+  <text x="574" y="540" font-size="10.4" fill="#33424F" text-anchor="start">每个 chunk 有上限：G1 将 stack_chunk_max_size 设为 humongous 阈值；</text>
+  <text x="574" y="562" font-size="10.4" fill="#33424F" text-anchor="start">超过则 freeze 抛 StackOverflowError: Humongous stack chunk（与 guard 无关）。</text>
+  <text x="574" y="590" font-size="10.4" fill="#33424F" text-anchor="start">freeze/thaw 的摊销预算约 100–150ns；快路径整块复制，慢路径才</text>
+  <text x="574" y="610" font-size="10.4" fill="#33424F" text-anchor="start">relativize 解释器帧内部指针并触发 GC transform / decode。</text>
+  <rect x="36" y="632" width="1048" height="180" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="662" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">③ 一张表看清“栈”的四种边界</text>
+  <text x="58" y="676" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="600">平台线程栈</text>
+  <text x="212" y="676" font-size="10.5" fill="#33424F" text-anchor="start">pthread 给的连续虚拟区间；red/yellow/reserved 守护，创建后不扩容</text>
+  <text x="800" y="676" font-size="10.4" fill="#5A3F88" text-anchor="start">StackOverflow / SIGSEGV / hs_err</text>
+  <text x="58" y="706" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="600">解释器帧</text>
+  <text x="212" y="706" font-size="10.5" fill="#33424F" text-anchor="start">同一个连续栈上的固定槽布局；fp-1 存 caller unextended sp，mirror 槽是 GC 根</text>
+  <text x="800" y="706" font-size="10.4" fill="#5A3F88" text-anchor="start">OopMapCache + frame::sender()</text>
+  <text x="58" y="736" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="600">堆上 StackChunk</text>
+  <text x="212" y="736" font-size="10.5" fill="#33424F" text-anchor="start">instanceOopDesc 子类，chunk 链 + fp 相对偏移；GC 后可存 narrowOop</text>
+  <text x="800" y="736" font-size="10.4" fill="#5A3F88" text-anchor="start">StackChunk / Continuation 两页</text>
+  <text x="58" y="766" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="600">freeze / thaw</text>
+  <text x="212" y="766" font-size="10.5" fill="#33424F" text-anchor="start">把连续段与 chunk 段拼接/拆分的状态机；水位必须先把 GC 处理结清</text>
+  <text x="800" y="766" font-size="10.4" fill="#5A3F88" text-anchor="start">ContinuationEntry::flush_stack_processing</text>
+  <text x="34" y="844" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

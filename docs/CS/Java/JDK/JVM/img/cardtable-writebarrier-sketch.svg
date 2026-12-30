@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="664" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.0" fill="#16232E" text-anchor="start" font-weight="700">写屏障落地：运行时只有“算卡地址 + 写 0”，JIT 变成 shr/lsr + 一条写字节；C2 还能按条件消掉屏障</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">卡表 pre_barrier 是空实现；post_barrier 只在引用字段写入后触发，load 不产生屏障</text>
+  <rect x="36" y="100" width="1048" height="450" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 从 Java 写入到机器指令</text>
+  <rect x="56" y="150" width="232" height="104" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="172.0" y="176.248" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">AccessBarrier 入口</text>
+  <text x="172.0" y="195.248" font-size="9.7" fill="#33424F" text-anchor="middle">oop_store_in_heap</text>
+  <text x="172.0" y="209.94799999999998" font-size="9.7" fill="#33424F" text-anchor="middle">atomic cmpxchg / xchg</text>
+  <text x="172.0" y="224.648" font-size="9.7" fill="#33424F" text-anchor="middle">write_ref_array / clone</text>
+  <text x="172.0" y="239.34799999999998" font-size="9.7" fill="#33424F" text-anchor="middle">load 不触发 post barrier</text>
+  <path d="M 288 202 L 316 202" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="320" y="150" width="256" height="104" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="448.0" y="176.248" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">运行时 post barrier</text>
+  <text x="448.0" y="195.248" font-size="9.7" fill="#33424F" text-anchor="middle">byte = card_table()-&gt;byte_for(field)</text>
+  <text x="448.0" y="209.94799999999998" font-size="9.7" fill="#33424F" text-anchor="middle">*byte = dirty_card_val()  (0x00)</text>
+  <text x="448.0" y="224.648" font-size="9.7" fill="#33424F" text-anchor="middle">pre_barrier：空实现</text>
+  <text x="448.0" y="239.34799999999998" font-size="9.7" fill="#33424F" text-anchor="middle">cmpxchg 只在成功时标脏</text>
+  <path d="M 576 202 L 604 202" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="608" y="150" width="456" height="104" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="836.0" y="183.598" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">JIT 生成（以快速路径为准）</text>
+  <text x="836.0" y="202.598" font-size="9.7" fill="#33424F" text-anchor="middle">x86：shr obj, 9 → movb [base+obj], 0（is_simm32 时两条指令）</text>
+  <text x="836.0" y="217.298" font-size="9.7" fill="#33424F" text-anchor="middle">aarch64：lsr obj, obj, #9 → load_byte_map_base → strb zr, [obj, base]</text>
+  <text x="836.0" y="231.99800000000002" font-size="9.7" fill="#33424F" text-anchor="middle">UseCondCardMark 时先读一次，已脏就跳过写</text>
+  <rect x="56" y="282" width="316" height="126" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="214.0" y="311.86600000000004" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">地址选择：imprecise vs precise</text>
+  <text x="214.0" y="330.86600000000004" font-size="9.7" fill="#33424F" text-anchor="middle">needs_post_barrier = val != noreg &amp;&amp; in_heap</text>
+  <text x="214.0" y="345.56600000000003" font-size="9.7" fill="#33424F" text-anchor="middle">普通对象：store_check(dst.base())</text>
+  <text x="214.0" y="360.266" font-size="9.7" fill="#33424F" text-anchor="middle">  → 对象头地址所在卡</text>
+  <text x="214.0" y="374.966" font-size="9.7" fill="#33424F" text-anchor="middle">数组元素：lea tmp, dst</text>
+  <text x="214.0" y="389.66600000000005" font-size="9.7" fill="#33424F" text-anchor="middle">  → 元素真实地址所在卡</text>
+  <rect x="394" y="282" width="316" height="126" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="552.0" y="311.86600000000004" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">C1 / C2</text>
+  <text x="552.0" y="330.86600000000004" font-size="9.7" fill="#33424F" text-anchor="middle">C1：先 pre（空）→ store → post</text>
+  <text x="552.0" y="345.56600000000003" font-size="9.7" fill="#33424F" text-anchor="middle">  unsigned_shift_right + T_BYTE 地址 + move</text>
+  <text x="552.0" y="360.266" font-size="9.7" fill="#33424F" text-anchor="middle">C2：post_barrier 数据流版本，可折叠</text>
+  <text x="552.0" y="374.966" font-size="9.7" fill="#33424F" text-anchor="middle">  常量 null 写、just_allocated 初始化写</text>
+  <text x="552.0" y="389.66600000000005" font-size="9.7" fill="#33424F" text-anchor="middle">  tightly_coupled_alloc 直接旁路</text>
+  <rect x="732" y="282" width="332" height="126" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="898.0" y="311.86600000000004" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">批量路径</text>
+  <text x="898.0" y="330.86600000000004" font-size="9.7" fill="#33424F" text-anchor="middle">write_ref_array(start,count)：逐卡循环</text>
+  <text x="898.0" y="345.56600000000003" font-size="9.7" fill="#33424F" text-anchor="middle">arraycopy 首尾按 HeapWord 对齐</text>
+  <text x="898.0" y="360.266" font-size="9.7" fill="#33424F" text-anchor="middle">checkcast 失败时对已拷贝前缀补标</text>
+  <text x="898.0" y="374.966" font-size="9.7" fill="#33424F" text-anchor="middle">cmpxchg 失败不标脏</text>
+  <text x="898.0" y="389.66600000000005" font-size="9.7" fill="#33424F" text-anchor="middle">大数组拷贝成本 = O(跨越卡数)</text>
+  <rect x="56" y="430" width="1008" height="94" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="465.812" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">UseCondCardMark（默认 false）</text>
+  <text x="560.0" y="484.812" font-size="9.9" fill="#33424F" text-anchor="middle">无条件 store 在多线程写同一缓存行里的相邻卡时，会产生伪共享与额外一致性流量；</text>
+  <text x="560.0" y="499.712" font-size="9.9" fill="#33424F" text-anchor="middle">打开后变成“先读字节，已是 0x00 就跳过写”，用读换写，适合写引用极密集且 profiler 显示屏障争用的场景。</text>
+  <rect x="36" y="574" width="1048" height="206" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="604" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 两个补标出口：初始化写与慢路径分配</text>
+  <rect x="56" y="616" width="492" height="142" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="302.0" y="661.016" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">ReduceInitialCardMarks：初始化写跳过屏障</text>
+  <text x="302.0" y="680.016" font-size="9.8" fill="#33424F" text-anchor="middle">刚分配对象的字段初始化由 C2 跳过卡表写；</text>
+  <text x="302.0" y="694.8159999999999" font-size="9.8" fill="#33424F" text-anchor="middle">若对象在 Eden（TLAB 快路径），本来就不需要 old→young 卡；</text>
+  <text x="302.0" y="709.616" font-size="9.8" fill="#33424F" text-anchor="middle">若慢路径把它直接分配到老年代，on_slowpath_allocation_exit 补标：</text>
+  <text x="302.0" y="724.4159999999999" font-size="9.8" fill="#33424F" text-anchor="middle">  typeArray 不用标；否则 write_region(对象的整个 size)</text>
+  <rect x="570" y="616" width="494" height="142" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="817.0" y="668.4159999999999" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">什么时候要补整个区段</text>
+  <text x="817.0" y="687.4159999999999" font-size="9.8" fill="#33424F" text-anchor="middle">慢路径分配进老年代：对象所有引用字段都要被记住，直接整段标脏；</text>
+  <text x="817.0" y="702.2159999999999" font-size="9.8" fill="#33424F" text-anchor="middle">疏散失败后的 Serial maintain_old_to_young_invariant 也会 dirty_MemRegion(used_mr)，</text>
+  <text x="817.0" y="717.016" font-size="9.8" fill="#33424F" text-anchor="middle">保守地把整个老年代已用区间标脏，下一次 scavenge 退化成整代扫描。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

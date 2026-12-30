@@ -80,6 +80,84 @@
 
 **存储演进**（成本压过 QPS 时按这条路走）：原生 Redis KV（约 65 B/条）→ Hash 按对象聚合 → 分 Table / 冷热分离（热数据在内存、冷数据落 SSD，见 [Feed](/docs/CS/SE/Feed.md) 的 CounterService）→ 存在性判断改用 BloomFilter（Phantom）或位图。单个计数超过 `int` 上限（如爆款播放量）时，溢出到独立的溢出字典或 `long` 存储。
 
+## Key Layout and Sharded Counters
+
+| key / 表 | 结构 | 说明 |
+| :-- | :-- | :-- |
+| `cnt:{objId}`（Redis） | Hash：`like`, `comment`, `share`, `play` | 按对象聚合，摊薄每条记录的 key 元数据（原生 KV 约 65 B/条） |
+| `cnt:{objId}:{field}:{shard}`（Redis） | String，自增 | 热点对象拆多 key：`shard = hash(userId) % N`，读时 `MGET` 求和 |
+| `like:{objId}:{bucket}`（Redis Set） | `bucket = userId % 256` | 记录谁赞过，用于实时去重；按用户 ID 分桶避免大 key |
+| `counter`（DB） | `obj_id`, `field`, `value`, `updated_at` | 最终账本，PK(`obj_id`, `field`) |
+| `counter_log` | `id`, `obj_id`, `field`, `delta`, `event_id`, `created_at` | 事件流水，唯一索引(`event_id`) 幂等，可供重算与对账 |
+
+**分片数怎么定**：爆款内容的点赞可能每秒上十万次，单分片 1–2 万 QPS 是安全水位；若热点写峰值 10 万 QPS，则拆 16 片。读侧要 `MGET` 16 个 key，但一次 pipeline 就能拿回，不增加往返次数。分片数不宜过大：分片越多，单对象读到的各片进度差异越大、回补与对账也越复杂。**字段与溢出**：`HINCRBY` 让同一 Hash 的字段共享过期策略；播放数可能超过 int32 上界，Redis 整数会自动升级到 int64，DB 侧用 `BIGINT`，展示端再格式化成「万 / 亿」。
+
+## Write Path, Dedup and Buffering
+
+**点赞、评论这类需要去重的互动**：
+
+1. 风控与鉴权（用户是否被禁言、是否注销）；
+2. 去重：Redis `SADD like:{objId}:{bucket} userId`，返回 1 才继续，返回 0 直接告知「已赞」；
+3. 计数：`HINCRBY cnt:{objId} like 1`；热点对象走分片 `INCR cnt:{objId}:like:{shard}`；
+4. 发事件到 MQ：`{eventId, objId, field, delta, userId}`，消费端写 `counter_log` 与 `counter` 账本，并清缓存；
+5. 若 Redis 写成功而发 MQ 失败，用本地消息表（outbox）重试，不能静默丢——丢一个赞用户可能看不出，丢一片就是事故。
+
+**播放数这类「可累计、可丢」的写**：不应每条都打 Redis。客户端按窗口（如 5 秒）聚合或抽样上报，服务端本地累加后批量 `INCRBY`，同对象同一窗口只发一次。**去重的边界**：Set 只保证实时去重窗口内的正确性，最终以 DB 唯一索引或 `counter_log.event_id` 为准，对账时能识别单边记账。
+
+## Read Path and Caching
+
+Feed 渲染路径上的计数读有两条要求：**批量**与**可降级**。
+
+| 层 | 内容 | TTL | 说明 |
+| :-- | :-- | :-- | :-- |
+| 本地缓存 | `objId → {like, comment, share, play}` | 1–5 秒 | 吸收同屏重复曝光；一屏 20 条对象一次性加载 |
+| Redis | 同上，pipeline / `MGET` | — | 本地未命中时批量取；热点对象对各分片值求和 |
+| DB 账本 | `counter` | — | Redis 未命中或重建时回源，回填 Redis 并用短 TTL，避免脏值久留 |
+| 空值缓存 | 不存在 / 新对象计数全为 0 | 30–60 秒 | 新对象被大量读取时防穿透 |
+
+**读放大**：一屏 20 条 × 4 字段 = 80 个值；逐字段查 Redis 就是 80 次网络往返。用 `HGETALL` 一次取一个对象的 4 个字段，再 pipeline 取 20 个对象，往返压到 1 次；本地缓存命中时接近零开销。**一致性取舍**：点赞后立刻刷新看到旧值 1–2 秒是可接受的——用户自己的操作在客户端先乐观 +1，以请求成功为准，不依赖读路径强一致。
+
+## Reconciliation and Recovery
+
+计数可以最终一致，但必须**能对账、能修、能重建**：
+
+| 机制 | 做法 | 触发 |
+| :-- | :-- | :-- |
+| 对账 | 定时抽样 / 全量比较 `counter` 与 `counter_log` 聚合值，差异超阈值告警并修正账本 | 每 5–10 分钟抽样热点，每日全量 |
+| 修复 | 以 `counter_log` 为唯一事实重算 `counter`，再回写 Redis；修复幂等并记录版本 | 对账发现差异或 Redis 恢复后 |
+| 重建 | Redis 全丢时从 DB 账本回填，或从 `counter_log` 重放当日增量 | 实例或机房级故障 |
+| 幂等消费 | 每个事件带 `eventId`，`counter_log` 唯一索引挡重复 | MQ 至少一次投递与重试 |
+| 缓存清理 | 账本更新后主动 `DEL` 对应 `cnt:*`，或用版本号让旧缓存失效 | 修复 / 回填后 |
+
+**Redis 故障时的账**：Redis 最多丢尚未刷盘的增量；开 AOF（everysec）与主从，最坏丢 1 秒增量，靠 `counter_log` / MQ 重放补回。所以事件要先落 MQ 或本地 outbox，Redis 只是「快」，不是唯一的存储。
+
+## Walkthrough: 一次点赞与刷新一屏 Feed
+
+| 时刻 | 动作 | 结果 |
+| :-- | :-- | :-- |
+| T0 | 用户 A 给视频 X 点赞 | 风控放行 → `SADD like:X:3 A` 返回 1 → `HINCRBY cnt:X like 1`（热点时分片 `INCR cnt:X:like:k`）→ 发 MQ 事件 `e1` |
+| T0+10ms | 用户 A 的客户端 | 乐观置为已赞、计数 +1；超时则提示稍后重试，不重复提交（按钮置灰 + 幂等键） |
+| T0+50ms | 同一用户再次点击 | `SADD` 返回 0，直接返回已赞，不产生事件 |
+| T0+100ms | 消费者收到 `e1` | `counter_log` 唯一索引插入成功 → `counter` 账本 `like + 1` → 清 Redis 缓存或等短 TTL 过期 |
+| T1 | 用户 B 刷新 Feed（20 条 × 4 字段） | 本地缓存命中大部分；未命中的 `HGETALL` + pipeline 一次取回，P99 < 10 ms |
+| T1+1s | 本地缓存过期后重读 X | 读到 Redis 中 +1 后的新值；若 Redis 失联则回源 DB 账本并回填 |
+| T+10min | 对账任务抽样热点对象 | `counter` 与 `counter_log` 聚合一致；不一致（如 Redis 故障丢增量）则告警并按账本重算 |
+| 异常 | 爆款视频点赞瞬时 20 万 QPS | 分片计数把写摊到 16 片；本地批合并把重复写压到每窗口一次；读侧 `MGET` 16 片求和 |
+| 异常 | 用户狂刷点赞 | Set 去重 + 风控频控拦截，单用户同一对象只产生一条事件 |
+
+## Tuning and Trade-offs
+
+| 决策点 | 可选项 | 建议 |
+| :-- | :-- | :-- |
+| 存储结构 | String / Hash / 分片计数 / DB 直接写 | 常规对象 Hash 聚合；热点对象分片计数；DB 只做账本 |
+| 分片数 | 1 / 8 / 16 / 32 | 按热点写峰值 ÷ 单分片安全 QPS 估算，一般 16 片起；读侧 pipeline 求和 |
+| 读路径 | 逐条读 / 批量读 / 本地缓存 | Feed 必须批量 + 本地短缓存；详情页可直读 Redis |
+| 一致性 | 强一致 / 秒级最终一致 / 分钟级 | 秒级最终一致足够；互动先去重再计数，展示允许短暂偏差 |
+| 去重方式 | Set / 位图 / DB 唯一索引 | 实时去重用 Redis Set（大对象分桶）；最终去重靠 `event_id` 唯一索引 |
+| 弱一致计数 | 逐条上报 / 客户端聚合 / 抽样 | 播放数客户端按窗口聚合或抽样，服务端本地累加后批量写 |
+| 回写方式 | 同步写 DB / 定时批量 / MQ 异步 | MQ 异步 + 定时批量；本地 outbox 兜底，保证不丢增量 |
+| 大 key 治理 | 限制 Set 大小 / 分桶 / 拆分字段 | 按 `userId % 256` 分桶；单 key 大小监控阈值告警 |
+
 ## Failure Modes
 
 | 症状 | 根因 | 防线 |

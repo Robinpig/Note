@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="502" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">ARM64 Linux 启动：从 head.S 到第一个用户进程</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜arch/arm64/kernel/head.S → setup_arch() → smp_init() → do_initcalls() → kernel_init；x0 携带 DTB，x21 暂存</text>
+<rect x="34" y="96" width="362" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 汇编阶段：head.S</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">__HEAD 入口（Image 头部保留一段空间）：</text>
+<text x="52" y="182.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  - 区分 CPU 启动类型（boot CPU/热插拔）</text>
+<text x="52" y="204.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  - x21 = x0（DTB 物理地址）</text>
+<text x="52" y="227.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  - 检查页表对齐、初始化 idmap/内核页表</text>
+<text x="52" y="249.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  - __primary_switch：__enable_mmu 打开 MMU</text>
+<text x="52" y="272" font-size="13.6" fill="#1E2A35" text-anchor="start">  - __primary_switched：设置 init_task、</text>
+<text x="52" y="294.4" font-size="13.6" fill="#1E2A35" text-anchor="start">    向量表、栈；x21 写入 __fdt_pointer；</text>
+<text x="52" y="316.8" font-size="13.6" fill="#1E2A35" text-anchor="start">    安装异常向量，跳 start_kernel</text>
+<text x="52" y="339.2" font-size="13.6" fill="#1E2A35" text-anchor="start">次级核入口 secondary_entry：</text>
+<text x="52" y="361.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  - __secondary_switch 打开 MMU</text>
+<text x="52" y="384" font-size="13.6" fill="#1E2A35" text-anchor="start">  - 跳到 secondary_start_kernel（C）</text>
+<text x="52" y="406.4" font-size="13.6" fill="#1E2A35" text-anchor="start">注意：此时还没有 C 运行环境、</text>
+<text x="52" y="428.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  只能用物理地址+恒等映射过渡</text>
+<rect x="418" y="96" width="362" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② start_kernel 与 setup_arch</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">start_kernel()（init/main.c）设全局：</text>
+<text x="436" y="182.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  set_task_stack_end_magic(&amp;init_task)</text>
+<text x="436" y="204.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  smp_setup_processor_id()</text>
+<text x="436" y="227.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  setup_arch(&amp;command_line) ← arm64 实现：</text>
+<text x="436" y="249.6" font-size="13.6" fill="#1E2A35" text-anchor="start">    setup_machine_fdt(__fdt_pointer)</text>
+<text x="436" y="272" font-size="13.6" fill="#1E2A35" text-anchor="start">      → early_fdt_scan_memory / early_init_dt_scan</text>
+<text x="436" y="294.4" font-size="13.6" fill="#1E2A35" text-anchor="start">      → initial_boot_params</text>
+<text x="436" y="316.8" font-size="13.6" fill="#1E2A35" text-anchor="start">      → unflatten_device_tree() 建 device_node 树</text>
+<text x="436" y="339.2" font-size="13.6" fill="#1E2A35" text-anchor="start">    kaslr/cpu/cache 等架构初始化</text>
+<text x="436" y="361.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  setup_command_line + parse_early_param</text>
+<text x="436" y="384" font-size="13.6" fill="#1E2A35" text-anchor="start">  mm_core_init / trap_init / sched_init …</text>
+<text x="436" y="406.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  rest_init()：kthreadd 与 kernel_init</text>
+<text x="436" y="428.8" font-size="13.6" fill="#1E2A35" text-anchor="start">设备树三形态：dts 源码 → dtb 二进制</text>
+<text x="436" y="451.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  → 内核 device_node 树（接口 of_*）</text>
+<rect x="802" y="96" width="364" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 从 initcall 到用户态</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">kernel_init()（PID 1 的前身）：</text>
+<text x="820" y="182.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  kernel_init_freeable()：</text>
+<text x="820" y="204.8" font-size="13.6" fill="#1E2A35" text-anchor="start">    smp_init()：唤醒 secondary CPU，</text>
+<text x="820" y="227.2" font-size="13.6" fill="#1E2A35" text-anchor="start">      每核跑 idle 线程，系统线程数 =</text>
+<text x="820" y="249.6" font-size="13.6" fill="#1E2A35" text-anchor="start">      CPU 数 + init + kthreadd</text>
+<text x="820" y="272" font-size="13.6" fill="#1E2A35" text-anchor="start">    do_basic_setup() → do_initcalls()：</text>
+<text x="820" y="294.4" font-size="13.6" fill="#1E2A35" text-anchor="start">      按 level 依次执行 xxx_initcall</text>
+<text x="820" y="316.8" font-size="13.6" fill="#1E2A35" text-anchor="start">      early → core → subsys → fs →</text>
+<text x="820" y="339.2" font-size="13.6" fill="#1E2A35" text-anchor="start">      device(module_init) → late</text>
+<text x="820" y="361.6" font-size="13.6" fill="#1E2A35" text-anchor="start">    rootfs_initcall 异步解压 initramfs</text>
+<text x="820" y="384" font-size="13.6" fill="#1E2A35" text-anchor="start">  do_initcalls 完后 run_init_process：</text>
+<text x="820" y="406.4" font-size="13.6" fill="#1E2A35" text-anchor="start">    尝试 /sbin/init、/etc/init、/bin/sh…</text>
+<text x="820" y="428.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  成功则成为 PID 1，失败进 panic</text>
+<text x="820" y="451.2" font-size="13.6" fill="#1E2A35" text-anchor="start">initcall_debug 参数可打印每个耗时</text>
+<rect x="34" y="536" width="1132" height="188" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="568" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">易错点</text>
+<text x="54" y="598" font-size="15" fill="#1E2A35" text-anchor="start">• x0 传 DTB 是 ARM64 启动协议；head.S 会校验 DTB 魔数 0xd00dfeed 与 8 字节对齐，错误直接卡住无日志</text>
+<text x="54" y="626" font-size="15" fill="#1E2A35" text-anchor="start">• of_platform_default_populate_init() 在 arch_initcall_sync 扫描出 platform_device；I2C/SPI 控制器随后初始化并提供 client</text>
+<text x="54" y="654" font-size="15" fill="#1E2A35" text-anchor="start">• module_init 在内建时等于 device_initcall(level 6)，依赖的 provider 驱动若用更晚的 level，probe 会拿到 -EPROBE_DEFER</text>
+<text x="54" y="682" font-size="15" fill="#1E2A35" text-anchor="start">• initramfs 与 rootfs 的关系：rootfs_initcall 解压的是内置/外部 initramfs，不是磁盘根分区；磁盘根由 /init 或内核 root= 挂载</text>
+<text x="54" y="706" font-size="14.8" fill="#3E4C59" text-anchor="start">• 看启动链：earlycon/console 输出、initcall_debug、/proc/device-tree、dmesg 的 of/probe defer 日志</text>
+</svg>

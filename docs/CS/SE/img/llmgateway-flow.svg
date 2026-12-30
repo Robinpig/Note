@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="460" viewBox="0 0 1000 460" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9101" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="460" fill="#FDFCF8"/>
+  <rect width="1000" height="460" fill="url(#grid)"/>
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">LLM 推理网关：统一入口、配额、路由与流式计量</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">对外兼容标准协议，对内屏蔽多供应商与 GPU 集群；网关不生成 token，只做流式代理与调度</text>
+  <text x="50" y="92" font-size="12.5" fill="#44515E">请求主链路：流式 SSE 透传，首 token 延迟 TTFT 是最关键指标</text>
+  <rect x="40" y="102" width="140" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="102" width="140" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="110" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">客户端 / SDK</text>
+  <text x="110" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">OpenAI 兼容协议</text>
+  <rect x="210" y="102" width="170" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="210" y="102" width="170" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="295" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">接入与鉴权</text>
+  <text x="295" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">租户识别 · 配额预扣</text>
+  <line x1="183" y1="132" x2="202" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="209,132 202,128 202,136" fill="#2B3A47"/>
+  <rect x="410" y="102" width="170" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="410" y="102" width="170" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="495" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">模型路由</text>
+  <text x="495" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">策略 · 优先级 · fallback</text>
+  <line x1="383" y1="132" x2="402" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="409,132 402,128 402,136" fill="#2B3A47"/>
+  <rect x="610" y="102" width="160" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="610" y="102" width="160" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="690" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">推理集群</text>
+  <text x="690" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">batching · KV cache</text>
+  <line x1="583" y1="132" x2="602" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="609,132 602,128 602,136" fill="#2B3A47"/>
+  <rect x="800" y="102" width="150" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="800" y="102" width="150" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="875" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">流式响应</text>
+  <text x="875" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">SSE 透传 · 断线取消</text>
+  <line x1="773" y1="132" x2="792" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="799,132 792,128 792,136" fill="#2B3A47"/>
+  <text x="50" y="200" font-size="12.5" fill="#44515E">配额、计量与安全：异步旁路，不阻塞生成主链路</text>
+  <rect x="40" y="210" width="170" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="210" width="170" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="125" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">预扣 / 结算</text>
+  <text x="125" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">Redis Lua 冻结额度</text>
+  <rect x="234" y="210" width="170" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="234" y="210" width="170" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="319" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">用量事件</text>
+  <text x="319" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">requestId 幂等去重</text>
+  <line x1="213" y1="239" x2="226" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="233,239 226,234 226,244" fill="#2B3A47"/>
+  <rect x="428" y="210" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="428" y="210" width="160" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="508" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">计量与账单</text>
+  <text x="508" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">token × 价格版本</text>
+  <line x1="407" y1="239" x2="420" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="427,239 420,234 420,244" fill="#2B3A47"/>
+  <rect x="612" y="210" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="612" y="210" width="160" height="7" rx="3.5" fill="#A83226"/>
+  <text x="692" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">降级与兜底</text>
+  <text x="692" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">小模型 / 供应商切换</text>
+  <line x1="591" y1="239" x2="604" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="611,239 604,234 604,244" fill="#2B3A47"/>
+  <rect x="796" y="210" width="154" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="796" y="210" width="154" height="7" rx="3.5" fill="#A83226"/>
+  <text x="873" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">内容审核</text>
+  <text x="873" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">输入 / 输出策略</text>
+  <line x1="775" y1="239" x2="788" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="795,239 788,234 788,244" fill="#2B3A47"/>
+  <rect x="40" y="288" width="910" height="78" rx="9" fill="#F4F1E8" stroke="#B0661A" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="58" y="316" font-size="11.5" fill="#2B3A47">· 预扣按 max_tokens 估算，完成按实际 usage 多退少补；Redis 故障降级本地配额 + 事后账本，不阻塞请求</text>
+  <text x="58" y="340" font-size="11.5" fill="#2B3A47">· 流式客户端断线要向上游发 cancel 释放 GPU；已生成 token 照常计费；重试必须带幂等键，避免重复扣费</text>
+  <rect x="40" y="396" width="910" height="46" rx="10" fill="#16232E"/>
+  <text x="495" y="425" font-size="12.5" fill="#F6F1E4" text-anchor="middle">选型口诀：网关只做调度、流式代理与配额计量；GPU 排队与 batching 交给推理引擎，审核与计费走异步但可对账</text>
+</svg>

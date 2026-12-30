@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="707" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">跨进程同步：载体、崩溃语义与选型</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">进程间没有共享地址空间：锁必须在共享内存里（futex 键为 inode+offset）或由内核/文件系统中介；最关键的差异是「持锁方崩溃后锁归谁」</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① POSIX 信号量</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">实现：futex 字 + 计数；无竞争纯用户态</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">sem_open：命名，落 /dev/shm（tmpfs），</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  内核按名字索引，refcount 在引用时存活</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  不随进程退出消失：必须 sem_unlink</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">sem_init(pshared=1)：放共享内存，无名字，</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  生命周期由使用者管理</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">sem_wait/trywait/timedwait/sem_post</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">post 可信号安全（可在信号处理函数调用）</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">无 robust：持锁/拿走计数的进程死了，</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  计数不归还（语义上不像「锁」可检测）</text>
+<text x="52" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">适合：可容忍崩溃、或外部监控可重建的</text>
+<text x="52" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  计数/资源池/事件通知</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② System V 信号量与 undo</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">semget 建集合、semctl(SETVAL)、semop 操作</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">一次 semop 可原子操作集合内多个信号量</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  （POSIX 单个 sem_* 做不到跨量原子）</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">SEM_UNDO：内核在 task 的 undo 列表记账，</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  进程退出时自动反向恢复操作——崩溃友好</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">但对象本身不自动消失：需 IPC_RMID，</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  否则残留；ipcs -s / ipcrm 查看清理</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">限制：semmni/semmns/semmni 等内核参数</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">适合：老系统/数据库的集合式原子操作；</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">新代码一般用 POSIX + robust / OFD 锁</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 文件锁与共享 futex</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">flock：整文件，挂 open file description；</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  fork 后子进程共享同一把锁</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">F_SETLK POSIX 记录锁：挂进程，关任一 fd</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  释放该进程在此文件全部锁、新锁替换旧锁</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">F_OFD_SETLK：挂 OFD，修复上述坑</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">崩溃安全：进程终止内核自动释放全部文件锁，</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  /proc/locks 可查锁类型/持有者/范围</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">pthread pshared（放共享内存）：</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  底层 futex 用 inode+offset 当键，可跨进程</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  robust mutex：死亡时标记 FUTEX_OWNER_DIED，</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  下一个加锁者得 EOWNERDEAD →</text>
+<text x="820" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  pthread_mutex_consistent() 才可继续</text>
+<text x="820" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">PRIO_INHERIT → FUTEX_LOCK_PI → rt_mutex</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">选型与排障</text>
+<text x="54" y="608" font-size="15" fill="#1E2A35" text-anchor="start">• 共享内存短临界区：process-shared + robust mutex；需要优先级继承再加 PTHREAD_PRIO_INHERIT</text>
+<text x="54" y="636" font-size="15" fill="#1E2A35" text-anchor="start">• 持锁方崩溃必须自动释放、跨无亲缘进程：用文件锁（flock 整文件 / F_OFD_SETLK 字节范围锁），不要依赖共享内存里的裸 futex</text>
+<text x="54" y="664" font-size="15" fill="#1E2A35" text-anchor="start">• 原子操作多个资源（如多个计数器一起判断）：System V 信号量集合的 semop 或把状态收进一把 robust mutex</text>
+<text x="54" y="692" font-size="15" fill="#1E2A35" text-anchor="start">• 观测：ipcs -s、/dev/shm、/proc/locks、strace -e futex（FUTEX_WAIT 长挂 = 竞争/死锁）</text>
+<text x="54" y="716" font-size="14.8" fill="#3E4C59" text-anchor="start">• 常见事故：F_SETLK 被同进程其他 fd 的 close 意外解锁；sem_open 名字泄漏导致重启后状态错；robust 未 consistent 就复用数据</text>
+</svg>

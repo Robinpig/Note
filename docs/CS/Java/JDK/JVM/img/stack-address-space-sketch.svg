@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="601" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">线程栈地址空间：低地址是危险区，高地址是 stack_base；栈向低地址增长</text>
+  <text x="34" y="74" font-size="12.0" fill="#33424F" text-anchor="start">以 x86_64 Linux 默认值为例：red 1 / yellow 2 / reserved 1 / shadow 20 页（每页 4KB 口径，实际页更大时向上对齐）</text>
+  <rect x="246" y="614" width="224" height="60" rx="8" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="358.0" y="642.0" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">red zone</text>
+  <text x="358.0" y="660.0" font-size="10.4" fill="#33424F" text-anchor="middle">不可恢复溢出区</text>
+  <text x="358.0" y="674.0" font-size="10.4" fill="#33424F" text-anchor="middle">1 页 = 4KB</text>
+  <rect x="246" y="554" width="224" height="60" rx="8" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="358.0" y="582.0" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">yellow zone</text>
+  <text x="358.0" y="600.0" font-size="10.4" fill="#33424F" text-anchor="middle">可恢复溢出区</text>
+  <text x="358.0" y="614.0" font-size="10.4" fill="#33424F" text-anchor="middle">2 页 = 8KB</text>
+  <rect x="246" y="494" width="224" height="60" rx="8" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="358.0" y="522.0" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">reserved zone</text>
+  <text x="358.0" y="540.0" font-size="10.4" fill="#33424F" text-anchor="middle">@ReservedStackAccess</text>
+  <text x="358.0" y="554.0" font-size="10.4" fill="#33424F" text-anchor="middle">1 页 = 4KB</text>
+  <rect x="246" y="354" width="224" height="140" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="358.0" y="422.0" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">shadow zone（下）</text>
+  <text x="358.0" y="440.0" font-size="10.4" fill="#33424F" text-anchor="middle">bang 探测区</text>
+  <text x="358.0" y="454.0" font-size="10.4" fill="#33424F" text-anchor="middle">到 safe_limit 为止</text>
+  <rect x="246" y="214" width="224" height="140" rx="8" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="358.0" y="282.0" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">shadow zone（上）</text>
+  <text x="358.0" y="300.0" font-size="10.4" fill="#33424F" text-anchor="middle">从 safe_limit 到</text>
+  <text x="358.0" y="314.0" font-size="10.4" fill="#33424F" text-anchor="middle">成长水位</text>
+  <rect x="246" y="138" width="224" height="76" rx="8" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="358.0" y="174.0" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">frames / 未用</text>
+  <text x="358.0" y="192.0" font-size="10.4" fill="#33424F" text-anchor="middle">从 stack_base 向下</text>
+  <text x="358.0" y="206.0" font-size="10.4" fill="#33424F" text-anchor="middle">到当前水位</text>
+  <path d="M 214 188 L 214 650" stroke="#2B3A47" stroke-width="2.2" fill="none" marker-end="url(#ar)" filter="url(#rough)"/>
+  <text x="188" y="390" font-size="11.4" fill="#33424F" text-anchor="middle" font-weight="600">栈增长方向</text>
+  <text x="188" y="436" font-size="10.6" fill="#4E5D69" text-anchor="middle">（向低地址）</text>
+  <text x="62" y="154" font-size="11.4" fill="#4E5D69" text-anchor="start">高地址</text>
+  <text x="62" y="686" font-size="11.4" fill="#4E5D69" text-anchor="start">低地址</text>
+  <text x="62" y="608" font-size="11.0" fill="#4E5D69" text-anchor="start">stack_end()</text>
+  <text x="62" y="128" font-size="11.0" fill="#4E5D69" text-anchor="start">stack_base()</text>
+  <line x1="470" y1="138" x2="494" y2="138" stroke="#5B6B78" stroke-width="1.1" stroke-dasharray="4 4"/>
+  <text x="504" y="142" font-size="10.3" fill="#33424F" text-anchor="start">stack_base()：最高地址；初始 growth_watermark</text>
+  <line x1="470" y1="214" x2="494" y2="214" stroke="#5B6B78" stroke-width="1.1" stroke-dasharray="4 4"/>
+  <text x="504" y="218" font-size="10.3" fill="#33424F" text-anchor="start">growth_watermark：最近一次已 bang 到的最高 SP</text>
+  <line x1="470" y1="354" x2="494" y2="354" stroke="#5B6B78" stroke-width="1.1" stroke-dasharray="4 4"/>
+  <text x="504" y="358" font-size="10.3" fill="#33424F" text-anchor="start">safe_limit = stack_end + guard + shadow</text>
+  <line x1="470" y1="494" x2="494" y2="494" stroke="#5B6B78" stroke-width="1.1" stroke-dasharray="4 4"/>
+  <text x="504" y="498" font-size="10.3" fill="#33424F" text-anchor="start">reserved_base：stack_available(sp) 的下界</text>
+  <line x1="470" y1="554" x2="494" y2="554" stroke="#5B6B78" stroke-width="1.1" stroke-dasharray="4 4"/>
+  <text x="504" y="558" font-size="10.3" fill="#33424F" text-anchor="start">yellow_base = red_base + yellow_size</text>
+  <line x1="470" y1="614" x2="494" y2="614" stroke="#5B6B78" stroke-width="1.1" stroke-dasharray="4 4"/>
+  <text x="504" y="618" font-size="10.3" fill="#33424F" text-anchor="start">red_base = stack_end + red_size</text>
+  <line x1="470" y1="674" x2="494" y2="674" stroke="#5B6B78" stroke-width="1.1" stroke-dasharray="4 4"/>
+  <text x="504" y="678" font-size="10.3" fill="#33424F" text-anchor="start">stack_end()：最低地址；页对齐</text>
+  <line x1="246" y1="478" x2="470" y2="478" stroke="#8F2D2D" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="472" y="472" font-size="10.2" fill="#8F2D2D" text-anchor="start">stack_overflow_limit</text>
+  <text x="472" y="488" font-size="10.2" fill="#8F2D2D" text-anchor="start">= stack_end + MAX2(guard, shadow)</text>
+  <rect x="36" y="714" width="1048" height="88" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="56" y="744" font-size="11.4" fill="#33424F" text-anchor="start">读法：SP 在栈内不断向低地址移动。SP 高于 growth_watermark 时，说明这段栈已经 bang 过，入口检查可直接跳过；</text>
+  <text x="56" y="770" font-size="11.4" fill="#33424F" text-anchor="start">SP 低于 watermark 时才逐页探测，并且只有探测完仍高于 safe_limit 才更新 watermark；踩进 guard（reserved / yellow / red）由 SIGSEGV 分流。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

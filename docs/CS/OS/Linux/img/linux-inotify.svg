@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="703" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">inotify：fsnotify 钩子、事件队列与 read 交付</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">inotify 是 fsnotify 的用户态后端｜VFS 操作触发钩子 → mark 回调生成事件 → 进 group 队列（相邻同 wd/mask/name 合并）→ fd 可读 → read 拷贝到用户态</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 注册：watch → inode mark</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">inotify_init1：建 fsnotify_group + 匿名 fd，</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  记录 group-&gt;memcg（创建者的 cgroup 记账）</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">inotify_add_watch：</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  pathname 解析到 inode</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  在 group 私有 idr 里分配 wd（整型句柄）</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  分配 inotify_inode_mark（kmem_cache）</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  挂到 inode 的 fsnotify_mark_connector</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  同一 inode 重复 add = 更新 mask</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">限制（ucount，按用户计）：</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  fs.inotify.max_user_watches</text>
+<text x="52" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  fs.inotify.max_user_instances</text>
+<text x="52" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  fs.inotify.max_queued_events</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 触发：VFS 钩子到事件对象</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">VFS 在操作完成后调用 fsnotify_*：</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  create / unlink / modify / move / attrib …</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">fsnotify 遍历 inode 上所有 mark：</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  inotify → inotify_handle_inode_event</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  与 fanotify 共享同一套钩子点</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">生成 inotify_event_info：</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  wd、mask、cookie、name</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  分配记到 group-&gt;memcg</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  内存不足 → 直接排队 overflow 事件</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">inode 被删/卸载：发 IN_IGNORED</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  并清掉 wd（之后该 wd 不再有效）</text>
+<text x="436" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">IN_ONESHOT：触发一次后自动摘 mark</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 队列与 read 语义</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">group-&gt;notification_list + spinlock：</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  新事件 add_tail；q_len 达 max_events</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  时队列溢出（默认 16384）</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">溢出只排一个 FS_Q_OVERFLOW：</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  若 overflow 事件已在队列，不重复加</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">合并：只和队尾比较</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  wd + mask + name_len + name 全同才丢</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  因此是「相邻同事件去重」，不是全局</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">read(fd, buf, n)：</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  一次循环拷贝多个完整事件；</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  拿走第一批后不再等后续，返回字节数</text>
+<text x="820" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  事件之间按 struct inotify_event 对齐</text>
+<text x="820" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  缓冲不够一个事件 → EINVAL</text>
+<text x="820" y="448.6" font-size="13.6" fill="#1E2A35" text-anchor="start">poll/epoll：队列非空即 EPOLLIN</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">使用与排障要点</text>
+<text x="54" y="608" font-size="15" fill="#1E2A35" text-anchor="start">• 不递归：子目录新增不会自动带上，需要在 IN_CREATE|IN_ISDIR 时为新目录补 add_watch，并处理补挂与创建之间漏事件的竞态</text>
+<text x="54" y="636" font-size="15" fill="#1E2A35" text-anchor="start">• 事件合并：高频写同一文件只看到一条 IN_MODIFY；不能假设事件数等于操作数，要靠「扫描+事件」结合作真假判断</text>
+<text x="54" y="664" font-size="15" fill="#1E2A35" text-anchor="start">• IN_Q_OVERFLOW 表示队列丢事件，必须全量重扫目录；排查计数看 /proc/sys/fs/inotify/* 与 /proc/&lt;pid&gt;/fdinfo/&lt;ifd&gt;</text>
+<text x="54" y="692" font-size="15" fill="#1E2A35" text-anchor="start">• close(fd) 会销毁整个 group 与全部 watch；容器/K8s 里大量 watch 会撞 max_user_watches（注意是宿主机每用户上限）</text>
+<text x="54" y="716" font-size="14.8" fill="#3E4C59" text-anchor="start">• inotify 只能直接报告文件内容/属性/目录项变化，不报告「谁改了」；需要审计主体或挂载级监控时考虑 fanotify（FID/权限事件）</text>
+</svg>

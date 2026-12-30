@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="900" viewBox="0 0 1120 900" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="633" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="900" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">sender 链：先分清三个 sp，再按帧类型分派，最后由 anchor 或 C 帧把物理栈接起来</text>
+  <text x="34" y="74" font-size="12.0" fill="#33424F" text-anchor="start">sender() 返回的是下一条更老的 frame；每一跳都会广播栈水位 on_iteration，并复用同一个 RegisterMap</text>
+  <rect x="36" y="100" width="512" height="366" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 三组 sp：raw、unextended、sender</text>
+  <rect x="56" y="142" width="472" height="62" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="292.0" y="169.226" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">sp()：raw sp</text>
+  <text x="292.0" y="188.226" font-size="10.1" fill="#33424F" text-anchor="middle">帧/适配器扩展后的真实栈顶；找返回地址与保存区用它</text>
+  <rect x="56" y="216" width="472" height="74" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="292.0" y="241.77599999999998" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">unextended_sp()：调用方原始 sp</text>
+  <text x="292.0" y="260.77599999999995" font-size="10.0" fill="#33424F" text-anchor="middle">适配器可能扩展 caller 帧；OOPMap 槽编号基于扩展前的位置</text>
+  <text x="292.0" y="275.77599999999995" font-size="10.0" fill="#33424F" text-anchor="middle">所以必须单独保存这个“调用方看到的值”</text>
+  <rect x="56" y="302" width="472" height="70" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="292.0" y="325.812" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">sender_sp() 与 interpreter_frame_sender_sp()</text>
+  <text x="292.0" y="344.812" font-size="9.9" fill="#33424F" text-anchor="middle">x86：sender_sp = fp[2]（调用方 raw sp）；独立槽 fp[-1] = 调用方 unextended sp</text>
+  <text x="292.0" y="359.712" font-size="9.9" fill="#33424F" text-anchor="middle">编译帧：sender_sp = unextended_sp + _cb-&gt;frame_size()</text>
+  <text x="56" y="396" font-size="10.2" fill="#4E5D69" text-anchor="start">safe_for_sender()：fp[2] 是 sender 的 raw sp，可能不同于</text>
+  <text x="56" y="413" font-size="10.2" fill="#4E5D69" text-anchor="start">sender 的 unextended sp，因为当前帧局部变量区会把它撑开。</text>
+  <text x="56" y="430" font-size="10.2" fill="#4E5D69" text-anchor="start">frame_size()：解释器 = sender_sp - sp；编译帧 = cb-&gt;frame_size()。</text>
+  <rect x="560" y="100" width="524" height="366" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="578" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② sender() 的分派顺序（x86 / aarch64 同构）</text>
+  <rect x="578" y="140" width="488" height="38" rx="7" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="590" y="164" font-size="10.9" fill="#16232E" text-anchor="start" font-weight="600">sender_raw()</text>
+  <text x="720" y="164" font-size="10.2" fill="#33424F" text-anchor="start">每次进入先把 map-&gt;include_argument_oops 置 false</text>
+  <path d="M 822 178 L 822 185" stroke="#2B3A47" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+  <rect x="578" y="185" width="488" height="38" rx="7" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="590" y="209" font-size="10.9" fill="#16232E" text-anchor="start" font-weight="600">map-&gt;in_cont()？</text>
+  <text x="720" y="209" font-size="10.2" fill="#33424F" text-anchor="start">是 → map-&gt;stack_chunk()-&gt;sender(*this, map)</text>
+  <path d="M 822 223 L 822 230" stroke="#2B3A47" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+  <rect x="578" y="230" width="488" height="38" rx="7" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="590" y="254" font-size="10.9" fill="#16232E" text-anchor="start" font-weight="600">is_entry_frame()</text>
+  <text x="720" y="254" font-size="10.2" fill="#33424F" text-anchor="start">sender_for_entry_frame(map)：走 JavaFrameAnchor</text>
+  <path d="M 822 268 L 822 275" stroke="#2B3A47" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+  <rect x="578" y="275" width="488" height="38" rx="7" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="590" y="299" font-size="10.9" fill="#16232E" text-anchor="start" font-weight="600">is_upcall_stub_frame()</text>
+  <text x="720" y="299" font-size="10.2" fill="#33424F" text-anchor="start">sender_for_upcall_stub_frame(map)</text>
+  <path d="M 822 313 L 822 320" stroke="#2B3A47" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+  <rect x="578" y="320" width="488" height="38" rx="7" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="590" y="344" font-size="10.9" fill="#16232E" text-anchor="start" font-weight="600">is_interpreted_frame()</text>
+  <text x="720" y="344" font-size="10.2" fill="#33424F" text-anchor="start">sender_for_interpreter_frame(map)</text>
+  <path d="M 822 358 L 822 365" stroke="#2B3A47" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+  <rect x="578" y="365" width="488" height="38" rx="7" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="590" y="389" font-size="10.9" fill="#16232E" text-anchor="start" font-weight="600">_cb != nullptr</text>
+  <text x="720" y="389" font-size="10.2" fill="#33424F" text-anchor="start">sender_for_compiled_frame(map)</text>
+  <path d="M 822 403 L 822 410" stroke="#2B3A47" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+  <rect x="578" y="410" width="488" height="38" rx="7" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="590" y="434" font-size="10.9" fill="#16232E" text-anchor="start" font-weight="600">否则：C 帧</text>
+  <text x="720" y="434" font-size="10.2" fill="#33424F" text-anchor="start">frame(sender_sp(), link(), sender_pc())</text>
+  <text x="578" y="462" font-size="10.2" fill="#4E5D69" text-anchor="start">外层 sender() 额外做 StackWatermarkSet::on_iteration(thread, result)。</text>
+  <rect x="36" y="484" width="1048" height="376" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="514" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">③ entry 帧、Java→C→Java 嵌套与混合 C 帧</text>
+  <rect x="56" y="530" width="492" height="132" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="302.0" y="562.462" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">sender_for_entry_frame：从 anchor 重建调用方</text>
+  <text x="302.0" y="581.462" font-size="9.9" fill="#33424F" text-anchor="middle">entry 帧没有内存意义上的 sender，回的是 JavaCallWrapper 里 anchor：</text>
+  <text x="302.0" y="596.362" font-size="9.9" fill="#33424F" text-anchor="middle">JavaCallWrapper* jfa = entry_frame_call_wrapper()-&gt;anchor()</text>
+  <text x="302.0" y="611.262" font-size="9.9" fill="#33424F" text-anchor="middle">  jfa-&gt;make_walkable(); map-&gt;clear();</text>
+  <text x="302.0" y="626.162" font-size="9.9" fill="#33424F" text-anchor="middle">  frame fr(jfa-&gt;last_Java_sp(), jfa-&gt;last_Java_fp(), jfa-&gt;last_Java_pc())</text>
+  <text x="302.0" y="641.062" font-size="9.9" fill="#33424F" text-anchor="middle">递归终点：anchor.last_Java_sp() == nullptr（first frame）</text>
+  <rect x="56" y="678" width="492" height="160" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="302.0" y="717.012" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">JavaFrameAnchor 与反方向入口</text>
+  <text x="302.0" y="736.012" font-size="9.9" fill="#33424F" text-anchor="middle">三个字段：_last_Java_sp / _last_Java_fp / _last_Java_pc</text>
+  <text x="302.0" y="750.9119999999999" font-size="9.9" fill="#33424F" text-anchor="middle">约定：_last_Java_sp != nullptr 时其余字段必须有效</text>
+  <text x="302.0" y="765.8119999999999" font-size="9.9" fill="#33424F" text-anchor="middle">JavaThread::last_frame() = make_walkable() + pd_last_frame()</text>
+  <text x="302.0" y="780.712" font-size="9.9" fill="#33424F" text-anchor="middle">pd_last_frame() 只是把 anchor 三字段拼成 frame</text>
+  <text x="302.0" y="795.612" font-size="9.9" fill="#33424F" text-anchor="middle">entry_frame_call_wrapper 槽位随 ABI：ELF x86-64 fp[-6]、</text>
+  <text x="302.0" y="810.512" font-size="9.9" fill="#33424F" text-anchor="middle">Win64 fp[2]、aarch64 fp[-8]（由 call stub 布局决定）</text>
+  <rect x="568" y="530" width="498" height="142" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="817.0" y="567.462" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">C 帧：frame::next_frame(fr, t)</text>
+  <text x="817.0" y="586.462" font-size="9.9" fill="#33424F" text-anchor="middle">cb()-&gt;frame_size() &gt; 0 → 按普通 sender() 走</text>
+  <text x="817.0" y="601.362" font-size="9.9" fill="#33424F" text-anchor="middle">否则 → os::is_first_C_frame() / os::get_sender_for_C_frame()</text>
+  <text x="817.0" y="616.262" font-size="9.9" fill="#33424F" text-anchor="middle">警告：x86 上编译代码可能把 EBP 当普通寄存器，</text>
+  <text x="817.0" y="631.162" font-size="9.9" fill="#33424F" text-anchor="middle">看起来像不可走的 C 帧；verify_return_pc() 只信三种返回地址：</text>
+  <text x="817.0" y="646.062" font-size="9.9" fill="#33424F" text-anchor="middle">returns_to_call_stub / CodeCache::contains / Interpreter::contains</text>
+  <rect x="568" y="686" width="498" height="152" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="817.0" y="721.012" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">RegisterMap 三策略与遍历工具</text>
+  <text x="817.0" y="740.012" font-size="9.9" fill="#33424F" text-anchor="middle">UpdateMap：是否维护 callee-saved 位置</text>
+  <text x="817.0" y="754.9119999999999" font-size="9.9" fill="#33424F" text-anchor="middle">ProcessFrames：是否触发 stack watermark 屏障</text>
+  <text x="817.0" y="769.8119999999999" font-size="9.9" fill="#33424F" text-anchor="middle">WalkContinuation：是否进入堆上 chunk（h-stack）</text>
+  <text x="817.0" y="784.712" font-size="9.9" fill="#33424F" text-anchor="middle">遍历器：StackFrameStream（物理栈）/ StackChunkFrameStream（chunk）/</text>
+  <text x="817.0" y="799.612" font-size="9.9" fill="#33424F" text-anchor="middle">vframeStream（源码级帧）</text>
+  <text x="817.0" y="814.512" font-size="9.9" fill="#33424F" text-anchor="middle">线程入口：last_frame() / carrier_last_frame() / vthread_last_frame()</text>
+  <text x="34" y="884" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

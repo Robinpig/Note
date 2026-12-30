@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="312" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">hlist：哈希桶专用的单指针头链表</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜桶头只存 first（省一半）；节点 pprev 指向前驱 next 字段的地址，删除首元素无需特判</text>
+<rect x="34" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 布局：桶头轻，节点带 pprev</text>
+<text x="52" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">struct hlist_head {</text>
+<text x="52" y="185" font-size="14.6" fill="#1E2A35" text-anchor="start">  struct hlist_node *first;</text>
+<text x="52" y="210" font-size="14.6" fill="#1E2A35" text-anchor="start">};</text>
+<text x="52" y="235" font-size="14.6" fill="#1E2A35" text-anchor="start">struct hlist_node {</text>
+<text x="52" y="260" font-size="14.6" fill="#1E2A35" text-anchor="start">  struct hlist_node *next, **pprev;</text>
+<text x="52" y="285" font-size="14.6" fill="#1E2A35" text-anchor="start">};</text>
+<text x="52" y="310" font-size="14.6" fill="#1E2A35" text-anchor="start">struct hlist_head buckets[N]; // 哈希表</text>
+<text x="52" y="335" font-size="14.6" fill="#1E2A35" text-anchor="start">bucket.first → A → B → NULL</text>
+<text x="52" y="360" font-size="14.6" fill="#1E2A35" text-anchor="start">  A.pprev = &amp;bucket.first</text>
+<text x="52" y="385" font-size="14.6" fill="#1E2A35" text-anchor="start">  B.pprev = &amp;A.next</text>
+<text x="52" y="410" font-size="14.6" fill="#1E2A35" text-anchor="start">pprev 是“前一个 next 的地址”：</text>
+<text x="52" y="435" font-size="14.6" fill="#1E2A35" text-anchor="start">  node 在链中间 → &amp;prev-&gt;next</text>
+<text x="52" y="460" font-size="14.6" fill="#1E2A35" text-anchor="start">  node 是首元素 → &amp;bucket.first</text>
+<text x="52" y="485" font-size="14.6" fill="#1E2A35" text-anchor="start">hlist_unhashed(n) 看 n-&gt;pprev == NULL</text>
+<text x="52" y="510" font-size="14.6" fill="#1E2A35" text-anchor="start">空桶只需要 1 个指针；普通链表头要 2 个</text>
+<rect x="418" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 插入与删除：统一改 *pprev</text>
+<text x="436" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">hlist_add_head(n, h)：</text>
+<text x="436" y="185" font-size="14.6" fill="#1E2A35" text-anchor="start">  first = h-&gt;first;</text>
+<text x="436" y="210" font-size="14.6" fill="#1E2A35" text-anchor="start">  WRITE_ONCE(n-&gt;next, first);</text>
+<text x="436" y="235" font-size="14.6" fill="#1E2A35" text-anchor="start">  if (first) first-&gt;pprev = &amp;n-&gt;next;</text>
+<text x="436" y="260" font-size="14.6" fill="#1E2A35" text-anchor="start">  WRITE_ONCE(h-&gt;first, n);   // 发布</text>
+<text x="436" y="285" font-size="14.6" fill="#1E2A35" text-anchor="start">  n-&gt;pprev = &amp;h-&gt;first;</text>
+<text x="436" y="310" font-size="14.6" fill="#1E2A35" text-anchor="start">__hlist_del(n)：</text>
+<text x="436" y="335" font-size="14.6" fill="#1E2A35" text-anchor="start">  next = n-&gt;next;</text>
+<text x="436" y="360" font-size="14.6" fill="#1E2A35" text-anchor="start">  pprev = n-&gt;pprev;</text>
+<text x="436" y="385" font-size="14.6" fill="#1E2A35" text-anchor="start">  WRITE_ONCE(*pprev, next);</text>
+<text x="436" y="410" font-size="14.6" fill="#1E2A35" text-anchor="start">  if (next) WRITE_ONCE(next-&gt;pprev, pprev);</text>
+<text x="436" y="435" font-size="14.6" fill="#1E2A35" text-anchor="start">删除首节点：*pprev 就是 bucket.first 本身</text>
+<text x="436" y="460" font-size="14.6" fill="#1E2A35" text-anchor="start">  pprev 把“改桶头/改前驱 next”统一成一句</text>
+<text x="436" y="485" font-size="14.6" fill="#1E2A35" text-anchor="start">hlist_del 后 next=POISON1, pprev=POISON2</text>
+<text x="436" y="510" font-size="14.6" fill="#1E2A35" text-anchor="start">hlist_del_init 置 next = pprev = NULL</text>
+<rect x="802" y="96" width="364" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ hlist_nulls：用标记终止的无锁读</text>
+<text x="820" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">struct hlist_nulls_head { first; };</text>
+<text x="820" y="185" font-size="14.6" fill="#1E2A35" text-anchor="start">struct hlist_nulls_node { next, pprev; };</text>
+<text x="820" y="210" font-size="14.6" fill="#1E2A35" text-anchor="start">普通 hlist：链尾是 NULL</text>
+<text x="820" y="235" font-size="14.6" fill="#1E2A35" text-anchor="start">hlist_nulls：链尾是 NULLS_MARKER(v)</text>
+<text x="820" y="260" font-size="14.6" fill="#1E2A35" text-anchor="start">  = (1UL) | (v &lt;&lt; 1)  最低位为 1</text>
+<text x="820" y="285" font-size="14.6" fill="#1E2A35" text-anchor="start">  节点对齐到至少 2 字节，最低位 0</text>
+<text x="820" y="310" font-size="14.6" fill="#1E2A35" text-anchor="start">is_a_nulls(ptr) 用 ptr &amp; 1 判断</text>
+<text x="820" y="335" font-size="14.6" fill="#1E2A35" text-anchor="start">get_nulls_value(ptr) 取回 v</text>
+<text x="820" y="360" font-size="14.6" fill="#1E2A35" text-anchor="start">用法（如网络哈希表）：</text>
+<text x="820" y="385" font-size="14.6" fill="#1E2A35" text-anchor="start">  读者记住链尾 marker 值 v，无锁遍历</text>
+<text x="820" y="410" font-size="14.6" fill="#1E2A35" text-anchor="start">  若哈希表 resize 后该桶内容换了，</text>
+<text x="820" y="435" font-size="14.6" fill="#1E2A35" text-anchor="start">  marker 改变 → 读者发现“桶已换”重查</text>
+<text x="820" y="460" font-size="14.6" fill="#1E2A35" text-anchor="start">删除函数不保证初始化节点，不能据此判空</text>
+<rect x="34" y="524" width="1132" height="188" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="558" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">哈希表里的 hlist 使用要点</text>
+<text x="54" y="586" font-size="15.2" fill="#1E2A35" text-anchor="start">• 桶数远多于每桶元素数时 hlist 最划算：每个桶省 8 字节（64 位），十万桶就是 800 KB；代价是取尾 O(n)</text>
+<text x="54" y="612" font-size="15.2" fill="#1E2A35" text-anchor="start">• 不支持 O(1) 取尾；需要尾插或双向遍历的队列用 list_head，不要硬用 hlist</text>
+<text x="54" y="638" font-size="15.2" fill="#1E2A35" text-anchor="start">• 删除安全遍历用 hlist_for_each_entry_safe(pos, n, head, member)：循环开始前先存 next；普通 hlist_for_each_entry 删除当前节点会踩 poison</text>
+<text x="54" y="664" font-size="15.2" fill="#1E2A35" text-anchor="start">• RCU 场景用 hlist_del_init_rcu / hlist_add_head_rcu + hlist_for_each_entry_rcu；hlist_nulls 的读写协议要求读者校验 marker，不能只比较 name</text>
+<text x="54" y="690" font-size="15.2" fill="#1E2A35" text-anchor="start">• 典型用户：dentry 哈希表、netfilter 连接表、网络协议栈的 ehash 桶、pid 哈希；hlist_bl 还带位锁用于 dcache</text>
+</svg>

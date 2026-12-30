@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="702" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">Nix：内容寻址 store 与可复现构建</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Nix 包管理器｜所有产物落 /nix/store/&lt;hash&gt;-&lt;name&gt;-&lt;version&gt;；derivation 描述输入与构建步骤；profile 通过符号链接切换环境</text>
+<rect x="34" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① Store 与 derivation</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">/nix/store/ 是唯一安装位置：</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  &lt;hash&gt;-&lt;name&gt;-&lt;version&gt;</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  哈希由输入（源码/依赖/构建参数）得出；</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  同一 store path 内容完全一致，可共享</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">每个包引用依赖的绝对 store 路径，</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  升级库不会影响旧程序</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">.drv（derivation）是构建计划：</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  输入源码、依赖、构建脚本、环境变量</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  nix show-derivation / nix derivation show</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">sandbox 中构建（bubblewrap/namespace），</text>
+<text x="52" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  无网络、只读输入、可复现</text>
+<text x="52" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">产物多用户共享：nix-daemon 派发构建</text>
+<rect x="418" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② Profile、GC 与缓存</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">profile = 一组指向 store 的符号链接：</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  ~/.nix-profile、/run/current-system</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  nix profile install / nix-env -iA</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  切换后旧版本仍在 store，可回滚</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">GC 回收未被引用的路径：</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  根：profile、运行中进程、systemd、GC roots</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  nix-collect-garbage -d 清旧 profile 代际</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  也可 rm 单个链接后触发 GC</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">binary cache（substituter）：</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  cache.nixos.org 直接下载构建产物</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  nix.settings.substituters / trusted-public-keys</text>
+<text x="436" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  nix copy --to s3://... 自建缓存</text>
+<text x="436" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">离线/内网环境搭 cache 是落地关键</text>
+<rect x="802" y="96" width="364" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ Flakes 与开发环境</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">flake.nix 声明 inputs + outputs：</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  inputs.nixpkgs.url = github:...</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  flake.lock 锁定每个 input 的 revision/hash</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">nix build .#pkg / nix run .#pkg</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">nix develop：进入 devShell（gcc、go、python…）</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  代替 venv/asdf，进 CI 可复现</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">nix shell nixpkgs#jq：临时把包加入 PATH</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">nix profile add nixpkgs#ripgrep：持久安装</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">NixOS：整系统由 configuration.nix 描述，</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  /run/current-system 指向当前代际，</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  nixos-rebuild switch --rollback 回滚</text>
+<text x="820" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">home-manager 管理用户 dotfiles/包</text>
+<text x="820" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">无需 NixOS 也可用：任意 Linux/macOS 安装</text>
+<rect x="34" y="536" width="1132" height="188" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="568" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">易错点</text>
+<text x="54" y="598" font-size="15" fill="#1E2A35" text-anchor="start">• 磁盘涨满多数是旧代际/未回收 GC roots：nix-collect-garbage -d；nix store gc --dry-run 先看能删多少</text>
+<text x="54" y="626" font-size="15" fill="#1E2A35" text-anchor="start">• 不要手改 /nix/store 内容或权限；路径哈希与内容/Linux 构建环境绑定（非 NixOS 安装靠 nix-daemon sandbox）</text>
+<text x="54" y="654" font-size="15" fill="#1E2A35" text-anchor="start">• 报 hash mismatch / 403 多半是 substituter 未配置或缓存缺包；检查 nix.conf 与 flake.lock 是否更新</text>
+<text x="54" y="682" font-size="15" fill="#1E2A35" text-anchor="start">• 构建需要网络时在 derivation 内用 fetchurl/fetchgit 固定源码 hash，而不是在 builder 里 curl（sandbox 无网络）</text>
+<text x="54" y="706" font-size="14.8" fill="#3E4C59" text-anchor="start">• 与容器互补：Nix 管包/开发环境的确定性，容器管进程与隔离；两者组合可做极简可复现镜像</text>
+</svg>

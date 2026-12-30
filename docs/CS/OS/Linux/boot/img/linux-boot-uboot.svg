@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="501" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">U-Boot 启动链路：从 BootROM 到交出控制权给内核</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">嵌入式 Linux 引导｜U-Boot 是 BootROM 与内核之间的加载器：初始化 DRAM/时钟、加载镜像、准备 bootargs 与设备树，再跳转内核入口</text>
+<rect x="34" y="96" width="362" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 上电到 U-Boot proper</text>
+<text x="52" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">1. SoC BootROM 按启动介质顺序找头</text>
+<text x="52" y="182.4" font-size="13.8" fill="#1E2A35" text-anchor="start">   （eMMC/SD/NAND/SPI NOR/USB/网口）</text>
+<text x="52" y="204.8" font-size="13.8" fill="#1E2A35" text-anchor="start">2. 若 U-Boot 体积超 SRAM，先跑 SPL/TPL：</text>
+<text x="52" y="227.2" font-size="13.8" fill="#1E2A35" text-anchor="start">   - 初始化最小时钟、串口、DRAM</text>
+<text x="52" y="249.6" font-size="13.8" fill="#1E2A35" text-anchor="start">   - 从介质加载 U-Boot proper 到 DRAM</text>
+<text x="52" y="272" font-size="13.8" fill="#1E2A35" text-anchor="start">3. U-Boot proper 重定位到 DRAM 高位，</text>
+<text x="52" y="294.4" font-size="13.8" fill="#1E2A35" text-anchor="start">   初始化驱动模型、串口、MMC/网络</text>
+<text x="52" y="316.8" font-size="13.8" fill="#1E2A35" text-anchor="start">4. 读环境变量（env），执行 bootcmd</text>
+<text x="52" y="339.2" font-size="13.8" fill="#1E2A35" text-anchor="start">5. 常由 distro boot 扫描启动介质：</text>
+<text x="52" y="361.6" font-size="13.8" fill="#1E2A35" text-anchor="start">   extlinux/extlinux.conf、boot.scr、</text>
+<text x="52" y="384" font-size="13.8" fill="#1E2A35" text-anchor="start">   EFI 分区、PXE/TFTP</text>
+<text x="52" y="406.4" font-size="13.8" fill="#1E2A35" text-anchor="start">产物：arch/arm/dts 的 board defconfig</text>
+<text x="52" y="428.8" font-size="13.8" fill="#1E2A35" text-anchor="start">编译：make &lt;board&gt;_defconfig &amp;&amp; make</text>
+<rect x="418" y="96" width="362" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 加载内核与设备树</text>
+<text x="436" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">常见镜像格式：</text>
+<text x="436" y="182.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  Image / Image.gz      ARM64 原始内核</text>
+<text x="436" y="204.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  Image + DTB          分离文件</text>
+<text x="436" y="227.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  FIT image (.itb)     镜像+DTB+initrd+签名</text>
+<text x="436" y="249.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  zImage / uImage      传统 ARM/uImage 头</text>
+<text x="436" y="272" font-size="13.8" fill="#1E2A35" text-anchor="start">加载命令：</text>
+<text x="436" y="294.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  booti &lt;addr&gt; - &lt;dtb&gt;  ARM64 内核+initrd</text>
+<text x="436" y="316.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  bootm &lt;fit_addr&gt;      解析 FIT 镜像</text>
+<text x="436" y="339.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  bootz &lt;addr&gt; ...      ARM32 zImage</text>
+<text x="436" y="361.6" font-size="13.8" fill="#1E2A35" text-anchor="start">FIT 由 mkimage 打包、节点含 hash/sig，</text>
+<text x="436" y="384" font-size="13.8" fill="#1E2A35" text-anchor="start">  U-Boot 校验通过后才跳转（secure boot）</text>
+<text x="436" y="406.4" font-size="13.8" fill="#1E2A35" text-anchor="start">initrd/initramfs 地址与大小通过</text>
+<text x="436" y="428.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  bootargs/reg 属性或 booti 参数传入</text>
+<rect x="802" y="96" width="364" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 内核启动参数与环境</text>
+<text x="820" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">bootargs 常用：</text>
+<text x="820" y="182.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  console=ttyS0,115200  earlycon</text>
+<text x="820" y="204.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  root=/dev/mmcblk0p2 rootwait rw</text>
+<text x="820" y="227.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  rootfstype=ext4  init=/sbin/init</text>
+<text x="820" y="249.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  loglevel=7  initcall_debug</text>
+<text x="820" y="272" font-size="13.8" fill="#1E2A35" text-anchor="start">  mem=...  cma=...  audit=0</text>
+<text x="820" y="294.4" font-size="13.8" fill="#1E2A35" text-anchor="start">环境变量：bootcmd / bootargs / fdtfile /</text>
+<text x="820" y="316.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  kernel_addr_r / ramdisk_addr_r / fdt_addr_r</text>
+<text x="820" y="339.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  /dev/uboot-env 的 saveenv 写回持久介质</text>
+<text x="820" y="361.6" font-size="13.8" fill="#1E2A35" text-anchor="start">典型环境流程：</text>
+<text x="820" y="384" font-size="13.8" fill="#1E2A35" text-anchor="start">  setenv bootargs ...; setenv bootcmd ...</text>
+<text x="820" y="406.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  saveenv ; reset</text>
+<text x="820" y="428.8" font-size="13.8" fill="#1E2A35" text-anchor="start">调试：U-Boot 命令行 dhcp/tftp、</text>
+<text x="820" y="451.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  ping、mmc list、fdt print /chosen</text>
+<rect x="34" y="536" width="1132" height="188" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="568" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">读图要点</text>
+<text x="54" y="598" font-size="15" fill="#1E2A35" text-anchor="start">• U-Boot 只负责“把内核搬到 RAM、把设备树与命令行摆好、跳到入口”，不负责 Linux 内部初始化</text>
+<text x="54" y="626" font-size="15" fill="#1E2A35" text-anchor="start">• ARM64 跳转约定：把 DTB 地址放 x0 寄存器（不是通过 ABI 传参），内核 head.S 用 x21 暂存后写入 __fdt_pointer</text>
+<text x="54" y="654" font-size="15" fill="#1E2A35" text-anchor="start">• ATF/TEE（secure monitor）通常位于 U-Boot 与内核之间：U-Boot 以 SMC 进入 EL3 固件，再由固件降权跳到内核 EL1</text>
+<text x="54" y="682" font-size="15" fill="#1E2A35" text-anchor="start">• 镜像要匹配板级 DTB；DTB 不对会出现 earlycon 无输出、root 找不到设备、驱动 probe 失败</text>
+<text x="54" y="706" font-size="14.8" fill="#3E4C59" text-anchor="start">• 排查顺序：串口是否出 U-Boot 提示 → env/bootcmd 是否正确 → Image/DTB 地址与校验 → earlycon 内核日志</text>
+</svg>

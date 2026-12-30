@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="880" viewBox="0 0 1120 880" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="682" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="880" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.0" fill="#16232E" text-anchor="start" font-weight="700">Parallel Young GC：全员在安全点停住，多个 worker 各拿 PromotionManager 并行复制，最后按成功失败分流</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">入口是 collect_at_safepoint(false)：PSScavenge::invoke；promotion failure 返回 false 时由 collect_at_safepoint 升级为 Full GC</text>
+  <rect x="36" y="100" width="1048" height="356" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 一次 PSScavenge 的相位顺序</text>
+  <rect x="56" y="138" width="238" height="104" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="175.0" y="172.03799999999998" font-size="10.9" fill="#16232E" text-anchor="middle" font-weight="600">0. 安全点与准入</text>
+  <text x="175.0" y="191.03799999999998" font-size="9.3" fill="#33424F" text-anchor="middle">VMThread 在安全点进入</text>
+  <text x="175.0" y="205.338" font-size="9.3" fill="#33424F" text-anchor="middle">should_attempt_scavenge</text>
+  <text x="175.0" y="219.63799999999998" font-size="9.3" fill="#33424F" text-anchor="middle">GCLocker / to-space 非空检查</text>
+  <path d="M 294 190 L 308 190" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="308" y="138" width="238" height="104" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="427.0" y="172.03799999999998" font-size="10.9" fill="#16232E" text-anchor="middle" font-weight="600">1. 准备堆可解析</text>
+  <text x="427.0" y="191.03799999999998" font-size="9.3" fill="#33424F" text-anchor="middle">ensure_parsability(true) 退役 TLAB</text>
+  <text x="427.0" y="205.338" font-size="9.3" fill="#33424F" text-anchor="middle">to-space 必须为空并 clear</text>
+  <text x="427.0" y="219.63799999999998" font-size="9.3" fill="#33424F" text-anchor="middle">记录 pre_gc_values / 重置 survivor_overflow</text>
+  <path d="M 546 190 L 560 190" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="560" y="138" width="238" height="104" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="679.0" y="172.03799999999998" font-size="10.9" fill="#16232E" text-anchor="middle" font-weight="600">2. Scavenge 根与对象图</text>
+  <text x="679.0" y="191.03799999999998" font-size="9.3" fill="#33424F" text-anchor="middle">ScavengeRootsTask 并行</text>
+  <text x="679.0" y="205.338" font-size="9.3" fill="#33424F" text-anchor="middle">worker 从根开始复制并压栈</text>
+  <text x="679.0" y="219.63799999999998" font-size="9.3" fill="#33424F" text-anchor="middle">抽干本地栈 + steal_work</text>
+  <path d="M 798 190 L 812 190" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="812" y="138" width="238" height="104" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="931.0" y="172.03799999999998" font-size="10.9" fill="#16232E" text-anchor="middle" font-weight="600">3. Reference / Weak</text>
+  <text x="931.0" y="191.03799999999998" font-size="9.3" fill="#33424F" text-anchor="middle">ReferenceProcessor 处理发现的引用</text>
+  <text x="931.0" y="205.338" font-size="9.3" fill="#33424F" text-anchor="middle">WeakProcessor::weak_oops_do</text>
+  <text x="931.0" y="219.63799999999998" font-size="9.3" fill="#33424F" text-anchor="middle">期间仍可能复制对象</text>
+  <rect x="56" y="278" width="238" height="108" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="175.0" y="314.038" font-size="10.9" fill="#16232E" text-anchor="middle" font-weight="600">4. post_scavenge</text>
+  <text x="175.0" y="333.038" font-size="9.3" fill="#33424F" text-anchor="middle">flush 所有 PromotionLAB</text>
+  <text x="175.0" y="347.338" font-size="9.3" fill="#33424F" text-anchor="middle">返回 promotion_failure_occurred</text>
+  <text x="175.0" y="361.63800000000003" font-size="9.3" fill="#33424F" text-anchor="middle">释放 promotion 栈</text>
+  <rect x="308" y="278" width="238" height="108" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="427.0" y="306.888" font-size="10.9" fill="#16232E" text-anchor="middle" font-weight="600">5a. 成功：收尾与适应</text>
+  <text x="427.0" y="325.888" font-size="9.3" fill="#33424F" text-anchor="middle">from/eden clear → swap_spaces</text>
+  <text x="427.0" y="340.188" font-size="9.3" fill="#33424F" text-anchor="middle">更新 survived / promoted 均值</text>
+  <text x="427.0" y="354.488" font-size="9.3" fill="#33424F" text-anchor="middle">若开自适应：调 survivor、阈值、Eden</text>
+  <text x="427.0" y="368.788" font-size="9.3" fill="#33424F" text-anchor="middle">resize_all_tlabs</text>
+  <rect x="560" y="278" width="238" height="108" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="679.0" y="314.038" font-size="10.9" fill="#16232E" text-anchor="middle" font-weight="600">5b. 失败：回滚标记</text>
+  <text x="679.0" y="333.038" font-size="9.3" fill="#33424F" text-anchor="middle">clean_up_failed_promotion</text>
+  <text x="679.0" y="347.338" font-size="9.3" fill="#33424F" text-anchor="middle">恢复 preserved_marks</text>
+  <text x="679.0" y="361.63800000000003" font-size="9.3" fill="#33424F" text-anchor="middle">invoke 返回 false</text>
+  <rect x="812" y="278" width="238" height="108" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="931.0" y="314.038" font-size="10.9" fill="#16232E" text-anchor="middle" font-weight="600">6. 升级 Full GC</text>
+  <text x="931.0" y="333.038" font-size="9.3" fill="#33424F" text-anchor="middle">collect_at_safepoint 调</text>
+  <text x="931.0" y="347.338" font-size="9.3" fill="#33424F" text-anchor="middle">PSParallelCompact::invoke</text>
+  <text x="931.0" y="361.63800000000003" font-size="9.3" fill="#33424F" text-anchor="middle">整个堆做一次完全压缩</text>
+  <path d="M 931 242 L 931 260 L 175 260 L 175 274" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 294 332 L 304 332" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <path d="M 175 386 L 175 400 L 679 400 L 679 390" stroke="#2B3A47" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <path d="M 798 332 L 808 332" stroke="#2B3A47" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="238" y="420" font-size="9.2" fill="#2F6B4F" text-anchor="middle" font-weight="600">成功 → swap</text>
+  <text x="440" y="420" font-size="9.2" fill="#8F2D2D" text-anchor="middle" font-weight="600">失败 → 恢复 mark → 升级 Full</text>
+  <text x="56" y="440" font-size="10.3" fill="#33424F" text-anchor="start">左两行是公共相位；第 4 步之后按 post_scavenge 返回值分成两条路：成功只交换 survivor 并做自适应，失败则恢复对象头后把这次 minor 升级为 full。</text>
+  <rect x="36" y="480" width="1048" height="320" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="510" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 根从哪里来、worker 怎么并行</text>
+  <rect x="56" y="522" width="238" height="174" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="175.0" y="577.02" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">old → young 卡片表</text>
+  <text x="175.0" y="596.02" font-size="9.2" fill="#33424F" text-anchor="middle">card_table()-&gt;scavenge_contents_parallel(</text>
+  <text x="175.0" y="610.22" font-size="9.2" fill="#33424F" text-anchor="middle">  start_array, old_gen-&gt;bottom(), _gen_top,</text>
+  <text x="175.0" y="624.42" font-size="9.2" fill="#33424F" text-anchor="middle">  pm, worker_id, active_workers)</text>
+  <text x="175.0" y="638.62" font-size="9.2" fill="#33424F" text-anchor="middle">只扫老年代在 GC 开始前的 top 以内</text>
+  <text x="175.0" y="652.8199999999999" font-size="9.2" fill="#33424F" text-anchor="middle">避免扫到本次 promotion 刚产生的新对象</text>
+  <rect x="308" y="522" width="238" height="174" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="427.0" y="591.22" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">VM / 线程根</text>
+  <text x="427.0" y="610.22" font-size="9.2" fill="#33424F" text-anchor="middle">scavenge_roots_work 按 ParallelRootType 领取</text>
+  <text x="427.0" y="624.4200000000001" font-size="9.2" fill="#33424F" text-anchor="middle">线程根走 Threads::possibly_parallel_</text>
+  <text x="427.0" y="638.62" font-size="9.2" fill="#33424F" text-anchor="middle">threads_do；每个 worker 处理领到的根闭包</text>
+  <rect x="560" y="522" width="238" height="174" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="679.0" y="591.22" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">OopStorage 强根</text>
+  <text x="679.0" y="610.22" font-size="9.2" fill="#33424F" text-anchor="middle">_oop_storage_strong_par_state.oops_do</text>
+  <text x="679.0" y="624.4200000000001" font-size="9.2" fill="#33424F" text-anchor="middle">用 PSScavengeRootsClosure 复制并压栈</text>
+  <text x="679.0" y="638.62" font-size="9.2" fill="#33424F" text-anchor="middle">压完 drain_stacks(false)</text>
+  <rect x="812" y="522" width="238" height="174" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="931.0" y="584.12" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">work stealing</text>
+  <text x="931.0" y="603.12" font-size="9.2" fill="#33424F" text-anchor="middle">每个 worker 一个 PSPromotionManager</text>
+  <text x="931.0" y="617.32" font-size="9.2" fill="#33424F" text-anchor="middle">_claimed_stack_depth 是 LIFO 扫描栈</text>
+  <text x="931.0" y="631.52" font-size="9.2" fill="#33424F" text-anchor="middle">本地队列耗尽就 steal_work(_terminator)</text>
+  <text x="931.0" y="645.72" font-size="9.2" fill="#33424F" text-anchor="middle">从别的 worker 队列尾偷任务</text>
+  <text x="56" y="728" font-size="10.5" fill="#33424F" text-anchor="start">对象复制入口是 copy_and_push_safe_barrier：load 引用字段 → copy_to_survivor_space → 写回新地址；若字段位置在老年代而新对象仍在年轻代，顺手把该字段所在卡片标脏。</text>
+  <text x="56" y="756" font-size="10.1" fill="#4E5D69" text-anchor="start">局部处理顺序是深度优先（LIFO 栈），跨线程才靠 steal 队列；这就是“PS 扫描偏 DFS”的源码来源。ParNew 是独立实现，不在 ParallelScavengeHeap 体系内。</text>
+  <text x="34" y="864" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

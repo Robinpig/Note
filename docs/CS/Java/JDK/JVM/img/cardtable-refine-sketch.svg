@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="850" viewBox="0 0 1120 850" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="665" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="850" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.0" fill="#16232E" text-anchor="start" font-weight="700">脏卡扫描与 G1 精炼：卡表只是粗筛和变更日志，G1 还要把脏卡里的跨 region 引用精炼进目标 RSet</text>
+  <text x="34" y="74" font-size="11.7" fill="#33424F" text-anchor="start">Serial / Parallel 卡表就是记忆集；Shenandoah 用双表避开并发扫描与清理冲突；G1 的 RSet 才是持久反向索引</text>
+  <rect x="36" y="100" width="1048" height="330" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 四类收集器怎么扫脏卡</text>
+  <rect x="56" y="146" width="496" height="118" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="72" y="172" font-size="11.8" fill="#16232E" text-anchor="start" font-weight="700">Serial：CardTableRS</text>
+  <text x="72" y="194" font-size="9.8" fill="#33424F" text-anchor="start">卡表即 RSet，scavenge 末尾 scan_old_to_young_refs</text>
+  <text x="72" y="210" font-size="9.8" fill="#33424F" text-anchor="start">find_first_dirty_card 按机器字跳 8 张 clean</text>
+  <text x="72" y="226" font-size="9.8" fill="#33424F" text-anchor="start">find_first_clean_card 处理整对象跨卡</text>
+  <text x="72" y="242" font-size="9.8" fill="#33424F" text-anchor="start">边扫边清，刻意不清尾卡 clear_limit_card</text>
+  <rect x="572" y="146" width="496" height="118" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="172" font-size="11.8" fill="#16232E" text-anchor="start" font-weight="700">Parallel：PSCardTable</text>
+  <text x="588" y="194" font-size="9.8" fill="#33424F" text-anchor="start">num_cards_in_stripe=128 条带化切分</text>
+  <text x="588" y="210" font-size="9.8" fill="#33424F" text-anchor="start">preprocess_card_table_parallel 先把 imprecise</text>
+  <text x="588" y="226" font-size="9.8" fill="#33424F" text-anchor="start">跨卡脏标记复制到条带首卡</text>
+  <text x="588" y="242" font-size="9.8" fill="#33424F" text-anchor="start">PSStripeShadowCardTable 减少条带边界伪共享</text>
+  <rect x="56" y="278" width="496" height="118" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="72" y="304" font-size="11.8" fill="#16232E" text-anchor="start" font-weight="700">Shenandoah：双卡表</text>
+  <text x="72" y="326" font-size="9.8" fill="#33424F" text-anchor="start">_read_byte_map 供并发扫描</text>
+  <text x="72" y="342" font-size="9.8" fill="#33424F" text-anchor="start">_write_byte_map 供 mutator 屏障写</text>
+  <text x="72" y="358" font-size="9.8" fill="#33424F" text-anchor="start">init_mark 时复制并清写表</text>
+  <text x="72" y="374" font-size="9.8" fill="#33424F" text-anchor="start">swap_read_and_write_tables() 切换</text>
+  <rect x="572" y="278" width="496" height="118" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="304" font-size="11.8" fill="#16232E" text-anchor="start" font-weight="700">G1：粗筛 + RSet</text>
+  <text x="588" y="326" font-size="9.8" fill="#33424F" text-anchor="start">后屏障先过滤同 region / null / young</text>
+  <text x="588" y="342" font-size="9.8" fill="#33424F" text-anchor="start">跨 region 且 old 卡 → 标脏 + 入脏卡队列</text>
+  <text x="588" y="358" font-size="9.8" fill="#33424F" text-anchor="start">并发精炼线程 refine_card_concurrently</text>
+  <text x="588" y="374" font-size="9.8" fill="#33424F" text-anchor="start">把跨 region 引用写进目标 region 的 RSet</text>
+  <rect x="36" y="454" width="1048" height="338" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="484" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② G1：从一次引用写到 RSet，再到回收</text>
+  <text x="56" y="502" font-size="11.0" fill="#16232E" text-anchor="start" font-weight="700">G1 卡值：</text>
+  <rect x="140" y="484" width="126" height="26" rx="6" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.2"/>
+  <text x="203" y="502" font-size="9.4" fill="#16232E" text-anchor="middle" font-weight="600">0xFF clean</text>
+  <rect x="278" y="484" width="126" height="26" rx="6" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.2"/>
+  <text x="341" y="502" font-size="9.4" fill="#16232E" text-anchor="middle" font-weight="600">0x00 dirty</text>
+  <rect x="416" y="484" width="126" height="26" rx="6" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.2"/>
+  <text x="479" y="502" font-size="9.4" fill="#16232E" text-anchor="middle" font-weight="600">0x01 already_scanned</text>
+  <rect x="554" y="484" width="126" height="26" rx="6" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.2"/>
+  <text x="617" y="502" font-size="9.4" fill="#16232E" text-anchor="middle" font-weight="600">0x02 young_gen</text>
+  <rect x="56" y="532" width="210" height="104" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="161.0" y="558.52" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">mutator 后屏障</text>
+  <text x="161.0" y="577.52" font-size="9.5" fill="#33424F" text-anchor="middle">source/target 同 region？→ skip</text>
+  <text x="161.0" y="592.02" font-size="9.5" fill="#33424F" text-anchor="middle">new_val == null？→ skip</text>
+  <text x="161.0" y="606.52" font-size="9.5" fill="#33424F" text-anchor="middle">卡 == young_gen(0x02)？→ skip</text>
+  <text x="161.0" y="621.02" font-size="9.5" fill="#33424F" text-anchor="middle">否则 → 慢路径</text>
+  <path d="M 266 584 L 288 584" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="292" y="532" width="224" height="104" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="404.0" y="551.27" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">慢路径标脏 + 入队</text>
+  <text x="404.0" y="570.27" font-size="9.5" fill="#33424F" text-anchor="middle">OrderAccess::storeload()</text>
+  <text x="404.0" y="584.77" font-size="9.5" fill="#33424F" text-anchor="middle">if *byte != 0x00:</text>
+  <text x="404.0" y="599.27" font-size="9.5" fill="#33424F" text-anchor="middle">  *byte = 0x00</text>
+  <text x="404.0" y="613.77" font-size="9.5" fill="#33424F" text-anchor="middle">  enqueue 到线程本地</text>
+  <text x="404.0" y="628.27" font-size="9.5" fill="#33424F" text-anchor="middle">  G1DirtyCardQueue</text>
+  <path d="M 516 584 L 538 584" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="542" y="532" width="228" height="104" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="656.0" y="558.52" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">并发精炼线程</text>
+  <text x="656.0" y="577.52" font-size="9.5" fill="#33424F" text-anchor="middle">从 G1DirtyCardQueueSet 取卡</text>
+  <text x="656.0" y="592.02" font-size="9.5" fill="#33424F" text-anchor="middle">refine_card_concurrently(card, worker)</text>
+  <text x="656.0" y="606.52" font-size="9.5" fill="#33424F" text-anchor="middle">扫描卡内对象、过滤同 region</text>
+  <text x="656.0" y="621.02" font-size="9.5" fill="#33424F" text-anchor="middle">把跨 region 引用写入目标 RSet</text>
+  <path d="M 770 584 L 792 584" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="796" y="532" width="268" height="104" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="930.0" y="558.52" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">目标 region 的 RSet</text>
+  <text x="930.0" y="577.52" font-size="9.5" fill="#33424F" text-anchor="middle">每 region 一份“谁引用了我”的反向索引</text>
+  <text x="930.0" y="592.02" font-size="9.5" fill="#33424F" text-anchor="middle">回收该 region 时只读它的 RSet 找根</text>
+  <text x="930.0" y="606.52" font-size="9.5" fill="#33424F" text-anchor="middle">不必扫整个堆</text>
+  <text x="930.0" y="621.02" font-size="9.5" fill="#33424F" text-anchor="middle">RSet 正确性由卡表 + 精炼保证</text>
+  <text x="56" y="674" font-size="10.4" fill="#33424F" text-anchor="start">疏散阶段：卡表还被借来汇总待扫卡，并用 0x01 already_scanned 记录“本轮已扫”，避免增量疏散重复扫描。</text>
+  <text x="56" y="700" font-size="10.4" fill="#33424F" text-anchor="start">清理阶段：只把已回收 region 的卡表整段清空（G1ClearCardTableTask，阶段 ClearCardTable），按每 worker 一百万张卡切块。</text>
+  <text x="56" y="726" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">分工：卡表 = 粗筛 + 变更日志（全局一张，可丢失）；RSet = 持久化反向索引（每 region 一份，不能丢）；两者之间靠脏卡队列与并发精炼连接。</text>
+  <text x="56" y="754" font-size="10.1" fill="#4E5D69" text-anchor="start">JDK 25 的 G1 仍保留 mutator 脏卡队列 + 并发精炼；后续版本才转向并发清扫卡表，但“卡表粗筛、RSet 持久索引”的分工不变。</text>
+  <text x="34" y="834" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="704" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">用户态运行时与内核任务：1:1 与 M:N 的分界</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">clone 建任务、futex 睡眠唤醒、epoll 等 IO、信号做抢占与异常：语言运行时把 N 个用户实体映射到 M 个内核 task_struct，调度在两层分别发生</text>
+<rect x="34" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 内核任务的创建</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">pthread_create → clone3，flags 共享：</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  CLONE_VM | CLONE_FS | CLONE_FILES</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  CLONE_SIGHAND | CLONE_THREAD</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  CLONE_SETTLS / SETTID / CHILD_CLEARTID</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">同一线程组共享 tgid（getpid），</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  各自有 tid（gettid）= 内核调度实体</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">Go：runtime 直接 raw clone 建 M，</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  绕过 glibc 的信号/栈习惯</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">JVM：os::create_thread → pthread_create</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">内核 /proc/&lt;pid&gt;/task/&lt;tid&gt; 能看到所有</text>
+<text x="52" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  运行时线程，GC/编译线程也不例外</text>
+<rect x="418" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 阻塞与唤醒的桥：futex/epoll</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">无竞争在用户态：原子 CAS 改锁字</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">需要睡眠：</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  futex_wait → 挂等待队列 TASK_INTERRUPTIBLE</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  futex_wake → 从队列唤醒</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">Java LockSupport.park / Park / AQS</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  与 Go sync.Mutex 慢路径都走它</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">IO：</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  Java NIO Selector / Go netpoller → epoll</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  G park 时纯用户态保存上下文；</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  epoll 回调用 goready 把 G 放回运行队列</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">阻塞式 API 只是运行时帮你 park</text>
+<rect x="802" y="96" width="364" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 调度与抢占的两层</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">内核层：EEVDF 只看 task（M / 平台线程）</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  nice 调权重，不决定协程顺序</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">用户层：</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  Go 的 P + 本地/全局队列 + work stealing</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  gogo/gopark ≈ 上下文切换（换寄存器/栈）</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  异步抢占：SIGURG 打断长时间运行的 G</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">Java 虚拟线程：</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  carrier（ForkJoinPool）跑多个 VThread</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  阻塞时 unmount：栈帧复制到堆，</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  不阻塞 carrier，也不进内核</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">信号：JVM 用 SIGSEGV 翻译空指针、</text>
+<text x="820" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  -Xrs 关部分处理；Go 用 SIGURG 抢占</text>
+<rect x="34" y="536" width="1132" height="192" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="568" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">代价与观测</text>
+<text x="54" y="598" font-size="15" fill="#1E2A35" text-anchor="start">• 平台线程：内核上下文切换 + 固定大栈（-Xss 约 1MB），数量上到万级内存与调度就吃紧</text>
+<text x="54" y="626" font-size="15" fill="#1E2A35" text-anchor="start">• 协程：用户态切换 + 小栈（Go 2KB 起按需扩缩）；但一次阻塞 syscall 会占住整个 M，可能新建 M 兜底</text>
+<text x="54" y="654" font-size="15" fill="#1E2A35" text-anchor="start">• 观测：内核看 ps -T / top -H / /proc/&lt;pid&gt;/task；JVM 用 jstack / jcmd Thread.print；Go 用 pprof goroutine 与 GOTRACEBACK</text>
+<text x="54" y="682" font-size="15" fill="#1E2A35" text-anchor="start">• 别把 GOMAXPROCS 当线程数：它是 P 的数量；阻塞 M 数可以远超它，M 会随阻塞 syscall 动态增加</text>
+<text x="54" y="706" font-size="14.8" fill="#3E4C59" text-anchor="start">• 同一进程里多个运行时/原生线程共用 tgid 与 mm，pthread 的取消、信号处理、fork 安全性都要按进程整体考虑</text>
+</svg>

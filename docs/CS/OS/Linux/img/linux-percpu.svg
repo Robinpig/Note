@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="602" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">per-CPU 变量：把数据切成每核一份，让竞争消失</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜链接期 .data..percpu 段 + 运行期每一份副本；__per_cpu_offset[cpu] 完成地址换算，动态分配走 pcpu_alloc</text>
+<rect x="34" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 静态定义与地址换算</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">DEFINE_PER_CPU(int, counter);</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  → 编译进 .data..percpu 段</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  （链接符号 __per_cpu_start/_end）</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">启动时为每个 CPU 分配一份副本：</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  setup_per_cpu_areas()</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  __per_cpu_offset[cpu] 记录偏移</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">访问本 CPU 副本：</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  this_cpu_read(counter)</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  get_cpu_var(counter); ... put_cpu_var</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">访问指定 CPU 副本：</text>
+<text x="52" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  per_cpu(counter, cpu)</text>
+<text x="52" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  per_cpu_ptr(ptr, cpu)</text>
+<text x="52" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">底层：SHIFT_PERCPU_PTR(ptr, offset)</text>
+<text x="52" y="448.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  + RELOC_HIDE 防止编译器优化地址</text>
+<text x="52" y="470.8" font-size="13.6" fill="#1E2A35" text-anchor="start">x86-64 常用 GS 段基址指向本核副本</text>
+<rect x="418" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 动态 per-CPU 分配</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">alloc_percpu(type) / alloc_percpu_gfp()</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  → __alloc_percpu_gfp → pcpu_alloc()</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">管理单位：chunk 与 slot：</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  pcpu_chunk：一段物理虚拟连续的块，</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">    含 bitmap 管理已用区域</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  pcpu_slot[pcpu_nr_slots]：按空闲块</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">    大小分桶，便于快速找到合适 chunk</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  大块分配用 vmalloc 型 chunk（多页）</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">小对象尽量放第一块（embed chunk）</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">释放：free_percpu() → pcpu_free_area</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">并发：pcpu_alloc_mutex + 每 chunk</text>
+<text x="436" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  pcpu_chunk::pcpu_chunk_lock 级别锁</text>
+<text x="436" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">后台 pcpu_balance_workfn 在内存紧时</text>
+<text x="436" y="448.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  回收空 chunk、满足原子分配预留</text>
+<rect x="802" y="96" width="364" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 正确性规则与用例</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">必须防迁移：访问本 CPU 变量期间</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  禁抢占（this_cpu_*/get_cpu_var 已做）</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  否则中途被迁走就写到了另一个 CPU</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">per_cpu(var, cpu) 读别的 CPU：</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  无锁但无一致性保证，统计可容忍</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">复合操作需要锁/seqlock：</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  this_cpu_inc 是单次 RMW，</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  “读-判断-写”多步仍可能被中断/抢占</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">典型用例：</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  percpu_counter（batch 聚合）</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  SLUB per-CPU freelist、vmstat</text>
+<text x="820" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  网络/块层 per-CPU 队列</text>
+<text x="820" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  模块里的 per-CPU 数据</text>
+<text x="820" y="448.6" font-size="13.6" fill="#1E2A35" text-anchor="start">    （加载时 percpu_modalloc/copy）</text>
+<rect x="34" y="536" width="1132" height="188" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="568" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">易错点</text>
+<text x="54" y="598" font-size="15" fill="#1E2A35" text-anchor="start">• 裸用 per_cpu(var, raw_smp_processor_id()) 在可抢占上下文会读到别的核：必须 preempt_disable() 或直接换 this_cpu_*</text>
+<text x="54" y="626" font-size="15" fill="#1E2A35" text-anchor="start">• this_cpu_* 的“单指令原子”只针对同核中断的竞争（x86 特定宽度）；跨核读写同一副本仍需显式同步</text>
+<text x="54" y="654" font-size="15" fill="#1E2A35" text-anchor="start">• 动态 per-CPU 内存按 CPU 数放大：大结构分配前算清 N×size，分配失败返回 NULL 要处理</text>
+<text x="54" y="682" font-size="15" fill="#1E2A35" text-anchor="start">• 读取全局视图需聚合所有副本：percpu_counter_sum() 精确但慢；percpu_counter_read() 只是近似值</text>
+<text x="54" y="706" font-size="14.8" fill="#3E4C59" text-anchor="start">• 观察：/proc/kallsyms 查 __per_cpu_offset；崩溃时看 per_cpu 指针是否被 preempt 迁移破坏</text>
+</svg>

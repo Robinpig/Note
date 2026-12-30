@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="830" viewBox="0 0 1120 830" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="675" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="830" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.0" fill="#16232E" text-anchor="start" font-weight="700">Epsilon 的观测与调参：分配热路径按步长刷计数/打日志，全部专属 flag 都是 EXPERIMENTAL</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">JMX 只看到单个 “Epsilon Heap” 内存池与一个 GCMemoryManager；MXBean 的 used 最多滞后一个步长</text>
+  <rect x="36" y="100" width="1048" height="390" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 一次成功分配之后：三个步长判断</text>
+  <rect x="56" y="144" width="300" height="92" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="206.0" y="171.684" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">1. 更新 used</text>
+  <text x="206.0" y="190.684" font-size="9.6" fill="#33424F" text-anchor="middle">used = _space-&gt;used()</text>
+  <text x="206.0" y="205.284" font-size="9.6" fill="#33424F" text-anchor="middle">与 _last_counter_update 比较</text>
+  <text x="206.0" y="219.884" font-size="9.6" fill="#33424F" text-anchor="middle">差值 &gt;= _step_counter_update 才处理</text>
+  <path d="M 356 190 L 384 190" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="388" y="144" width="330" height="92" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="553.0" y="164.384" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">2. compare_set 抢更新权</text>
+  <text x="553.0" y="183.384" font-size="9.6" fill="#33424F" text-anchor="middle">多线程同时越界只有一个成功</text>
+  <text x="553.0" y="197.98399999999998" font-size="9.6" fill="#33424F" text-anchor="middle">成功后 _monitoring_support-&gt;update_counters()</text>
+  <text x="553.0" y="212.58399999999997" font-size="9.6" fill="#33424F" text-anchor="middle">刷 perf capacity/used/maxCapacity/initCapacity</text>
+  <text x="553.0" y="227.18399999999997" font-size="9.6" fill="#33424F" text-anchor="middle">顺带 MemoryService::track_memory_usage()</text>
+  <path d="M 718 190 L 746 190" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="750" y="144" width="314" height="92" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="907.0" y="171.684" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">3. 堆水位日志</text>
+  <text x="907.0" y="190.684" font-size="9.6" fill="#33424F" text-anchor="middle">used 超过 _step_heap_print 才打</text>
+  <text x="907.0" y="205.284" font-size="9.6" fill="#33424F" text-anchor="middle">log_info(gc)(&quot;Heap: reserved..., committed..., used...&quot;)</text>
+  <text x="907.0" y="219.884" font-size="9.6" fill="#33424F" text-anchor="middle">EpsilonPrintHeapSteps=0 → SIZE_MAX 关闭</text>
+  <rect x="56" y="262" width="490" height="132" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="301.0" y="295.11600000000004" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">两个步长怎么算</text>
+  <text x="301.0" y="314.11600000000004" font-size="9.6" fill="#33424F" text-anchor="middle">_step_counter_update = MIN2(max_byte_size / 16, EpsilonUpdateCountersStep)</text>
+  <text x="301.0" y="328.71600000000007" font-size="9.6" fill="#33424F" text-anchor="middle">  → 默认 1M，但最多只到堆的 1/16；调大不会更稀疏</text>
+  <text x="301.0" y="343.31600000000003" font-size="9.6" fill="#33424F" text-anchor="middle">_step_heap_print = (EpsilonPrintHeapSteps == 0) ? SIZE_MAX</text>
+  <text x="301.0" y="357.91600000000005" font-size="9.6" fill="#33424F" text-anchor="middle">  : max_byte_size / EpsilonPrintHeapSteps   （默认 20 步）</text>
+  <text x="301.0" y="372.516" font-size="9.6" fill="#33424F" text-anchor="middle">_decay_time_ns = EpsilonTLABDecayTime × 1ms</text>
+  <rect x="570" y="262" width="494" height="132" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="817.0" y="302.416" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">监控注册了什么</text>
+  <text x="817.0" y="321.416" font-size="9.6" fill="#33424F" text-anchor="middle">一个 EpsilonMemoryPool + 一个 GCMemoryManager(&quot;Epsilon Heap&quot;)</text>
+  <text x="817.0" y="336.016" font-size="9.6" fill="#33424F" text-anchor="middle">GenerationCounters(&quot;Heap&quot;) + SpaceCounters(&quot;Heap&quot;)</text>
+  <text x="817.0" y="350.616" font-size="9.6" fill="#33424F" text-anchor="middle">无代池、无 GC 线程；gc_threads_do 为空</text>
+  <text x="817.0" y="365.216" font-size="9.6" fill="#33424F" text-anchor="middle">_ready 在 post_initialize() 才置位，热路径先判 is_ready</text>
+  <text x="56" y="424" font-size="10.8" fill="#33424F" text-anchor="start">观测建议：精确水位看 -Xlog:gc 分段日志；MXBean/perf 只适合看趋势；慢路径分配失败由通用 OOME 日志呈现。</text>
+  <text x="56" y="450" font-size="10.3" fill="#4E5D69" text-anchor="start">常用命令：-Xlog:gc=info（水位） / -Xlog:gc=trace（TLAB 决策） / -XX:EpsilonPrintHeapSteps=0（关闭分段打印） / -XX:-ExitOnOutOfMemoryError（不让 OOM 退出）。</text>
+  <rect x="36" y="516" width="1048" height="270" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="546" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 启动开关与 8 个专属 flag（默认值速查）</text>
+  <rect x="56" y="560" width="238" height="126" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="175.0" y="589.8979999999999" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">启用</text>
+  <text x="175.0" y="608.8979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">-XX:+UnlockExperimentalVMOptions</text>
+  <text x="175.0" y="623.598" font-size="9.7" fill="#33424F" text-anchor="middle">-XX:+UseEpsilonGC</text>
+  <text x="175.0" y="638.2979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">构建期可裁剪：未编入时报</text>
+  <text x="175.0" y="652.9979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">&quot;Option ... not supported&quot;</text>
+  <text x="175.0" y="667.6979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">不是 unknown option</text>
+  <rect x="310" y="560" width="244" height="126" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="432.0" y="597.2479999999999" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">堆</text>
+  <text x="432.0" y="616.2479999999999" font-size="9.7" fill="#33424F" text-anchor="middle">-Xms / -Xmx 预留与初始提交</text>
+  <text x="432.0" y="630.948" font-size="9.7" fill="#33424F" text-anchor="middle">EpsilonMinHeapExpand = 128M</text>
+  <text x="432.0" y="645.6479999999999" font-size="9.7" fill="#33424F" text-anchor="middle">只 expand_by，无 uncommit</text>
+  <text x="432.0" y="660.348" font-size="9.7" fill="#33424F" text-anchor="middle">EpsilonMaxHeapSize 已不存在</text>
+  <rect x="570" y="560" width="254" height="126" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="697.0" y="589.8979999999999" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">TLAB</text>
+  <text x="697.0" y="608.8979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">EpsilonMaxTLABSize = 4M</text>
+  <text x="697.0" y="623.598" font-size="9.7" fill="#33424F" text-anchor="middle">EpsilonElasticTLAB = true</text>
+  <text x="697.0" y="638.2979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">EpsilonElasticTLABDecay = true</text>
+  <text x="697.0" y="652.9979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">EpsilonTLABElasticity = 1.1</text>
+  <text x="697.0" y="667.6979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">EpsilonTLABDecayTime = 1000ms</text>
+  <rect x="840" y="560" width="224" height="126" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="952.0" y="589.8979999999999" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">观测</text>
+  <text x="952.0" y="608.8979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">EpsilonPrintHeapSteps = 20</text>
+  <text x="952.0" y="623.598" font-size="9.7" fill="#33424F" text-anchor="middle">EpsilonUpdateCountersStep = 1M</text>
+  <text x="952.0" y="638.2979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">全部 8 个 flag 均为</text>
+  <text x="952.0" y="652.9979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">EXPERIMENTAL 级别</text>
+  <text x="952.0" y="667.6979999999999" font-size="9.7" fill="#33424F" text-anchor="middle">需先解锁实验选项</text>
+  <text x="56" y="716" font-size="10.4" fill="#33424F" text-anchor="start">构建与选择：gcConfig.cpp 的 IncludedGCs 表绑定 UseEpsilonGC ↔ CollectedHeap::Epsilon ↔ epsilonArguments ↔ &quot;epsilon gc&quot;；select_gc_ergonomically 不会自动选它。</text>
+  <text x="56" y="744" font-size="10.2" fill="#4E5D69" text-anchor="start">诊断缺口：block_start 返回 nullptr、block_is_obj 返回 false、prepare_for_verify/verify 为空、nmethod 注册为空——依赖块解析或堆校验的工具拿不到数据。</text>
+  <text x="34" y="814" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

@@ -1,65 +1,74 @@
-## Introduction
-
-Java Virtual Machine Stacks（Java 虚拟机栈）是 [Runtime Data Area](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md) 中线程私有的一块内存，
-生命周期与线程相同。每个 Java 方法被调用时，JVM 都会同步创建一个 **Stack Frame（栈帧）** 压入当前线程的虚拟机栈；
-方法执行结束（无论正常 return 还是抛出未捕获异常）时栈帧出栈。
-
-```
-当前线程 VM Stack（后进先出）
-        ┌─────────────────────┐
-        │   frame: method C   │  ← 栈顶 = 当前正在执行的方法
-        ├─────────────────────┤
-        │   frame: method B   │
-        ├─────────────────────┤
-        │   frame: method A   │  ← main / 入口方法
-        └─────────────────────┘
-```
-
-在活动线程中只有栈顶帧有效，称为 **Current Frame**，所有字节码指令都只对当前栈帧操作。
-以上是规范层面的图景；落到 HotSpot 源码，这块内存还要回答三个更硬的问题：**它如何构造**
-（`ThreadStackSize`、red / yellow / reserved / shadow 四个区、守卫页、`StackOverflowError` 与 SIGSEGV 的边界）；
-**帧如何被定位与遍历**（`frame` 类只是几个指针，GC 靠 oop map 从字长槽里认出引用）；
-**Loom 打破了什么**（虚拟线程的栈以堆上 chunk 链存在，"VM Stack 是连续内存"的说法已不成立）。
-源码层帧表示的细节见 [frame](/docs/CS/Java/JDK/JVM/frame.md)，执行引擎视角见 [interpreter](/docs/CS/Java/JDK/JVM/interpreter.md)。
-
 ## Version Baseline
 
 > [!NOTE]
-> **版本口径**：本篇以 **JDK 25 LTS**（HotSpot `jdk-25.0.5-ga`）源码实测为准。本主题最容易被写错的三点：
+> **版本口径**：本篇以 **JDK 25 LTS**（HotSpot 源码 tag `jdk-25.0.5-ga`）为唯一基线。最容易写错的三处先钉死：
 >
-> 1. **`-XX:StackSize` 已彻底消失**：全源码树 grep 无一处命中，flag 统一叫 `ThreadStackSize`
->    （`share/runtime/globals.hpp`），`-Xss` 也解析到它（`share/runtime/arguments.cpp`）。
-> 2. **紧凑对象头在 JDK 25 只是可选开启，且不改变栈槽宽度**：`Interpreter::stackElementWords` 仍是 `1`
->    （`share/interpreter/abstractInterpreter.hpp`），LP64 上一个槽位仍占 8 字节。紧凑头改的是堆上的
->    `markWord`（narrow klass 挪进头部位 43–64，`share/oops/markWord.hpp`），与栈帧无关；JDK 25 默认仍是宽头，JDK 27 才默认开启。
-> 3. **守卫与水位机制已换代**：旧文档的 `os::guard_page`（往守卫页写 trap 指令）在本树 grep 不到，
->    守卫统一为 `os::guard_memory` → `mprotect(PROT_NONE)`；`StackWatermarkKind` 只剩 `gc` 一种
->    （`share/runtime/stackWatermarkKind.hpp`），JDK 21–24 时代的多 kind 已删。
+> 1. **线程栈大小只有 `ThreadStackSize`**：`-Xss` 经 `Arguments::parse_xss` 换算为 KB 后写入该 flag，全树没有 `StackSize` 这个独立旧名。
+> 2. **紧凑对象头在 JDK 25 是可选实验特性**：`UseCompactObjectHeaders` 默认 `false`，`markWord.hpp` 的紧凑布局把 narrow klass 放进 markWord 高位（`klass_shift = 42`，高 22 位）；它只改堆对象头，不改栈槽宽度，LP64 上一个栈槽仍是 8 字节。
+> 3. **守卫与水位都已换代**：JDK 8 往守卫页写 trap 指令的 `os::guard_page` 已不存在，现役是 `os::guard_memory` → `mprotect(PROT_NONE)`；`StackWatermarkKind` 只剩 `gc` 一种，JDK 21–24 的多种 kind 已收口。
 >
 > 详见 [JVM 版本基线](/docs/CS/Java/JDK/JVM/JVM.md?id=version-baseline)。
 
-## Frame Structure
+## Introduction
 
-每个栈帧由四部分组成：
+JVMS 把虚拟机栈定义为线程私有、后进先出的帧栈：每次 Java 方法调用压入一个 [Stack Frame](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md)，返回或异常退出时弹出。规范只说"每个线程一个栈、栈里是帧"，没有规定它必须连续、由谁分配、溢出时怎样表现；这些全是 HotSpot 的实现选择，也是本页要拆开的部分。
 
-- **Local Variables Table（局部变量表）**：存放方法参数和方法内定义的局部变量，以变量槽（Variable Slot）为最小单位。
-  `long`/`double` 占两个连续的 Slot，其余基本类型和对象引用占一个。实例方法的第 0 个 Slot 固定是 `this`。
-  局部变量表的容量在编译期就写入方法的 Code 属性，运行期不会改变。
-- **Operand Stack（操作数栈）**：字节码的工作区。`iload` 把变量压栈，`iadd` 弹出两个 int 相加再压回，
-  `istore` 把栈顶写回局部变量表。方法调用时，调用方的操作数栈会通过参数传递与被调方的局部变量表重叠，避免参数拷贝。
-- **Dynamic Linking（动态链接）**：指向运行时常量池中该栈帧所属方法的引用，
-  支撑符号引用到实际方法入口的解析（静态分派/动态分派，见 invokevirtual）。
-- **Return Address（方法返回地址）**：方法退出后回到调用方指令的位置。正常退出时由调用者的 PC 计数器恢复；异常退出时通过异常表确定。
+从源码看，所谓"线程栈"至少要分四层来理解：
 
-这四段是**规范概念**。HotSpot 的物理帧长什么样、如何从一帧走到上一帧，见下文 The frame Class 一节与
-[frame](/docs/CS/Java/JDK/JVM/frame.md)（vframe / compiledVFrame 等源码层帧表示）。
+- **一段平台栈**：`os::create_thread` 向 pthread 申请的连续虚拟区间，长度由 `-Xss` / `ThreadStackSize` 决定，创建后一般不再增长。
+- **一套边界机制**：低地址端的 red / yellow / reserved 守护区、其上方的 shadow 探测区、栈入口的 stack banging，以及 `StackOverflowError` 与进程崩溃之间的分流。
+- **一组帧视图**：`frame` 值类只是 `sp / pc / cb / oop_map` 几个指针；真正的帧布局写在栈内存里，GC 靠 OOPMap 与固定槽位识别引用。
+- **一种打破连续性的机制**：Loom 把虚拟线程栈搬进堆上的 `StackChunk` 链，freeze / thaw 把"连续栈"变成可拼接的两段。
 
-## Thread Stack Memory in HotSpot
+源码层帧与 vframe 体系见 [frame](/docs/CS/Java/JDK/JVM/frame.md)，字节码执行视角见 [interpreter](/docs/CS/Java/JDK/JVM/interpreter.md)。
 
-一条 Java 线程的虚拟机栈就是一段 pthread 栈：`os::create_thread`（`os/linux/os_linux.cpp`）用
-`os::Posix::get_initial_stack_size`（`os/posix/os_posix.cpp`）算出大小后设置 `pthread_attr_setstacksize`。
-`-Xss` 由 `Arguments::parse_xss` 换算成 KB 存入 `ThreadStackSize`（内部单位 1024 字节、上限 1 GiB，
-`share/runtime/arguments.cpp`），为 0 表示用系统默认。各平台默认值（KB，证据在各 `os_cpu/<os>_<cpu>/globals_*.hpp`）：
+## Mental Model
+
+先把整页压成一条因果链，后面的章节都是这条链上的展开：
+
+1. **先有区间**：线程启动时拿到 `[stack_end, stack_base)` 的连续虚拟内存；`stack_base` 是高地址端，栈向低地址增长。
+2. **再划边界**：从 `stack_end` 起依次是 red、yellow、reserved 三段守卫区，再往上是 shadow 区；red + yellow + reserved 合称 guard zone，整段不映射可写页。
+3. **入口检查**：Java 方法入口用 stack banging 按页"摸"下去，或先用 `shadow_zone_growth_watermark` 判断这段是否已经探过；踩进 `PROT_NONE` 触发 SIGSEGV。
+4. **信号裁决**：`os::Posix::handle_stack_overflow` 看故障地址落在 yellow/reserved 还是 red：前者把控制权交给 `SharedRuntime` 构造 `StackOverflowError`，后者解除保护后走常规崩溃路径。
+5. **运行时使用**：正常执行时帧按固定布局排在栈上；GC / 栈遍历按 `frame` 链走帧，用 OOPMap 判断每个槽是不是 oop。
+6. **增量与搬移**：并发 GC 用栈水位逐帧处理根；虚拟线程挂起时先结清水位，再把连续栈段冻结成堆上 chunk 链。
+
+## Thread Stack Address Space
+
+以 x86_64 Linux 默认配置为例，`StackRedPages = 1`、`StackYellowPages = 2`、`StackReservedPages = 1`、`StackShadowPages = 20`，四个 flag 的单位都是 **4KB 页**，实际系统页更大时由 `StackOverflow::initialize_stack_zone_sizes` 用 `align_up(pages * 4K, os::vm_page_size())` 向上对齐到实际页。从低地址到高地址依次是：
+
+- `stack_end()`：最低地址，页对齐，也是整段线程栈的底。
+- **red zone**：最靠近栈底的 1 页，踩进来意味着异常处理自身也把栈用完了，不可恢复。
+- **yellow zone**：2 页（Windows 3 页），Java 帧在这里触发可恢复的 `StackOverflowError`。
+- **reserved zone**：1 页（Windows 0 页），给 `@ReservedStackAccess` 标注的方法留出的最后一段栈。
+- **shadow zone**：20 页（Win64 8 页、debug 构建再加），不被保护，只作为 bang 探测的缓冲深度。
+- `stack_base()`：最高地址，初始的 `shadow_zone_growth_watermark` 就指向这里。
+
+几组派生边界都由 `StackOverflow` 计算：
+
+```cpp
+stack_reserved_zone_base() = stack_end + red + yellow + reserved;
+stack_guard_zone_size()   = red + yellow + reserved;
+stack_shadow_zone_size()  = StackShadowPages * 4K 对齐后的值;
+// initialize(base, end) 调：
+_stack_overflow_limit = stack_end + MAX2(stack_guard_zone_size(), stack_shadow_zone_size());
+_shadow_zone_safe_limit = stack_end + stack_guard_zone_size() + stack_shadow_zone_size();
+_shadow_zone_growth_watermark = stack_base();
+```
+
+`StackOverflow::stack_available(cur_sp)` 在守卫启用时以 `stack_reserved_zone_base()` 为下界，返回 `cur_sp - stack_reserved_zone_base()`（`cur_sp` 更低则返回 0）；也就是说，reserved zone 以下不计入"还能安全使用的栈"。
+
+![线程栈地址空间与各边界](./img/stack-address-space-sketch.svg)
+
+<p style="text-align: center;">图 1. 线程栈地址空间与各边界：读法是从上往下看高地址端的 `stack_base`、growth watermark、`safe_limit` 分界线，再看 `stack_overflow_limit` 落在 guard 与 shadow 谁更大之后，最后到低地址端按 red → yellow → reserved 顺序理解三段守护区，右侧标注是每个边界对应的源码取值公式。</p>
+
+为什么需要 `stack_overflow_limit` 与 `safe_limit` 两个点？前者是较早的历史检查点，等于 guard 与 shadow 两者较大值加上栈底；后者才是"入口检查进入被调方法前至少要剩余多少"的语义边界：`stack_end + guard + shadow`。理解这一点，看后面 `call_helper` 的预检和解释器水位就不会把两者混成一个数。
+
+## Stack Sizing and Guard Lifecycle
+
+### ThreadStackSize 的来源与平台默认值
+
+`os::create_thread` 不会直接用 `-Xss` 的原始字符串：`Arguments::parse_xss` 先把用户值和平台上下限做校验，换算成 KB 写进 `ThreadStackSize`（内部单位 1024 字节，最大值 1 GiB），0 表示沿用系统默认。各平台默认值（KB）如下：
 
 | 平台 | ThreadStackSize | VMThreadStackSize | CompilerThreadStackSize |
 | :-- | :-- | :-- | :-- |
@@ -67,223 +76,133 @@ Java Virtual Machine Stacks（Java 虚拟机栈）是 [Runtime Data Area](/docs/
 | linux-aarch64 | 2040 | 2040 | 2040 |
 | macos-aarch64 | 2048 | 2048 | 2048 |
 | macos-x86_64 | 1024 | 1024 | 1024 |
-| windows-x64 | 0 即系统默认 | 0 即系统默认 | 0，debug 构建 1024 |
+| windows-x64 | 0，用系统默认 | 0，用系统默认 | 0，debug 构建 1024 |
 
-linux-aarch64 的 2040 是刻意比 2MB 小两页，防止线程栈被 2MB 大页 / THP 合并
-（`os_cpu/linux_aarch64/globals_linux_aarch64.hpp` 注释）。
+linux-aarch64 取 2040KB 是有意比 2MB 大页小两页，源码注释写明防止线程栈被透明大页（THP）合并；Linux 上另有 `THPStackMitigation`（默认 `true`）在 `os::create_thread` 里为 Java/Compiler 线程额外留一页 guard，并在 `stack_size` 恰好是 hugepage 整数倍时再加一页 `vm_page_size()`。
 
-栈**创建之后不扩容**，调用深度超出这段内存即得 `StackOverflowError`。例外只有附着线程
-（用户以 glibc `MAP_GROWSDOWN` 自建线程后 attach）靠 `os::Linux::manually_expand_stack` 配合内核扩栈
-（`os/posix/os_posix.cpp`），以及主线程栈由 `os::Linux::capture_initial_stack` 从 `RLIMIT_STACK`
-探测（`os/linux/os_linux.cpp`）。
+启动期还有一道最小栈校验：`os::set_minimum_stack_sizes` 计算 `平台底座 + guard_zone_size + shadow_zone_size` 并向上页对齐；`-Xss` 小于它时打印 `The Java thread stack size specified is too small. Specify at least ...` 并返回 `JNI_ERR`，JVM 直接放弃启动。这是**配置错误**，不会等到运行期才抛异常。
 
-### Guard Zones
+### 初始化：记录边界、打守卫、留两段 guard
 
-`ThreadStackSize` 圈出的区间并不全部可用。`StackOverflow` 类头注释给出布局（低地址在上、栈向低地址增长；
-省略的下半段是 shadow zone 与 frame 0 直到高地址侧的 `stack_base()`）：
+线程栈的生命周期围绕四个动作转：
 
-```cpp
-  //
-  // The Java thread stack is structured as follows:
-  //
-  //  (low addresses)
-  //
-  //  --  <-- stack_end()                   ---
-  //  |  red zone                            |
-  //  --  <-- stack_red_zone_base()          |
-  //  |  yellow zone                        guard
-  //  --  <-- stack_yellow_zone_base()       zone
-  //  |  reserved zone                       |
-  //  --  <-- stack_reserved_zone_base()    ---   ---
-  //                                               ^
-  //                                               |    <--  stack_overflow_limit() [somewhere in here]
-  //                                               |  shadow zone size
-  //                                               v
-  //                                              ---   <--  shadow_zone_safe_limit()
-  // (Here and below: not yet touched stack)
-```
+1. **记录**：`Thread::record_stack_base_and_size()` 调 `os::current_stack_base_and_size()` 拿到 `[base, size)`，对 JavaThread 调 `stack_overflow_state()->initialize(base, end)`，写入 `_stack_base`、`_stack_end` 并计算上面那组 limit / watermark。
+2. **打守卫**：`JavaThread::run()` 在真正跑 Java 代码前调用 `create_stack_guard_pages()`；主线程（primordial）在 `Threads::create_vm` 里补做一次。范围是 `[stack_end, stack_end + guard_zone_size)`。
+3. **平台实现**：Linux 上 `must_commit_stack_guard_pages()` 返回 true，所以不是直接 `mmap(PROT_NONE)` 一块新映射，而是先 `os::pd_create_stack_guard_pages`：primordial 线程先用 `munmap` 截断旧映射，再 `os::commit_memory(addr, size, !ExecMem)` 走 `mmap(MAP_FIXED)` 把这段提交为可读写（可执行内存则含执行权限）；随后 `os::guard_memory` 调 `mprotect(addr, size, PROT_NONE)`。`guard_memory` 失败会 `vm_exit_out_of_memory(len, OOM_MPROTECT_ERROR, "memory to guard stack pages")`；若在 `must_commit` 阶段提交就失败，则只打 warning 并返回，线程暂时没有 JVM guard。
+4. **拆除与恢复**：`remove_stack_guard_pages()` 对 primordial 线程 `munmap`，其他线程 `uncommit_memory`；SOE 展开时逐帧 `reguard_stack(cur_sp)`，只有 `cur_sp > stack_reserved_zone_base()` 才恢复 yellow / reserved 的 `PROT_NONE`，否则 `guarantee` 失败。
 
-四个区由四个 flag 定义，**单位固定 4KB**，实际页更大时向上对齐
-（`StackOverflow::initialize_stack_zone_sizes`，`share/runtime/stackOverflow.cpp`；flag 声明
-`share/runtime/globals.hpp`）：
+为什么会有"两层 guard"？`os::Linux::default_guard_size(thr_type)` 在 `THPStackMitigation` 开启时也会为 java / compiler 线程返回一页，这一页交给 `pthread_attr_setguardsize` 由 glibc 保留，HotSpot 的 JVM guard 是紧接着的另一段。两层的目的相同：避免相邻线程栈的 VMA 被 khugepaged 合并成大页，同时保证越界先 SIGSEGV 而不是悄悄覆盖邻居。`os::create_thread` 的 `pthread_create` 遇 `EAGAIN` 还会做最多 4 次指数退避重试（1ms 起步）。
 
-| Flag | 语义 | x86 默认页 | aarch64 默认页 | 换算 |
-| :-- | :-- | :-- | :-- | :-- |
-| `StackRedPages` | 不可恢复溢出区 | 1 | 1 | 4 KB |
-| `StackYellowPages` | 可恢复溢出区 | 2，Windows 3 | 2 | 8 KB |
-| `StackReservedPages` | `@ReservedStackAccess` 预留区 | 1，Windows 0 | 1 | 4 KB |
-| `StackShadowPages` | bang 检测区，不保护 | 20，Win64 8，debug +4 | 20，debug +5 | 80 KB |
+### 哪些栈会扩容，哪些不会
 
-证据在 `cpu/x86/globals_x86.hpp` 与 `cpu/aarch64/globals_aarch64.hpp`。两个细节：
-x86 shadow 取 20 页的原因写在源码注释里——`Java_java_net_SocketOutputStream_socketWrite0()`
-在 unix 上有一个 64KB 栈上缓冲区，16 页只是它一家；且 x86 / aarch64 上 yellow 与 red 的**最小值就等于默认值**
-（`MIN_STACK_YELLOW_PAGES DEFAULT_STACK_YELLOW_PAGES`），"把 StackYellowPages 调成 1"根本进不了 range。
-red + yellow + reserved 合称 guard zone，整段被 `mprotect(PROT_NONE)`；
-shadow zone **不保护也不预留**，它只是"每个 Java 方法入口一定向下 probe 的距离"。
+绝大多数 Java 线程栈在 `pthread_create` 之后固定不变，调用太深只能在入口检查处转向 `StackOverflowError`。两个例外都写在 `os/linux/os_linux.cpp` / `os/posix/os_posix.cpp` 里：
 
-### Guard Page Creation and Removal
+- **主线程**：走 `os::Linux::capture_initial_stack`，从 `RLIMIT_STACK` 推算范围，并处理内核给主线程的 `MAP_GROWSDOWN` 映射；此时栈底守卫是通过 `munmap` 截断原映射后重新提交得到的。
+- **附着线程**：用户用 `MAP_GROWSDOWN` 自建线程后 attach 给 JVM，HotSpot 收到 guard 之外的栈地址 SIGSEGV 时，会检查 `osthread()->expanding_stack()`，置位后调用 `os::Linux::manually_expand_stack(thread, addr)` 让内核扩栈，成功则清标志返回继续；递归扩栈（标志已置位）直接 fatal `recursive segv. expanding stack.`。普通 Java 线程不会走这条路。
 
-`os::guard_page` 是 JDK 8 时代的机制（守卫页里放 trap 指令，执行到就 SIGILL）；JDK 25 全树已 grep 不到这个名字。
-现役流程：`Thread::record_stack_base_and_size` 记录基址并 `stack_overflow_state()->initialize(base, end)`
-（`share/runtime/thread.cpp`），`JavaThread::run()` 里 `create_stack_guard_pages()`
-（`share/runtime/javaThread.cpp`）；主线程在 `Threads::create_vm` 中补打
-（`share/runtime/threads.cpp`，EXPERIMENTAL 的 `DisablePrimordialThreadGuardPages` 可跳过，默认 false）。
-`StackOverflow::create_stack_guard_pages`（`share/runtime/stackOverflow.cpp`）先
-`os::create_stack_guard_pages`——Linux 上 `must_commit_stack_guard_pages()` 为 true，要用
-`mmap(PROT_NONE)` 把尚未映射的栈底实占住（`os/linux/os_linux.cpp`）——再 `os::guard_memory`，
-Linux 实现即 `linux_mprotect(addr, size, PROT_NONE)`（`os/linux/os_linux.cpp`）；失败则
-`vm_exit_out_of_memory(... OOM_MPROTECT_ERROR ...)`。注意 Linux 上另有**一层不属于 HotSpot 的守卫**：
-`os::Linux::default_guard_size`（`os/linux/os_linux.cpp`）为 glibc 保留一页 guard 防止相邻栈 VMA
-被 khugepaged 合并（`THPStackMitigation`），所以一个线程实际可能有 glibc 与 JVM 两段 guard。
+![线程栈生命周期与守卫页](./img/stack-lifecycle-guard-sketch.svg)
 
-最小栈在启动期校验：`os::set_minimum_stack_sizes`（`share/runtime/os.cpp`）=
-平台底座 + guard zone + shadow zone 向上对齐页；`-Xss` 低于它打印
-"The Java thread stack size specified is too small" 并**拒绝启动**——这是配置错误，不是运行期异常。
+<p style="text-align: center;">图 2. 线程栈生命周期与守卫页：读法是先看左侧四步——由 `-Xss` 定大小、记录 base/end 并初始化 limit、创建 guard pages、退出时拆除与异常展开时 reguard；右侧对照三段容易混为一谈的东西：JVM guard zone 才是 `PROT_NONE` 的保护区，glibc guard 是防 THP 合并的第二层，shadow zone 根本不是保护区而是 bang 探测余量；右下角单独说明主线程与 attach 线程的扩栈来源。</p>
 
 ## Stack Banging and the SOE Boundary
 
-HotSpot 不用"显式比较 sp 再抛异常"，而是 **stack banging**：每个 Java 方法入口沿栈向下按页写探测，
-保证每次栈增长都踩进已被检查的区域；踩进 PROT_NONE 的 guard zone 即触发 SIGSEGV。设计目标四条（shadow 区
-装下正常 native/VM 深度；bang 不能"溜过"守卫区；某些 OS 靠 bang 触发页提交；trap 必须落在 runtime 认识的
-代码里）见 `share/runtime/stackOverflow.hpp`。
-
-共享的编译期逻辑在 `AbstractAssembler::generate_stack_overflow_check`（`share/asm/assembler.cpp`）：
+HotSpot 检测 Java 栈溢出的主手段不是每条字节码都比较 sp，而是 **stack banging**：每个 Java 方法入口（以及某些需要栈的代码路径）沿栈向下按页写探测，保证栈真的增长到某一页时，必定已经先"摸"过这页。摸到 `PROT_NONE` 的 guard 页，硬件抛 SIGSEGV，信号处理器才有机会介入。共享实现 `AbstractAssembler::generate_stack_overflow_check(frame_size_in_bytes)` 的逻辑很直白：
 
 ```cpp
-void AbstractAssembler::generate_stack_overflow_check(int frame_size_in_bytes) {
-  // Each code entry causes one stack bang n pages down the stack where n
-  // is configurable by StackShadowPages. ... only java code can raise a
-  // stack overflow exception using the stack banging mechanism.
-  // The VM and native code does not detect stack overflow.
-  ...
-  int bang_offset = bang_end_safe;
-  while (bang_offset <= bang_end) {
-    // Need at least one stack bang at end of shadow zone.
-    bang_stack_with_offset(bang_offset);
-    bang_offset += page_size;
-  }
+int bang_offset = bang_end_safe; // 从 shadow zone 顶端开始
+while (bang_offset <= bang_end) {
+  // Need at least one stack bang at end of shadow zone.
+  bang_stack_with_offset(bang_offset);
+  bang_offset += page_size;
 }
 ```
 
-解释器入口用 **growth watermark** 消掉绝大多数 bang（x86 `bang_stack_shadow_pages`，
-`cpu/x86/templateInterpreterGenerator_x86.cpp`）：SP 仍高于"上次 bang 到的最低点"就整轮跳过；
-否则逐页 bang 一个 shadow 区，最后仅当 SP 高于 safe limit 才把水位下调：
+其中 `bang_end` 通常就是 `stack_shadow_zone_size()`；若当前帧本身大于一页，则还要再向下加 `frame_size`。源码注释同时给出边界：**只有 Java 代码通过 bang 抛 SOE，VM 与 native 代码不检测栈溢出**——这也解释了为什么 shadow zone 必须足够容纳最深的一次 VM/native 调用。
+
+### 解释器与 C2 怎样少做 bang
+
+每次都把整个 shadow 区摸一遍太浪费，于是有两层优化：
+
+- **解释器用 growth watermark**：x86 的 `bang_stack_shadow_pages` 先比较 `rsp` 与 `shadow_zone_growth_watermark`，仍高于水位说明这段之前已经 bang 过，直接跳过；只有低于水位才按 `1..n_shadow_pages` 逐页 bang，最后仅当 `rsp > shadow_zone_safe_limit` 才把 watermark 下调为 `rsp`。水位只降不升，刚好描述"已经探测到的最低安全 sp"。
+- **C2 按需省略**：`PhaseOutput::need_stack_bang` 在非 stub、无 Java 调用且 `frame_size_in_bytes <= vm_page_size() >> 3` 时可省略 bang（debug 构建恒 bang）；反优化 / uncommon trap 路径要额外 bang 出解释器接手所需的深度，因此源码注释认为 deopt 时不应出现 SOE。
+
+VM 调用 Java 前还有一次 C++ 侧预检：`JavaCalls::call_helper` 先 `reguard_stack_if_needed()`，再用 `os::stack_shadow_pages_available(THREAD, method, sp)` 判断 `sp > shadow_zone_safe_limit + framesize_in_bytes`。不够时**不进入被调方法**，直接 `Exceptions::throw_stack_overflow_exception(THREAD, __FILE__, __LINE__, method)` 设置 pending exception 后返回；足够则 `os::map_stack_shadow_pages(sp)` 继续。
+
+### SIGSEGV 分流：yellow/reserved 与 red
+
+入口 bang 或运行时访问落进守卫区后，POSIX 信号路径进入 `os::Posix::handle_stack_overflow(thread, addr, pc, ucVoid, stub)`。它先判断 `in_stack_yellow_reserved_zone(addr)`，否则判断 `in_stack_red_zone(addr)`；两段之外（Linux attach 线程）才尝试 `manually_expand_stack`。核心分支如下（节选，省略了错误日志与分支外的 `manually_expand_stack`）：
 
 ```cpp
-  __ cmpptr(rsp, Address(thread, JavaThread::shadow_zone_growth_watermark()));
-  __ jcc(Assembler::above, L_done);
-  for (int p = 1; p <= n_shadow_pages; p++) {
-    __ bang_stack_with_offset(p*page_size);
-  }
-  // Record the new watermark, but only if update is above the safe limit.
-  __ cmpptr(rsp, Address(thread, JavaThread::shadow_zone_safe_limit()));
-  __ jccb(Assembler::belowEqual, L_done);
-  __ movptr(Address(thread, JavaThread::shadow_zone_growth_watermark()), rsp);
-```
-
-C2 用 `PhaseOutput::need_stack_bang`（`share/opto/output.cpp`）判断帧大小能否保证不再踩新页从而省略 bang。
-VM 侧发起调用前还有预检：`JavaCalls::call_helper` 里 `os::stack_shadow_pages_available` 不够时直接返回
-`STACK_OVERFLOW_ERROR`，根本不进入被调方法（`share/runtime/javaCalls.cpp`、`share/runtime/os.cpp`）。
-反优化路径有对称约定：编译帧入口要多 bang 出 deopt 后解释器需要的深度，所以 deopt blob / uncommon trap
-不应出现 SOE（`share/runtime/sharedRuntime.cpp` 注释；两处 `reguard_stack_if_needed` 见
-`share/runtime/deoptimization.cpp`、`share/opto/runtime.cpp`）。
-
-bang 踩进守卫区的 SIGSEGV 由 `os::Posix::handle_stack_overflow` 裁决（`os/posix/os_posix.cpp`）：
-
-```cpp
-  StackOverflow* overflow_state = thread->stack_overflow_state();
-  if (overflow_state->in_stack_yellow_reserved_zone(addr)) {
-    if (thread->thread_state() == _thread_in_Java) {
-      ...
-      // Throw a stack overflow exception.  Guard pages will be re-enabled
-      // while unwinding the stack.
-      overflow_state->disable_stack_yellow_reserved_zone();
-      *stub = SharedRuntime::continuation_for_implicit_exception(thread, pc, SharedRuntime::STACK_OVERFLOW);
-    } else {
-      // Thread was in the vm or native code.  Return and try to finish.
-      overflow_state->disable_stack_yellow_reserved_zone();
-      return true; // just continue
+if (overflow_state->in_stack_yellow_reserved_zone(addr)) {
+  if (thread->thread_state() == _thread_in_Java) {
+    if (!thread->is_vthread_mounted() && overflow_state->in_stack_reserved_zone(addr)) {
+      // 取 bang point 的帧，找 @ReservedStackAccess 标注方法
+      if (SharedRuntime::look_for_reserved_stack_annotated_method(thread, frame)) {
+        overflow_state->disable_stack_reserved_zone();
+        overflow_state->set_reserved_stack_activation(frame.sp());
+        return true; // 放行 reserved zone
+      }
     }
-  } else if (overflow_state->in_stack_red_zone(addr)) {
-    // Fatal red zone violation. Disable the guard pages and keep
-    // on handling the signal.
-    overflow_state->disable_stack_red_zone();
-    tty->print_raw_cr("An irrecoverable stack overflow has occurred.");
+    overflow_state->disable_stack_yellow_reserved_zone();
+    *stub = SharedRuntime::continuation_for_implicit_exception(
+        thread, pc, SharedRuntime::STACK_OVERFLOW);
+  } else {
+    // 线程在 VM 或 native 代码中：解除保护后继续
+    overflow_state->disable_stack_yellow_reserved_zone();
+    return true;
+  }
+} else if (overflow_state->in_stack_red_zone(addr)) {
+  overflow_state->disable_stack_red_zone();
+  tty->print_raw_cr("An irrecoverable stack overflow has occurred.");
+  return false; // 落入常规 SIGSEGV / hs_err
+}
 ```
 
-| 被踩区 | 线程状态 | 结果 |
-| :-- | :-- | :-- |
-| yellow | `_thread_in_Java` | 临时解除保护，抛 `StackOverflowError` |
-| yellow | VM / native | 解除保护后返回继续（native 侧无溢出检测语义） |
-| reserved | `_thread_in_Java` | 栈遍历找 `@ReservedStackAccess` 帧，有则放行该区，否则同 yellow |
-| red | 任意 | 不可恢复，`disable_stack_red_zone` 后落入常规 SIGSEGV 处理 → hs_err 崩溃 |
+几个关键细节：
 
-所以 `StackOverflowError` 与崩溃的分界不是"递归深度"，而是**踩进 yellow 还是 red**：Java 帧把栈用光、
-bang 落在 yellow → 干净的 SOE；异常处理链自己又把 yellow 用完（或 native/VM 栈过深）→ 落进 red →
-进程崩溃，hs_err 带 `StackOverflowErrors=<次数>` 计数（`share/utilities/exceptions.cpp`）。
-SOE 的构造刻意避开一切再耗栈的动作：`SharedRuntime::throw_StackOverflowError_common`
-（`share/runtime/sharedRuntime.cpp`）注释明言"normal exception construction ... performs an upcall
-to Java, and we're already out of stack space"，故不走 `<init>`、直接 `allocate_instance`；"delayed" 变体带
-`Universe::delayed_stack_overflow_error_message` 消息（`share/memory/universe.cpp`）。展开穿过守卫区后由
-`StackOverflow::reguard_stack` 重新打回保护（`share/runtime/stackOverflow.cpp`）。
-Windows 不走信号路，`EXCEPTION_STACK_OVERFLOW` 在 VEH 里汇入同一个 `continuation_for_implicit_exception`
-（`os/windows/os_windows.cpp`）。reserved zone 服务 `java.lang.annotation.ReservedStackAccess`：
-被标注方法在接近栈耗尽时可继续递归一段，查找在
-`SharedRuntime::look_for_reserved_stack_annotated_method`（`share/runtime/sharedRuntime.cpp`）。
+- **mounted 虚拟线程不享受 reserved zone 放行**：条件是 `!thread->is_vthread_mounted() && in_stack_reserved_zone(addr)`，挂载在载体线程上的虚拟线程即使踩到 reserved 也直接走 SOE 分支。
+- **只解除 yellow/reserved，不解除 red**：`disable_stack_yellow_reserved_zone` 把 yellow 与 reserved 一起恢复为可写，方便异常处理程序在栈上继续跑；red 一旦踩到就关掉 red 保护并返回 false，让系统按普通致命信号记录 hs_err。
+- **native/VM 线程踩 yellow/reserved 只是继续**：VM 与 native 代码没有栈溢出检测语义，解除保护让它把当前工作做完；如果它继续把栈吃进 red，才进入不可恢复路径。
+- **`@ReservedStackAccess` 的查找**从 bang point 帧开始走栈，命中后 `set_reserved_stack_activation(frame.sp())` 记下激活 sp，后续 `enable_stack_reserved_zone` / `reguard_stack` 围绕这个 sp 决定是否重新保护。
 
-## The frame Class and Stack Walking
+`StackOverflowError` 本身的构造刻意避开任何可能再申请栈的动作。`SharedRuntime::throw_StackOverflowError_common(current, delayed)` 直接 `InstanceKlass::cast(StackOverflowError_klass)->allocate_instance(CHECK)`，**不走 Java `<init>` 上调用**；若 `delayed` 为真则写入 `Universe::delayed_stack_overflow_error_message()`；按 `StackTraceInThrowable` 决定是否 `fill_in_stack_trace`；随后 `clear_scopedValueBindings()`、`Atomic::inc(&Exceptions::_stack_overflow_errors)`，最后 `throw_and_post_jvmti_exception`。异常展开穿过已解除保护的 yellow/reserved 区时，每一帧返回都尝试 `reguard_stack`，离开溢出区后再把 `PROT_NONE` 打回去。hs_err 里的 `StackOverflowErrors=<n>` 计数就来自这里。Windows 没有这条 POSIX 信号路，而是把 `EXCEPTION_STACK_OVERFLOW` 在 VEH 里汇入同一个 `continuation_for_implicit_exception`。
 
-HotSpot 的 `frame` 不代表"一块内存"，只是几个指针（`share/runtime/frame.hpp` 节选）：
+![stack banging 与 SIGSEGV 分流](./img/stack-banging-soe-sketch.svg)
 
-```cpp
-class frame {
- private:
-  // Instance variables:
-  union {
-    intptr_t* _sp; // stack pointer (from Thread::last_Java_sp)
-    int _offset_sp; // used by frames in stack chunks
-  };
-  address   _pc; // program counter (the next instruction after the call)
-  mutable CodeBlob* _cb; // CodeBlob that "owns" pc
-  mutable const ImmutableOopMap* _oop_map; // oop map, for compiled/stubs frames only
-  // ...
-  bool        _on_heap;  // This frame represents a frame on the heap.
-```
+<p style="text-align: center;">图 3. stack banging 与 SIGSEGV 分流：读法是左侧从 Java 方法入口开始，沿"查 watermark → 判断是否跳过 → 逐页 bang → 检查 safe_limit → 进入方法体"走完快路径，再看底部 `JavaCalls::call_helper` 的 C++ 预检；右侧从 `addr` 落在哪个区出发，yellow/reserved 在 Java 帧走 SharedRuntime 抛 SOE、在 VM/native 帧解除保护继续，red 直接返回 false 落入常规 SIGSEGV，最后看底部的 SOE 构造与 reserved zone 激活。</p>
 
-`_sp` 与 `_offset_sp` 的 union 已经预告：同一帧对象既可能指向线程栈，也可能指向**堆上的栈块**（见 Freeze Thaw）。
-经典教材引用的 `java_frameSP() / out_frame_sp() / sender_sp()` 三段式是 JDK 8 时代 `frame.hpp` 的函数名；
-**`java_frameSP()` / `out_frame_sp()` 在 JDK 25 全树 grep 已不存在**（`sender_sp()` 仍在），同一职责现在是三个访问器：`sp()` 是硬件意义的 raw sp；
-`unextended_sp()` 是调用方扩展前的原始 sp；`sender_sp()` 是出帧指针。为什么需要 `unextended_sp`——
-x86 帧文件注释（`cpu/x86/frame_x86.hpp`）：
+## Frame Layout and Stack Walking
 
-```cpp
-  // The interpreter and adapters will extend the frame of the caller.
-  // Since oopMaps are based on the sp of the caller before extension
-  // we need to know that value. However in order to compute the address
-  // of the return address we need the real "raw" sp. By convention we
-  // use sp() to mean "raw" sp and unextended_sp() to mean the caller's
-  // original sp.
-```
+### frame 只是几个指针
 
-`sender_sp()` 的取法分帧类型：解释器帧从 fp 的 `interpreter_frame_sender_sp_offset = -1` 槽读保存值，
-编译帧取 `fp + sender_sp_offset`（`cpu/x86/frame_x86.hpp`、`cpu/x86/frame_x86.inline.hpp`）。
-x86 解释器帧的物理布局（`cpu/x86/frame_x86.hpp`，原注释即此图，地址自上而下递减）：
+`frame` 是一个值语义的轻量句柄，不是"一块内存"。`share/runtime/frame.hpp` 中它的字段包括：`union { intptr_t* _sp; int _offset_sp; }`、`address _pc`、`mutable CodeBlob* _cb`、`mutable const ImmutableOopMap* _oop_map`、三态 `deopt_state`、`bool _on_heap`，debug 构建再加 `_frame_index`；x86 另外有 `_fp / _offset_fp` 与 `_unextended_sp / _offset_unextended_sp` 两组 union，aarch64 有 `_sp_is_trusted`。没有虚表，拷贝就是拷贝这几个字。
+
+其中最容易混淆的是三个 sp 访问器：
+
+- `sp()`：硬件意义的 raw sp，帧扩展/适配器调整后的当前栈指针，用来定位返回地址和保存区。
+- `unextended_sp()`：调用方发起调用时看到的原始 sp。解释器与适配器会扩展 caller 帧，而 OOPMap 的槽编号基于扩展前的位置，所以必须单独保存这个值。
+- `sender_sp()`：遍历到上一帧时应使用的 sp。x86 上 `frame::sender_sp()` 直接是 `addr_at(sender_sp_offset)`，但解释器帧的调用方 sp 还另存在 `interpreter_frame_sender_sp_offset` 槽里，两者语义要分清。
+
+`frame::sender()` 按帧类型分两条路：解释器帧读 `fp[return_addr_offset]` 作 sender_pc、`addr_at(sender_sp_offset)` 作 sender_sp、`fp[interpreter_frame_sender_sp_offset]` 作 sender_unextended_sp；编译/运行时帧则用 `sender_sp = _unextended_sp + _cb->frame_size()`，`sender_pc = *(sender_sp - 1)`。如果 `sender_pc` 命中 `Continuation::is_return_barrier_entry`，说明当前帧属于虚拟线程的 continuation，改用 `Continuation::continuation_bottom_sender(thread, frame, sender_sp)` 跳到 entry frame。堆帧（`_on_heap`）上 `sp()` / `fp()` / `id()` 不能直接用，内部指针全部以相对 fp 的偏移保存，走帧时用 `_offset_*` 还原。
+
+### x86 解释器帧的物理布局
+
+x86 的 asm interpreter 帧布局在 `cpu/x86/frame_x86.hpp` 有完整注释，高地址是 caller 的 locals 与参数，低地址是当前帧的 expression stack，`sp` 指向栈顶：
 
 ```
-// Layout of asm interpreter frame:
 //    [expression stack      ] * <- sp
 //    [monitors              ]   \
 //     ...                        | monitor block size
 //    [monitors              ]   /
 //    [monitor block size    ]
-//    [byte code pointer     ]                   = bcp()                bcp_offset
-//    [pointer to locals     ]                   = locals()             locals_offset
-//    [constant pool cache   ]                   = cache()              cache_offset
-//    [methodData            ]                   = mdp()                mdx_offset
-//    [klass of method       ]                   = mirror()             mirror_offset
-//    [Method*               ]                   = method()             method_offset
-//    [last sp               ]                   = last_sp()            last_sp_offset
-//    [old stack pointer     ]                     (sender_sp)          sender_sp_offset
+//    [byte code pointer     ]                   = bcp()        bcp_offset
+//    [pointer to locals     ]                   = locals()     locals_offset
+//    [constant pool cache   ]                   = cache()      cache_offset
+//    [methodData            ]                   = mdp()        mdx_offset
+//    [klass of method       ]                   = mirror()     mirror_offset
+//    [Method*               ]                   = method()     method_offset
+//    [last sp               ]                   = last_sp()    last_sp_offset
+//    [old stack pointer     ]                     (sender_sp)   sender_sp_offset
 //    [old frame pointer     ]   <- fp           = link()
 //    [return pc             ]
 //    [oop temp              ]                     (only for native calls)
@@ -291,210 +210,123 @@ x86 解释器帧的物理布局（`cpu/x86/frame_x86.hpp`，原注释即此图�
 //                               <- sender sp
 ```
 
-规范的"动态链接"在图里对应 `cache() / method() / bcp()` 一组元数据槽；"操作数栈"是 sp 向下的低地址区
-（`interpreter_frame_expression_stack_direction()` 返回 `-1`，`cpu/x86/frame_x86.hpp`）。
-整体方向约定在 `StackOverflow::stack_available` 里写死：`// This code assumes java stacks grow down`
-（`share/runtime/stackOverflow.hpp`）。帧遍历与 vframe 体系继续见 [frame](/docs/CS/Java/JDK/JVM/frame.md)。
+对应到 x86 源码偏移：`link_offset = 0`（fp 指向 old fp）、`return_addr_offset = 1`（`sender_pc = fp[1]`）、`sender_sp_offset = 2`（fp+2 存调用方 old sp）、`interpreter_frame_sender_sp_offset = -1`（fp-1 存 caller unextended sp）；再往下 fp-2 是 `last_sp`、fp-3 是 `Method*`、fp-4 是 `mirror`（方法所属 klass）、fp-5 `methodData`、fp-6 constant pool cache、fp-7 指向 caller locals 的指针、fp-8 `bcp`、fp-9 monitor block size。直观理解：
 
-## Interpreter Slots and OOPMap
+- **元数据区**在 fp 下方到 monitors 之间，承载规范里的"动态链接"——方法、常量池缓存、字节码指针、方法数据全在这里。
+- **locals 与参数**在 fp 上方，`locals()` 是一个指向 caller 栈槽区的指针，参数传递通过调用方 outgoing args 与被调方 locals 重叠省掉拷贝。
+- **操作数栈**在最低端，随表达式计算向低地址伸缩；`interpreter_frame_expression_stack_direction()` 在 x86 上返回 `-1`。
 
-GC 与 JVMTI 在任意安全点都要回答"这个帧的哪个字是引用"。编译帧靠 nmethod 内嵌的 `ImmutableOopMap`
-（每个 safepoint pc 一张，缓存在 `frame._oop_map`，`share/runtime/frame.hpp`）；
-**解释器帧没有预编译信息**——字节码本身不记录哪些槽存了 oop。解法是对方法做抽象解释，
-按需生成 `(method, bci) -> InterpreterOopMap` 并缓存，这就是 OOPMap
-（`share/interpreter/oopMapCache.hpp` 节选）：
+![frame 值对象、解释器帧布局与 OOPMap](./img/stack-frame-oopmap-sketch.svg)
 
-```
-// A Cache for storing (method, bci) -> oopMap.
-// The memory management system uses the cache when locating object
-// references in an interpreted frame.
-//
-// OopMapCache's are allocated lazily per InstanceKlass.
-// The oopMap (InterpreterOopMap) is stored as a bit mask. If the
-// bit_mask can fit into four words it is stored in
-// the _bit_mask array, otherwise it is allocated on the heap.
-```
+<p style="text-align: center;">图 4. frame 值对象、解释器帧布局与 OOPMap：读法先看左侧从高地址 caller locals 到低地址 expression stack 的 14 个槽，注意 fp 指在 old fp 槽、sp 指在栈顶，元数据槽集中在 fp 下方、fp-1 单独存 caller unextended sp；再看右侧 frame 的字段、`sender()` 的解释器/编译两条公式、两个 sp 的分工与 return barrier；底部对比解释器 `InterpreterOopMap` 的 2 bit 编码与编译帧 `ImmutableOopMap`。</p>
 
-掩码按槽一 bit、≤ `small_mask_limit = 4 * BitsPerWord` 时内联，否则 C 堆分配、跨 GC 持久。
-GC 扫根时 `frame::oops_interpreted_do`（`share/runtime/frame.cpp`）消费它：
+### 解释器 OOPMap：每槽 2 bit 的抽象解释结果
 
-```cpp
-  // The method pointer in the frame might be the only path to the method's
-  // klass, and the klass needs to be kept alive while executing. The GCs
-  // don't trace through method pointers, so the mirror of the method's klass
-  // is installed as a GC root.
-  f->do_oop(interpreter_frame_mirror_addr());
-  ...
-  InterpreterOopMap mask;
-  if (query_oop_map_cache) {
-    m->mask_for(m, bci, &mask);
-  } else {
-    OopMapCache::compute_one_oop_map(m, bci, &mask);
-  }
-  mask.iterate_oop(&blk);
-```
+GC 与 JVMTI 在任意安全点都要回答"帧里哪个字是引用"。编译帧有 nmethod 在编译期生成的 `ImmutableOopMap`，按 safepoint pc 索引，`frame::oop_map()` 惰性填充 `_oop_map`；解释器帧没有预编译表，因为字节码本身不记录槽类型。HotSpot 的解法是按 `(method, bci)` 做抽象解释并缓存结果：`OopMapCache` 按 `InstanceKlass` 惰性创建，每个条目对应一个 `InterpreterOopMap`。
 
-另有两点：停在 invoke 处的帧要按签名补扫**调用方形成的参数槽**（`oops_interpreted_arguments_do`）；帧里的
-method mirror 槽被无条件当根，因为沿 `Method*` 找 Klass 不是 GC 的追溯路径。
+`InterpreterOopMap` 的编码常常被误写成"一槽一 bit"。源码里 `bits_per_entry = 2`、`oop_bit_number = 0`、`dead_bit_number = 1`，每个槽用两位：`00` 活值、`01` 活 oop、`10` dead value、`11` unused。`mask_size` 是总 bit 数（`number_of_entries() = mask_size / 2`），不超过 `small_mask_limit = 4 * BitsPerWord`（4×64 = 256 bit）时存进对象内联的 `_bit_mask[4]`，否则在 C 堆分配并跨 GC 持久。GC 扫解释器帧时 `frame::oops_interpreted_do` 按固定顺序处理：
 
-**槽位宽度与紧凑对象头无关**——每个槽就是一个机器字（`share/interpreter/abstractInterpreter.hpp`：
-`stackElementWords = 1`、`stackElementSize = stackElementWords * wordSize`）。JEP 534 把 narrow klass
-从独立压缩指针挪进 markWord 高位（`klass_shift = 42`，占位 43–64，`share/oops/markWord.hpp`），
-堆对象头省了字，但**栈槽一个字节都不少**：LP64 上引用槽仍是 8 字节，`UseCompactObjectHeaders` 与
-`UseCompressedOops` 同开也不变。真正改变"栈上引用表示"的只有一处：堆上的 stack chunk 被 GC 处理时
-把槽内容重编码为 narrowOop（见下文 `transform`），解冻回线程栈前再解码回宽 oop——那是帧在堆里的表示法，
-与线程栈无关。
+1. 无条件 `do_oop(interpreter_frame_mirror_addr())`：`Method*` 指向的 klass 必须被保活，但 GC 不会沿 `Method*` 反追 klass，所以 mirror 槽永远当根。
+2. 若帧正停在 invoke 调用点，用 `oops_interpreted_arguments_do(signature, has_receiver, f)` 补扫调用方形成的参数槽——这些槽位于调用方栈上，不在被调方法的 OOPMap 里。
+3. 调 `m->mask_for(m, bci, &mask)`（或 `OopMapCache::compute_one_oop_map`）拿掩码，再 `mask.iterate_oop(&blk)` 只对标记为 live oop 的槽回调。
+
+一个完整示例：解释器执行 `a = new Foo()` 并停在 `astore` 前的 safepoint，`bci` 指向当前字节码；抽象解释知道 expression stack 顶槽保存着尚未赋给局部变量的 Foo 引用，于是该槽编码为 `01`，相邻的 int 槽编码为 `00`。GC 沿 mask 扫到这个槽就标记 Foo，哪怕它还没写回局部变量表。
+
+堆上的 chunk 帧是另一种情况：被 GC `transform` 过的 chunk 可能把槽内 oop 压成 narrowOop + bitmap，这属于堆上帧的表示法，不影响线程栈上 8 字节槽的宽度。`UseCompactObjectHeaders` 在 JDK 25 只改堆对象 markWord，更不会改变 `Interpreter::stackElementWords = 1`。
 
 ## Stack Watermarks
 
-`stackWatermark.hpp` 提供一个通用机制：**对一块正在执行的栈做惰性、增量、可并发的快照处理**
-（`share/runtime/stackWatermark.hpp` 节选）："marking a frame (the watermark) from which returns
-(or other forms of unwinding) will take a slow path to perform additional processing required when
-exposing more frames that were part of the snapshot to the system"。水位指针是快照时刻的 SP；活跃帧会因
-适配器与寄存器保存任意伸缩，所以比较一律拿**帧指针**对水位。状态压成一个 uint32——高 31 位 epoch、
-最低位 is_done，可无锁读做快路径判断（`StackWatermarkState`，同文件 48-61 行）。
-`StackWatermarkSet` 把多条水位挂成线程本地链表，暴露 `before_unwind` / `after_unwind`、`on_iteration`、
-`on_safepoint`、`start_processing` / `finish_processing`（`share/runtime/stackWatermarkSet.hpp`）。
-慢路径入口藏在安全点轮询里：未触发安全点时 `SafepointMechanism::compute_poll_word` 把 poll word
-**直接写成最低水位值**（`share/runtime/safepointMechanism.cpp`），编译帧每帧必做的 poll 检查顺手完成
-"是否退到水位之下"的判断，零额外开销。
+`StackWatermark` 是给"正在执行的栈"做惰性、增量、可并发快照处理的机制：标记一个帧为水位后，从该帧继续 unwind 或遍历时会进慢路径做额外处理。为什么需要它？并发的栈根处理者（ZGC、Shenandoah）不能在 safepoint 停住所有线程扫整条栈，只能先记录"从哪一帧开始还没处理"，之后线程每次返回到水位以下时逐帧补齐。
 
-JDK 25 中 `StackWatermarkKind` 只剩 `gc` 一种（`share/runtime/stackWatermarkKind.hpp`），
-消费者是并发栈根处理者：ZGC 的 `ZStackWatermark`（`share/gc/z/zStackWatermark.hpp`）与 Shenandoah 的
-`ShenandoahStackWatermark`（`share/gc/shenandoah/shenandoahStackWatermark.hpp`），GC 在并发周期里不停世界
-地逐帧扫线程栈；需要把整条栈钉在"已处理"状态的遍历方（`StackWalker`、JVMTI、逃逸屏障）用
-`KeepStackGCProcessedMark` 包住（`share/runtime/keepStackGCProcessed.hpp`，用法如 `share/prims/stackwalk.cpp`）。
-说水位是"Loom stack chunk 的地基"，是因为**虚拟线程的栈随时会被搬进堆，前提是该范围的栈已被并发处理机制结清**：
-freeze 在最后一刻调用 `ContinuationEntry::flush_stack_processing` 把水位以下的帧全部走完，才允许帧离开线程栈
-（`share/runtime/continuationEntry.cpp`）；调试构建里 `assert_frames_in_continuation_are_safe`
-逐帧验证水位安全（`share/runtime/continuationFreezeThaw.cpp`）。虚拟线程本身的行为
-（挂载 / 卸载 / pinning）见 [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md)，本篇不展开。
+实现细节集中在 `stackWatermark.hpp` / `stackWatermarkSet.hpp`：
 
-## Freeze Thaw and the Contiguous Stack
+- `StackWatermark` 里有 `volatile uint32_t _state`、`volatile uintptr_t _watermark`、`_next`、所属 `JavaThread*`、`Mutex _lock` 和 `StackWatermarkKind _kind`。
+- 状态把 31 位 epoch 与最低位 done 压进一个 uint32：`create(epoch, done) = (epoch << 1) | (done ? 1 : 0)`，读快路径无需加锁。
+- `StackWatermarkSet` 把多条水位挂在线程本地链表上，提供 `before_unwind` / `after_unwind`、`on_iteration`、`on_safepoint`、`start_processing` / `processing_started` / `finish_processing`、`lowest_watermark` 等入口。
+- 慢路径的触发藏在 safepoint polling 里：`SafepointMechanism::compute_poll_word(armed, stack_watermark)` 在未 armed 且 watermark 非 0 时直接把 poll word 设为最低水位值。编译帧每帧本来就要读 poll word，于是"有没有退到水位以下"的判断零额外指令完成。
 
-`runtime/continuationFreezeThaw.cpp` 实现 continuation 的冻结（yield）与解冻（run），开篇注释挑明工程约束
-（`share/runtime/continuationFreezeThaw.cpp`）：freeze 可能发生在每次 I/O、每次获取 j.u.c. 锁、每次从
-队列取消息，**每次操作的摊销预算约 100–150ns**；快路径上全编译帧整块复制、只 patch 最底帧，慢路径才做解释器
-帧内部指针的相对化/绝对化并触发屏障。文件内的线程栈布局图（同文件 112-159 行，下半段 native freeze/thaw 帧省略）：
+JDK 25 的 `StackWatermarkKind` 只剩 `gc`。消费者是 ZGC 的 `ZStackWatermark` 与 Shenandoah 的 `ShenandoahStackWatermark`；需要把整条栈钉在"已处理"状态的遍历方（`StackWalker`、JVMTI、逃逸屏障）用 `KeepStackGCProcessedMark` 包住，例如 `share/prims/stackwalk.cpp`。
 
-```
-Thread-stack layout on freeze/thaw.
-See corresponding stack-chunk layout in instanceStackChunkKlass.hpp
+水位是 Loom 能搬栈的前提：虚拟线程挂起时，线程栈上的帧马上要离开载体线程，必须保证并发 GC 已经把这些帧的根处理完。`ContinuationEntry::flush_stack_processing` 在 freeze 最后一刻把水位以下的所有帧走完；调试构建里 `assert_frames_in_continuation_are_safe` 还会逐帧断言。虚拟线程本身的调度、挂载、pinning 见 [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md)。
 
-            +----------------------------+
-            |      .                     |
-            |      .                     |
-            |      .                     |
-            |   carrier frames           |
-            |                            |
-            |----------------------------|
-            |                            |
-            |    Continuation.run        |
-            |                            |
-            |============================|
-            |    enterSpecial frame      |
-            |  pc                        |
-            |  rbp                       |
-            |  -----                     |
-        ^   |  int argsize               | = ContinuationEntry
-        |   |  oopDesc* cont             |
-        |   |  oopDesc* chunk            |
-        |   |  ContinuationEntry* parent |
-        |   |  ...                       |
-        |   |============================| <------ JavaThread::_cont_entry = entry->sp()
-        |   |  ? alignment word ?        |
-        |   |----------------------------| <--\
-        |   |                            |    |
-        |   |  ? caller stack args ?     |    |   argsize (might not be 2-word aligned) words
-Address |   |                            |    |   Caller is still in the chunk.
-        |   |----------------------------|    |
-        |   |  pc (? return barrier ?)   |    |  This pc contains the return barrier when the bottom-most frame
-        |   |  rbp                       |    |  isn't the last one in the continuation.
-        |   |                            |    |
-        |   |    frame                   |    |
-        |   |                            |    |
-            +----------------------------|     \__ Continuation frames to be frozen/thawed
-            |                            |     /
-            |    frame                   |    |
-            |                            |    |
-            |----------------------------|    |
-            |                            |    |
-            |    frame                   |    |
-            |                            |    |
-            |----------------------------| <--/
-            |                            |
-            |    doYield/safepoint stub  | When preempting forcefully, we could have a safepoint stub
-            |                            | instead of a doYield stub
-            |============================| <- the sp passed to freeze
-```
+## Freeze, Thaw and Stack Chunks
 
-这张图已经暗示："栈"分成了载体栈上的一截和 chunk 里的一截。完整证据链：
+`runtime/continuationFreezeThaw.cpp` 实现虚拟线程的冻结（yield / 挂起）与解冻（run / 继续执行）。开篇注释给出工程约束：freeze 可能发生在每次 I/O、每次获取 j.u.c. 锁、每次从队列取消息，**每次操作的摊销预算约 100–150ns**；快路径上全编译帧整块复制、只 patch 最底帧，慢路径才把解释器帧内部指针相对化并触发屏障。
 
-1. **帧可以根本不在栈上**。chunk 是堆对象：`class stackChunkOopDesc : public instanceOopDesc`
-   （`share/oops/stackChunkOop.hpp`），用普通 `MemAllocator::allocate()` 分配
-   （`share/runtime/continuationFreezeThaw.cpp`）。`frame` 的 `_on_heap` 与 `offset_sp / offset_fp`
-   整型偏移就是为堆帧准备的（`share/runtime/frame.hpp`；x86 侧 `_offset_fp / _offset_unextended_sp`
-   见 `cpu/x86/frame_x86.hpp`），chunk 内解释器帧的内部指针一律转成**相对 fp 的偏移**
-   （`share/oops/instanceStackChunkKlass.hpp`）。
-2. **一个 continuation 的栈是 chunk 链表**。每个 chunk 带 parent 指针，新 chunk 链到上一个非空 chunk
-   （`share/runtime/continuationFreezeThaw.cpp`）。已挂载虚拟线程的"这条 Java 栈" = 载体栈上从栈顶
-   到解冻点的连续段 + 其下若干堆 chunk 段。
-3. **monitors 的 lock stack 也会搬**：`FreezeBase::freeze_lockstack` 把线程 lock stack 复制进 chunk 头部
-   （`share/runtime/continuationFreezeThaw.cpp`）。
-4. **chunk 有大小上限，超了照样 SOE**。G1 把 `CollectedHeap::stack_chunk_max_size` 设为 humongous 阈值
-   （`share/gc/g1/g1CollectedHeap.cpp`；默认 0 即不限，`share/gc/shared/collectedHeap.cpp`），
-   分配超限 chunk 直接抛 `StackOverflowError: Humongous stack chunk`
-   （`share/runtime/continuationFreezeThaw.cpp`）——一种与线程栈守卫区无关的 SOE 来源。
-5. **GC 处理过的 chunk 里引用表示变窄**。`stackChunkOopDesc::transform` 进入 gc 模式、建 bitmap，逐帧经
-   `CompressOopsOopClosure::convert_oop_to_narrowOop` 把宽 oop 压成 narrowOop 存回原槽
-   （`share/oops/stackChunkOop.cpp`、`share/gc/shared/barrierSetStackChunk.cpp`）；
-   解冻前 `fix_thawed_frame` → `decode_gc_mode` 还原（`share/oops/stackChunkOop.cpp`）。
-6. **最底帧的返回地址被换成 return barrier**（见上图 "pc (? return barrier ?)"；判定入口
-   `Continuation::is_return_barrier_entry`，`share/runtime/continuation.hpp`），
-   所以"return 就弹栈"也不总成立——return 可能触发下一段 chunk 的解冻。
+### 载体栈上的当前段
 
-结论：规范与多数教材仍按"线程私有、连续、LIFO 的一小块栈内存"讲 VM Stack；JDK 25 的 HotSpot 里这句话
-只对平台线程与已挂载部分成立——freeze/thaw 把"栈"变成了"线程栈段与堆 chunk 段拼接的惰性结构"，
-连续内存只是快路径下暂时成立的表象。
+冻结前，一个已挂载虚拟线程的调用栈分两截：载体线程栈上从栈顶到解冻点的一段，以及其下由若干 `StackChunk` 组成的堆上链表。载体栈上还有 `ContinuationEntry`：它保存 `pc / rbp / argsize / cont / chunk / parent`，`JavaThread::_cont_entry = entry->sp()` 让线程知道当前正在跑哪个 continuation。当前段的最底帧返回地址被换成 **return barrier**（`Continuation::is_return_barrier_entry` 判定），所以从当前段 return 出去不会直接回到 `Continuation.run`，而是进入 thaw 路径把下一段 chunk 接回来。
 
-## Stack Overflow and OOM
+### 堆上的 StackChunk 链
 
-虚拟机栈的两种容量异常常被混为一谈：方法调用深度超过栈容量（最典型是无终止条件的递归）→ `StackOverflowError`；
-创建新线程时无法为其分配栈 → `OutOfMemoryError`。结合上文，HotSpot 的精确边界是：bang 落进 yellow zone
-（或 JavaCalls 预检不过、chunk 超 humongous 上限）得 SOE；落进 red zone 直接 hs_err 崩溃。
-`OutOfMemoryError` 只发生在**线程创建期**——VM 栈创建后不扩容，`-Xss` 过小是启动失败而非运行期异常。
-线程创建失败的文案 `OS_NATIVE_THREAD_CREATION_FAILED_MSG`（`share/runtime/os.hpp`）：
-"unable to create native thread: possibly out of memory or process/resource limits reached"。
+chunk 的类声明是 `class stackChunkOopDesc : public instanceOopDesc`（`share/oops/stackChunkOop.hpp`），由普通 `MemAllocator::allocate()` 在 Java 堆分配。头部字段包括 `parent`、`sp`、`pc`、`argsize`、`flags`、`max_thawing_size`、`lockstack_size`、`cont`、`bottom`。flags 里几位的含义：
+
+| Flag | 含义 |
+| :-- | :-- |
+| `FLAG_HAS_INTERPRETED_FRAMES` | 慢速 freeze 标记；含解释器帧、deopt 帧或 stub 帧 |
+| `FLAG_GC_MODE` / `FLAG_HAS_BITMAP` | 被 GC transform 后进入，bitmap 记录哪些槽是 oop |
+| `FLAG_HAS_LOCKSTACK` | 线程 lock stack 已复制进 chunk 头部 |
+| `FLAG_PREEMPTED` | 在 VM 内被抢占卸载，而不是普通 yield |
+| `FLAG_CLAIM_RELATIVIZE` / `FLAG_NOTIFY_RELATIVIZE` | 相对化/绝对化协作标志 |
+
+freeze 的流程可以概括成五步：结清水位（`flush_stack_processing`）→ 优先按快路径整块复制当前段到新 chunk，慢路径对解释器帧做内部指针相对化（统一改成相对 fp 的偏移，外部指针如 Method* 保持原样并让 GC 屏障登记）→ 把线程 lock stack 搬进 chunk（`freeze_lockstack`）→ 把 chunk 头部字段与 flags 填好并挂到链上 → 最底帧返回地址替换成 return barrier（若 chunk 不是最后一个）。解冻则反向：从 tail chunk 往 head 逐段把帧拷回载体栈，调用 `fix_thawed_frame` / `decode_gc_mode` 把 narrowOop 与相对指针还原，最后恢复 `ContinuationEntry`。
+
+chunk 有大小上限：`CollectedHeap::stack_chunk_max_size` 默认 0 表示不限，G1 在 `g1CollectedHeap.cpp` 构造时设为 `_humongous_object_threshold_in_words`，避免生成 humongous chunk；`FreezeBase::throw_stack_overflow_on_humongous_chunk` 超限时抛 `StackOverflowError: Humongous stack chunk`。这是独立于线程栈守卫区的另一种 SOE 来源。
+
+GC 与 chunk 的关系还有一面：chunk 是堆对象，`stackChunkOopDesc::transform` 在 GC 处理时进入 gc 模式并建 bitmap，用 `CompressOopsOopClosure::convert_oop_to_narrowOop` 把槽内 oop 压成 narrowOop 写回；解冻前再 `fix_thawed_frame` → `decode_gc_mode` 还原成宽 oop。所以"栈帧在堆里"不只是位置变了，引用表示也会临时变窄。
+
+![Loom 的载体栈与 StackChunk 链](./img/stack-freeze-thaw-sketch.svg)
+
+<p style="text-align: center;">图 5. Loom 的载体栈与 StackChunk 链：读法是左侧从高地址 carrier frames 向下看到 ContinuationEntry、当前 continuation 帧与 return barrier 底部；中间 freeze/thaw 箭头表示连续段与堆 chunk 的搬运方向；右侧看 `stackChunkOopDesc` 头部字段、parent 链表、四个关键 flag 以及 G1 的 chunk 大小上限；底部表格把平台线程栈、解释器帧、堆上 chunk 与 freeze/thaw 四层边界串起来。</p>
+
+这张图也回答了规范与实现的最大差异：JVMS 描述的"线程私有连续栈"在 JDK 25 对平台线程成立，对虚拟线程只对**当前已挂载的一截**成立。
+
+## StackOverflowError vs OutOfMemoryError
+
+结合前面几节，HotSpot 里"栈不够"有三种完全不同的表现，不能混说：
+
+| 场景 | 触发点 | 结果 |
+| :-- | :-- | :-- |
+| Java 调用太深 | 方法入口 bang 踩进 yellow，或 `JavaCalls::call_helper` 预检不足，或 chunk 触发 humongous 上限 | `StackOverflowError`，可被 catch |
+| 异常处理/native 继续吃栈、落进 red | `handle_stack_overflow` 的 red 分支 | 打印 `An irrecoverable stack overflow has occurred.`，返回 false 走常规 SIGSEGV → hs_err |
+| 创建线程时分配不到栈 | `pthread_create` 或栈映射失败 | `OutOfMemoryError`，文案 `unable to create native thread: possibly out of memory or process/resource limits reached` |
+
+`-Xss` 小于最小栈是启动期 `JNI_ERR`，既不是 SOE 也不是 OOM。`OutOfMemoryError` 只发生在**线程创建期**——VM 栈创建后不扩容；已经把线程栈耗尽的异常处理自身若再踩进 red，则直接崩溃，连 SOE 都抛不出来。调大 `-Xss` 只延后"正常 Java 递归"触发的 SOE，不会改变 red 区不可恢复的语义。
 
 ## Stack Allocation and Escape Analysis
 
-栈帧内的局部变量随方法返回自动销毁，不需要 GC 介入。若 JIT 通过逃逸分析（Escape Analysis）确认一个对象
-**不会逃逸出方法/线程**（NoEscape），可能做 **Scalar Replacement（标量替换）**：对象根本不创建，
-其字段拆散为标量直接分配在寄存器或局部变量表中，比在 [Heap](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md?id=heap) 上分配再回收便宜得多。
-注意「栈上分配」在 HotSpot 中并非真的把对象塞进 Java 虚拟机栈，而是标量替换的通俗说法；
-反优化时虚拟对象又要在帧里"具象化"，见 [Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)。
+栈帧里的局部变量随方法返回自动销毁，不用 GC 介入。若 C2 通过逃逸分析确认对象不会逃逸出方法或线程（NoEscape），会做标量替换（Scalar Replacement）：对象根本不分配，字段拆成标量放进寄存器或栈槽，比在 [Heap](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md?id=heap) 分配再回收便宜。需要注意"栈上分配"在 HotSpot 中并不是把完整对象塞进 Java 虚拟机栈的某个槽，它只是标量替换的通俗说法；反优化时虚拟对象要在帧里重新具象化，见 [Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)。
 
 ## Native Method Stack
 
-与虚拟机栈的区别仅在于：虚拟机栈为 Java 方法（字节码）服务，[Native Method Stacks](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md?id=native-method-stacks)
-为 [JNI](/docs/CS/Java/JDK/Basic/JNI.md) native 方法服务。HotSpot 直接把两者合二为一——native 帧就是同一段
-pthread 栈上的 C 帧，也因此共享同一套 shadow zone："shadow 页必须装下最深的一次 native/VM 调用"正是这个
-设计的代价（`cpu/x86/globals_x86.hpp` 的 64KB socket 缓冲注释就是实例）。
+JVMS 把虚拟机栈（Java 方法）与本地方法栈（JNI native 方法）分开描述，HotSpot 直接把两者合到同一段 pthread 栈上：native 帧就是这一段上的 C 帧，与 Java 帧共享同一套 guard / shadow 区。这也是 shadow zone 默认要留 20 页的原因——要装下最深的一次 VM/native 调用（源码注释举的例子是 `Java_java_net_SocketOutputStream_socketWrite0()` 在 unix 上的 64KB 栈缓冲区）。同步/异步调用与 JNI 边界见 [JavaCall](/docs/CS/Java/JDK/JVM/JavaCall.md)、[JNI](/docs/CS/Java/JDK/Basic/JNI.md)。
+
+## Cross-Layer Notes
+
+- **与 Safepoint 的接口**：`SafepointMechanism::compute_poll_word` 让栈水位复用编译代码里的 poll 检查，属于零额外开销的慢路径入口；safepoint 本身见 [Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)。
+- **与 GC 的接口**：OOPMap 负责单帧"哪些槽是 oop"，StackWatermark 负责并发 GC 下"哪些帧已经处理过"，StackChunk 的 `transform` 负责堆上帧的窄引用表示；三者配合见 [GC](/docs/CS/Java/JDK/JVM/GC/GC.md)。
+- **与线程创建/销毁的接口**：`JavaThread::run()` 进入 Java 前打守卫，线程退出时拆除；`Thread::record_stack_base_and_size` 与平台 `capture_initial_stack` 决定 base/end，见 [Thread](/docs/CS/Java/JDK/JVM/Thread.md) 与 [RuntimeSupport](/docs/CS/Java/JDK/JVM/RuntimeSupport.md)。
 
 ## Links
 
+- [JVM](/docs/CS/Java/JDK/JVM/JVM.md)
 - [frame](/docs/CS/Java/JDK/JVM/frame.md)
 - [Runtime Data Area](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md)
 - [interpreter](/docs/CS/Java/JDK/JVM/interpreter.md)
-- [Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)
-- [GC](/docs/CS/Java/JDK/JVM/GC/GC.md)
+- [JavaCall](/docs/CS/Java/JDK/JVM/JavaCall.md)
 - [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md)
 
 ## References
 
-- [The Java® Virtual Machine Specification: Run-Time Data Areas](https://docs.oracle.com/javase/specs/jvms/se27/html/jvms-2.html#jvms-2.5)
-- [The Java® Virtual Machine Specification: Frames](https://docs.oracle.com/javase/specs/jvms/se27/html/jvms-2.html#jvms-2.6)
-- [JEP 450: Compact Object Headers (Experimental)](https://openjdk.org/jeps/450)
-- [JEP 534: Compact Object Headers by Default](https://openjdk.org/jeps/534)
-- [HotSpot Virtual Machine Command-Line Options](https://docs.oracle.com/en/java/javase/27/vm/tools.html)
-- [ReservedStackAccess (Java SE 27 API Specification)](https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/annotation/ReservedStackAccess.html)
+- [The Java Virtual Machine Specification, Java SE 25: Run-Time Data Areas](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-2.html#jvms-2.5)
+- [The Java Virtual Machine Specification, Java SE 25: Frames](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-2.html#jvms-2.6)
+- [OpenJDK `jdk-25.0.5-ga`: `runtime/stackOverflow.hpp`](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/runtime/stackOverflow.hpp)
+- [OpenJDK `jdk-25.0.5-ga`: `runtime/stackOverflow.cpp`](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/runtime/stackOverflow.cpp)
+- [OpenJDK `jdk-25.0.5-ga`: `runtime/frame.hpp`](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/runtime/frame.hpp)
+- [OpenJDK `jdk-25.0.5-ga`: `cpu/x86/frame_x86.hpp`](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/cpu/x86/frame_x86.hpp)
+- [OpenJDK `jdk-25.0.5-ga`: `interpreter/oopMapCache.hpp`](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/interpreter/oopMapCache.hpp)
+- [OpenJDK `jdk-25.0.5-ga`: `runtime/stackWatermark.hpp`](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/runtime/stackWatermark.hpp)
+- [OpenJDK `jdk-25.0.5-ga`: `runtime/continuationFreezeThaw.cpp`](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/runtime/continuationFreezeThaw.cpp)
+- [OpenJDK `jdk-25.0.5-ga`: `oops/stackChunkOop.hpp`](https://github.com/openjdk/jdk/blob/jdk-25.0.5-ga/src/hotspot/share/oops/stackChunkOop.hpp)
+- [JEP 519: Compact Object Headers (Experimental)](https://openjdk.org/jeps/519)
+- [ReservedStackAccess (Java SE 25 API Specification)](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/annotation/ReservedStackAccess.html)

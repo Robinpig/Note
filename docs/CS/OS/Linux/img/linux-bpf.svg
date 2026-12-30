@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="710" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">BPF：从 cBPF 包过滤到 eBPF 通用引擎</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">cBPF 是寄存器虚拟机 + 内核内过滤（A/X、只读包、返回放行长度）；加载时迁移为 eBPF，由 verifier 校验后挂到 XDP/TC/kprobe/LSM 等 hook</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① cBPF：原始包过滤模型</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">1992 BSD Packet Filter：</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  虚拟机：A（累加）+ X（索引）+ 16 个 M[] 暂存</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  定长 64 位指令：op / jt / jf / k</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  只读包数据、无循环、指令数受限 → 保证终止</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  返回 0 丢弃，返回非 0 = 放行字节数</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">数据通路：mmap 共享环形缓冲，</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  命中包直接写入，免拷贝/免逐包系统调用</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">Linux 用于 socket filter（SO_ATTACH_FILTER）</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">tcpdump -d 看字节码汇编；libpcap 负责编译</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">与 eBPF 关系：加载时 bpf_migrate_filter</text>
+<text x="52" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  把 cBPF 透明翻译成 eBPF 执行</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② eBPF：通用可编程引擎</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">10 个 64 位寄存器 R0–R9 + 栈；R0 返回值</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">程序类型决定可调 helper 与上下文：</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  socket filter、XDP、TC、cgroup、kprobe、</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  tracepoint、fentry/fexit、LSM、struct_ops…</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">verifier 静态检查：</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  可达性、边界（指针算术）、初始化、类型/</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  BTF 校验、有界循环（5.3+）、禁止任意内核写</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">BTF：内核类型信息，支撑 CO-RE 可移植程序</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">安全与沙箱：</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  失败拒绝加载并返回 verifier 日志</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  运行时可带 JIT 编译为本地指令</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ Hook 与 map/工具链</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">网络：XDP（驱动收包最早点，可 drop/redirect）、</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  TC ingress/egress、socket、sock_ops</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">追踪：kprobe/kretprobe、tracepoint、fentry、</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  perf_event、USDT</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">安全/控制：LSM、cgroup 设备与网络、</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  sched_ext 自定义调度类</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">map 类型：hash/array/ringbuf/perf_event_array/</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  prog_array/map-in-map；程序与用户态共享</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">工具链：libbpf + Clang(-target bpf)、BCC、</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  bpftrace、cilium/ebpf（Go）</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">与既有工具协作：ftrace/perf 提供事件载体，</text>
+<text x="820" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  strace 的 syscall 跟踪可用 tracepoint 低开销替代</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">排障与边界</text>
+<text x="54" y="608" font-size="15" fill="#1E2A35" text-anchor="start">• 加载失败常见：verifier 日志指出具体指令与原因（越界/未初始化/不允许 helper/循环无界）；先看日志再改程序</text>
+<text x="54" y="636" font-size="15" fill="#1E2A35" text-anchor="start">• 权限：需 CAP_BPF/CAP_SYS_ADMIN（或 unprivileged_bpf_disabled 策略），容器里常被 seccomp 禁 bpf() ——排查时确认容器安全策略</text>
+<text x="54" y="664" font-size="15" fill="#1E2A35" text-anchor="start">• 观测入口：bpftool prog/map/link list、bpftool prog tracelog；/sys/kernel/btf/vmlinux 是否存在决定 CO-RE 是否可用</text>
+<text x="54" y="692" font-size="15" fill="#1E2A35" text-anchor="start">• 性能：XDP 只在驱动支持 native/generic 模式；kprobe 开销大于 fentry/tracepoint；ringbuf 优于 perf_event_array 的逐事件拷贝</text>
+<text x="54" y="716" font-size="14.8" fill="#3E4C59" text-anchor="start">• cBPF 只做包过滤且无状态；需要计数/改包/追踪/拦截时用 eBPF，不要误把 cBPF 当通用可编程层</text>
+</svg>

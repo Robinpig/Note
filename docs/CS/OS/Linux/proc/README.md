@@ -80,8 +80,8 @@ fork 只造出一个与父任务相同的副本，要运行另一个程序得靠
 
 主链之外，三组笔记承接更具体的话题：
 
-- **线程与用户态**：[pthread](/docs/CS/OS/Linux/proc/pthread.md) 讲 NPTL 用户态编程，包括 [Mutex](/docs/CS/OS/Linux/proc/pthread.md?id=mutex) 与 [Condition Variable](/docs/CS/OS/Linux/proc/pthread.md?id=condition-variable)；内核侧线程即共享资源的 task。
-- **进程间通信**：[IPC](/docs/CS/OS/Linux/proc/IPC.md) 总览 pipe / FIFO / 消息队列 / 共享内存 / 信号量 / socket 的选择，[pipe](/docs/CS/OS/Linux/proc/IPC.md?id=pipe) 为单向半双工；跨机通信走 socket，见 [socket 与跨机](/docs/CS/OS/Linux/proc/IPC.md?id=socket-and-cross-machine)。内核内部同步原语（锁 / futex / RCU）见 [Lock 总览](/docs/CS/OS/Linux/Lock/README.md)。
+- **线程与用户态**：[pthread](/docs/CS/OS/Linux/proc/pthread.md) 讲 NPTL 用户态编程，包括 [Mutex](/docs/CS/OS/Linux/proc/pthread.md?id=pthread_mutex) 与 [Condition Variable](/docs/CS/OS/Linux/proc/pthread.md?id=pthread_cond)；内核侧线程即共享资源的 task。
+- **进程间通信**：[IPC](/docs/CS/OS/Linux/proc/IPC.md) 总览 pipe / FIFO / 消息队列 / 共享内存 / 信号量 / socket 的选择，[pipe](/docs/CS/OS/Linux/proc/IPC.md?id=pipe-ring-buffer-and-page-buffers) 为单向半双工；跨机通信走 socket，见 [socket 与跨机](/docs/CS/OS/Linux/proc/IPC.md?id=af_unix-socket-and-fd-passing)。内核内部同步原语（锁 / futex / RCU）见 [Lock 总览](/docs/CS/OS/Linux/Lock/README.md)。
 - **语言运行时**：[runtime](/docs/CS/OS/Linux/proc/runtime.md) 讲 Java 线程、Go 协程如何最终落到 clone / futex / epoll / 调度器上，是内核任务模型与语言并发模型的对照。
 
 ## Kernel Mechanism x Nginx

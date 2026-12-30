@@ -63,7 +63,7 @@
 
 **反馈回路让下一轮更好。** 快慢要先度量：[Performance](/docs/CS/SE/Performance.md) 定指标，[Optimize](/docs/CS/SE/Optimize.md) 是定位到热点之后的机器级改写，线上真相对照 [APM](/docs/CS/SE/APM.md)；度量与复盘的结果回到下一轮需求与设计。
 
-**场景类笔记是上述所有手段的合流处**：[Feed](/docs/CS/SE/Feed.md)、[秒杀](/docs/CS/SE/秒杀.md)、[Live](/docs/CS/SE/Live.md)、[Counting](/docs/CS/SE/Counting.md)，以及自成体系的 [IM](/docs/CS/SE/IM/IM.md)（[Client](/docs/CS/SE/IM/Client.md)、[DTIM](/docs/CS/SE/IM/DTIM.md)、[MQTT](/docs/CS/SE/IM/MQTT.md)、[闲鱼 IM](/docs/CS/SE/IM/闲鱼IM.md)）。
+**场景类笔记是上述所有手段的合流处**：[Feed](/docs/CS/SE/Feed.md)、[秒杀](/docs/CS/SE/秒杀.md)、[Live](/docs/CS/SE/Live.md)、[Counting](/docs/CS/SE/Counting.md)、[ShortLink](/docs/CS/SE/ShortLink.md)、[Ranking](/docs/CS/SE/Ranking.md)、[Notification](/docs/CS/SE/Notification.md)、[DelayQueue](/docs/CS/SE/DelayQueue.md)、[Inventory](/docs/CS/SE/Inventory.md)、[LBS](/docs/CS/SE/LBS.md)、[MultiTenant](/docs/CS/SE/MultiTenant.md)、[FileStorage](/docs/CS/SE/FileStorage.md)，以及自成体系的 [IM](/docs/CS/SE/IM/IM.md)（[Client](/docs/CS/SE/IM/Client.md)、[DTIM](/docs/CS/SE/IM/DTIM.md)、[MQTT](/docs/CS/SE/IM/MQTT.md)、[闲鱼 IM](/docs/CS/SE/IM/闲鱼IM.md)）。
 
 ## Process Models
 

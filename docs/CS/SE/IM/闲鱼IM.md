@@ -1,9 +1,5 @@
 ## Introduction
 
-
-
-
-
 与一般IM会话模型不同的是，闲鱼会话以商品为主体，“人＋人+商品”为要素构建会话。
 因会话模型的差异，淘系已有的消息系统，短期内无法满足业务需求，而闲鱼完全自建消息系统耗时巨大
 为了保障业务高效上线，技术选型上最大化复用已有系统能力，避免重复造轮子。
@@ -14,13 +10,10 @@
 2. 消息数据获取上，客户端全量从服务端拉取消息数据；
 3. 通讯协议使用来往SDK及mtop。
 
-
 MobileMSDK
 
 开发包快速切换用户 IMpass 消息还是发送到原有的客户端 且仍持续收到消息
 但是点击进去报错 鉴权失败 报错 无权访问此session
-
-
 
 下推的消息未达
 
@@ -60,41 +53,31 @@ MobileMSDK
 
 对于APP来说，如果是用户操作导致网络状态变化的情况，会有网络状态变化事件通知，这种情况可以监听事件并主动尝试重连。但现实中的大多数情况都是“意料之外”（正如上面列举的这些断网可能性一样
 
-
-
 像大多数链路保活场景一样，IM这种场景下最有效的检测手段就是心跳检测
 
 心跳策略是实现我们上述目标的核心机制，本文仅简单列举几种心跳策略。
 
 **比如以下这几种：**
 
-
-
 - ***1）\***短心跳检测 初始状态连续 ping 3次 收到 ACK 后，可以认为进入稳定状态；
 - ***2）\***常规固定时长心跳（根据app状态不同，频率可调Mid+,Mid-, Long)；
 - ***3）\***自适应心跳 根据设备网络状态变化自动适应的心跳间隔；
 - ***4）\***冗余心跳，app后台切前台，主动心跳一次
 
-
-
 同时也引入了消息ACK应答与重发机制。
 
 **整体思路是：**客户端在收到ACCS消息并处理成功后，给服务端回一个ACK应答包，服务端下发ACCS消息时将消息加入重试队列，收到ACK应答包后更新消息到达状态，并终止重试。
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ## Links
 
 - [IM](/docs/CS/SE/IM/IM.md)
+- [Client](/docs/CS/SE/IM/Client.md)
+- [DTIM](/docs/CS/SE/IM/DTIM.md)
+- [MQTT](/docs/CS/SE/IM/MQTT.md)
+- [掉单机制](/docs/CS/SE/掉单机制.md)
+
+## References
+
+1. [RFC 9293: Transmission Control Protocol (TCP)](https://datatracker.ietf.org/doc/html/rfc9293)
+2. [MQTT Version 5.0 — OASIS Standard](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html)
+3. [RFC 8825: Overview: Real-Time Protocols for Browser-Based Applications](https://datatracker.ietf.org/doc/html/rfc8825)

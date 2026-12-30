@@ -52,7 +52,7 @@ Linux 用户态提供四种"睡眠到某时刻"的接口（`nanosleep`、`clock_
 
 时间轮的数据结构本身只有一页纸（[Timing Wheel](/docs/CS/Algorithms/systems/TimingWheel.md)），值得单独强调的是**各家选型上的分歧点**：
 
-Netty 的 `HashedWheelTimer` 是**单层**轮，默认 tick 100ms、wheel 512 槽，实例化即起一个 worker 线程，因此必须全应用共享一个实例——为每个连接 new 一个是最典型的误用。它和 EventLoop 自带的 `schedule()`（最小堆）适用范围不同：海量近似超时用轮，少量精确任务用堆（见 [Tick Duration](/docs/CS/Framework/Netty/HashedWheelTimer.md?id=tick-duration) 与 [compare schedule](/docs/CS/Framework/Netty/HashedWheelTimer.md?id=compare-schedule)）。
+Netty 的 `HashedWheelTimer` 是**单层**轮，默认 tick 100ms、wheel 512 槽，实例化即起一个 worker 线程，因此必须全应用共享一个实例——为每个连接 new 一个是最典型的误用。它和 EventLoop 自带的 `schedule()`（最小堆）适用范围不同：海量近似超时用轮，少量精确任务用堆（见 [Tick Floor](/docs/CS/Framework/Netty/HashedWheelTimer.md?id=tick-floor) 与 [Precision and Cost](/docs/CS/Framework/Netty/HashedWheelTimer.md?id=precision-and-cost)）。
 
 Kafka 用**层级**时间轮 + `DelayQueue` + 一个 Reaper 线程推动指针，解决单层轮"跨度不够"和"空推进"两个问题，服务端的延迟操作（Purgatory）就挂在这上面（见 [Kafka Timer](/docs/CS/MQ/Kafka/Timer.md)）。
 

@@ -251,14 +251,14 @@
 | ② 边界 | [DDD](/docs/CS/SE/DDD.md)、[registry](/docs/CS/SE/registry.md)、[中台](/docs/CS/SE/中台.md)、[Serverless](/docs/CS/SE/Serverless.md) |
 | ③ 数据与一致性 | [Transaction](/docs/CS/SE/Transaction.md)、[Cache](/docs/CS/SE/Cache.md)、[Lock](/docs/CS/SE/Lock.md)、[Concurrency](/docs/CS/SE/Concurrency.md)、[Workflow](/docs/CS/SE/Workflow.md) |
 | ④ 流量与韧性 | [RateLimiter](/docs/CS/SE/RateLimiter.md)、[CircuitBreaker](/docs/CS/SE/CircuitBreaker.md)、[Scheduled Task](/docs/CS/SE/Scheduled_Task.md)、[掉单机制](/docs/CS/SE/掉单机制.md) |
-| ⑤ 场景 | [Feed](/docs/CS/SE/Feed.md)、[秒杀](/docs/CS/SE/秒杀.md)、[Live](/docs/CS/SE/Live.md)、[IM](/docs/CS/SE/IM/IM.md)、[Counting](/docs/CS/SE/Counting.md) |
+| ⑤ 场景 | [Feed](/docs/CS/SE/Feed.md)、[秒杀](/docs/CS/SE/秒杀.md)、[Live](/docs/CS/SE/Live.md)、[IM](/docs/CS/SE/IM/IM.md)、[Counting](/docs/CS/SE/Counting.md)；其余 15 篇见下方 Case Library |
 | 横切：交付与度量 | [Release](/docs/CS/SE/Release.md)、[APM](/docs/CS/SE/APM.md)、[Incident](/docs/CS/SE/Incident.md)、[Chaos Engineering](/docs/CS/SE/Chaos_Engineering.md)、[Performance](/docs/CS/SE/Performance.md)、[Optimize](/docs/CS/SE/Optimize.md)、[Stress testing](/docs/CS/SE/Stress_testing.md) |
 | 横切：安全与演进 | [Security Engineering](/docs/CS/SE/Security_Engineering.md)、[Evolution](/docs/CS/SE/Evolution.md) |
 | 横切：质量与协作 | [Quality](/docs/CS/SE/Quality.md)、[Test](/docs/CS/SE/Test.md)、[Documentation](/docs/CS/SE/Documentation.md)、[Platform Engineering](/docs/CS/SE/Platform_Engineering.md) |
 
 ## Case Library
 
-三册给的是通用方法，案例则把方法用到具体题目上。这些案例都按同一骨架写——Requirement Checklist → Capacity Estimate → Architecture → Data and Consistency → Failure Modes——读的时候不妨先遮住方案，自己按 [Capacity](/docs/CS/SE/Capacity.md) 估一遍再对照：
+三册给的是通用方法，案例则把方法用到具体题目上。这些案例按同一骨架写——Requirement Checklist → Capacity Estimate → API Shape → Architecture → Data and Consistency → 深层设计（存储、读写路径、幂等、对账与 Walkthrough）→ Failure Modes——读的时候不妨先遮住方案，自己按 [Capacity](/docs/CS/SE/Capacity.md) 估一遍再对照：
 
 | 案例 | 核心矛盾 | 解题主线 | 页面 |
 | :-- | :-- | :-- | :-- |
@@ -268,19 +268,37 @@
 | Counting | 读 QPS 是写的 150 倍以上；热点 key；原生 KV 的元数据比有效值还大 | Redis 热计数 + 异步批量刷 DB 账本 + 对账；热点拆 key、批量读 + 本地缓存 | [Counting](/docs/CS/SE/Counting.md) |
 | IM | 千万级在线长连接，消息要可靠、有序、可回溯 | 接入网关、消息路由、离线消息、序号与去重、多通道拆分 | [IM](/docs/CS/SE/IM/IM.md) |
 | 掉单 | 支付结果依赖异步通知，通知可能丢或处理失败 | 中间状态 + 主动查询 + 重试 + 幂等 + 定时对账 | [掉单机制](/docs/CS/SE/掉单机制.md) |
+| 短链 | 读远大于写（约 200:1），短码要短、唯一且不可枚举 | 发号器（号段 / 雪花）+ base62、多级缓存与防穿透、302 跳转与风控 | [ShortLink](/docs/CS/SE/ShortLink.md) |
+| 排行榜 | 大 key 与单线程瓶颈；全局 Top N 要跨分片归并 | 哈希分片局部 ZSET + 并行取 Top N 再 K 路归并 + 离线周期榜快照 | [Ranking](/docs/CS/SE/Ranking.md) |
+| 通知推送 | 该发的都发到、不该发的别打扰；多通道扇出易重复或拖慢主业务 | 接入削峰、偏好 / 去重 / 限频 / 静默期调度、通道适配隔离、回执与对账 | [Notification](/docs/CS/SE/Notification.md) |
+| 延迟队列 | 消费时间不是“越快越好”而是“不早于到期”；滞留量达亿级 | 到期时间存储 + 多级时间桶、搬运器批量投递、至少一次 + 消费幂等 + 取消改期改状态 | [DelayQueue](/docs/CS/SE/DelayQueue.md) |
+| 库存与优惠券 | 一份库存只能卖一次、一张券只能核销一次；下单与支付之间有时间差 | 预占—确认—释放三态 + DB 条件更新/Redis 预扣兜底不超卖；券模板-批次-券码 + 状态 CAS 核销 | [Inventory](/docs/CS/SE/Inventory.md) |
+| 附近的人（LBS） | 二维范围查询难建索引；位置高频更新；城市中心格子热点 | geohash 编格 + 中心格与 8 邻格并行取候选 + Haversine 过滤；更新比较 `ts`，位置带 TTL | [LBS](/docs/CS/SE/LBS.md) |
+| 多租户配额与网关 | 共享资源下数据不能串、配额不能被抢、账单不能算错 | 令牌解析租户上下文、租户桶 + 平台池双层限流、执行层隔离、用量事件至少一次 + 三方对账 | [MultiTenant](/docs/CS/SE/MultiTenant.md) |
+| 文件存储与图床 | 上传字节量大不能过应用；直传绕过网关；流量与存储成本高 | 预签名直传 + 分片续传 + 内容寻址秒传、审核转码状态机、哈希不可变 CDN 长缓存与分层存储 | [FileStorage](/docs/CS/SE/FileStorage.md) |
+| LLM 推理网关 | GPU 稀缺昂贵；流式响应长连接；多租户配额、降级与 token 计量 | 鉴权与配额预扣 → 模型路由与熔断降级 → 推理集群 batching → SSE 流式代理（断线级联 cancel）→ 用量事件结算 | [LLMGateway](/docs/CS/SE/LLMGateway.md) |
+| 知识库与向量检索（RAG） | 文档更新/删除/模型升级要可重建；检索质量受切片与权限过滤约束 | 解析→切片→embedding→索引的幂等版本管道；ACL 前置过滤 + 混合召回 + 重排 + 引用溯源 | [KnowledgeBase](/docs/CS/SE/KnowledgeBase.md) |
+| AI 会话系统 | 流式增量持久化、断线续传、多端同步、长历史上下文 token 预算 | 消息先落库再调模型；状态机 + 增量 chunk + seq 续传；摘要 + 最近 N 轮上下文组装 | [AIChat](/docs/CS/SE/AIChat.md) |
+| Token 配额与计费 | 用量异步且可能重复/丢失；预扣未知实际金额；账本必须可解释可对账 | 预扣—结算—释放租约；requestId 幂等；不可变账本 + 三方对账 + 红冲差错处理 | [TokenBilling](/docs/CS/SE/TokenBilling.md) |
+| AIGC 内容审核 | 流式输出无法撤回；同步延迟与审核深度矛盾；误杀漏放与策略热更新 | 输入规则+小模型同步拦截；输出按句/滑窗增量检测、命中断流替换；异步复核、申诉与策略灰度 | [ContentModeration](/docs/CS/SE/ContentModeration.md) |
+| AI 安全围栏 | 安全不能写在提示词里；流式输出无法撤回；工具调用可能越权或被间接注入 | 策略独立于模型：输入归一化+注入检测、输出增量检测与脱敏、工具申请→校验→一次性凭证→结果复核 | [AIGuardrail](/docs/CS/SE/AIGuardrail.md) |
 
-还没写成页的经典题，可以拿来按同一骨架自测；每题标出它主要考哪几层与主线关键词：
+还在书单里的进阶题，可以拿来按同一骨架自测；每题标出它主要考哪几层与主线关键词：
 
 | 题目 | 主要考的层 | 主线关键词 |
 | :-- | :-- | :-- |
-| 短链与 ID 生成 | ① 需求、② 边界、③ 数据 | 发号器（号段 / 雪花）、映射存储、302 跳转、缓存与防穿透、过期清理 |
-| 排行榜 | ① 需求、③ 数据、④ 韧性 | 实时榜用有序集合、周期榜离线预计算、同分排序、大 key 拆分 |
-| 延迟队列 | ③ 数据、④ 韧性 | 时间轮或延时消息、到期扫描、幂等消费、积压与重试 |
-| 库存与优惠券 | ③ 数据、④ 韧性 | 预扣防超卖、幂等、防刷与配额、失败补偿与对账 |
-| 通知推送 | ④ 韧性、⑤ 场景 | 多通道扇出（短信 / 邮件 / App 推送）、去重与限流、失败重试与降级 |
-| 附近的人（LBS） | ② 边界、③ 数据 | Geohash 或网格索引、距离排序、分页、位置隐私 |
-| 多租户配额与网关 | ① 需求、④ 韧性 | 按租户限流、隔离与噪声邻居、配额计量、计费对账 |
-| 文件存储与图床 | ③ 数据、④ 韧性 | 对象存储直传、CDN、断点续传、生命周期与内容审核 |
+| 搜索引擎与倒排索引 | ③ 数据、④ 韧性 | 倒排索引与分词、分片与副本、相关性排序、索引近实时更新 |
+| 配置中心与动态开关 | ④ 韧性、⑤ 场景 | 配置推送与监听、长轮询 / 推送、版本与回滚、灰度与兜底缓存 |
+| 支付清结算与对账 | ③ 数据、④ 韧性 | 多方对账、日切与差错处理、幂等、资金安全 |
+| 打车派单与调度 | ② 边界、③ 数据、④ 韧性 | 地理围栏、供需匹配、派单与取消、位置流 |
+| 未读消息中心 | ③ 数据、④ 韧性 | 收件箱写扩散、未读计数与聚合、已读同步、多端一致 |
+| 红包与营销预算 | ③ 数据、④ 韧性 | 预算预扣防超发、拆分与二倍均值、幂等、过期回退 |
+| 大模型训练与微调调度 | ③ 数据、④ 韧性 | GPU 队列与配额、gang 调度与抢占、checkpoint 存储与恢复、容错重试 |
+| 模型发布与灰度平台 | ② 边界、④ 韧性 | 模型版本与评测门禁、影子流量与 AB 实验、指标对比、一键回滚与小模型兜底 |
+| 特征平台 / Feature Store | ③ 数据、④ 韧性 | 流批特征管道、在线点查、特征注册与版本、训练服务一致性校验 |
+| AI Agent 执行平台 | ③ 数据、④ 韧性 | 长时任务状态机、工具沙箱、步骤队列与检查点、回放与人工审批 |
+| AI 搜索与深度检索 | ③ 数据、④ 韧性 | 查询理解、多源并行检索与超时预算、重排、流式摘要与引用 |
+| 数据标注与评测平台 | ③ 数据、④ 韧性 | 任务分发与质检仲裁、多人标注一致性、数据集版本化、评测回归看板 |
 
 ## Common Pitfalls
 
@@ -340,7 +358,7 @@
 | 改造遗留系统、平滑迁移 | [Evolution](/docs/CS/SE/Evolution.md) |
 | 把设计写成 ADR、runbook 或决策文档 | [Documentation](/docs/CS/SE/Documentation.md) |
 | 搭建内部平台，让交付默认安全可观测 | [Platform Engineering](/docs/CS/SE/Platform_Engineering.md) |
-| 看一个完整系统怎么落地 | [Feed](/docs/CS/SE/Feed.md)、[秒杀](/docs/CS/SE/秒杀.md)、[Counting](/docs/CS/SE/Counting.md)、[Live](/docs/CS/SE/Live.md)、[IM](/docs/CS/SE/IM/IM.md) |
+| 看一个完整系统怎么落地 | [Feed](/docs/CS/SE/Feed.md)、[秒杀](/docs/CS/SE/秒杀.md)、[Counting](/docs/CS/SE/Counting.md)、[Live](/docs/CS/SE/Live.md)、[IM](/docs/CS/SE/IM/IM.md)、[ShortLink](/docs/CS/SE/ShortLink.md)、[Ranking](/docs/CS/SE/Ranking.md)、[Notification](/docs/CS/SE/Notification.md)、[DelayQueue](/docs/CS/SE/DelayQueue.md)、[Inventory](/docs/CS/SE/Inventory.md)、[LBS](/docs/CS/SE/LBS.md)、[MultiTenant](/docs/CS/SE/MultiTenant.md)、[FileStorage](/docs/CS/SE/FileStorage.md)、[LLMGateway](/docs/CS/SE/LLMGateway.md)、[KnowledgeBase](/docs/CS/SE/KnowledgeBase.md)、[AIChat](/docs/CS/SE/AIChat.md)、[TokenBilling](/docs/CS/SE/TokenBilling.md)、[ContentModeration](/docs/CS/SE/ContentModeration.md)、[AIGuardrail](/docs/CS/SE/AIGuardrail.md) |
 
 ## Links
 

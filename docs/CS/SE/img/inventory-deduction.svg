@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="6021" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="6038" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="600" fill="#FDFCF8"/>
+  <rect width="1000" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">库存与优惠券：预占、确认、释放三态，核销只认 CAS</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">不超卖靠最后一道原子条件更新；不少卖靠预占后必有回补；不重核销靠状态机与幂等</text>
+
+  <!-- Row 1 -->
+  <rect x="48" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="94" width="214" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="155" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">下单请求</text>
+  <text x="155" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">skuId · 数量 · 幂等键</text>
+  <text x="155" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">防刷与限购前置</text>
+  <line x1="263" y1="136" x2="270" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="277,136 270,131.5 270,140.5" fill="#2B3A47"/>
+
+  <rect x="278" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="278" y="94" width="214" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="385" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">库存预扣</text>
+  <text x="385" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">Redis Lua 或 DB 条件更新</text>
+  <text x="385" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">available ≥ n 才扣减</text>
+  <line x1="493" y1="136" x2="500" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="507,136 500,131.5 500,140.5" fill="#2B3A47"/>
+
+  <rect x="508" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="508" y="94" width="214" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="615" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">预占单</text>
+  <text x="615" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">状态 RESERVED</text>
+  <text x="615" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">订单号唯一索引幂等</text>
+  <line x1="723" y1="136" x2="730" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="737,136 730,131.5 730,140.5" fill="#2B3A47"/>
+
+  <rect x="738" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="738" y="94" width="214" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="845" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">创建订单</text>
+  <text x="845" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">待支付 + 超时时间</text>
+  <text x="845" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">本地消息表保一致</text>
+
+  <!-- Snake -->
+  <path d="M 845 180 L 845 204 L 155 204 L 155 222" fill="none" stroke="#B0661A" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="155,230 148,218 162,218" fill="#B0661A"/>
+
+  <!-- Row 2 -->
+  <rect x="48" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="230" width="214" height="7" rx="3.5" fill="#A83226"/>
+  <text x="155" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">支付成功</text>
+  <text x="155" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">回调验签 + 幂等重放</text>
+  <text x="155" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">预占转实扣</text>
+  <line x1="263" y1="272" x2="270" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="277,272 270,267.5 270,276.5" fill="#2B3A47"/>
+
+  <rect x="278" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="278" y="230" width="214" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="385" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">确认扣减</text>
+  <text x="385" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">RESERVED → CONFIRMED</text>
+  <text x="385" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">失败进对账补偿</text>
+  <line x1="493" y1="272" x2="500" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="507,272 500,267.5 500,276.5" fill="#2B3A47"/>
+
+  <rect x="508" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="508" y="230" width="214" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="615" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">超时或取消</text>
+  <text x="615" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">到期扫描 + 取消事件</text>
+  <text x="615" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">未支付 15 分钟关单</text>
+  <line x1="723" y1="272" x2="730" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="737,272 730,267.5 730,276.5" fill="#2B3A47"/>
+
+  <rect x="738" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="738" y="230" width="214" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="845" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">释放回补</text>
+  <text x="845" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">RESERVED → RELEASED</text>
+  <text x="845" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">可售库存 +n</text>
+
+  <!-- Cards -->
+  <rect x="40" y="336" width="446" height="148" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="336" width="446" height="8" rx="4" fill="#A83226"/>
+  <text x="60" y="372" font-size="15.5" fill="#16232E" font-weight="700">库存：防超卖的最后一道闸</text>
+  <text x="60" y="400" font-size="12.5" fill="#2B3A47">· 先查后改必超卖：并发读同一库存再写</text>
+  <text x="60" y="424" font-size="12.5" fill="#2B3A47">· 条件更新影响行数为 0 即失败，不用先 SELECT</text>
+  <text x="60" y="448" font-size="12.5" fill="#2B3A47">· 热点 SKU 分桶：拆 N 份库存，抢失败换桶</text>
+  <text x="60" y="470" font-size="12.5" fill="#55636F">· Redis 预扣 + DB 兜底：DB 条件更新是最终真相</text>
+
+  <rect x="514" y="336" width="446" height="148" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="336" width="446" height="8" rx="4" fill="#6B4FA3"/>
+  <text x="534" y="372" font-size="15.5" fill="#16232E" font-weight="700">优惠券：模板、批次、券码与叠加</text>
+  <text x="534" y="400" font-size="12.5" fill="#2B3A47">· 模板定规则，批次定额度与有效期，券码归用户</text>
+  <text x="534" y="424" font-size="12.5" fill="#2B3A47">· 发券幂等：requestId 唯一索引防重发</text>
+  <text x="534" y="448" font-size="12.5" fill="#2B3A47">· 限领：user_id + template_id 唯一或原子计数</text>
+  <text x="534" y="470" font-size="12.5" fill="#55636F">· 叠加：互斥组 + 门槛校验 + 固定计算顺序</text>
+
+  <!-- Band -->
+  <rect x="40" y="500" width="920" height="46" rx="10" fill="#16232E"/>
+  <text x="500" y="528" font-size="13" fill="#F6F1E4" text-anchor="middle">对账兜底：订单、库存、支付三方日对账；预占超时未确认自动释放，差异告警并人工修正</text>
+
+  <text x="500" y="574" font-size="12.5" fill="#44515E" text-anchor="middle">库存模型：可售 = 总量 − 已预占 − 已确认；少卖与超卖一样是事故，只是方向相反。</text>
+</svg>

@@ -138,7 +138,7 @@ Finally, though asynchronous disk I/O is now possible on most platforms, it has 
 For example, while one would simply like to use the select() interface to manage all outstanding I/Os, usually some combination of select() for networking and the AIO calls for disk I/O are required.
 
 
-## synchronization
+## Synchronization
 
 ### Mutex
 | Language | Implementation         |
@@ -152,6 +152,12 @@ For example, while one would simply like to use the select() interface to manage
 
 
 ## Links
+
+- [Lock](/docs/CS/SE/Lock.md)
+- [Transaction](/docs/CS/SE/Transaction.md)
+- [Programming](/docs/CS/SE/Programming.md)
+- [SystemDesign](/docs/CS/SE/SystemDesign.md)
+- [Architecture](/docs/CS/SE/Architecture.md)
 
 ## References
 

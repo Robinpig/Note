@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="780" viewBox="0 0 1120 780" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="671" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="780" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.0" fill="#16232E" text-anchor="start" font-weight="700">Epsilon 的堆：一个预留的虚拟空间 + 一个连续分配空间，没有分代、region、记忆集</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">容量三个口径直接对应 VirtualSpace 的 reserved / committed 与 ContiguousSpace 的 used；地址从左到右递增</text>
+  <rect x="36" y="100" width="1048" height="352" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 三个容量口径与一条 bump 指针</text>
+  <rect x="80" y="190" width="930" height="82" rx="8" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="80" y="190" width="440" height="82" rx="8" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <rect x="80" y="190" width="280" height="82" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="220.0" y="226" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="700">已用 used</text>
+  <text x="220.0" y="248" font-size="10.5" fill="#2F5F8A" text-anchor="middle">_space-&gt;used()</text>
+  <text x="440.0" y="226" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="700">已提交未用</text>
+  <text x="440.0" y="248" font-size="10.2" fill="#2F6B4F" text-anchor="middle">仍可 bump</text>
+  <text x="765.0" y="226" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="700">已预留未提交</text>
+  <text x="765.0" y="248" font-size="10.2" fill="#8A5A1E" text-anchor="middle">expand_by 才 commit</text>
+  <line x1="80" y1="172" x2="80" y2="280" stroke="#16232E" stroke-width="1.3"/>
+  <text x="80" y="164" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">low()</text>
+  <text x="80" y="296" font-size="9.6" fill="#4E5D69" text-anchor="middle">起点</text>
+  <line x1="360" y1="172" x2="360" y2="280" stroke="#2F5F8A" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <text x="360" y="164" font-size="10.6" fill="#2F5F8A" text-anchor="middle" font-weight="700">_space-&gt;top()</text>
+  <text x="360" y="296" font-size="9.6" fill="#4E5D69" text-anchor="middle">bump 指针</text>
+  <line x1="520" y1="172" x2="520" y2="280" stroke="#2F6B4F" stroke-width="1.3"/>
+  <text x="520" y="164" font-size="10.6" fill="#2F6B4F" text-anchor="middle" font-weight="700">high()</text>
+  <text x="520" y="296" font-size="9.6" fill="#4E5D69" text-anchor="middle">committed 顶</text>
+  <line x1="1010" y1="172" x2="1010" y2="280" stroke="#16232E" stroke-width="1.3"/>
+  <text x="1010" y="164" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">reserved high</text>
+  <text x="1010" y="296" font-size="9.6" fill="#4E5D69" text-anchor="middle">Xmx 上限</text>
+  <line x1="80" y1="322" x2="360" y2="322" stroke="#2F5F8A" stroke-width="1.6"/>
+  <text x="220.0" y="342" font-size="10.4" fill="#2F5F8A" text-anchor="middle" font-weight="600">used() = top - low</text>
+  <line x1="80" y1="356" x2="520" y2="356" stroke="#2F6B4F" stroke-width="1.6"/>
+  <text x="300.0" y="376" font-size="10.4" fill="#2F6B4F" text-anchor="middle" font-weight="600">capacity() = committed_size()（-Xms 起步，随扩展增长）</text>
+  <line x1="80" y1="390" x2="1010" y2="390" stroke="#8A5A1E" stroke-width="1.6"/>
+  <text x="545.0" y="410" font-size="10.4" fill="#8A5A1E" text-anchor="middle" font-weight="600">max_capacity() = reserved_size()（-Xmx 上限；committed 只增不减）</text>
+  <rect x="36" y="472" width="1048" height="274" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="502" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 为什么实现这么短</text>
+  <rect x="56" y="514" width="316" height="154" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="214.0" y="557.462" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">成员只有三个空间对象</text>
+  <text x="214.0" y="576.462" font-size="9.9" fill="#33424F" text-anchor="middle">_virtual_space: VirtualSpace</text>
+  <text x="214.0" y="591.362" font-size="9.9" fill="#33424F" text-anchor="middle">_space: ContiguousSpace</text>
+  <text x="214.0" y="606.262" font-size="9.9" fill="#33424F" text-anchor="middle">_max_tlab_size / 观测步长</text>
+  <text x="214.0" y="621.162" font-size="9.9" fill="#33424F" text-anchor="middle">没有 PSYoungGen/PSOldGen 那样的代</text>
+  <text x="214.0" y="636.062" font-size="9.9" fill="#33424F" text-anchor="middle">没有 region、没有 RSet、没有卡表</text>
+  <rect x="392" y="514" width="316" height="154" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="550.0" y="557.462" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">初始化只做一遍</text>
+  <text x="550.0" y="576.462" font-size="9.9" fill="#33424F" text-anchor="middle">reserve_heap(MaxHeapSize, align)</text>
+  <text x="550.0" y="591.362" font-size="9.9" fill="#33424F" text-anchor="middle">_virtual_space.initialize(rs, InitialHeapSize)</text>
+  <text x="550.0" y="606.262" font-size="9.9" fill="#33424F" text-anchor="middle">_space-&gt;initialize(committed_region, clear=true)</text>
+  <text x="550.0" y="621.162" font-size="9.9" fill="#33424F" text-anchor="middle">BarrierSet::set_barrier_set(new EpsilonBarrierSet())</text>
+  <text x="550.0" y="636.062" font-size="9.9" fill="#33424F" text-anchor="middle">EpsilonInitLogger::print()</text>
+  <rect x="728" y="514" width="336" height="154" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="896.0" y="557.462" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">由此得到的性质</text>
+  <text x="896.0" y="576.462" font-size="9.9" fill="#33424F" text-anchor="middle">对象永不移动：pin/unpin 为空操作</text>
+  <text x="896.0" y="591.362" font-size="9.9" fill="#33424F" text-anchor="middle">无 GC 线程：gc_threads_do 空实现</text>
+  <text x="896.0" y="606.262" font-size="9.9" fill="#33424F" text-anchor="middle">不注册 nmethod、不做堆校验</text>
+  <text x="896.0" y="621.162" font-size="9.9" fill="#33424F" text-anchor="middle">CDS/AOT 归档对象可直接落进 _space</text>
+  <text x="896.0" y="636.062" font-size="9.9" fill="#33424F" text-anchor="middle">cmpxchg 步进只有在越界时抢更新计数</text>
+  <text x="34" y="764" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

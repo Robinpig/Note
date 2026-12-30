@@ -64,3 +64,9 @@ than on what would be considered correct behavior under normal circumstances.
 - [APM](/docs/CS/SE/APM.md)
 - [Optimize](/docs/CS/SE/Optimize.md)
 - [Engineering](/docs/CS/SE/Engineering.md)
+
+## References
+
+1. [Handling Overload — Google SRE Book](https://sre.google/sre-book/handling-overload/)
+2. [Addressing Cascading Failures — Google SRE Book](https://sre.google/sre-book/addressing-cascading-failures/)
+3. [The USE Method — Brendan Gregg](https://www.brendangregg.com/usemethod.html)

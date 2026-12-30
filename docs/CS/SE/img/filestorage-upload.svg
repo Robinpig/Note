@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="6321" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="6338" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="600" fill="#FDFCF8"/>
+  <rect width="1000" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">文件存储与图床：预签名直传、断点续传、秒传、CDN 分发</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">文件字节不过业务服务器：应用只签票和记元数据，存储按哈希不可变，审核与权限两端设卡</text>
+
+  <!-- Row 1 -->
+  <rect x="48" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="94" width="214" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="155" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">客户端</text>
+  <text x="155" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">选择文件 · 计算哈希</text>
+  <text x="155" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">分片并发上传</text>
+  <line x1="263" y1="136" x2="270" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="277,136 270,131.5 270,140.5" fill="#2B3A47"/>
+
+  <rect x="278" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="278" y="94" width="214" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="385" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">申请上传（签票）</text>
+  <text x="385" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">鉴权 · 配额 · 类型限制</text>
+  <text x="385" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">按 sha256 查秒传</text>
+  <line x1="493" y1="136" x2="500" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="507,136 500,131.5 500,140.5" fill="#2B3A47"/>
+
+  <rect x="508" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="508" y="94" width="214" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="615" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">元数据服务</text>
+  <text x="615" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">文件记录 · 分片表 · 状态</text>
+  <text x="615" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">签发预签名 URL</text>
+  <line x1="723" y1="136" x2="730" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="737,136 730,131.5 730,140.5" fill="#2B3A47"/>
+
+  <rect x="738" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="738" y="94" width="214" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="845" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">对象存储</text>
+  <text x="845" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">分片直传 · 不经过网关</text>
+  <text x="845" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">内容寻址 key</text>
+
+  <!-- Snake -->
+  <path d="M 845 180 L 845 204 L 155 204 L 155 222" fill="none" stroke="#B0661A" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="155,230 148,218 162,218" fill="#B0661A"/>
+
+  <!-- Row 2 -->
+  <rect x="48" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="230" width="214" height="7" rx="3.5" fill="#A83226"/>
+  <text x="155" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">合并与校验</text>
+  <text x="155" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">complete + ETag / CRC</text>
+  <text x="155" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">断点续传、残留自动清理</text>
+  <line x1="263" y1="272" x2="270" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="277,272 270,267.5 270,276.5" fill="#2B3A47"/>
+
+  <rect x="278" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="278" y="230" width="214" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="385" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">异步处理</text>
+  <text x="385" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">审核 · 压缩 · 缩略图转码</text>
+  <text x="385" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">EXIF 清除位置信息</text>
+  <line x1="493" y1="272" x2="500" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="507,272 500,267.5 500,276.5" fill="#2B3A47"/>
+
+  <rect x="508" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="508" y="230" width="214" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="615" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">状态机</text>
+  <text x="615" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">上传中 → 待审 → 可用 / 拒绝</text>
+  <text x="615" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">未审不可公开分享</text>
+  <line x1="723" y1="272" x2="730" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="737,272 730,267.5 730,276.5" fill="#2B3A47"/>
+
+  <rect x="738" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="738" y="230" width="214" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="845" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">CDN 分发</text>
+  <text x="845" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">哈希不可变长缓存</text>
+  <text x="845" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">私有签名 URL + 防盗链</text>
+
+  <!-- Cards -->
+  <rect x="40" y="336" width="446" height="148" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="336" width="446" height="8" rx="4" fill="#2F5F8F"/>
+  <text x="60" y="372" font-size="15.5" fill="#16232E" font-weight="700">秒传与去重：引用计数与权限隔离</text>
+  <text x="60" y="400" font-size="12.5" fill="#2B3A47">· 内容寻址：sha256 相同即同一 blob，多用户各持记录</text>
+  <text x="60" y="424" font-size="12.5" fill="#2B3A47">· 秒传前校验权限：只允许同租户或已授权文件命中</text>
+  <text x="60" y="448" font-size="12.5" fill="#2B3A47">· 引用计数 +1 / −1，最后一个引用删除才真正 GC</text>
+  <text x="60" y="470" font-size="12.5" fill="#55636F">· 存在性泄露也是漏洞：不同租户不去重或只提示本租户</text>
+
+  <rect x="514" y="336" width="446" height="148" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="336" width="446" height="8" rx="4" fill="#6B4FA3"/>
+  <text x="534" y="372" font-size="15.5" fill="#16232E" font-weight="700">生命周期与成本</text>
+  <text x="534" y="400" font-size="12.5" fill="#2B3A47">· 热 → 温 → 冷 → 归档，按访问频次分层存储</text>
+  <text x="534" y="424" font-size="12.5" fill="#2B3A47">· 未完成分片 7 天生命周期自动清理，防费用泄漏</text>
+  <text x="534" y="448" font-size="12.5" fill="#2B3A47">· 图片缩放走 CDN 边缘，热门缩略图预生成</text>
+  <text x="534" y="470" font-size="12.5" fill="#55636F">· 删除：元数据下线 → CDN purge → 对象异步 GC</text>
+
+  <!-- Band -->
+  <rect x="40" y="500" width="920" height="46" rx="10" fill="#16232E"/>
+  <text x="500" y="528" font-size="13" fill="#F6F1E4" text-anchor="middle">直传绕过网关：签票时校验类型与大小；上传后靠存储事件触发审核、转码与病毒扫描，通过再放行</text>
+
+  <text x="500" y="574" font-size="12.5" fill="#44515E" text-anchor="middle">成本大头是流量与存储：CDN 把回源压到个位数百分比，不可变哈希文件名让缓存几乎不用失效。</text>
+</svg>

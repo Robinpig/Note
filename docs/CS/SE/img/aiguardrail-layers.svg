@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="460" viewBox="0 0 1000 460" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9201" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="460" fill="#FDFCF8"/>
+  <rect width="1000" height="460" fill="url(#grid)"/>
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">纵深防御：没有单一检测器能兜住所有攻击</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">每一层都默认前一层可能失效；越靠近执行与输出，权限越小、止损越关键</text>
+  <text x="50" y="88" font-size="12.5" fill="#44515E">输入与上下文：先拦人，再约束模型</text>
+  <rect x="40" y="100" width="290" height="116" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="100" width="290" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="58" y="131" font-size="13.5" fill="#16232E" font-weight="700">① 入口规范化</text>
+  <text x="58" y="157" font-size="11.5" fill="#2B3A47">· 编码/谐音/拆字/不可见字符还原</text>
+  <text x="58" y="181" font-size="11.5" fill="#2B3A47">· 多模态与文件类型白名单校验</text>
+  <text x="58" y="205" font-size="11.5" fill="#2B3A47">· 身份、租户上下文与限流前置</text>
+  <rect x="355" y="100" width="290" height="116" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="355" y="100" width="290" height="7" rx="3.5" fill="#A83226"/>
+  <text x="373" y="131" font-size="13.5" fill="#16232E" font-weight="700">② 输入围栏</text>
+  <text x="373" y="157" font-size="11.5" fill="#2B3A47">· 直接注入与越狱检测</text>
+  <text x="373" y="181" font-size="11.5" fill="#2B3A47">· PII / 密钥 / 敏感字段识别</text>
+  <text x="373" y="205" font-size="11.5" fill="#2B3A47">· 多轮上下文风险累积判断</text>
+  <rect x="670" y="100" width="290" height="116" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="670" y="100" width="290" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="688" y="131" font-size="13.5" fill="#16232E" font-weight="700">③ 上下文隔离</text>
+  <text x="688" y="157" font-size="11.5" fill="#2B3A47">· 系统指令与用户内容强制分隔</text>
+  <text x="688" y="181" font-size="11.5" fill="#2B3A47">· 外部文档 / 工具结果标记为不可信</text>
+  <text x="688" y="205" font-size="11.5" fill="#2B3A47">· 指令层级：低可信内容不得改策略</text>
+  <text x="50" y="228" font-size="12.5" fill="#44515E">输出与动作：再拦结果，最后管住手</text>
+  <rect x="40" y="240" width="290" height="116" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="240" width="290" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="58" y="271" font-size="13.5" fill="#16232E" font-weight="700">④ 输出围栏</text>
+  <text x="58" y="297" font-size="11.5" fill="#2B3A47">· 违规与敏感信息增量检测</text>
+  <text x="58" y="321" font-size="11.5" fill="#2B3A47">· 脱敏 / 替换 / 断流，留证据哈希</text>
+  <text x="58" y="345" font-size="11.5" fill="#2B3A47">· 引用与依据校验，防编造</text>
+  <rect x="355" y="240" width="290" height="116" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="355" y="240" width="290" height="7" rx="3.5" fill="#A83226"/>
+  <text x="373" y="271" font-size="13.5" fill="#16232E" font-weight="700">⑤ 工具门禁</text>
+  <text x="373" y="297" font-size="11.5" fill="#2B3A47">· 模型只申请，围栏签发一次性凭证</text>
+  <text x="373" y="321" font-size="11.5" fill="#2B3A47">· 参数审计：越权、SSRF、注入</text>
+  <text x="373" y="345" font-size="11.5" fill="#2B3A47">· 结果复核后回传，防间接注入</text>
+  <rect x="670" y="240" width="290" height="116" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="670" y="240" width="290" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="688" y="271" font-size="13.5" fill="#16232E" font-weight="700">⑥ 审计与红队</text>
+  <text x="688" y="297" font-size="11.5" fill="#2B3A47">· 全链路决策与策略版本可回放</text>
+  <text x="688" y="321" font-size="11.5" fill="#2B3A47">· 误杀申诉、样本回流评测集</text>
+  <text x="688" y="345" font-size="11.5" fill="#2B3A47">· 定期红队与影子策略验证</text>
+  <rect x="40" y="388" width="920" height="46" rx="10" fill="#16232E"/>
+  <text x="500" y="416" font-size="12.5" fill="#F6F1E4" text-anchor="middle">原则：一切外部内容默认不可信；围栏失败按场景显式 fail-closed / fail-open 并留痕；没有任何一层单独承担全部安全</text>
+</svg>

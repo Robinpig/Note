@@ -218,7 +218,7 @@ bio 一旦提交，就离开 VFS 进入通用块层：合并、I/O 调度、blk-
 `fs/` 目录下的笔记按"数据真正存在哪"分成几类：
 
 - **磁盘文件系统**：数据持久化在块设备上。[Minix](/docs/CS/OS/Linux/fs/Minix.md) 结构最简单、是内核教学常用的文件系统；[ext4](/docs/CS/OS/Linux/fs/ext4.md) 是多数 Linux 发行版的默认磁盘文件系统；[XFS](/docs/CS/OS/Linux/fs/xfs.md) 面向大容量与大并发，用分配组并行、一切皆 B+ 树、逻辑日志三条主线支撑；[btrfs](/docs/CS/OS/Linux/fs/btrfs.md) 走另一条路——把 extent tree（哪些块在用）、chunk tree（逻辑到物理的映射）、fs tree（文件）分成三棵 B+ 树，靠写时复制换来**块级零成本快照**、多盘聚合与独立校验和，容器镜像分层常用它的子卷；
-- **内核伪文件系统**：数据不在磁盘、而是内核临时生成、用来**导出内核状态**。[proc](/docs/CS/OS/Linux/fs/proc.md) 呈现进程与内核信息；[sysfs](/docs/CS/OS/Linux/fs/sysfs.md) 按设备模型把系统拓扑与属性导出到 `/sys`，与设备驱动一一对应。
+- **内核伪文件系统**：数据不在磁盘、而是内核临时生成、用来**导出内核状态**。[proc](/docs/CS/OS/Linux/fs/proc.md) 呈现进程与内核信息（pde 树 + proc_ops 按读生成，`/proc/sys` 走 sysctl）；[sysfs](/docs/CS/OS/Linux/fs/sysfs.md) 按设备模型把系统拓扑与属性导出到 `/sys`，与设备驱动一一对应；二者与 cgroup 共用的底层对象文件系统骨架是 [kernfs](/docs/CS/OS/Linux/fs/kernfs.md)（节点树 + active 引用 + 删除 drain）。
 - **联合文件系统**：自身不存数据，把多个目录叠成一棵树。[overlayfs](/docs/CS/OS/Linux/fs/overlayfs.md) 用"只读 lower 层 + 唯一可写 upper 层"实现写时复制，是容器镜像分层的基础。
 - **用户态文件系统**：实现跑在用户态，内核只做请求转发。[FUSE](/docs/CS/OS/Linux/fs/FUSE.md) 把每次 syscall 打包成消息送到 `/dev/fuse`，用能力位协商（批量大小、是否走 writeback 缓存）换取吞吐——SSHFS、s3fs、浏览器沙箱、容器存储驱动都建立在它之上；代价是每次 I/O 都有两次上下文切换与两次拷贝。
 
@@ -240,6 +240,7 @@ bio 一旦提交，就离开 VFS 进入通用块层：合并、I/O 调度、blk-
 - [FUSE](/docs/CS/OS/Linux/fs/FUSE.md)
 - [proc](/docs/CS/OS/Linux/fs/proc.md)
 - [sysfs](/docs/CS/OS/Linux/fs/sysfs.md)
+- [kernfs](/docs/CS/OS/Linux/fs/kernfs.md)
 
 ## References
 

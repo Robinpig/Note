@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="655" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.0" fill="#16232E" text-anchor="start" font-weight="700">紧凑头的三个代价：klass 占高 22 位后，转发位、锁形态、identity hash 都要为它让路</text>
+  <text x="34" y="74" font-size="11.7" fill="#33424F" text-anchor="start">JDK 25 默认仍是宽头（UseCompactObjectHeaders=false）；开启后由 Arguments::set_compact_headers_flags() 联动其他 flag</text>
+  <rect x="36" y="100" width="1048" height="196" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 一个 markWord 被 klass 占掉高 22 位后，还能怎么转身</text>
+  <rect x="74" y="160" width="300" height="58" rx="6" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="224" y="194" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="700">klass:22（bit 63..42）</text>
+  <rect x="374" y="160" width="620" height="58" rx="6" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="684" y="194" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="700">低位 42 位：GC 转发指针可用 NumLowBitsNarrow = 42</text>
+  <rect x="994" y="160" width="36" height="58" rx="5" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="1012" y="194" font-size="10.0" fill="#8F2D2D" text-anchor="middle" font-weight="700">2</text>
+  <text x="74" y="248" font-size="11.0" fill="#16232E" text-anchor="start" font-weight="600">FullGCForwarding：Shift = lock_bits = 2，可用位数 = 42 − 2 = 40；上限 = (2^40 − 1) × 8B ≈ 8 TiB</text>
+  <text x="74" y="274" font-size="10.4" fill="#4E5D69" text-anchor="start">超过上限不报错，warning 后 FLAG_SET_ERGO(UseCompactObjectHeaders, false)，运行时自动降级回宽头。</text>
+  <rect x="36" y="316" width="1048" height="226" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="346" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 三个必须一起理解的代价</text>
+  <rect x="56" y="360" width="326" height="158" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="219.0" y="412.712" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">代价一：堆上限 8 TiB</text>
+  <text x="219.0" y="431.712" font-size="10.0" fill="#33424F" text-anchor="middle">转发指针只能编进低 40 位</text>
+  <text x="219.0" y="446.712" font-size="10.0" fill="#33424F" text-anchor="middle">2^40 个 HeapWord × 8B ≈ 8 TiB</text>
+  <text x="219.0" y="461.712" font-size="10.0" fill="#33424F" text-anchor="middle">超过 → initialize_flags() 自动关闭紧凑头</text>
+  <text x="219.0" y="476.712" font-size="10.0" fill="#33424F" text-anchor="middle">所以“开了紧凑头”不是永久保证</text>
+  <rect x="400" y="360" width="326" height="158" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="563.0" y="405.212" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">代价二：必须用 OM 表 + 压缩类指针</text>
+  <text x="563.0" y="424.212" font-size="10.0" fill="#33424F" text-anchor="middle">头里没有位置放 ObjectMonitor*</text>
+  <text x="563.0" y="439.212" font-size="10.0" fill="#33424F" text-anchor="middle">显式开紧凑头会强制 UseObjectMonitorTable=true</text>
+  <text x="563.0" y="454.212" font-size="10.0" fill="#33424F" text-anchor="middle">要求 UseCompressedClassPointers=true</text>
+  <text x="563.0" y="469.212" font-size="10.0" fill="#33424F" text-anchor="middle">要求 LockingMode=LM_LIGHTWEIGHT</text>
+  <text x="563.0" y="484.212" font-size="10.0" fill="#33424F" text-anchor="middle">冲突时 warning 并回退默认值</text>
+  <rect x="744" y="360" width="320" height="158" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="904.0" y="412.712" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">代价三：hash 与转发抢位</text>
+  <text x="904.0" y="431.712" font-size="10.0" fill="#33424F" text-anchor="middle">hash 固定占满 bit 41..11，klass 占高 22 位</text>
+  <text x="904.0" y="446.712" font-size="10.0" fill="#33424F" text-anchor="middle">一旦写 identity hash，markWord 64 位用满</text>
+  <text x="904.0" y="461.712" font-size="10.0" fill="#33424F" text-anchor="middle">GC 转发必须保留原头（must_be_preserved）</text>
+  <text x="904.0" y="476.712" font-size="10.0" fill="#33424F" text-anchor="middle">或依赖 hash 存储/重算路径</text>
+  <rect x="36" y="562" width="1048" height="200" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="592" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">③ narrowKlass 的两套几何：宽头 32 位，紧凑头只有 22 位</text>
+  <rect x="56" y="604" width="500" height="128" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="306.0" y="649.4159999999999" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">宽头：narrow_klass_pointer_bits_noncoh = 32</text>
+  <text x="306.0" y="668.4159999999999" font-size="9.8" fill="#33424F" text-anchor="middle">独立 _compressed_klass 字段，最大 shift=3（Klass 至少 8B 对齐）</text>
+  <text x="306.0" y="683.2159999999999" font-size="9.8" fill="#33424F" text-anchor="middle">可寻址范围 = 2^32 × 2^3 = 2^35B = 32 GiB</text>
+  <text x="306.0" y="698.016" font-size="9.8" fill="#33424F" text-anchor="middle">base + (nk &lt;&lt; shift)，由 CompressedKlassPointers::initialize() 定 base/shift</text>
+  <rect x="574" y="604" width="490" height="128" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="819.0" y="649.4159999999999" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">紧凑头：narrow_klass_pointer_bits_coh = 22</text>
+  <text x="819.0" y="668.4159999999999" font-size="9.8" fill="#33424F" text-anchor="middle">klass 存在 markWord bit 63..42，最大 shift=10（按 1024B 对齐）</text>
+  <text x="819.0" y="683.2159999999999" font-size="9.8" fill="#33424F" text-anchor="middle">可寻址范围 = 2^22 × 2^10 = 2^32B = 4 GiB</text>
+  <text x="819.0" y="698.016" font-size="9.8" fill="#33424F" text-anchor="middle">Klass Range 必须落进这 4 GiB 连续编码区间，否则紧凑头开不起来</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="644" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">TLAB 尺寸的三层口径：线程出生定初值、每次 GC 按占比 resize、每次 refill 按当前可用量封顶</text>
+  <text x="34" y="74" font-size="12.0" fill="#33424F" text-anchor="start">desired_size 只在两个时刻改写：线程出生（initial_desired_size）与 GC 后（resize）；refill 的 compute_size 不放大 desired</text>
+  <rect x="36" y="100" width="338" height="452" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 线程出生：initial_desired_size</text>
+  <text x="56" y="144" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">TLABSize &gt; 0 ?</text>
+  <text x="56" y="168" font-size="10.3" fill="#33424F" text-anchor="start">是 → init_sz = TLABSize / HeapWordSize</text>
+  <text x="56" y="198" font-size="10.3" fill="#33424F" text-anchor="start">否 → init_sz = tlab_capacity /</text>
+  <text x="76" y="219" font-size="10.3" fill="#33424F" text-anchor="start">(allocating_threads_avg × target_refills)</text>
+  <text x="56" y="248" font-size="10.3" fill="#33424F" text-anchor="start">align_object_size(init_sz)</text>
+  <text x="56" y="274" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="700">但 alloc_frac 初值：</text>
+  <text x="56" y="296" font-size="10.3" fill="#33424F" text-anchor="start">desired × target_refills / tlab_capacity</text>
+  <text x="56" y="322" font-size="10.3" fill="#33424F" text-anchor="start">随后 clamp 到 [min_size, max_size]</text>
+  <rect x="56" y="344" width="296" height="88" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="204.0" y="369.384" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">target_refills 怎么来</text>
+  <text x="204.0" y="388.384" font-size="9.8" fill="#33424F" text-anchor="middle">= 100 / (2 × TLABWasteTargetPercent)</text>
+  <text x="204.0" y="403.184" font-size="9.8" fill="#33424F" text-anchor="middle">默认 1% → 50，再 MAX2(..., 2U)</text>
+  <text x="204.0" y="417.98400000000004" font-size="9.8" fill="#33424F" text-anchor="middle">假定每次 GC 活跃 TLAB 平均半满</text>
+  <text x="56" y="460" font-size="10.0" fill="#4E5D69" text-anchor="start">allocating_threads_avg 是 EMA（权重 35）；</text>
+  <text x="56" y="482" font-size="10.0" fill="#4E5D69" text-anchor="start">initialize() 时先冷启动 sample(1)，此后每轮 GC 采样。</text>
+  <text x="56" y="514" font-size="10.0" fill="#4E5D69" text-anchor="start">target_refills=50 的含义：把 Eden 额度切成 50 份，</text>
+  <text x="56" y="532" font-size="10.0" fill="#4E5D69" text-anchor="start">每线程每次 refill 拿 1/50。</text>
+  <rect x="390" y="100" width="340" height="452" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="408" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② GC 后：resize()</text>
+  <text x="410" y="144" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="700">accumulate_and_reset_statistics()</text>
+  <text x="410" y="166" font-size="10.2" fill="#33424F" text-anchor="start">样本条件：本轮 refills &gt; 0 且 Eden 用过半</text>
+  <text x="410" y="188" font-size="10.2" fill="#33424F" text-anchor="start">sample = min(1, 本轮分配 / used)</text>
+  <text x="410" y="210" font-size="10.2" fill="#33424F" text-anchor="start">_allocation_fraction.sample(sample)</text>
+  <text x="410" y="246" font-size="11.0" fill="#16232E" text-anchor="start" font-weight="700">resize()：</text>
+  <text x="410" y="268" font-size="10.2" fill="#33424F" text-anchor="start">alloc = avg_fraction × tlab_capacity</text>
+  <text x="410" y="290" font-size="10.2" fill="#33424F" text-anchor="start">new_size = alloc / target_refills</text>
+  <text x="410" y="312" font-size="10.2" fill="#33424F" text-anchor="start">clamp → align_object_size</text>
+  <text x="410" y="334" font-size="10.2" fill="#33424F" text-anchor="start">set_desired_size(aligned)</text>
+  <text x="410" y="356" font-size="10.2" fill="#33424F" text-anchor="start">set_refill_waste_limit(desired / 64)</text>
+  <rect x="410" y="378" width="300" height="72" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="395.652" font-size="11.1" fill="#16232E" text-anchor="middle" font-weight="600">各 GC 的 resize 时机</text>
+  <text x="560.0" y="414.652" font-size="9.6" fill="#33424F" text-anchor="middle">Serial 收尾 / Parallel scavenge &amp; compact 后</text>
+  <text x="560.0" y="429.252" font-size="9.6" fill="#33424F" text-anchor="middle">G1 Full GC 全局、young 后逐线程</text>
+  <text x="560.0" y="443.852" font-size="9.6" fill="#33424F" text-anchor="middle">ZGC 栈水位线、Shenandoah 水位线</text>
+  <text x="410" y="486" font-size="10.0" fill="#4E5D69" text-anchor="start">EMA 公式：exp_avg = (100-w)*avg/100 + w*sample/100</text>
+  <text x="410" y="506" font-size="10.0" fill="#4E5D69" text-anchor="start">w=35：新样本占 35%；样本数 &lt; 100/w 前用 1/count 平滑。</text>
+  <text x="410" y="532" font-size="10.0" fill="#4E5D69" text-anchor="start">resize 同时重置 refill_waste_limit = desired / 64。</text>
+  <rect x="746" y="100" width="338" height="452" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="764" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">③ refill 时：compute_size(obj)</text>
+  <text x="766" y="144" font-size="10.2" fill="#33424F" text-anchor="start">available = unsafe_max_tlab_alloc()/WordSize</text>
+  <text x="766" y="174" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="700">new_tlab_size = MIN3(</text>
+  <text x="790" y="196" font-size="10.4" fill="#2F6B4F" text-anchor="start" font-weight="600">available</text>
+  <text x="790" y="218" font-size="10.4" fill="#2F6B4F" text-anchor="start" font-weight="600">desired_size + align_object_size(obj)</text>
+  <text x="790" y="240" font-size="10.4" fill="#2F6B4F" text-anchor="start" font-weight="600">max_size()</text>
+  <text x="766" y="262" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="700">)</text>
+  <rect x="766" y="286" width="296" height="98" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="914.0" y="308.98400000000004" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">地板检查</text>
+  <text x="914.0" y="327.98400000000004" font-size="9.8" fill="#33424F" text-anchor="middle">compute_min_size(obj) =</text>
+  <text x="914.0" y="342.78400000000005" font-size="9.8" fill="#33424F" text-anchor="middle">  MAX2(align_object_size(obj) + alignment_reserve,</text>
+  <text x="914.0" y="357.58400000000006" font-size="9.8" fill="#33424F" text-anchor="middle">       MinTLABSize)</text>
+  <text x="914.0" y="372.384" font-size="9.8" fill="#33424F" text-anchor="middle">new_tlab_size &lt; 地板 → 返回 0 → outside_tlab</text>
+  <text x="766" y="418" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="700">JDK 25 没有按 refill 次数翻倍的逻辑：</text>
+  <text x="766" y="440" font-size="10.2" fill="#33424F" text-anchor="start">desired 只由出生初值与 GC resize 决定，refill 只拿</text>
+  <text x="766" y="462" font-size="10.2" fill="#33424F" text-anchor="start">“当前可用量 + 当前对象大小 + 上限”三者取小。</text>
+  <text x="766" y="496" font-size="10.0" fill="#4E5D69" text-anchor="start">unsafe_max_tlab_alloc 是“下次 GC 前还能安全</text>
+  <text x="766" y="516" font-size="10.0" fill="#4E5D69" text-anchor="start">bump 的总量”，由各 GC 的当前 region/页剩余额度决定。</text>
+  <rect x="36" y="572" width="1048" height="184" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="602" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">④ 一图记住两个 EMA 与一个不变式</text>
+  <rect x="56" y="614" width="316" height="120" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="214.0" y="647.9839999999999" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">_allocation_fraction（每线程）</text>
+  <text x="214.0" y="666.9839999999999" font-size="9.8" fill="#33424F" text-anchor="middle">权重 TLABAllocationWeight=35</text>
+  <text x="214.0" y="681.7839999999999" font-size="9.8" fill="#33424F" text-anchor="middle">输入：本轮 allocated / used（Eden 用过半才采样）</text>
+  <text x="214.0" y="696.584" font-size="9.8" fill="#33424F" text-anchor="middle">输出：resize 的 alloc = avg × capacity</text>
+  <text x="214.0" y="711.3839999999999" font-size="9.8" fill="#33424F" text-anchor="middle">再除以 target_refills 得下一次 desired</text>
+  <rect x="392" y="614" width="316" height="120" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="550.0" y="647.9839999999999" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">_allocating_threads_avg（全局）</text>
+  <text x="550.0" y="666.9839999999999" font-size="9.8" fill="#33424F" text-anchor="middle">同一权重 35</text>
+  <text x="550.0" y="681.7839999999999" font-size="9.8" fill="#33424F" text-anchor="middle">输入：每轮 GC 实际参与分配的线程数</text>
+  <text x="550.0" y="696.584" font-size="9.8" fill="#33424F" text-anchor="middle">输出：initial_desired_size 的分母</text>
+  <text x="550.0" y="711.3839999999999" font-size="9.8" fill="#33424F" text-anchor="middle">冷启动先灌一个样本“1 个分配线程”</text>
+  <rect x="728" y="614" width="336" height="120" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="896.0" y="647.9839999999999" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">不变式</text>
+  <text x="896.0" y="666.9839999999999" font-size="9.8" fill="#33424F" text-anchor="middle">desired_size 含 alignment_reserve；</text>
+  <text x="896.0" y="681.7839999999999" font-size="9.8" fill="#33424F" text-anchor="middle">_end = _allocation_end = start + actual - reserve</text>
+  <text x="896.0" y="696.584" font-size="9.8" fill="#33424F" text-anchor="middle">refill_waste_limit 每次 refill / resize 都重置</text>
+  <text x="896.0" y="711.3839999999999" font-size="9.8" fill="#33424F" text-anchor="middle">compute_size 只封顶，不改写 desired_size</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="740" viewBox="0 0 1120 740" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="44" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="740" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">四种测量模式：同一段代码，框架用不同循环和聚合口径观察</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">模式决定生成哪个 _jmhTest 循环、如何计时、结果里出现哪些指标；选错模式比跑得慢更致命</text>
+  <rect x="60" y="116" width="490" height="190" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="305.0" y="169.28" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">Throughput（thrpt）</text>
+  <text x="305.0" y="188.28" font-size="10.4" fill="#33424F" text-anchor="middle">ops/time</text>
+  <text x="305.0" y="203.68" font-size="10.4" fill="#33424F" text-anchor="middle">时间驱动循环：</text>
+  <text x="305.0" y="219.08" font-size="10.4" fill="#33424F" text-anchor="middle">do { call; operations++; }</text>
+  <text x="305.0" y="234.48000000000002" font-size="10.4" fill="#33424F" text-anchor="middle">while (!isDone)</text>
+  <text x="305.0" y="249.88" font-size="10.4" fill="#33424F" text-anchor="middle">输出每秒操作数，适合吞吐</text>
+  <text x="305.0" y="265.28" font-size="10.4" fill="#33424F" text-anchor="middle">多线程聚合总 ops</text>
+  <rect x="570" y="116" width="490" height="190" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="815.0" y="169.28" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">AverageTime（avgt）</text>
+  <text x="815.0" y="188.28" font-size="10.4" fill="#33424F" text-anchor="middle">time/op</text>
+  <text x="815.0" y="203.68" font-size="10.4" fill="#33424F" text-anchor="middle">同一时间驱动循环：</text>
+  <text x="815.0" y="219.08" font-size="10.4" fill="#33424F" text-anchor="middle">总时间 / 总操作数</text>
+  <text x="815.0" y="234.48000000000002" font-size="10.4" fill="#33424F" text-anchor="middle">结果取每迭代均值</text>
+  <text x="815.0" y="249.88" font-size="10.4" fill="#33424F" text-anchor="middle">适合单次平均耗时</text>
+  <text x="815.0" y="265.28" font-size="10.4" fill="#33424F" text-anchor="middle">不能代表尾延迟</text>
+  <rect x="60" y="326" width="490" height="190" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="305.0" y="379.28000000000003" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">SampleTime（sample）</text>
+  <text x="305.0" y="398.28000000000003" font-size="10.4" fill="#33424F" text-anchor="middle">分位数</text>
+  <text x="305.0" y="413.68" font-size="10.4" fill="#33424F" text-anchor="middle">每个调用前按随机掩码抽样：</text>
+  <text x="305.0" y="429.08000000000004" font-size="10.4" fill="#33424F" text-anchor="middle">只对采样调用前后计时</text>
+  <text x="305.0" y="444.48" font-size="10.4" fill="#33424F" text-anchor="middle">结果进 HDR 直方图</text>
+  <text x="305.0" y="459.88000000000005" font-size="10.4" fill="#33424F" text-anchor="middle">输出 p50/p90/p99/p99.9</text>
+  <text x="305.0" y="475.28000000000003" font-size="10.4" fill="#33424F" text-anchor="middle">看尾延迟，注意抽样遗漏</text>
+  <rect x="570" y="326" width="490" height="190" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="815.0" y="379.28000000000003" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">SingleShotTime（ss）</text>
+  <text x="815.0" y="398.28000000000003" font-size="10.4" fill="#33424F" text-anchor="middle">单次调用</text>
+  <text x="815.0" y="413.68" font-size="10.4" fill="#33424F" text-anchor="middle">循环只执行一次：</text>
+  <text x="815.0" y="429.08000000000004" font-size="10.4" fill="#33424F" text-anchor="middle">不进行时间驱动等待</text>
+  <text x="815.0" y="444.48" font-size="10.4" fill="#33424F" text-anchor="middle">测完一个样本即结束</text>
+  <text x="815.0" y="459.88000000000005" font-size="10.4" fill="#33424F" text-anchor="middle">适合冷启动/一次性操作</text>
+  <text x="815.0" y="475.28000000000003" font-size="10.4" fill="#33424F" text-anchor="middle">预热轮数通常要更多</text>
+  <rect x="60" y="544" width="484" height="154" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="574" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">SampleTime 的采样与压缩</text>
+  <text x="84" y="600" font-size="11.4" fill="#33424F" text-anchor="start">targetSamples = 迭代时长(ms) × 20</text>
+  <text x="84" y="620" font-size="11.4" fill="#33424F" text-anchor="start">LCG 随机数 + rndMask 做几何抽样；命中才读 nanoTime</text>
+  <text x="84" y="640" font-size="11.4" fill="#33424F" text-anchor="start">样本超过 targetSamples 时 buffer.half()，rndMask 左移收紧</text>
+  <text x="84" y="660" font-size="11.4" fill="#33424F" text-anchor="start">SampleBuffer 用 10 位小数精度分桶，近似 HDR 直方图</text>
+  <text x="84" y="680" font-size="11.4" fill="#33424F" text-anchor="start">因此尾部计数是估计值，不是全量逐次记录</text>
+  <rect x="560" y="544" width="500" height="154" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="578" y="574" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">结果里的数字怎么读</text>
+  <text x="584" y="600" font-size="11.4" fill="#33424F" text-anchor="start">Score = 多轮 measurement 迭代的均值（按模式换算单位）</text>
+  <text x="584" y="620" font-size="11.4" fill="#33424F" text-anchor="start">±(99.9%) = 置信区间，Result.getConfidenceIntervalAt(0.999)</text>
+  <text x="584" y="640" font-size="11.4" fill="#33424F" text-anchor="start">默认假设正态分布：迭代次数少、分布偏斜时区间会失真</text>
+  <text x="584" y="660" font-size="11.4" fill="#33424F" text-anchor="start">SampleTime 额外给出 p50/p90/p99/p99.9/p99.99</text>
+  <text x="584" y="680" font-size="11.4" fill="#33424F" text-anchor="start">报告必须带：JMH 版本、JDK、CPU、fork 数、迭代配置</text>
+  <text x="34" y="724" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JMH 1.37 · OpenJDK jmh 为准。</text>
+</svg>

@@ -6,6 +6,20 @@
 
 本篇讲的是 `share/gc/shared/cardTable.hpp` 这条**共享基础设施**：卡表的数据布局、写屏障如何落到指令、哪些收集器在扫它、以及 G1 的卡表与 RSet 的分工。
 
+## Mental Model
+
+卡表是一条“粗粒度变更日志”：**用一字节记住一张 512B 的卡被写过引用**。读它可以按五个问题往下走：
+
+| 层次 | 要回答的问题 | 关键机制 | 对应图 |
+| :-- | :-- | :-- | :-- |
+| 地址映射 | 一个字段地址怎么变成卡表里那一字节 | `_byte_map_base + (p >> card_shift)`；虚拟基址与反向 `addr_for` | 图 1 |
+| 值与成本 | 脏/干净为什么反着存，常驻内存怎么算 | `dirty=0x00`、`clean=0xFF`、`clean_card_row=-1`；`heap / card_size` | 图 2 |
+| 标脏精度 | 为什么普通对象标头、数组标元素 | `is_array || on_anonymous`；源对象字段卡，不是目标对象卡 | 图 3 |
+| 写屏障 | 运行时、C1/C2、汇编各自怎么落地 | `write_ref_field_post`；`shr/lsr` + 写 0；`UseCondCardMark` 与 `ReduceInitialCardMarks` | 图 4 |
+| 扫卡与精炼 | 谁扫脏卡，G1 如何把它精炼成 RSet | Serial/Parallel 卡表即记忆集；Shenandoah 双表；G1 脏卡队列 → `refine_card_concurrently` → RSet | 图 5 |
+
+贯穿全文的一条纠偏：**屏障传入的是“源对象里被写字段”的地址**，所以标脏的是持有引用的对象所在卡；目标对象自己所在卡不会因此变脏。
+
 ## Version Baseline
 
 > [!NOTE]
@@ -123,6 +137,11 @@
 
 分配粒度也值得注意：`_byte_map_size` 会 `align_up(num_bytes, MAX2(_page_size, os::vm_allocation_granularity()))`，因此**小堆上的卡表实际占用会明显大于理论值**。
 
+
+![卡表地址映射](./img/cardtable-addressmap-sketch.svg)
+
+<p style="text-align: center;">图 1. 卡表地址映射：读法是先看上方堆被切成 8 张 512B 的卡，两张脏卡向下对应到真实卡表 `_byte_map` 里的 `0x00`；再看左下公式，`_byte_map_base` 是落在真实数组之前的虚拟基址，正反向查表都只做移位与加减；最后看右下按代提交，新提交页必须先涂成 `0xFF`。</p>
+
 ## Memory Cost of the Card Table
 
 一字节管一张卡，公式直白：
@@ -144,6 +163,11 @@
 - 堆边界必须落在卡边界上：构造函数 `assert` 了 `_whole_heap` 的 start / end 都按 `_card_size` 对齐，因此 `CardTable::ct_max_alignment_constraint()` 返回 `GCCardSizeInBytes * os::vm_page_size()`，供上层决定堆对齐。
 - **Shenandoah 的卡表是双份**（读表 + 写表，见下节），内存代价直接 ×2。
 - G1 每 region 的卡数由 `G1HeapRegion::CardsPerRegion` / `LogCardsPerRegion` 给出，`G1ClearCardTableTask::worker_cost()` 就用 `num_regions << G1HeapRegion::LogCardsPerRegion` 估算清理工作量。
+
+
+![卡表的值与内存账](./img/cardtable-values-cost-sketch.svg)
+
+<p style="text-align: center;">图 2. 卡表的值与内存成本：读法是先看左侧四张值卡——`0xFF` 干净、`0x00` 脏、`0x01` G1 已扫、`0x02` G1 young；再看下方 8 个 `0xFF` 组成的 `clean_card_row`，按机器字比较可一次跳过 8 张干净卡；最后看右侧 1GB/8GB/64GB/1TB 堆在两档卡大小下的卡表常驻字节数。</p>
 
 ## Precise and Imprecise Card Marking
 
@@ -169,6 +193,11 @@
 ```
 
 扫描侧必须配合这个语义。Serial 的实现把这条规则写成了显式注释：非 objArray 只要对象头那张卡脏，就认为对象**跨越的所有卡**（除最后一张）都脏，因为整个对象都会被扫一遍；而 objArray 是精确标记的，不允许跳到对象末尾（`CardTableRS::find_first_clean_card`）。
+
+
+![精确与不精确标脏](./img/cardtable-precise-sketch.svg)
+
+<p style="text-align: center;">图 3. 精确与不精确标脏：读法是先看左侧普通对象——对象头在 card 0、字段 f2 在 card 2，但写 f2 时只把对象头所在 card 0 标脏，扫描时必须把整个对象跨过的卡一起看；再看右侧对象数组，元素地址精确可得，写哪个元素就只标哪张卡；底部红框强调标脏的是源对象字段卡，不是目标对象 B 的卡。</p>
 
 ## Write Barrier in the Runtime Path
 
@@ -305,6 +334,11 @@ void CardTableBarrierSetAssembler::store_check(MacroAssembler* masm, Register ob
 ```
 
 即：多线程写**落在同一缓存行的相邻卡**时，无条件 store 会引发缓存行争用（以及事务性代码的伪冲突中止）。打开后变成"先读、已脏就跳过"，读多了但写少了。**默认关闭**，只有在写引用极密集且 profiler 显示屏障缓存争用时才值得试。
+
+
+![写屏障落地](./img/cardtable-writebarrier-sketch.svg)
+
+<p style="text-align: center;">图 4. 写屏障落地：读法是先看第一行三个框，AccessBarrier 入口 → 运行时 `write_ref_field_post` 的“算卡地址 + 写 0” → JIT 生成 `shr/lsr` 加写字节；再看第二行，普通对象按对象头地址、数组按元素地址、C1/C2 的折叠与批量路径；最后看 `UseCondCardMark` 与 `ReduceInitialCardMarks` 两个特殊出口。</p>
 
 ## Who Scans Dirty Cards
 
@@ -448,6 +482,11 @@ cleanup 阶段的专属动作是把已回收 region 的卡表整段清空：
 
 这是一个 STW 子任务 `G1ClearCardTableTask`（阶段名 `G1GCPhaseTimes::ClearCardTable`），按 `num_cards_per_worker = M`（一百万张卡）为每个 worker 切块。
 
+
+![脏卡扫描与 G1 精炼](./img/cardtable-refine-sketch.svg)
+
+<p style="text-align: center;">图 5. 脏卡扫描与 G1 精炼：读法是先看上方四格，比较 Serial 的整字跳读、Parallel 的条带化与影子表、Shenandoah 的读写双表、G1 的“粗筛 + RSet”；再看下方 G1 流水线，从 mutator 后屏障的三层过滤，到慢路径标脏入 `G1DirtyCardQueue`，再到并发精炼线程把跨 region 引用写进目标 region 的 RSet；底部给出疏散与清理阶段对卡表的复用。</p>
+
 ## Degradation Scenarios
 
 卡表最实用的结论是**它在什么情况下会失去"只扫脏卡"的优势**：
@@ -509,3 +548,7 @@ java -XX:+PrintFlagsFinal -version | grep -E 'GCCardSizeInBytes|UseCondCardMark'
 - [JEP 214: Remove GC Combinations Deprecated in JDK 8](https://openjdk.org/jeps/214)
 - [JEP 379: Shenandoah: A Low-Pause-Time Garbage Collector (Production)](https://openjdk.org/jeps/379)
 - [JEP 523: Make G1 the Default Garbage Collector in All Environments](https://openjdk.org/jeps/523)
+- [cardTable.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/cardTable.hpp)
+- [cardTable.cpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/cardTable.cpp)
+- [cardTableBarrierSet.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/cardTableBarrierSet.hpp)
+- [g1CardTable.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/g1/g1CardTable.hpp)

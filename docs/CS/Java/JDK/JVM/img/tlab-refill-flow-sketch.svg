@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="960" viewBox="0 0 1120 960" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="643" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="960" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">TLAB refill：fast path 失败后先判断“留还是扔”，扔了才退役填 filler、算新尺寸、向 GC 要内存</text>
+  <text x="34" y="74" font-size="12.0" fill="#33424F" text-anchor="start">MemAllocator::mem_allocate 三条路径：inside_tlab_fast → inside_tlab_slow → outside_tlab（只有最后一条允许触发 GC）</text>
+  <rect x="36" y="100" width="676" height="800" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① mem_allocate_inside_tlab_slow 的完整判定</text>
+  <rect x="56" y="138" width="636" height="58" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="70" y="159" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">fast 失败进入 slow</text>
+  <text x="70" y="178" font-size="9.9" fill="#33424F" text-anchor="start">mem_allocate_inside_tlab_fast() 返回 null（_top + size &gt; _end）</text>
+  <path d="M 374 196 L 374 206" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="218" width="636" height="72" rx="8" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="70" y="239" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">JVMTI 堆采样点？</text>
+  <text x="70" y="258" font-size="9.9" fill="#33424F" text-anchor="start">should_post_sampled_object_alloc：set_back_allocation_end()</text>
+  <text x="70" y="273" font-size="9.9" fill="#33424F" text-anchor="start">重试 tlab.allocate(word_size)，成功直接返回（不算 refill）</text>
+  <path d="M 374 290 L 374 300" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="312" width="636" height="72" rx="8" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="70" y="333" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">tlab.free() &gt; _refill_waste_limit ？</text>
+  <text x="70" y="352" font-size="9.9" fill="#33424F" text-anchor="start">是：保留这块 TLAB，record_slow_allocation(obj_size)</text>
+  <text x="70" y="367" font-size="9.9" fill="#33424F" text-anchor="start">_refill_waste_limit += TLABWasteIncrement(默认 4 字)，返回 null → outside_tlab</text>
+  <path d="M 374 384 L 374 394" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="406" width="636" height="72" rx="8" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="70" y="427" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">丢弃旧 TLAB</text>
+  <text x="70" y="446" font-size="9.9" fill="#33424F" text-anchor="start">record_refill_waste() 把 remaining() 记入 _refill_waste</text>
+  <text x="70" y="461" font-size="9.9" fill="#33424F" text-anchor="start">_thread-&gt;retire_tlab() → insert_filler() 填 [top, hard_end) → 清指针</text>
+  <path d="M 374 478 L 374 488" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="500" width="636" height="72" rx="8" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="70" y="521" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">compute_size(obj_size)</text>
+  <text x="70" y="540" font-size="9.9" fill="#33424F" text-anchor="start">new = MIN3(unsafe_max_tlab_alloc, desired + align(obj), max_size)</text>
+  <text x="70" y="555" font-size="9.9" fill="#33424F" text-anchor="start">if new &lt; compute_min_size(obj) → return 0 → outside_tlab</text>
+  <path d="M 374 572 L 374 582" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="594" width="636" height="64" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="70" y="615" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">allocate_new_tlab(min, new, &amp;actual)</text>
+  <text x="70" y="634" font-size="9.9" fill="#33424F" text-anchor="start">GC 可返回 actual（min &lt;= actual &lt;= new）</text>
+  <text x="70" y="649" font-size="9.9" fill="#33424F" text-anchor="start">allow_gc=false：refill 本身不触发 GC；返回 null → outside_tlab</text>
+  <path d="M 374 658 L 374 668" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="680" width="636" height="86" rx="8" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="70" y="701" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">清零 / 填 zap + fill_tlab</text>
+  <text x="70" y="720" font-size="9.9" fill="#33424F" text-anchor="start">ZeroTLAB → zero_to_words(actual)；ZapTLAB → header 之后填 badHeapWordVal</text>
+  <text x="70" y="735" font-size="9.9" fill="#33424F" text-anchor="start">fill_tlab() → fill(): refills++、allocated_size+=actual、</text>
+  <text x="70" y="750" font-size="9.9" fill="#33424F" text-anchor="start">_end=_allocation_end=start+actual-reserve、重置 waste_limit → 返回 mem</text>
+  <rect x="732" y="100" width="352" height="800" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="750" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② outside_tlab 与退役规则</text>
+  <rect x="752" y="144" width="312" height="144" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="908.0" y="182.834" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">什么时候落到 outside_tlab</text>
+  <text x="908.0" y="201.834" font-size="9.7" fill="#33424F" text-anchor="middle">UseTLAB=false</text>
+  <text x="908.0" y="216.534" font-size="9.7" fill="#33424F" text-anchor="middle">free() &gt; refill_waste_limit（保 TLAB 弃单）</text>
+  <text x="908.0" y="231.234" font-size="9.7" fill="#33424F" text-anchor="middle">compute_size(obj) 返回 0</text>
+  <text x="908.0" y="245.934" font-size="9.7" fill="#33424F" text-anchor="middle">allocate_new_tlab() 返回 null</text>
+  <text x="908.0" y="260.634" font-size="9.7" fill="#33424F" text-anchor="middle">对象太大 / G1 humongous / 无可用 TLAB</text>
+  <rect x="752" y="304" width="312" height="120" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="908.0" y="330.834" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">outside_tlab 的后果</text>
+  <text x="908.0" y="349.834" font-size="9.7" fill="#33424F" text-anchor="middle">Universe::heap()-&gt;mem_allocate()</text>
+  <text x="908.0" y="364.534" font-size="9.7" fill="#33424F" text-anchor="middle">每次都要和堆级分配器竞争（CAS 或 HeapLock）</text>
+  <text x="908.0" y="379.234" font-size="9.7" fill="#33424F" text-anchor="middle">只有这条路径允许触发 GC</text>
+  <text x="908.0" y="393.93399999999997" font-size="9.7" fill="#33424F" text-anchor="middle">记账：incr_allocated_bytes +</text>
+  <text x="908.0" y="408.634" font-size="9.7" fill="#33424F" text-anchor="middle">heap_sampler().inc_outside_tlab_bytes</text>
+  <rect x="752" y="440" width="312" height="142" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="908.0" y="471.05199999999996" font-size="11.1" fill="#16232E" text-anchor="middle" font-weight="600">retire 与 filler</text>
+  <text x="908.0" y="490.05199999999996" font-size="9.5" fill="#33424F" text-anchor="middle">retire(): 统计 → insert_filler() → initialize(null)</text>
+  <text x="908.0" y="504.55199999999996" font-size="9.5" fill="#33424F" text-anchor="middle">insert_filler(): top &lt; hard_end 时</text>
+  <text x="908.0" y="519.0519999999999" font-size="9.5" fill="#33424F" text-anchor="middle">fill_with_dummy_object(top, hard_end, true)</text>
+  <text x="908.0" y="533.5519999999999" font-size="9.5" fill="#33424F" text-anchor="middle">words &gt;= filler_array_min_size → int[]</text>
+  <text x="908.0" y="548.0519999999999" font-size="9.5" fill="#33424F" text-anchor="middle">否则 words == min_fill_size → FillerObject</text>
+  <text x="908.0" y="562.5519999999999" font-size="9.5" fill="#33424F" text-anchor="middle">G1 覆写 fill_with_dummy_object 时同步 BOT</text>
+  <rect x="752" y="598" width="312" height="122" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="908.0" y="633.352" font-size="11.1" fill="#16232E" text-anchor="middle" font-weight="600">make_parsable()：轻量退役</text>
+  <text x="908.0" y="652.352" font-size="9.6" fill="#33424F" text-anchor="middle">GC 前 ensure_parsability(retire_tlabs=false) 时走它</text>
+  <text x="908.0" y="666.952" font-size="9.6" fill="#33424F" text-anchor="middle">只写 filler，不退役 TLAB；</text>
+  <text x="908.0" y="681.552" font-size="9.6" fill="#33424F" text-anchor="middle">ZeroTLAB=true 时例外地强制完整 retire</text>
+  <text x="908.0" y="696.1519999999999" font-size="9.6" fill="#33424F" text-anchor="middle">线程退出与 attach 失败清理也会 retire</text>
+  <rect x="752" y="736" width="312" height="142" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="908.0" y="774.052" font-size="11.1" fill="#16232E" text-anchor="middle" font-weight="600">统计与事件</text>
+  <text x="908.0" y="793.052" font-size="9.6" fill="#33424F" text-anchor="middle">record_refill_waste(): remaining() 计入 _refill_waste</text>
+  <text x="908.0" y="807.652" font-size="9.6" fill="#33424F" text-anchor="middle">record_slow_allocation(): _slow_allocations++</text>
+  <text x="908.0" y="822.2520000000001" font-size="9.6" fill="#33424F" text-anchor="middle">JFR：ObjectAllocationInNewTLAB（伴随 refill）</text>
+  <text x="908.0" y="836.852" font-size="9.6" fill="#33424F" text-anchor="middle">     ObjectAllocationOutsideTLAB（outside 路径）</text>
+  <text x="908.0" y="851.452" font-size="9.6" fill="#33424F" text-anchor="middle">日志：gc+tlab trace/debug、sun.gc.tlab.* perf</text>
+  <text x="34" y="944" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

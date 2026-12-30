@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="311" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">list_head：侵入式双向循环链表</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜两个指针嵌进业务结构，头节点自己也是一个 list_head；插入 O(1)、删除 O(1)、取首尾 O(1)</text>
+<rect x="34" y="96" width="362" height="396" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 结构：指针嵌在宿主里</text>
+<text x="52" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">struct list_head {</text>
+<text x="52" y="185" font-size="14.6" fill="#1E2A35" text-anchor="start">  struct list_head *next, *prev;</text>
+<text x="52" y="210" font-size="14.6" fill="#1E2A35" text-anchor="start">};</text>
+<text x="52" y="235" font-size="14.6" fill="#1E2A35" text-anchor="start">struct task_struct {</text>
+<text x="52" y="260" font-size="14.6" fill="#1E2A35" text-anchor="start">  ...</text>
+<text x="52" y="285" font-size="14.6" fill="#1E2A35" text-anchor="start">  struct list_head children;</text>
+<text x="52" y="310" font-size="14.6" fill="#1E2A35" text-anchor="start">  struct list_head sibling;</text>
+<text x="52" y="335" font-size="14.6" fill="#1E2A35" text-anchor="start">};</text>
+<text x="52" y="360" font-size="14.6" fill="#1E2A35" text-anchor="start">空表：head.next = head.prev = head</text>
+<text x="52" y="385" font-size="14.6" fill="#1E2A35" text-anchor="start">取宿主：container_of(ptr, type, member)</text>
+<text x="52" y="410" font-size="14.6" fill="#1E2A35" text-anchor="start">  = (type*)((char*)ptr - offsetof(type, member))</text>
+<text x="52" y="435" font-size="14.6" fill="#1E2A35" text-anchor="start">成员无类型检查：写成 list_head 成员名</text>
+<text x="52" y="460" font-size="14.6" fill="#1E2A35" text-anchor="start">  写错时编译期只能查名字，运行期才暴雷</text>
+<text x="52" y="485" font-size="14.6" fill="#1E2A35" text-anchor="start">同一对象可同时挂多条链（children + sibling）</text>
+<rect x="418" y="96" width="362" height="396" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 插入与删除：四步改指针</text>
+<text x="436" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">__list_add(new, prev, next)：</text>
+<text x="436" y="185" font-size="14.6" fill="#1E2A35" text-anchor="start">  next-&gt;prev = new;</text>
+<text x="436" y="210" font-size="14.6" fill="#1E2A35" text-anchor="start">  new-&gt;next = next;</text>
+<text x="436" y="235" font-size="14.6" fill="#1E2A35" text-anchor="start">  new-&gt;prev = prev;</text>
+<text x="436" y="260" font-size="14.6" fill="#1E2A35" text-anchor="start">  WRITE_ONCE(prev-&gt;next, new); // 最后发布</text>
+<text x="436" y="285" font-size="14.6" fill="#1E2A35" text-anchor="start">list_add(n, h)  在 head 后插（栈）</text>
+<text x="436" y="310" font-size="14.6" fill="#1E2A35" text-anchor="start">list_add_tail() 在 head 前插（队列）</text>
+<text x="436" y="335" font-size="14.6" fill="#1E2A35" text-anchor="start">__list_del(prev, next)：</text>
+<text x="436" y="360" font-size="14.6" fill="#1E2A35" text-anchor="start">  next-&gt;prev = prev;</text>
+<text x="436" y="385" font-size="14.6" fill="#1E2A35" text-anchor="start">  WRITE_ONCE(prev-&gt;next, next);</text>
+<text x="436" y="410" font-size="14.6" fill="#1E2A35" text-anchor="start">list_del(entry) 后 entry 置</text>
+<text x="436" y="435" font-size="14.6" fill="#1E2A35" text-anchor="start">  LIST_POISON1 / LIST_POISON2</text>
+<text x="436" y="460" font-size="14.6" fill="#1E2A35" text-anchor="start">list_del_init() 把 entry 重置为自环</text>
+<rect x="802" y="96" width="364" height="396" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 遍历与并发变体</text>
+<text x="820" y="160" font-size="14.6" fill="#1E2A35" text-anchor="start">list_for_each_entry(pos, head, member)：</text>
+<text x="820" y="185" font-size="14.6" fill="#1E2A35" text-anchor="start">  pos = list_first_entry(head, ...)</text>
+<text x="820" y="210" font-size="14.6" fill="#1E2A35" text-anchor="start">  直到 pos 对应节点回到 head</text>
+<text x="820" y="235" font-size="14.6" fill="#1E2A35" text-anchor="start">安全删除需要先存 next：</text>
+<text x="820" y="260" font-size="14.6" fill="#1E2A35" text-anchor="start">  list_for_each_entry_safe(pos, n, ...)</text>
+<text x="820" y="285" font-size="14.6" fill="#1E2A35" text-anchor="start">  循环体 list_del(&amp;pos-&gt;member)</text>
+<text x="820" y="310" font-size="14.6" fill="#1E2A35" text-anchor="start">  未用 safe 直接删：n 已被 poison</text>
+<text x="820" y="335" font-size="14.6" fill="#1E2A35" text-anchor="start">RCU 读：list_for_each_entry_rcu()</text>
+<text x="820" y="360" font-size="14.6" fill="#1E2A35" text-anchor="start">  list_add_rcu / list_del_rcu：</text>
+<text x="820" y="385" font-size="14.6" fill="#1E2A35" text-anchor="start">  list_del_rcu() 不 poison next，</text>
+<text x="820" y="410" font-size="14.6" fill="#1E2A35" text-anchor="start">  读者可在宽限期内继续前进</text>
+<text x="820" y="435" font-size="14.6" fill="#1E2A35" text-anchor="start">  写者释放节点前 synchronize_rcu()</text>
+<rect x="34" y="508" width="1132" height="194" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="542" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">硬化检查与使用要点</text>
+<text x="54" y="572" font-size="15.2" fill="#1E2A35" text-anchor="start">• CONFIG_DEBUG_LIST / LIST_HARDENED：__list_add_valid_or_report 检查 prev/next 为 NULL、next-&gt;prev != prev、prev-&gt;next != next</text>
+<text x="54" y="597" font-size="15.2" fill="#1E2A35" text-anchor="start">• 以及“double add”（new == prev/next）；坏链会被 CHECK_DATA_CORRUPTION 报 splat 并让 list_add/list_del 直接跳过写操作，避免把内存写坏</text>
+<text x="54" y="622" font-size="15.2" fill="#1E2A35" text-anchor="start">• list_del 的 poison 让“重复 del”“del 后再遍历”尽快以缺页暴露；需要可重复删除或立刻复用就改用 list_del_init()</text>
+<text x="54" y="647" font-size="15.2" fill="#1E2A35" text-anchor="start">• 删除自己在循环里用 safe；循环外若还要用已删节点的 next，同样要先保存。宏只防编译器重排，并发互斥仍靠外层 lock</text>
+<text x="54" y="672" font-size="15.2" fill="#1E2A35" text-anchor="start">• 典型用户：调度器 runqueue、task 的 children/sibling、文件系统超级块 s_list、设备/驱动链表、epoll 就绪队列</text>
+</svg>

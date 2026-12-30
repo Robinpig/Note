@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="830" viewBox="0 0 1120 830" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="661" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="830" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.0" fill="#16232E" text-anchor="start" font-weight="700">卡表地址映射：堆地址右移 card_shift 得到下标，再加虚拟基址 _byte_map_base 直接寻址到那一字节</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">卡大小默认 512B（card_shift=9）；脏=0x00、干净=0xFF，一字节管一张卡</text>
+  <rect x="36" y="100" width="1048" height="420" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① byte_for(p)：一次右移 + 一次加法，不需要减堆起点</text>
+  <text x="70" y="152" font-size="11.8" fill="#16232E" text-anchor="start" font-weight="700">堆（HeapWord 地址从左到右）</text>
+  <line x1="70" y1="196" x2="1050" y2="196" stroke="#AAB4BB" stroke-width="1.5"/>
+  <rect x="70.0" y="166" width="122.5" height="58" rx="4" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="131.25" y="188" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">卡 0</text>
+  <text x="131.25" y="208" font-size="9.2" fill="#4E5D69" text-anchor="middle">H+0B</text>
+  <line x1="131.25" y1="224" x2="131.25" y2="304" stroke="#6B7A86" stroke-width="1.2"/>
+  <rect x="192.5" y="166" width="122.5" height="58" rx="4" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="253.75" y="188" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">卡 1</text>
+  <text x="253.75" y="208" font-size="9.2" fill="#4E5D69" text-anchor="middle">H+512B</text>
+  <line x1="253.75" y1="224" x2="253.75" y2="304" stroke="#6B7A86" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <rect x="315.0" y="166" width="122.5" height="58" rx="4" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="376.25" y="188" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">卡 2</text>
+  <text x="376.25" y="208" font-size="9.2" fill="#4E5D69" text-anchor="middle">H+1024B</text>
+  <line x1="376.25" y1="224" x2="376.25" y2="304" stroke="#6B7A86" stroke-width="1.2"/>
+  <rect x="437.5" y="166" width="122.5" height="58" rx="4" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="498.75" y="188" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">卡 3</text>
+  <text x="498.75" y="208" font-size="9.2" fill="#4E5D69" text-anchor="middle">H+1536B</text>
+  <line x1="498.75" y1="224" x2="498.75" y2="304" stroke="#6B7A86" stroke-width="1.2"/>
+  <rect x="560.0" y="166" width="122.5" height="58" rx="4" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="621.25" y="188" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">卡 4</text>
+  <text x="621.25" y="208" font-size="9.2" fill="#4E5D69" text-anchor="middle">H+2048B</text>
+  <line x1="621.25" y1="224" x2="621.25" y2="304" stroke="#6B7A86" stroke-width="1.2"/>
+  <rect x="682.5" y="166" width="122.5" height="58" rx="4" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="743.75" y="188" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">卡 5</text>
+  <text x="743.75" y="208" font-size="9.2" fill="#4E5D69" text-anchor="middle">H+2560B</text>
+  <line x1="743.75" y1="224" x2="743.75" y2="304" stroke="#6B7A86" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <rect x="805.0" y="166" width="122.5" height="58" rx="4" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="866.25" y="188" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">卡 6</text>
+  <text x="866.25" y="208" font-size="9.2" fill="#4E5D69" text-anchor="middle">H+3072B</text>
+  <line x1="866.25" y1="224" x2="866.25" y2="304" stroke="#6B7A86" stroke-width="1.2"/>
+  <rect x="927.5" y="166" width="122.5" height="58" rx="4" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="988.75" y="188" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">卡 7</text>
+  <text x="988.75" y="208" font-size="9.2" fill="#4E5D69" text-anchor="middle">H+3584B</text>
+  <line x1="988.75" y1="224" x2="988.75" y2="304" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="70" y="288" font-size="11.6" fill="#16232E" text-anchor="start" font-weight="700">真实卡表 _byte_map（每格 1 字节；这里为看清而画宽）</text>
+  <rect x="70.0" y="304" width="122.5" height="54" rx="4" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="131.25" y="326" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">0xFF</text>
+  <text x="131.25" y="344" font-size="9.1" fill="#2F5F8A" text-anchor="middle" font-weight="600">clean</text>
+  <line x1="131.25" y1="358" x2="131.25" y2="374" stroke="#6B7A86" stroke-width="1.0"/>
+  <rect x="192.5" y="304" width="122.5" height="54" rx="4" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="253.75" y="326" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">0x00</text>
+  <text x="253.75" y="344" font-size="9.1" fill="#8A5A1E" text-anchor="middle" font-weight="600">dirty</text>
+  <line x1="253.75" y1="358" x2="253.75" y2="374" stroke="#6B7A86" stroke-width="1.0"/>
+  <rect x="315.0" y="304" width="122.5" height="54" rx="4" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="376.25" y="326" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">0xFF</text>
+  <text x="376.25" y="344" font-size="9.1" fill="#2F5F8A" text-anchor="middle" font-weight="600">clean</text>
+  <line x1="376.25" y1="358" x2="376.25" y2="374" stroke="#6B7A86" stroke-width="1.0"/>
+  <rect x="437.5" y="304" width="122.5" height="54" rx="4" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="498.75" y="326" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">0xFF</text>
+  <text x="498.75" y="344" font-size="9.1" fill="#2F5F8A" text-anchor="middle" font-weight="600">clean</text>
+  <line x1="498.75" y1="358" x2="498.75" y2="374" stroke="#6B7A86" stroke-width="1.0"/>
+  <rect x="560.0" y="304" width="122.5" height="54" rx="4" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="621.25" y="326" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">0xFF</text>
+  <text x="621.25" y="344" font-size="9.1" fill="#2F5F8A" text-anchor="middle" font-weight="600">clean</text>
+  <line x1="621.25" y1="358" x2="621.25" y2="374" stroke="#6B7A86" stroke-width="1.0"/>
+  <rect x="682.5" y="304" width="122.5" height="54" rx="4" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="743.75" y="326" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">0x00</text>
+  <text x="743.75" y="344" font-size="9.1" fill="#8A5A1E" text-anchor="middle" font-weight="600">dirty</text>
+  <line x1="743.75" y1="358" x2="743.75" y2="374" stroke="#6B7A86" stroke-width="1.0"/>
+  <rect x="805.0" y="304" width="122.5" height="54" rx="4" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="866.25" y="326" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">0xFF</text>
+  <text x="866.25" y="344" font-size="9.1" fill="#2F5F8A" text-anchor="middle" font-weight="600">clean</text>
+  <line x1="866.25" y1="358" x2="866.25" y2="374" stroke="#6B7A86" stroke-width="1.0"/>
+  <rect x="927.5" y="304" width="122.5" height="54" rx="4" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="988.75" y="326" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">0xFF</text>
+  <text x="988.75" y="344" font-size="9.1" fill="#2F5F8A" text-anchor="middle" font-weight="600">clean</text>
+  <line x1="988.75" y1="358" x2="988.75" y2="374" stroke="#6B7A86" stroke-width="1.0"/>
+  <text x="56" y="392" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="700">_byte_map_base =</text>
+  <text x="178" y="392" font-size="10.8" fill="#5A3F88" text-anchor="start" font-weight="600">_byte_map − (low_bound &gt;&gt; 9)</text>
+  <text x="56" y="418" font-size="10.3" fill="#33424F" text-anchor="start">虚拟基址在真实数组之前，只用于加法，不可解引用；屏障只用 shr + add 两条指令。</text>
+  <text x="56" y="444" font-size="10.2" fill="#4E5D69" text-anchor="start">byte_for(p) = _byte_map_base + (uintptr_t(p) &gt;&gt; card_shift)；addr_for(byte) 反向左移，刻意不用 pointer_delta。</text>
+  <rect x="36" y="544" width="1048" height="244" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="574" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 一次查表的正反两条路，以及按代提交</text>
+  <rect x="56" y="588" width="300" height="132" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="206.0" y="620.462" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">正向：地址 → 卡表字节</text>
+  <text x="206.0" y="639.462" font-size="9.9" fill="#33424F" text-anchor="middle">p = 字段地址（不是目标对象！）</text>
+  <text x="206.0" y="654.362" font-size="9.9" fill="#33424F" text-anchor="middle">idx = uintptr_t(p) &gt;&gt; card_shift</text>
+  <text x="206.0" y="669.262" font-size="9.9" fill="#33424F" text-anchor="middle">byte = _byte_map_base + idx</text>
+  <text x="206.0" y="684.162" font-size="9.9" fill="#33424F" text-anchor="middle">返回 CardValue*，写入脏值 0x00</text>
+  <text x="206.0" y="699.062" font-size="9.9" fill="#33424F" text-anchor="middle">边界断言：byte 落在 [_byte_map, +_byte_map_size)</text>
+  <rect x="392" y="588" width="300" height="132" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="542.0" y="627.9119999999999" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">反向：卡表字节 → 卡首地址</text>
+  <text x="542.0" y="646.9119999999999" font-size="9.9" fill="#33424F" text-anchor="middle">delta = p - _byte_map_base</text>
+  <text x="542.0" y="661.8119999999999" font-size="9.9" fill="#33424F" text-anchor="middle">result = HeapWord*(delta &lt;&lt; card_shift)</text>
+  <text x="542.0" y="676.7119999999999" font-size="9.9" fill="#33424F" text-anchor="middle">注意 p 是 CardValue*，按字节减</text>
+  <text x="542.0" y="691.612" font-size="9.9" fill="#33424F" text-anchor="middle">得到这张卡覆盖的堆起点，扫描循环从它开始</text>
+  <rect x="728" y="588" width="336" height="132" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="896.0" y="627.9119999999999" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">按代提交与清理</text>
+  <text x="896.0" y="646.9119999999999" font-size="9.9" fill="#33424F" text-anchor="middle">max_covered_regions = 2（年轻代/老年代各一段）</text>
+  <text x="896.0" y="661.8119999999999" font-size="9.9" fill="#33424F" text-anchor="middle">resize_covered_region：commit / uncommit</text>
+  <text x="896.0" y="676.7119999999999" font-size="9.9" fill="#33424F" text-anchor="middle">新提交页先 memset 成 clean_card(0xFF)</text>
+  <text x="896.0" y="691.612" font-size="9.9" fill="#33424F" text-anchor="middle">否则 0x00 会被误当脏卡；_byte_map_size 还按页/分配粒度向上对齐</text>
+  <text x="34" y="814" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5921" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5938" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="600" fill="#FDFCF8"/>
+  <rect width="1000" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">延迟队列：写入分桶、到点搬运、幂等消费</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">不早于到期时间消费：按到期时间分桶存储，搬运器批量投递，消费端至少一次 + 幂等</text>
+
+  <!-- Row 1 -->
+  <rect x="48" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="94" width="214" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="155" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">业务事件</text>
+  <text x="155" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">延迟消息 + 唯一键</text>
+  <text x="155" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">下单 · 重试 · 到期提醒</text>
+  <line x1="263" y1="136" x2="270" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="277,136 270,131.5 270,140.5" fill="#2B3A47"/>
+
+  <rect x="278" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="278" y="94" width="214" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="385" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">延迟队列服务</text>
+  <text x="385" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">校验 · 去重 · 落盘</text>
+  <text x="385" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">按 msgId 哈希分区</text>
+  <line x1="493" y1="136" x2="500" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="507,136 500,131.5 500,140.5" fill="#2B3A47"/>
+
+  <rect x="508" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="508" y="94" width="214" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="615" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">延迟存储</text>
+  <text x="615" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">状态机 PENDING</text>
+  <text x="615" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">到期时间 + 多级时间桶</text>
+  <line x1="723" y1="136" x2="730" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="737,136 730,131.5 730,140.5" fill="#2B3A47"/>
+
+  <rect x="738" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="738" y="94" width="214" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="845" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">到期搬运</text>
+  <text x="845" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">扫到点桶 · 批量 500</text>
+  <text x="845" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">投递到就绪队列</text>
+
+  <!-- Snake -->
+  <path d="M 845 180 L 845 204 L 155 204 L 155 222" fill="none" stroke="#B0661A" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="155,230 148,218 162,218" fill="#B0661A"/>
+
+  <!-- Row 2 -->
+  <rect x="48" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="230" width="214" height="7" rx="3.5" fill="#A83226"/>
+  <text x="155" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">就绪队列</text>
+  <text x="155" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">业务 MQ 或内部队列</text>
+  <text x="155" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">削峰、隔离失败重试</text>
+  <line x1="263" y1="272" x2="270" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="277,272 270,267.5 270,276.5" fill="#2B3A47"/>
+
+  <rect x="278" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="278" y="230" width="214" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="385" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">消费执行</text>
+  <text x="385" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">拉取 → 处理 → ACK</text>
+  <text x="385" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">至少一次语义</text>
+  <line x1="493" y1="272" x2="500" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="507,272 500,267.5 500,276.5" fill="#2B3A47"/>
+
+  <rect x="508" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="508" y="230" width="214" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="615" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">幂等与状态</text>
+  <text x="615" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">业务唯一键去重</text>
+  <text x="615" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">DONE / RETRY / DEAD</text>
+  <line x1="723" y1="272" x2="730" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="737,272 730,267.5 730,276.5" fill="#2B3A47"/>
+
+  <rect x="738" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="738" y="230" width="214" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="845" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">取消与改期</text>
+  <text x="845" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">状态置 CANCELLED</text>
+  <text x="845" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">改期 = 新桶 + 版本号</text>
+
+  <!-- Cards -->
+  <rect x="40" y="336" width="446" height="148" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="336" width="446" height="8" rx="4" fill="#2F5F8F"/>
+  <text x="60" y="372" font-size="15.5" fill="#16232E" font-weight="700">为什么不能只用定时任务轮询</text>
+  <text x="60" y="400" font-size="12.5" fill="#2B3A47">· 单表轮询：due_time 索引分批扫，精度与扫描压力受限</text>
+  <text x="60" y="424" font-size="12.5" fill="#2B3A47">· 秒级用时间轮（单机内存）；跨天用多级桶 + 溢出桶</text>
+  <text x="60" y="448" font-size="12.5" fill="#2B3A47">· 取消 / 改期只改状态，消费前必须再查一次状态</text>
+  <text x="60" y="470" font-size="12.5" fill="#55636F">· 积压时按到期时间顺序追赶，优先批量搬运</text>
+
+  <rect x="514" y="336" width="446" height="148" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="336" width="446" height="8" rx="4" fill="#6B4FA3"/>
+  <text x="534" y="372" font-size="15.5" fill="#16232E" font-weight="700">几种实现放在一起比</text>
+  <text x="534" y="400" font-size="12.5" fill="#2B3A47">· JDK DelayQueue / HashedWheelTimer：单机高效不持久</text>
+  <text x="534" y="424" font-size="12.5" fill="#2B3A47">· Redis ZSet：score 存到期时间，ZPOPMIN 原子弹出</text>
+  <text x="534" y="448" font-size="12.5" fill="#2B3A47">· RocketMQ 延时消息 / RabbitMQ 延时插件：托管有重试</text>
+  <text x="534" y="470" font-size="12.5" fill="#55636F">· DB 索引 + 状态 CAS：最能兜底，适合低频长延迟</text>
+
+  <!-- Band -->
+  <rect x="40" y="500" width="920" height="46" rx="10" fill="#16232E"/>
+  <text x="500" y="528" font-size="13" fill="#F6F1E4" text-anchor="middle">至少一次投递 + 消费幂等 + 死信隔离：到点没投出去可重扫，投出去重复了也不会做两次</text>
+
+  <text x="500" y="574" font-size="12.5" fill="#44515E" text-anchor="middle">时间轮每格代表一个时间刻度：刻度越细精度越高、内存越大；多级时间轮按秒 / 分 / 时逐级推进。</text>
+</svg>

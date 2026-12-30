@@ -69,3 +69,11 @@ ZooKeeper 的健康检测是基于 ZooKeeper 客户端和服务端的长连接�
 - [Architecture](/docs/CS/SE/Architecture.md)
 - [SystemDesign](/docs/CS/SE/SystemDesign.md)
 - [CircuitBreaker](/docs/CS/SE/CircuitBreaker.md)
+- [Reliability](/docs/CS/SE/Reliability.md)
+
+## References
+
+1. [Consul — Service Discovery](https://developer.hashicorp.com/consul/docs/concepts/service-discovery)
+2. [etcd Documentation](https://etcd.io/docs/)
+3. [Nacos Documentation](https://nacos.io/en-us/docs/what-is-nacos.html)
+4. [Apache ZooKeeper Overview](https://zookeeper.apache.org/doc/current/zookeeperOver.html)

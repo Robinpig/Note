@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7301" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="560" fill="#FDFCF8"/>
+  <rect width="1000" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">参考架构：四层主干 + 三条横切面</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">分层只回答「稳定与变化的方向」；真正决定边界的是数据归属与团队归属</text>
+
+  <text x="50" y="90" font-size="12" fill="#55636F">请求流向自上而下，依赖方向永远指向内侧与稳定层</text>
+
+  <rect x="50" y="100" width="900" height="56" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="50" y="100" width="8" height="56" rx="4" fill="#2F5F8F"/>
+  <text x="76" y="124" font-size="14.5" fill="#16232E" font-weight="700">接入层</text>
+  <text x="76" y="145" font-size="12" fill="#2B3A47">网关 / BFF / 鉴权入口 / 限流熔断：统一南北向流量的协议转换、认证与配额</text>
+
+  <rect x="50" y="166" width="900" height="56" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="50" y="166" width="8" height="56" rx="4" fill="#2A7354"/>
+  <text x="76" y="190" font-size="14.5" fill="#16232E" font-weight="700">应用层</text>
+  <text x="76" y="211" font-size="12" fill="#2B3A47">按限界上下文切分的模块与服务：对外提供同步 API，对内通过事件 / 消息协作</text>
+
+  <rect x="50" y="232" width="900" height="56" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="50" y="232" width="8" height="56" rx="4" fill="#B0661A"/>
+  <text x="76" y="256" font-size="14.5" fill="#16232E" font-weight="700">领域与数据层</text>
+  <text x="76" y="277" font-size="12" fill="#2B3A47">聚合与仓储、一表一主、读模型 / CQRS、缓存与一致性归属都收敛在这一层</text>
+
+  <rect x="50" y="298" width="900" height="56" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="50" y="298" width="8" height="56" rx="4" fill="#6B4FA3"/>
+  <text x="76" y="322" font-size="14.5" fill="#16232E" font-weight="700">平台层</text>
+  <text x="76" y="343" font-size="12" fill="#2B3A47">配置与密钥、消息与调度、可观测性、CI/CD 与发布流水线：当作产品提供给上层</text>
+
+  <text x="50" y="382" font-size="12.5" fill="#44515E">三条横切面：贯穿所有层，但实现只应有一处</text>
+
+  <rect x="50" y="392" width="280" height="96" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="50" y="392" width="280" height="7" rx="3.5" fill="#A83226"/>
+  <text x="68" y="424" font-size="13.5" fill="#16232E" font-weight="700">安全与合规</text>
+  <text x="68" y="448" font-size="11.5" fill="#2B3A47">· 认证鉴权统一在入口，服务间最小权限</text>
+  <text x="68" y="470" font-size="11.5" fill="#2B3A47">· 敏感数据分级、审计留痕、密钥不落代码</text>
+
+  <rect x="360" y="392" width="280" height="96" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="360" y="392" width="280" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="378" y="424" font-size="13.5" fill="#16232E" font-weight="700">可观测与 SLO</text>
+  <text x="378" y="448" font-size="11.5" fill="#2B3A47">· 指标 / 日志 / 链路追踪贯穿所有调用</text>
+  <text x="378" y="470" font-size="11.5" fill="#2B3A47">· 每条链路可归因，错误预算驱动告警</text>
+
+  <rect x="670" y="392" width="280" height="96" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="670" y="392" width="280" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="688" y="424" font-size="13.5" fill="#16232E" font-weight="700">多租户与配额</text>
+  <text x="688" y="448" font-size="11.5" fill="#2B3A47">· 租户上下文全链路透传，隔离级别显式声明</text>
+  <text x="688" y="470" font-size="11.5" fill="#2B3A47">· 限流配额按租户 / 接口分配，防噪声邻居</text>
+
+  <rect x="50" y="504" width="900" height="44" rx="10" fill="#16232E"/>
+  <text x="500" y="532" font-size="12.5" fill="#F6F1E4" text-anchor="middle">边界原则：数据归属决定服务边界；横切能力下沉平台或网关，别在每个服务里复制一遍——复制的那份迟早会漂移</text>
+</svg>

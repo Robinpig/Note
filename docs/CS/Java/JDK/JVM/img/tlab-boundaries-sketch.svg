@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="641" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="790" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">TLAB 在堆里的位置：五个指针划出一段私有缓冲区，尾部还要给 filler 与预取留安全带</text>
+  <text x="34" y="74" font-size="12.0" fill="#33424F" text-anchor="start">ThreadLocalAllocBuffer 本体挂在 JavaThread 上（CHeapObj），真正的内存是 Eden/region 里的一段连续 HeapWord</text>
+  <rect x="36" y="100" width="1048" height="420" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 一段 TLAB 的指针关系（从左到右：低地址 → 高地址）</text>
+  <rect x="88" y="184" width="272" height="70" rx="5" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="224.0" y="225" font-size="9.8" fill="#16232E" text-anchor="middle">已分配：top - start</text>
+  <rect x="360" y="184" width="340" height="70" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="530.0" y="225" font-size="9.8" fill="#16232E" text-anchor="middle">剩余可分配：end - top</text>
+  <rect x="700" y="184" width="120" height="70" rx="5" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="760.0" y="225" font-size="9.8" fill="#16232E" text-anchor="middle">被采样点拉低的区间</text>
+  <rect x="820" y="184" width="100" height="70" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="870.0" y="225" font-size="9.8" fill="#16232E" text-anchor="middle">可分配（恢复后）</text>
+  <rect x="920" y="184" width="80" height="70" rx="5" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="960.0" y="225" font-size="9.8" fill="#16232E" text-anchor="middle">reserve 余量</text>
+  <line x1="88" y1="184" x2="88" y2="142" stroke="#2B3A47" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="88" y="136" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="700">_start</text>
+  <text x="88" y="149" font-size="8.9" fill="#4E5D69" text-anchor="middle">TLAB 首地址</text>
+  <line x1="360" y1="184" x2="360" y2="168" stroke="#2B3A47" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="360" y="162" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="700">_top</text>
+  <text x="360" y="175" font-size="8.9" fill="#4E5D69" text-anchor="middle">bump 指针（fast path 热点）</text>
+  <line x1="500" y1="184" x2="500" y2="142" stroke="#2B3A47" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="500" y="136" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="700">_pf_top</text>
+  <text x="500" y="149" font-size="8.9" fill="#4E5D69" text-anchor="middle">预取水位线（style 2）</text>
+  <line x1="700" y1="184" x2="700" y2="168" stroke="#2B3A47" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="700" y="162" font-size="10.8" fill="#8F2D2D" text-anchor="middle" font-weight="700">_end</text>
+  <text x="700" y="175" font-size="8.9" fill="#4E5D69" text-anchor="middle">表观终点（可能被采样拉低）</text>
+  <line x1="820" y1="184" x2="820" y2="142" stroke="#2B3A47" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="820" y="136" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="700">_allocation_end</text>
+  <text x="820" y="149" font-size="8.9" fill="#4E5D69" text-anchor="middle">真实终点，不含 reserve</text>
+  <line x1="1000" y1="184" x2="1000" y2="168" stroke="#2B3A47" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="1000" y="162" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="700">hard_end()</text>
+  <text x="1000" y="175" font-size="8.9" fill="#4E5D69" text-anchor="middle">allocation_end + reserve</text>
+  <line x1="88" y1="274" x2="1000" y2="274" stroke="#8B99A3" stroke-width="1.2"/>
+  <text x="544" y="294" font-size="10.4" fill="#4E5D69" text-anchor="middle">TLAB 缓冲区总长 = hard_end - start；_end 可以临时小于 _allocation_end（JVMTI 堆采样点），slow path 用 set_back_allocation_end() 恢复</text>
+  <rect x="56" y="330" width="474" height="86" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="293.0" y="354.298" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">free() 与 remaining() 的差别</text>
+  <text x="293.0" y="373.298" font-size="9.9" fill="#33424F" text-anchor="middle">free() = end - top：慢路径判断“这块 TLAB 是否还值得留”用它</text>
+  <text x="293.0" y="388.198" font-size="9.9" fill="#33424F" text-anchor="middle">remaining() = hard_end - top：refill 时记入 _refill_waste 的真实扔回量</text>
+  <text x="293.0" y="403.098" font-size="9.9" fill="#33424F" text-anchor="middle">used_bytes() = top - start：本线程已从这段里 bump 走多少</text>
+  <rect x="548" y="330" width="474" height="86" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="785.0" y="354.298" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">hard_end() 与 alignment_reserve</text>
+  <text x="785.0" y="373.298" font-size="9.9" fill="#33424F" text-anchor="middle">hard_end() = _allocation_end + alignment_reserve</text>
+  <text x="785.0" y="388.198" font-size="9.9" fill="#33424F" text-anchor="middle">reserve 的来源 = MAX2(lab_alignment_reserve, _reserve_for_allocation_prefetch)</text>
+  <text x="785.0" y="403.098" font-size="9.9" fill="#33424F" text-anchor="middle">它同时是 filler 保险（尾部碎到放不下最小对象）与 C2 预取越界安全垫</text>
+  <rect x="36" y="540" width="1048" height="192" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="570" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 为什么 _end 和 _allocation_end 必须分开存</text>
+  <rect x="56" y="584" width="316" height="122" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="214.0" y="626.3299999999999" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">正常状态</text>
+  <text x="214.0" y="645.3299999999999" font-size="9.9" fill="#33424F" text-anchor="middle">_end == _allocation_end == 缓冲区尾 - reserve</text>
+  <text x="214.0" y="660.2299999999999" font-size="9.9" fill="#33424F" text-anchor="middle">fast path 只比 _top 与 _end</text>
+  <text x="214.0" y="675.1299999999999" font-size="9.9" fill="#33424F" text-anchor="middle">refill 填充时 end 与 allocation_end 同步摆正</text>
+  <rect x="392" y="584" width="316" height="122" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="550.0" y="626.3299999999999" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">JVMTI 堆采样触发</text>
+  <text x="550.0" y="645.3299999999999" font-size="9.9" fill="#33424F" text-anchor="middle">notify_allocation_jvmti_sampler() 算下一个采样点</text>
+  <text x="550.0" y="660.2299999999999" font-size="9.9" fill="#33424F" text-anchor="middle">若 words_until_sample &lt;= tlab.free()：</text>
+  <text x="550.0" y="675.1299999999999" font-size="9.9" fill="#33424F" text-anchor="middle">  set_sampling_point(...) 拉低 _end</text>
+  <rect x="728" y="584" width="328" height="122" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="892.0" y="626.3299999999999" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">撞到采样点：假满真恢复</text>
+  <text x="892.0" y="645.3299999999999" font-size="9.9" fill="#33424F" text-anchor="middle">fast path 失败进入 slow；先 set_back_allocation_end()</text>
+  <text x="892.0" y="660.2299999999999" font-size="9.9" fill="#33424F" text-anchor="middle">把 _end 恢复成 _allocation_end，再重试 tlab.allocate()</text>
+  <text x="892.0" y="675.1299999999999" font-size="9.9" fill="#33424F" text-anchor="middle">成功则直接返回，不算一次 refill</text>
+  <text x="34" y="774" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

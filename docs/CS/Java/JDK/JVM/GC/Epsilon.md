@@ -4,6 +4,21 @@
 
 Epsilon 的价值恰恰来自"它什么都不做"：它是**当前 JVM 里唯一能把 GC 开销压到理论下限的配置**，也是**测量"这个负载到底会吃掉多少内存"的最直接工具**（堆占用单调不减，泄漏无处可藏）。它的边界同样来自这一点：堆满即 `OutOfMemoryError`。
 
+
+## Mental Model
+
+可以把 Epsilon 想成“一台只往前推的分配器 + 一个空的回收接口”：它只回答五个连续的问题。
+
+| 层次 | 要回答的问题 | 关键机制 | 对应图 |
+| :-- | :-- | :-- | :-- |
+| 地址与容量 | 堆预留多大、实际提交多大、已经用掉多少 | `VirtualSpace` 的 reserved / committed + `ContiguousSpace::used()` | 图 1 |
+| 分配与扩展 | 快路径失败后怎么在锁内重试、什么时候 commit、什么时候返回 null | `allocate_work()` 三段分支 + `Heap_lock` | 图 2 |
+| 线程本地缓冲 | 每个线程的 TLAB 怎么从小到大、空闲后怎么退回 | `allocate_new_tlab()` + 弹性系数与衰减时间 | 图 3 |
+| 回收与停顿 | 普通 GC 请求为什么只记日志、堆满为什么默认退出 | `collect(cause)` 分支 + `ExitOnOutOfMemoryError` | 图 4 |
+| 观测与调参 | MXBean 为什么滞后、怎样看到真实水位与 TLAB 决策 | 步长刷新 + 单内存池 + 8 个实验 flag | 图 5 |
+
+贯穿这五问的一条主线是：**Epsilon 不做任何回收，于是分配、扩展、观测都必须自己承担全部责任**。后面每一节都是这条主线在不同接口上的展开。
+
 ## Version Baseline
 
 > [!NOTE]
@@ -51,6 +66,11 @@ class EpsilonHeap : public CollectedHeap {
   size_t capacity()     const override { return _virtual_space.committed_size(); }
   size_t used()         const override { return _space->used();                 }
 ```
+
+![三个容量口径](./img/epsilon-heaplayout-sketch.svg)
+
+<p style="text-align: center;">图 1. Epsilon 堆的三个容量口径：读上半部分看 reserved/committed/used 三段如何嵌套，读下半部分看成员为什么只有虚拟空间与连续空间两个对象。</p>
+
 
 `initialize()` 里最值得读的是"它把该做的都做了、但只有一遍"：
 
@@ -129,6 +149,11 @@ HeapWord* EpsilonHeap::allocate_work(size_t size) {
 ```
 
 三个分支对应三种语义：**正常时按 `max(请求, EpsilonMinHeapExpand)` 批量提交**（默认至少 128 MB 一步，避免频繁 `mmap`）；**接近 `Xmx` 时一次性提交剩余全部**；**只有当"已用 + 本次请求 ≥ 上限"才返回 `nullptr`**。
+
+![分配与扩展决策](./img/epsilon-alloc-expand-sketch.svg)
+
+<p style="text-align: center;">图 2. Epsilon 的分配与扩展决策：读上段看无锁快路径失败后如何进 Heap_lock 重试，读下段看三个分支分别对应按需提交、提交剩余与返回 nullptr。</p>
+
 
 注意 `mem_allocate` 就是它的转发，慢路径没有额外逻辑：
 
@@ -251,6 +276,11 @@ void EpsilonHeap::do_full_collection(bool clear_all_soft_refs) {
 
 "仍然有安全点"这一事实直接决定了下面那条自动调整：Epsilon 只去掉**GC 引起**的安全点，去不掉反优化、类重定义、thread dump 等**非 GC 安全点**。
 
+![collect 分支与 OOM 路径](./img/epsilon-collect-oome-sketch.svg)
+
+<p style="text-align: center;">图 4. Epsilon 的 collect 与 OOM：读左侧分支看普通 cause 只记 ignored 日志、元空间 cause 才调整尺寸，读右侧链路看堆满如何走通用 OOME 出口并由默认 ExitOnOutOfMemoryError 直接退出；底部是仍然存在的非 GC 安全点。</p>
+
+
 ## Out of Memory Behavior
 
 Epsilon **自己不抛异常**：`allocate_work` 在没空间时返回 `nullptr`，`OutOfMemoryError` 由 HotSpot 通用的分配失败路径抛出（与其他收集器同一条路）。
@@ -368,6 +398,11 @@ class EpsilonThreadLocalData {
 
 代价与收益的取舍写在 flag 描述里：更大 TLAB 更快但每线程浪费更多（未用完的 TLAB 空间永远拿不回来，因为不回收）；`EpsilonTLABElasticity` 调高提升性能、调低省内存。`-Xlog:gc=trace` 会打印决策过程：`TLAB size for "<thread>" (Requested: ..K, Min: ..K, Max: ..K, Ergo: ..K) -> ..K`。TLAB 的通用机制见 [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)。
 
+![弹性 TLAB 决策与阶梯](./img/epsilon-elastic-tlab-sketch.svg)
+
+<p style="text-align: center;">图 3. 弹性 TLAB 的放大与衰减：读左侧流程看一次 allocate_new_tlab 如何决定尺寸并在成功/失败后回写线程态，读右侧阶梯看 ergo 尺寸如何按 1.1 倍爬升、空闲 1000 ms 后归零。</p>
+
+
 ## Flag Reference
 
 `gc/epsilon/epsilon_globals.hpp` 的全部 8 个 flag，**级别清一色 `EXPERIMENTAL`**：
@@ -449,6 +484,11 @@ java -XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC -XX:-ExitOnOutOfMemoryEr
 > [!WARNING]
 > `EpsilonPrintHeapSteps` 是 `size_t` 而非布尔开关，**关闭写法是 `-XX:EpsilonPrintHeapSteps=0`**，`-XX:-EpsilonPrintHeapSteps` 会被当作非法布尔语法。所有 Epsilon 专属 flag 都必须先 `-XX:+UnlockExperimentalVMOptions`。
 
+![观测与 flag 速查](./img/epsilon-observability-sketch.svg)
+
+<p style="text-align: center;">图 5. Epsilon 的观测与调参：读上半部分看一次成功分配后如何按两个步长抢着刷计数与打印水位，读下半部分看启动开关、堆、TLAB、观测四组 flag 的默认值分工。</p>
+
+
 ## Pitfalls
 
 - **默认 OOME 即退出**：这是最容易被忽略的行为改变，脚本若依赖捕获 `OutOfMemoryError` 后降级运行，必须显式 `-XX:-ExitOnOutOfMemoryError`。
@@ -469,4 +509,11 @@ java -XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC -XX:-ExitOnOutOfMemoryEr
 ## References
 
 - [JEP 318: Epsilon: A No-Op Garbage Collector (Experimental)](https://openjdk.org/jeps/318)
-- [JDK 11](https://openjdk.org/projects/jdk/11/)
+- [epsilonHeap.cpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/epsilon/epsilonHeap.cpp)
+- [epsilonHeap.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/epsilon/epsilonHeap.hpp)
+- [epsilonArguments.cpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/epsilon/epsilonArguments.cpp)
+- [epsilonBarrierSet.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/epsilon/epsilonBarrierSet.hpp)
+- [epsilonGlobals.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/epsilon/epsilonGlobals.hpp)
+- [epsilonMonitoringSupport.cpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/epsilon/epsilonMonitoringSupport.cpp)
+- [gcConfig.cpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/gcConfig.cpp)
+- [gc_globals.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/gc_globals.hpp)

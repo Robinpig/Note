@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="800" viewBox="0 0 1120 800" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="652" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="800" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="21.8" fill="#16232E" text-anchor="start" font-weight="700">markWord 三种位布局：低 2 位永远是 lock，bit 2 是 self-fwd，bit 3-6 是 age，高位在 hash/klass/unused 之间切换</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">按源码注释的 64→0 高位在左画；每个小格约 12.5px/bit，共 64 位</text>
+  <text x="56" y="156" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="700">64 位宽头</text>
+  <text x="56" y="175" font-size="10.3" fill="#4E5D69" text-anchor="start">normal object（JDK 25 默认）</text>
+  <rect x="180.0" y="128" width="275.0" height="58" rx="5" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="317.5" y="162" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">unused:22</text>
+  <rect x="455.0" y="128" width="387.5" height="58" rx="5" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="648.75" y="162" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">hash:31</text>
+  <rect x="842.5" y="128" width="50.0" height="58" rx="5" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="867.5" y="162" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">gap:4</text>
+  <rect x="892.5" y="128" width="50.0" height="58" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="917.5" y="162" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">age:4</text>
+  <rect x="942.5" y="128" width="12.5" height="58" rx="5" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.4" filter="url(#rough)"/>
+  <rect x="955.0" y="128" width="25.0" height="58" rx="5" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="971.0" y="202" font-size="9.4" fill="#4E5D69" text-anchor="middle">0</text>
+  <text x="955.0" y="202" font-size="9.4" fill="#4E5D69" text-anchor="middle">2</text>
+  <text x="892.5" y="202" font-size="9.4" fill="#4E5D69" text-anchor="middle">7</text>
+  <text x="190" y="200" font-size="9.2" fill="#4E5D69" text-anchor="start">bit 63~~42</text>
+  <text x="470" y="200" font-size="9.2" fill="#4E5D69" text-anchor="start">bit 41~~11（hash_shift=11）</text>
+  <text x="988" y="200" font-size="9.2" fill="#8F2D2D" text-anchor="end">lock:00/01/10/11</text>
+  <text x="56" y="266" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="700">64 位紧凑头</text>
+  <text x="56" y="285" font-size="10.3" fill="#4E5D69" text-anchor="start">UseCompactObjectHeaders=true</text>
+  <rect x="180.0" y="238" width="275.0" height="58" rx="5" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="317.5" y="272" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">klass:22</text>
+  <rect x="455.0" y="238" width="387.5" height="58" rx="5" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="648.75" y="272" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">hash:31</text>
+  <rect x="842.5" y="238" width="50.0" height="58" rx="5" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="867.5" y="272" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">gap:4</text>
+  <rect x="892.5" y="238" width="50.0" height="58" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="917.5" y="272" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">age:4</text>
+  <rect x="942.5" y="238" width="12.5" height="58" rx="5" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.4" filter="url(#rough)"/>
+  <rect x="955.0" y="238" width="25.0" height="58" rx="5" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="971.0" y="312" font-size="9.4" fill="#4E5D69" text-anchor="middle">0</text>
+  <text x="955.0" y="312" font-size="9.4" fill="#4E5D69" text-anchor="middle">2</text>
+  <text x="892.5" y="312" font-size="9.4" fill="#4E5D69" text-anchor="middle">7</text>
+  <text x="210" y="310" font-size="9.4" fill="#5A3F88" text-anchor="start">bit 63..42：narrowKlass 22 位（klass_shift=42）</text>
+  <text x="554" y="310" font-size="9.4" fill="#2F5F8A" text-anchor="start">hash 仍 31 位，固定占 bit 41..11</text>
+  <text x="56" y="376" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="700">32 位</text>
+  <text x="56" y="395" font-size="10.3" fill="#4E5D69" text-anchor="start">32-bit VM（无 gap 位）</text>
+  <rect x="180.0" y="348" width="312.5" height="58" rx="5" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="336.25" y="382" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">hash:25</text>
+  <rect x="492.5" y="348" width="50.0" height="58" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="517.5" y="382" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">age:4</text>
+  <rect x="542.5" y="348" width="12.5" height="58" rx="5" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.4" filter="url(#rough)"/>
+  <rect x="555.0" y="348" width="25.0" height="58" rx="5" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="571.0" y="422" font-size="9.4" fill="#4E5D69" text-anchor="middle">0</text>
+  <text x="555.0" y="422" font-size="9.4" fill="#4E5D69" text-anchor="middle">2</text>
+  <text x="492.5" y="422" font-size="9.4" fill="#4E5D69" text-anchor="middle">7</text>
+  <text x="190" y="420" font-size="9.4" fill="#2F5F8A" text-anchor="start">bit 31..7：hash 25 位</text>
+  <rect x="36" y="460" width="1048" height="302" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="490" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 两个小位段为什么这么摆</text>
+  <text x="56" y="512" font-size="12.0" fill="#16232E" text-anchor="start" font-weight="700">age 只有 4 位：0..15 十六个格子，incr_age() 到 15 就饱和</text>
+  <rect x="64" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="78" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">0</text>
+  <rect x="95" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="109" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">1</text>
+  <rect x="126" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="140" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">2</text>
+  <rect x="157" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="171" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">3</text>
+  <rect x="188" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="202" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">4</text>
+  <rect x="219" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="233" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">5</text>
+  <rect x="250" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="264" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">6</text>
+  <rect x="281" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="295" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">7</text>
+  <rect x="312" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="326" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">8</text>
+  <rect x="343" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="357" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">9</text>
+  <rect x="374" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="388" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">10</text>
+  <rect x="405" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="419" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">11</text>
+  <rect x="436" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="450" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">12</text>
+  <rect x="467" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="481" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">13</text>
+  <rect x="498" y="530" width="28" height="34" rx="5" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="512" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">14</text>
+  <rect x="529" y="530" width="28" height="34" rx="5" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="543" y="552" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">15</text>
+  <text x="64" y="588" font-size="10.4" fill="#33424F" text-anchor="start">MaxTenuringThreshold 合法区间 0..16：16 是“直接晋升、不再计数”的哨兵，所以上界 = max_age+1</text>
+  <text x="64" y="612" font-size="10.4" fill="#4E5D69" text-anchor="start">age 字段饱和不是可调策略，而是位宽约束；这也是很多 GC 调参文档写“不能超过 15”的源码出处。</text>
+  <rect x="56" y="636" width="500" height="86" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="306.0" y="660.448" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">hash / klass 并排</text>
+  <text x="306.0" y="679.448" font-size="9.8" fill="#33424F" text-anchor="middle">宽头：unused:22 高位空闲，hash 最多用 31 位；</text>
+  <text x="306.0" y="694.2479999999999" font-size="9.8" fill="#33424F" text-anchor="middle">紧凑头：klass 占高 22 位，hash 仍固定 bit 41..11；</text>
+  <text x="306.0" y="709.048" font-size="9.8" fill="#33424F" text-anchor="middle">两者在 copy_set_hash() 里用 mask 隔离，不会互相踩。</text>
+  <rect x="592" y="500" width="472" height="100" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="828.0" y="531.448" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">bit 2 self-fwd：利用对象对齐的低位恒 0</text>
+  <text x="828.0" y="550.448" font-size="9.8" fill="#33424F" text-anchor="middle">HeapWord 对齐 ⇒ 真实指针低 3 位总是 000；转发指针写进 markWord 时，</text>
+  <text x="828.0" y="565.2479999999999" font-size="9.8" fill="#33424F" text-anchor="middle">自转发标记放在 bit 2，才能保证 encode_pointer_as_mark() 不会误判。</text>
+  <text x="828.0" y="580.048" font-size="9.8" fill="#33424F" text-anchor="middle">is_marked() 判定 (lock | self-fwd) &gt;= marked_value(3)。</text>
+  <rect x="592" y="616" width="472" height="106" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="828.0" y="650.448" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">lock 低 2 位：为什么总是它</text>
+  <text x="828.0" y="669.448" font-size="9.8" fill="#33424F" text-anchor="middle">01 unlocked、00 fast-locked、10 monitor、11 marked；</text>
+  <text x="828.0" y="684.2479999999999" font-size="9.8" fill="#33424F" text-anchor="middle">GC 与锁共用同一字段，靠低两位区分当前语义；</text>
+  <text x="828.0" y="699.048" font-size="9.8" fill="#33424F" text-anchor="middle">任何替换 markWord 的路径（锁膨胀、转发、identity hash）都要先读这两位。</text>
+  <text x="34" y="784" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

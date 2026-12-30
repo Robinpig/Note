@@ -1,714 +1,243 @@
 ## Introduction
 
 > [!NOTE]
-> 版本基线：Parallel GC 是 **JDK 8 及更早版本的默认收集器**；自 **JDK 9（[JEP 248](https://openjdk.org/jeps/248)）** 起默认收集器改为 G1（JDK 25 上受限环境仍回落 Serial）；**JDK 27（[JEP 523](https://openjdk.org/jeps/523)）进一步在全环境（含受限单机/小内存）默认 G1，Serial 不再被自动选中**。Parallel GC 仍可通过 `-XX:+UseParallelGC` 显式启用，适合**吞吐优先、对停顿不敏感**的服务端批量场景（如订单批处理、科学计算）。
+> 版本基线：**JDK 25 LTS**（`jdk-25.0.5-ga`）。Parallel GC 在 **JDK 8 及更早版本是默认收集器**；自 JDK 9（[JEP 248](https://openjdk.org/jeps/248)）起默认收集器改为 G1。JDK 25 源码里 `UseParallelGC` 默认仍是 `false`，需要显式 `-XX:+UseParallelGC` 启用。
 
-并行收集器（也称**吞吐量收集器，throughput collector**）是一个与串行收集器类似的分代收集器，主要区别在于它使用**多线程**加速垃圾回收，通过 `-XX:+UseParallelGC` 启用。默认情况下，minor 与 major 收集都并行执行，以进一步降低 GC 开销。
+Parallel GC（吞吐量收集器，throughput collector）是**分代 + 全程 Stop-The-World + 多线程并行**的收集器：年轻代用 **Parallel Scavenge**（复制算法），老年代用 **Parallel Old**（标记-汇总-压缩）。它的设计目标只有一个——把 GC 总耗时压到最低、把应用吞吐推到最高；代价是每次收集都要停住所有应用线程，暂停时间随堆增大而增长。
 
-在硬件线程数 N > 8 的机器上，并行收集器使用 N 的一个固定比例作为 GC 线程数，大 N 时约为 5/8；N < 8 时直接使用 N；部分平台上该比例降至 5/16。具体线程数可用 `-XX:ParallelGCThreads=<N>` 调整。在单处理器主机上，并行收集器因并行执行的开销（如同步）可能不如串行收集器；但在中到大数据集、双处理器及以上的机器上，通常小幅优于串行收集器，多于两颗处理器时优势显著。
+在 JDK 25 中，Parallel GC 由 `ParallelScavengeHeap`（`CollectedHeap` 的实现）统一持有：
 
-由于多个 GC 线程参与 minor 收集，晋升（promotion）过程中可能产生碎片：每个参与 minor 的 GC 线程会在老年代预留一部分空间作为「晋升缓冲区（promotion buffer）」，这些缓冲区的切分会造成碎片效应。减少 GC 线程数、增大老年代可缓解该碎片效应。
+- 年轻代 `PSYoungGen`：Eden + 两个 `MutableSpace` 类型的 Survivor（from / to）；
+- 老年代 `PSOldGen`：一个 `MutableSpace` + `ObjectStartArray` 起始数组；
+- 工作线程池 `_workers("GC Thread", ParallelGCThreads)`；
+- 两个 `GCMemoryManager`（young / old）与三个 `MemoryPool`（eden / survivor / old）。
 
-Skip dead objects at Full GC
+## Mental Model
 
+可以把 Parallel GC 理解成一条“**在安全点里把活对象搬走，然后让所有线程一起继续跑**”的流水线，它回答五个连续的问题：
 
-| Arg                              | Default | Comment                                                                                                      |
-| -------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
-| HeapMaximumCompactionInterval    | 20      | How often should we maximally compact the heap (not allowing any dead space) range(0, max_uintx)             |
-| HeapFirstMaximumCompactionCount  | 3       | The collection count for the first maximum compaction range(0, max_uintx)                                    |
-| UseMaximumCompactionOnSystemGC   | true    | Use maximum compaction in the Parallel Old garbage collectorfor a system GC                                  |
-| ParallelOldDeadWoodLimiterMean   | 50      | The mean used by the parallel compact dead wood limiter (a number between 0-100) range(0, 100)               |
-| ParallelOldDeadWoodLimiterStdDev | 80      | The standard deviation used by the parallel compact dead wood limiter (a number between 0-100) range(0, 100) |
-| PSChunkLargeArrays               | true    | Process large arrays in chunks                                                                               |
+| 层次 | 要回答的问题 | 关键机制 | 对应图 |
+| :-- | :-- | :-- | :-- |
+| 堆布局 | 老年代与年轻代怎么切一块连续地址，内存往哪长 | `Universe::reserve_heap` + `first_part/last_part` + `PSVirtualSpace` | 图 1 |
+| Young GC | 一次 Minor GC 按什么顺序跑、根从哪里来 | `PSScavenge::invoke` + `ScavengeRootsTask` + 卡片表扫描 | 图 2 |
+| 复制与晋升 | 对象怎么决定留在 Survivor 还是晋升、并发复制如何不重复 | `age < tenuring_threshold` + Young/Old PLAB + CAS forward | 图 3 |
+| Full GC | 老年代放不下时怎么标记、算目标、搬移并改引用 | `PSParallelCompact` 五相位 + Region 汇总 + dense prefix | 图 4 |
+| 线程与自适应 | GC 线程怎么定额、活跃 worker 怎么变、代大小怎么调 | `WorkerPolicy` + `PSAdaptiveSizePolicy` | 图 5 |
 
+贯穿这五问的主线是：**Parallel GC 用“暂停”换“并行吞吐”**。所有优化都围绕“缩短 STW 内的总工作量”和“减少不必要的搬运”，而不是让应用线程和 GC 并发。
 
+## Version Baseline
 
-ParallelScavengeHeap is the implementation of CollectedHeap for Parallel GC.
+本页全部结论以 **JDK 25 LTS（`jdk-25.0.5-ga`）** 源码为准。读旧资料时最容易踩的坑：
 
-The heap is reserved up-front in a single contiguous block, split into two parts, the old and young generation. 
-The old generation resides at lower addresses, the young generation at higher addresses. 
-The boundary address between the generations is fixed. Within a generation, committed memory grows towards higher addresses.
+- **`HeapFirstMaximumCompactionCount`、`ParallelOldDeadWoodLimiterMean`、`ParallelOldDeadWoodLimiterStdDev` 在 JDK 25 全树已不存在**，不要再从旧参数表抄。JDK 25 实际保留的是 `HeapMaximumCompactionInterval`、`UseMaximumCompactionOnSystemGC`、`PSChunkLargeArrays`（`gc/parallel/parallel_globals.hpp`），以及共用的 `MarkSweepDeadRatio`（`gc/shared/gc_globals.hpp`）。
+- `ScavengeBeforeFullGC` 在 JDK 25 也已不存在；`ParallelScavengeHeap::do_full_collection` 直接调用 `PSParallelCompact::invoke`。
+- `PSScavenge::invoke` 现在返回 `bool`（成功/失败），不再是 `invoke_no_policy` 那条老签名；`collect_at_safepoint(false)` 会根据返回值决定是否自动升级 Full GC。
+- 年轻代三块空间不再是独立的 `PSVirtualSpace` 子类，而是 `PSYoungGen` 内部的三个 `MutableSpace*`。
+
+详见 [JVM 版本基线](/docs/CS/Java/JDK/JVM/JVM.md?id=version-baseline)。
+
+## Heap Layout
+
+`ParallelScavengeHeap` 在初始化时**一次性预留一整块连续地址**，再切成低地址的老年代和高地址的年轻代；两代之间的边界在启动后固定不变，代内各自向上提交内存：
 
 ```cpp
-//
-// low                                                                high
-//
-//                          +-- generation boundary (fixed after startup)
-//                          |
-// |<- old gen (reserved) ->|<-       young gen (reserved)             ->|
-// +---------------+--------+-----------------+--------+--------+--------+
-// |      old      |        |       eden      |  from  |   to   |        |
-// |               |        |                 |  (to)  | (from) |        |
-// +---------------+--------+-----------------+--------+--------+--------+
-// |<- committed ->|        |<-          committed            ->|
-//
+jint ParallelScavengeHeap::initialize() {
+  const size_t reserved_heap_size = ParallelArguments::heap_reserved_size_bytes();
+  ReservedHeapSpace heap_rs = Universe::reserve_heap(reserved_heap_size, HeapAlignment);
 
-class ParallelScavengeHeap : public CollectedHeap {
-  friend class VMStructs;
- private:
-  static PSYoungGen* _young_gen;
-  static PSOldGen*   _old_gen;
+  initialize_reserved_region(heap_rs);
+  ReservedSpace old_rs   = heap_rs.first_part(MaxOldSize, GenAlignment);
+  ReservedSpace young_rs = heap_rs.last_part(MaxOldSize, GenAlignment);
+  assert(young_rs.size() == MaxNewSize, "Didn't reserve all of the heap");
+
+  PSCardTable* card_table = new PSCardTable(_reserved);
+  card_table->initialize(old_rs.base(), young_rs.base());
+
+  CardTableBarrierSet* const barrier_set = new CardTableBarrierSet(card_table);
+  barrier_set->initialize();
+  BarrierSet::set_barrier_set(barrier_set);
+
+  _young_gen = new PSYoungGen(young_rs, NewSize, MinNewSize, MaxNewSize);
+  _old_gen   = new PSOldGen(old_rs, OldSize, MinOldSize, MaxOldSize);
+  ...
 }
 ```
 
+![Parallel 堆布局](./img/ps-heap-layout-sketch.svg)
 
-## Collection Phase Overview
+<p style="text-align: center;">图 1. Parallel GC 的堆布局：读上半部分看一块连续预留地址如何切成老年代（低地址）与年轻代（高地址）以及年轻代 Eden | to | from 的初始排布，读下半部分看固定分界、对象起始数组与 PSCardTable 带来的三条直接后果。</p>
 
-Parallel GC 的堆由 `PSYoungGen`（Eden + 两个 Survivor）与 `PSOldGen` 组成，顶层实现类是 `ParallelScavengeHeap`。其收集动作分两类，且**均全程 Stop-The-World**——这是"吞吐优先"取向的代价：用更长的暂停换取更高的应用吞吐。
+几个直接影响后续理解的细节：
 
-### Young GC（Minor）
+- **年轻代初始顺序是 Eden | to | from**：`set_space_boundaries` 先按 `Eden → to → from` 排布；一次成功的 scavenge 后 `swap_spaces()` 只交换 `_from_space` / `_to_space` 两个指针，空出来的旧 from 成为下一次的 to。
+- **老年代需要 `ObjectStartArray`**：它以 512 字节块记录对象起点，供并行遍历、引用调整与卡片扫描定位对象边界；年轻代没有这个数组，因为存活对象永远从 `to-space` 头部连续排布。
+- **卡片表跨越两代**：`PSCardTable` 记录 `old_rs.base()` 与 `young_rs.base()`，写屏障只标记 old → young 的引用字段；年轻代内部的引用不需要卡片表，复制遍历时会顺带处理。
+- **容量口径**：`-Xms` / `-Xmx` 决定总堆；`-Xmn`、`NewRatio`、`SurvivorRatio` 等决定两代与 Eden/Survivor 的划分；启动后两代边界固定，年轻代 resize 只在 `young_rs` 内挪，老年代 resize 只在 `old_rs` 内扩缩。
 
-- 触发：Eden 区满（分配失败，`GC (Allocation Failure)`）。
-- 过程：多个 GC 线程并行，从 GC Roots 出发扫描，把 Eden 与 from-survivor 中的存活对象复制到 to-survivor（达到晋升年龄或 survivor 放不下则晋升到 old）。完成后交换两个 survivor 空间，并由 `PSAdaptiveSizePolicy` 重新计算 survivor 大小与 tenuring threshold。
-- 失败处理：若晋升（promotion）在 old 中找不到空间，发生 **promotion failure**，会回退触发 Full GC。
-- 对应源码：`PSScavenge::invoke_no_policy`（见下节）。
+## Young Collection
 
-### Old GC / Full GC
+### Trigger and Entry
 
-- 触发：old 区不足、promotion failure、`System.gc()`、元数据不足等。
-- 过程：`PSParallelCompact` 采用"按密度前缀（dense prefix）"的分代压缩算法，多线程并行完成 标记 → 计算目标位置 → 调整根引用 → 压缩 四个阶段；`HeapMaximumCompactionInterval` 等参数控制最大压缩频率。整个 Full GC 是长时间 STW。
-- 对应源码：`PSParallelCompact::invoke_no_policy`（见下节）。
-
-### Adaptive Tuning (Ergonomics)
-
-`-XX:+UseAdaptiveSizePolicy`（默认开启）由 `PSAdaptiveSizePolicy` 根据每次收集的反馈（各区域占用、晋升量、GC 时间占比 `GCTimeRatio`）动态调整 Eden/Survivor/Old 大小与晋升阈值，目标是在吞吐与暂停之间达到平衡。这正是 Parallel GC 被称为"吞吐量收集器"的原因——用户通常只需设 `-Xmx` 与一个 `GCTimeRatio`/`MaxGCPauseMillis` 目标，不必手工调各代大小。
-
-### Comparison with Other Collectors
-
-| 维度 | Parallel | Serial | CMS / G1 / ZGC / Shenandoah |
-| :--- | :--- | :--- | :--- |
-| Old 收集 | 并行 STW 压缩 | 单线程 STW 压缩 | 并发（CMS/G1/Shenandoah/ZGC）或部分 STW（G1 转移） |
-| 线程数 | `ParallelGCThreads` | 1 | 视收集器而定 |
-| 取向 | 吞吐优先 | 最小 footprint | 低延迟 / 平衡 |
-
-### Pros, Cons and Fitness
-
-| 维度 | 说明 |
-| --- | --- |
-| 主要优势 | 吞吐量最高；自适应调参（`UseAdaptiveSizePolicy`）免去手工调代；多核线性加速明显 |
-| 主要缺点 | 全程 STW，暂停随堆增大到秒级；晋升缓冲区碎片 |
-| 最佳场景 | 批处理、科学计算等后台任务，对延迟不敏感、追求峰值吞吐 |
-| 关键限制 | 延迟敏感场景（Web/交互式）不可用；单处理器上反不如 Serial |
-| 启用方式 | `-XX:+UseParallelGC`（JDK 8 及更早为默认；JDK 9+ 默认已由 G1 取代） |
-
-### invoke
-
-This method should contain all heap-specific policy for invoking a full collection.
-invoke_no_policy() will only attempt to compact the heap; it will do nothing further.
-If we need to bail out for policy reasons, scavenge before full gc, or any other specialized behavior, it needs to be added here.
-
-Note that this method should only be called from the vm_thread while at a safepoint.
-
-Note that the all_soft_refs_clear flag in the soft ref policy
-may be true because this method can be called without intervening activity.
-For example when the heap space is tight and full measure are being taken to free space.
+年轻代分配失败（Eden 放不下，或 TLAB refill 失败）时进入 `ParallelScavengeHeap::mem_allocate_work` 的慢路径：先在 `Heap_lock` 下重试 `young_gen()->allocate(size)`；仍失败且不是 TLAB 分配时尝试直接进老年代；再失败就提交 `VM_ParallelCollectForAllocation`，由 VM 线程在安全点决定跑哪一类收集：
 
 ```cpp
-void PSParallelCompact::invoke(bool maximum_heap_compaction) {
-  assert(SafepointSynchronize::is_at_safepoint(), "should be at safepoint");
-  assert(Thread::current() == (Thread*)VMThread::vm_thread(),
-         "should be in vm thread");
+void ParallelScavengeHeap::collect_at_safepoint(bool full) {
+  bool clear_soft_refs = must_clear_all_soft_refs();
 
-  ParallelScavengeHeap* heap = ParallelScavengeHeap::heap();
-  GCCause::Cause gc_cause = heap->gc_cause();
-  assert(!heap->is_gc_active(), "not reentrant");
-
-  PSAdaptiveSizePolicy* policy = heap->size_policy();
-  IsGCActiveMark mark;
-
-  if (ScavengeBeforeFullGC) {
-    PSScavenge::invoke_no_policy();
+  if (!full) {
+    bool success = PSScavenge::invoke(clear_soft_refs);
+    if (success) {
+      return;
+    }
+    // 年轻代收集失败（或 promotion failure）→ 升级为 Full GC
   }
-
-  const bool clear_all_soft_refs =
-    heap->soft_ref_policy()->should_clear_all_soft_refs();
-
-  PSParallelCompact::invoke_no_policy(clear_all_soft_refs ||
-                                      maximum_heap_compaction);
+  PSParallelCompact::invoke(clear_soft_refs);
 }
 ```
 
-#### PSScavenge invoke_no_policy
+`satisfy_failed_allocation` 用 `bool should_run_young_gc = is_tlab || should_alloc_in_eden(size)` 判断：**普通小对象或 TLAB refill 先试 Young GC**；大对象若直接请求老年代，则可能直接走 Full GC。若 Young GC 期间发生 promotion failure、或 `should_attempt_scavenge` 拒绝执行（例如 to-space 不空、GCLocker 活跃），`PSScavenge::invoke` 返回 `false`，同一安全点内立刻升级 `PSParallelCompact::invoke`。
 
-```cpp
+### Phase Walkthrough
 
-// This method contains no policy. You should probably
-// be calling invoke() instead.
-bool PSScavenge::invoke_no_policy() {
-  assert(SafepointSynchronize::is_at_safepoint(), "should be at safepoint");
-  assert(Thread::current() == (Thread*)VMThread::vm_thread(), "should be in vm thread");
+`PSScavenge::invoke` 的全部相位都在一次 STW 内完成，VM 线程负责调度，多个 `GC Thread` 并行执行任务：
 
-  _gc_timer.register_gc_start();
+![Young GC 相位与根](./img/ps-young-scavenge-sketch.svg)
 
-  TimeStamp scavenge_entry;
-  TimeStamp scavenge_midpoint;
-  TimeStamp scavenge_exit;
+<p style="text-align: center;">图 2. Parallel Young GC 的相位与根来源：读上半部分看从安全点准入、退役 TLAB、并行 Scavenge、引用处理到 post_scavenge 的成功/失败分流，读下半部分看 old→young 卡片扫描、VM/线程根、OopStorage 与 work stealing 如何把根喂给各个 worker。</p>
 
-  scavenge_entry.update();
+按源码顺序拆开看：
 
-  if (GCLocker::check_active_before_gc()) {
-    return false;
-  }
+1. **准入与准备**：`should_attempt_scavenge()` 检查 `to-space` 必须为空；`ensure_parsability(true)` 让所有线程退役 TLAB、把未用尾部补成 filler；`reference_processor()->start_discovery(clear_soft_refs)` 开启引用发现；`PSPromotionManager::pre_scavenge()` 清空每个 worker 的晋升栈与 LAB 状态。
+2. **并行复制对象图**：`ScavengeRootsTask` 作为 `WorkerTask` 跑在 worker 池上，每个 worker 处理四类工作：old → young 卡片表扫描、`ParallelRootType` 根、Java 线程根、OopStorage 强根；处理过程中不停把新发现的引用字段压入自己的 LIFO 栈，栈空后 `steal_work` 从其他 worker 偷任务。
+3. **引用与弱引用**：`ReferenceProcessor` 处理软/弱/虚引用发现的对象（期间仍可能触发复制）；`WeakProcessor::weak_oops_do` 清理弱引用。
+4. **post_scavenge 分流**：flush 所有 PromotionLAB，返回 `promotion_failure_occurred`。**成功**：清空 Eden 与旧 from，`swap_spaces()` 交换 from/to，统计 survived / promoted，按 `UseAdaptiveSizePolicy` 调整 Survivor、晋升阈值与 Eden，最后 `resize_all_tlabs()`。**失败**：`clean_up_failed_promotion()` 恢复 `preserved_marks`，`invoke` 返回 `false`，由 `collect_at_safepoint` 升级 Full GC。
 
-  ParallelScavengeHeap* heap = ParallelScavengeHeap::heap();
-  GCCause::Cause gc_cause = heap->gc_cause();
+> [!NOTE]
+> 年轻代的根扫描与并行遍历有一个关键优化：卡片扫描只扫到 **GC 开始前** 的老年代 top（`_gen_top`），而不是实时 top。原因是 GC 期间晋升会不断推高老年代 top，新晋升对象里的引用已经由 `push_contents` 加入扫描栈，不需要再被卡片表扫一遍，也避免把 PromotionLAB 里未写完整的对象当成老对象。
 
-  // Check for potential problems.
-  if (!should_attempt_scavenge()) {
-    return false;
-  }
+### Copy, Age and Promotion
 
-  GCIdMark gc_id_mark;
-  _gc_tracer.report_gc_start(heap->gc_cause(), _gc_timer.gc_start());
+每个 worker 持有独立的 `PSPromotionManager`，里面有：
 
-  bool promotion_failure_occurred = false;
+- `_claimed_stack_depth`：线程本地 LIFO 扫描栈（`OverflowTaskQueue`），决定单线程内是深度优先扫描；
+- `_young_lab`：指向 `to-space` 的 PromotionLAB，默认向年轻代批量申请 `YoungPLABSize`（4096 HeapWords，64 位下 32 KB）；
+- `_old_lab`：指向老年代的 PromotionLAB，默认批量申请 `OldPLABSize`（1024 HeapWords，64 位下 8 KB）。
 
-  PSYoungGen* young_gen = heap->young_gen();
-  PSOldGen* old_gen = heap->old_gen();
-  PSAdaptiveSizePolicy* size_policy = heap->size_policy();
+一次引用复制走 `copy_to_survivor_space`：
 
-  heap->increment_total_collections();
+![复制与晋升路径](./img/ps-promotion-path-sketch.svg)
 
-  if (AdaptiveSizePolicy::should_update_eden_stats(gc_cause)) {
-    // Gather the feedback data for eden occupancy.
-    young_gen->eden_space()->accumulate_statistics();
-  }
+<p style="text-align: center;">图 3. 并行复制与晋升路径：读左侧分支看对象头已转发时直接返回 forwardee、未转发时按年龄先走年轻代 LAB 再走老年代 LAB，读右侧看复制后 CAS 写 forward 指针如何分出赢家与输家，以及 promotion failure 时原地 self-forward 并保留 mark 的处理。</p>
 
-  heap->print_heap_before_gc();
-  heap->trace_heap_before_gc(&_gc_tracer);
+关键顺序与判断：
 
-  assert(!NeverTenure || _tenuring_threshold == markWord::max_age + 1, "Sanity");
-  assert(!AlwaysTenure || _tenuring_threshold == 0, "Sanity");
+1. **先看对象头**：`mark.is_forwarded()` 为真说明别的线程已搬运或已标 self-forward，直接返回 `o->forwardee(mark)`；否则进入 `copy_unmarked_to_survivor_space`。
+2. **年龄决定第一站**：`!promote_immediately && age < tenuring_threshold` 时先尝试 `_young_lab.allocate(new_obj_size)`。LAB 内 bump 失败且年轻代未满时：对象大于 `YoungPLABSize / 2` 直接从 `to-space` `cas_allocate` 一个大对象；否则 flush 当前 LAB，再 `cas_allocate(YoungPLABSize)` 装满一个 LAB 后重试。
+3. **年轻代放不下就尝试老年代**：无论年龄是否达到阈值，只要上一步没拿到空间就尝试 `_old_lab.allocate(new_obj_size)`；老年代 LAB 同样按 `OldPLABSize / 2` 判断是否直接分配大对象，否则 flush + refill。
+4. **CAS 定归属**：复制完对象体后调用 `o->forward_to_atomic(new_obj, test_mark, memory_order_relaxed)`——返回 `nullptr` 的是赢家，负责写 forward 指针、给留在年轻代的对象 `incr_age()`、对 `Continuation` 栈块做 `transform_stack_chunk`、再决定 `push_objArray`（大数组分块）还是 `push_contents`（普通对象压入引用字段）以及字符串去重登记；返回非空的输家回滚自己 LAB 上的 `unallocate_object(new_obj)`，返回赢家的 `forwardee`。
+5. **promotion failure**：老年代 LAB 与直接分配都失败时 `_old_gen_is_full = true`，调用 `oop_promotion_failed`：用 `forward_to_self_atomic` 把原对象标成“转发到自己”，把原 `markWord` 存入 `_preserved_marks` 并继续扫描原对象。`post_scavenge` 返回失败后 `restore_preserved_marks` 把对象头恢复干净，再交给 Full GC 重标。
 
-  // Fill in TLABs
-  heap->ensure_parsability(true);  // retire TLABs
+> [!TIP]
+> 大对象不经过 LAB 直接分配，跨线程争用 `to-space`/老年代的 top CAS，但只发生少数大对象上；大 `objArray` 还会在 `size > 3 * ParGCArrayScanChunk / 2`（默认 75 HeapWords）且 `PSChunkLargeArrays=true` 时交给 `PartialArraySplitter` 切成若干 chunk，由多个 worker 并行扫描数组元素，避免单个大数组卡住一个 worker。
 
-  if (VerifyBeforeGC && heap->total_collections() >= VerifyGCStartAt) {
-    Universe::verify("Before GC");
-  }
+## Full Collection
 
-  {
-    ResourceMark rm;
+### Entry and Phases
 
-    GCTraceCPUTime tcpu;
-    GCTraceTime(Info, gc) tm("Pause Young", NULL, gc_cause, true);
-    TraceCollectorStats tcs(counters());
-    TraceMemoryManagerStats tms(heap->young_gc_manager(), gc_cause);
+Full GC 由 `ParallelScavengeHeap::do_full_collection` / 分配失败重试 / `System.gc()` / promotion failure 升级等路径触发，最终进入 `PSParallelCompact::invoke(clear_all_soft_refs)`，并在安全点内由 `invoke_no_policy` 执行。整个老年代（以及存活年轻代）都是 STOP-THE-WORLD 的：
 
-    if (log_is_enabled(Debug, gc, heap, exit)) {
-      accumulated_time()->start();
-    }
+![Full GC 压缩流程](./img/ps-full-compaction-sketch.svg)
 
-    // Let the size policy know we're starting
-    size_policy->minor_collection_begin();
+<p style="text-align: center;">图 4. Parallel Full GC 的五个相位与 dense prefix：读上方五张卡片看 Marking → Summary → Forward → Adjust Pointers → Compact 各自做什么，读中间区域条看全活前缀、允许死木的 dense prefix 与后面待压缩区域如何分段，读下方看 maximum compaction 的触发条件与 SplitInfo 的作用。</p>
 
-    // Verify the object start arrays.
-    if (VerifyObjectStartArray &&
-        VerifyBeforeGC) {
-      old_gen->verify_object_start_array();
-    }
+JDK 25 中的相位顺序与职责：
 
-    // Verify no unmarked old->young roots
-    if (VerifyRememberedSets) {
-      heap->card_table()->verify_all_young_refs_imprecise();
-    }
+| 相位 | 入口 | 做的事 |
+| :-- | :-- | :-- |
+| Marking Phase | `marking_phase` | 多个 worker 从根并行标记活对象，写入 `ParMarkBitMap`；处理引用对象与类卸载（`ClassUnloadingContext`） |
+| Summary Phase | `summary_phase` | 按 Region 统计 live words，计算 `full_region_prefix_end`；决定是否 maximum compaction，否则算 `dense_prefix`；给每个源区计算目标地址，必要时记录 `SplitInfo` |
+| Forward | `forward_to_new_addr` | 遍历已标记对象，把要移动的对象旧 `markWord` 存入 `preserved_marks`，写入新地址转发指针 |
+| Adjust Pointers | `adjust_pointers` | `PSAdjustTask` 并行改写根、线程栈、代码缓存与堆内所有引用字段，使其指向新地址 |
+| Compact | `compact` | worker 按 Region 领取并 drain 任务，搬移活对象、修复跨区引用与内部引用，填充 dense prefix 的空洞；最后 `post_compact` 清理 mark bitmap / 摘要并更新空间元数据 |
 
-    assert(young_gen->to_space()->is_empty(),
-           "Attempt to scavenge with live objects in to_space");
-    young_gen->to_space()->clear(SpaceDecorator::Mangle);
+### Regions and Dense Prefix
 
-    save_to_space_top_before_gc();
+`PSParallelCompact` 把整个堆按固定大小的 **Region** 管理：`RegionSize = 64K HeapWords`，在 64 位下即 **512 KB**。Summary 阶段以 Region 为粒度统计存活字数，因此能并行算目标地址；`SplitInfo` 只用于“某个年轻代 Region 的活数据装不进老年代目标 Region 时，在某个 partial object 边界切一刀”，每个空间最多一个 split region，避免把跨区对象切碎。
 
-    #if COMPILER2_OR_JVMCI
-    DerivedPointerTable::clear();
-    #endif
+老年代并不总是全量压实，而是先找最前面的 **dense prefix（密集前缀）**：
 
-    reference_processor()->start_discovery(false /* always_clear */);
+- `live_words_in_space` 先找出所有**整区全活**的前缀，得到 `full_region_prefix_end`；
+- 如果没触发 maximum compaction，`compute_dense_prefix_for_old_space` 会继续向后吞并“有一点死空间”的 Region，只要累计浪费 ≤ `MarkSweepDeadRatio`（默认 5）% × 老年代容量；这段前缀里的对象**原地不动**，死对象在 `fill_dead_objs_in_dense_prefix` 中用 filler 填洞；
+- `dense_prefix_end` 之后的 Region 才按 Summary 算出的目标地址向 `dense_prefix_end` 处紧凑搬运。
 
-    const PreGenGCValues pre_gc_values = heap->get_pre_gc_values();
+`check_maximum_compaction` 在以下任一条件成立时返回 `true`，令 `dense_prefix_end = full_region_prefix_end`（不再容忍死木，带死空间的 Region 全部重排）：
 
-    // Reset our survivor overflow.
-    set_survivor_overflow(false);
-
-    // We need to save the old top values before
-    // creating the promotion_manager. We pass the top
-    // values to the card_table, to prevent it from
-    // straying into the promotion labs.
-    HeapWord* old_top = old_gen->object_space()->top();
-
-    const uint active_workers =
-      WorkerPolicy::calc_active_workers(ParallelScavengeHeap::heap()->workers().max_workers(),
-                                        ParallelScavengeHeap::heap()->workers().active_workers(),
-                                        Threads::number_of_non_daemon_threads());
-    ParallelScavengeHeap::heap()->workers().set_active_workers(active_workers);
-
-    PSPromotionManager::pre_scavenge();
-
-    // We'll use the promotion manager again later.
-    PSPromotionManager* promotion_manager = PSPromotionManager::vm_thread_promotion_manager();
-    {
-      GCTraceTime(Debug, gc, phases) tm("Scavenge", &_gc_timer);
-
-      ScavengeRootsTask task(old_gen, old_top, active_workers, old_gen->object_space()->is_empty());
-      ParallelScavengeHeap::heap()->workers().run_task(&task);
-    }
-
-    scavenge_midpoint.update();
-
-    // Process reference objects discovered during scavenge
-    {
-      GCTraceTime(Debug, gc, phases) tm("Reference Processing", &_gc_timer);
-
-      reference_processor()->set_active_mt_degree(active_workers);
-      ReferenceProcessorStats stats;
-      ReferenceProcessorPhaseTimes pt(&_gc_timer, reference_processor()->max_num_queues());
-
-      ParallelScavengeRefProcProxyTask task(reference_processor()->max_num_queues());
-      stats = reference_processor()->process_discovered_references(task, pt);
-
-      _gc_tracer.report_gc_reference_stats(stats);
-      pt.print_all_references();
-    }
-
-    assert(promotion_manager->stacks_empty(),"stacks should be empty at this point");
-
-    {
-      GCTraceTime(Debug, gc, phases) tm("Weak Processing", &_gc_timer);
-      PSAdjustWeakRootsClosure root_closure;
-      WeakProcessor::weak_oops_do(&ParallelScavengeHeap::heap()->workers(), &_is_alive_closure, &root_closure, 1);
-    }
-
-    // Verify that usage of root_closure didn't copy any objects.
-    assert(promotion_manager->stacks_empty(),"stacks should be empty at this point");
-
-    // Finally, flush the promotion_manager's labs, and deallocate its stacks.
-    promotion_failure_occurred = PSPromotionManager::post_scavenge(_gc_tracer);
-    if (promotion_failure_occurred) {
-      clean_up_failed_promotion();
-      log_info(gc, promotion)("Promotion failed");
-    }
-
-    _gc_tracer.report_tenuring_threshold(tenuring_threshold());
-
-    // Let the size policy know we're done.  Note that we count promotion
-    // failure cleanup time as part of the collection (otherwise, we're
-    // implicitly saying it's mutator time).
-    size_policy->minor_collection_end(gc_cause);
-
-    if (!promotion_failure_occurred) {
-      // Swap the survivor spaces.
-      young_gen->eden_space()->clear(SpaceDecorator::Mangle);
-      young_gen->from_space()->clear(SpaceDecorator::Mangle);
-      young_gen->swap_spaces();
-
-      size_t survived = young_gen->from_space()->used_in_bytes();
-      size_t promoted = old_gen->used_in_bytes() - pre_gc_values.old_gen_used();
-      size_policy->update_averages(_survivor_overflow, survived, promoted);
-
-      // A successful scavenge should restart the GC time limit count which is
-      // for full GC's.
-      size_policy->reset_gc_overhead_limit_count();
-      if (UseAdaptiveSizePolicy) {
-        // Calculate the new survivor size and tenuring threshold
-
-        log_debug(gc, ergo)("AdaptiveSizeStart:  collection: %d ", heap->total_collections());
-        log_trace(gc, ergo)("old_gen_capacity: " SIZE_FORMAT " young_gen_capacity: " SIZE_FORMAT,
-                            old_gen->capacity_in_bytes(), young_gen->capacity_in_bytes());
-
-        if (UsePerfData) {
-          PSGCAdaptivePolicyCounters* counters = heap->gc_policy_counters();
-          counters->update_old_eden_size(
-            size_policy->calculated_eden_size_in_bytes());
-          counters->update_old_promo_size(
-            size_policy->calculated_promo_size_in_bytes());
-          counters->update_old_capacity(old_gen->capacity_in_bytes());
-          counters->update_young_capacity(young_gen->capacity_in_bytes());
-          counters->update_survived(survived);
-          counters->update_promoted(promoted);
-          counters->update_survivor_overflowed(_survivor_overflow);
-        }
-
-        size_t max_young_size = young_gen->max_gen_size();
-
-        // Deciding a free ratio in the young generation is tricky, so if
-        // MinHeapFreeRatio or MaxHeapFreeRatio are in use (implicating
-        // that the old generation size may have been limited because of them) we
-        // should then limit our young generation size using NewRatio to have it
-        // follow the old generation size.
-        if (MinHeapFreeRatio != 0 || MaxHeapFreeRatio != 100) {
-          max_young_size = MIN2(old_gen->capacity_in_bytes() / NewRatio,
-                                young_gen->max_gen_size());
-        }
-
-        size_t survivor_limit =
-          size_policy->max_survivor_size(max_young_size);
-        _tenuring_threshold =
-          size_policy->compute_survivor_space_size_and_threshold(
-                                                           _survivor_overflow,
-                                                           _tenuring_threshold,
-                                                           survivor_limit);
-
-       log_debug(gc, age)("Desired survivor size " SIZE_FORMAT " bytes, new threshold %u (max threshold " UINTX_FORMAT ")",
-                          size_policy->calculated_survivor_size_in_bytes(),
-                          _tenuring_threshold, MaxTenuringThreshold);
-
-        if (UsePerfData) {
-          PSGCAdaptivePolicyCounters* counters = heap->gc_policy_counters();
-          counters->update_tenuring_threshold(_tenuring_threshold);
-          counters->update_survivor_size_counters();
-        }
-
-        // Do call at minor collections?
-        // Don't check if the size_policy is ready at this
-        // level.  Let the size_policy check that internally.
-        if (UseAdaptiveGenerationSizePolicyAtMinorCollection &&
-            AdaptiveSizePolicy::should_update_eden_stats(gc_cause)) {
-          // Calculate optimal free space amounts
-          assert(young_gen->max_gen_size() >
-                 young_gen->from_space()->capacity_in_bytes() +
-                 young_gen->to_space()->capacity_in_bytes(),
-                 "Sizes of space in young gen are out-of-bounds");
-
-          size_t young_live = young_gen->used_in_bytes();
-          size_t eden_live = young_gen->eden_space()->used_in_bytes();
-          size_t cur_eden = young_gen->eden_space()->capacity_in_bytes();
-          size_t max_old_gen_size = old_gen->max_gen_size();
-          size_t max_eden_size = max_young_size -
-            young_gen->from_space()->capacity_in_bytes() -
-            young_gen->to_space()->capacity_in_bytes();
-
-          // Used for diagnostics
-          size_policy->clear_generation_free_space_flags();
-
-          size_policy->compute_eden_space_size(young_live,
-                                               eden_live,
-                                               cur_eden,
-                                               max_eden_size,
-                                               false /* not full gc*/);
-
-          size_policy->check_gc_overhead_limit(eden_live,
-                                               max_old_gen_size,
-                                               max_eden_size,
-                                               false /* not full gc*/,
-                                               gc_cause,
-                                               heap->soft_ref_policy());
-
-          size_policy->decay_supplemental_growth(false /* not full gc*/);
-        }
-        // Resize the young generation at every collection
-        // even if new sizes have not been calculated.  This is
-        // to allow resizes that may have been inhibited by the
-        // relative location of the "to" and "from" spaces.
-
-        // Resizing the old gen at young collections can cause increases
-        // that don't feed back to the generation sizing policy until
-        // a full collection.  Don't resize the old gen here.
-
-        heap->resize_young_gen(size_policy->calculated_eden_size_in_bytes(),
-                        size_policy->calculated_survivor_size_in_bytes());
-
-        log_debug(gc, ergo)("AdaptiveSizeStop: collection: %d ", heap->total_collections());
-      }
-
-      // Update the structure of the eden. With NUMA-eden CPU hotplugging or offlining can
-      // cause the change of the heap layout. Make sure eden is reshaped if that's the case.
-      // Also update() will case adaptive NUMA chunk resizing.
-      assert(young_gen->eden_space()->is_empty(), "eden space should be empty now");
-      young_gen->eden_space()->update();
-
-      heap->gc_policy_counters()->update_counters();
-
-      heap->resize_all_tlabs();
-
-      assert(young_gen->to_space()->is_empty(), "to space should be empty now");
-    }
-
-    #if COMPILER2_OR_JVMCI
-    DerivedPointerTable::update_pointers();
-    #endif
-
-    // Re-verify object start arrays
-    if (VerifyObjectStartArray &&
-        VerifyAfterGC) {
-      old_gen->verify_object_start_array();
-    }
-
-    // Verify all old -> young cards are now precise
-    if (VerifyRememberedSets) {
-      // Precise verification will give false positives. Until this is fixed,
-      // use imprecise verification.
-      // heap->card_table()->verify_all_young_refs_precise();
-      heap->card_table()->verify_all_young_refs_imprecise();
-    }
-
-    if (log_is_enabled(Debug, gc, heap, exit)) {
-      accumulated_time()->stop();
-    }
-
-    heap->print_heap_change(pre_gc_values);
-
-    // Track memory usage and detect low memory
-    MemoryService::track_memory_usage();
-    heap->update_counters();
-  }
-
-  if (VerifyAfterGC && heap->total_collections() >= VerifyGCStartAt) {
-    Universe::verify("After GC");
-  }
-
-  heap->print_heap_after_gc();
-  heap->trace_heap_after_gc(&_gc_tracer);
-
-  scavenge_exit.update();
-
-  log_debug(gc, task, time)("VM-Thread " JLONG_FORMAT " " JLONG_FORMAT " " JLONG_FORMAT,
-                            scavenge_entry.ticks(), scavenge_midpoint.ticks(),
-                            scavenge_exit.ticks());
-
-  AdaptiveSizePolicyOutput::print(size_policy, heap->total_collections());
-
-  _gc_timer.register_gc_end();
-
-  _gc_tracer.report_gc_end(_gc_timer.gc_end(), _gc_timer.time_partitions());
-
-  return !promotion_failure_occurred;
-}
-```
-
-#### PSParallelCompact invoke_no_policy
-
-This method contains no policy. You should probably be calling invoke() instead.
-
-```cpp
-bool PSParallelCompact::invoke_no_policy(bool maximum_heap_compaction) {
-  assert(SafepointSynchronize::is_at_safepoint(), "must be at a safepoint");
-  assert(ref_processor() != NULL, "Sanity");
-
-  if (GCLocker::check_active_before_gc()) {
-    return false;
-  }
-
-  ParallelScavengeHeap* heap = ParallelScavengeHeap::heap();
-
-  GCIdMark gc_id_mark;
-  _gc_timer.register_gc_start();
-  _gc_tracer.report_gc_start(heap->gc_cause(), _gc_timer.gc_start());
-
-  TimeStamp marking_start;
-  TimeStamp compaction_start;
-  TimeStamp collection_exit;
-
-  GCCause::Cause gc_cause = heap->gc_cause();
-  PSYoungGen* young_gen = heap->young_gen();
-  PSOldGen* old_gen = heap->old_gen();
-  PSAdaptiveSizePolicy* size_policy = heap->size_policy();
-
-  // The scope of casr should end after code that can change
-  // SoftRefPolicy::_should_clear_all_soft_refs.
-  ClearedAllSoftRefs casr(maximum_heap_compaction,
-                          heap->soft_ref_policy());
-
-  if (ZapUnusedHeapArea) {
-    // Save information needed to minimize mangling
-    heap->record_gen_tops_before_GC();
-  }
-
-  // Make sure data structures are sane, make the heap parsable, and do other
-  // miscellaneous bookkeeping.
-  pre_compact();
-
-  const PreGenGCValues pre_gc_values = heap->get_pre_gc_values();
-
-  // Get the compaction manager reserved for the VM thread.
-  ParCompactionManager* const vmthread_cm = ParCompactionManager::get_vmthread_cm();
-
-  {
-    const uint active_workers =
-      WorkerPolicy::calc_active_workers(ParallelScavengeHeap::heap()->workers().max_workers(),
-                                        ParallelScavengeHeap::heap()->workers().active_workers(),
-                                        Threads::number_of_non_daemon_threads());
-    ParallelScavengeHeap::heap()->workers().set_active_workers(active_workers);
-
-    GCTraceCPUTime tcpu;
-    GCTraceTime(Info, gc) tm("Pause Full", NULL, gc_cause, true);
-
-    heap->pre_full_gc_dump(&_gc_timer);
-
-    TraceCollectorStats tcs(counters());
-    TraceMemoryManagerStats tms(heap->old_gc_manager(), gc_cause);
-
-    if (log_is_enabled(Debug, gc, heap, exit)) {
-      accumulated_time()->start();
-    }
-
-    // Let the size policy know we're starting
-    size_policy->major_collection_begin();
-
-    #if COMPILER2_OR_JVMCI
-    DerivedPointerTable::clear();
-    #endif
-
-    ref_processor()->start_discovery(maximum_heap_compaction);
-
-    marking_start.update();
-    marking_phase(vmthread_cm, &_gc_tracer);
-
-    bool max_on_system_gc = UseMaximumCompactionOnSystemGC
-      && GCCause::is_user_requested_gc(gc_cause);
-    summary_phase(vmthread_cm, maximum_heap_compaction || max_on_system_gc);
-
-    #if COMPILER2_OR_JVMCI
-    assert(DerivedPointerTable::is_active(), "Sanity");
-    DerivedPointerTable::set_active(false);
-    #endif
-
-    // adjust_roots() updates Universe::_intArrayKlassObj which is
-    // needed by the compaction for filling holes in the dense prefix.
-    adjust_roots();
-
-    compaction_start.update();
-    compact();
-
-    ParCompactionManager::verify_all_region_stack_empty();
-
-    // Reset the mark bitmap, summary data, and do other bookkeeping.  Must be
-    // done before resizing.
-    post_compact();
-
-    // Let the size policy know we're done
-    size_policy->major_collection_end(old_gen->used_in_bytes(), gc_cause);
-
-    if (UseAdaptiveSizePolicy) {
-      log_debug(gc, ergo)("AdaptiveSizeStart: collection: %d ", heap->total_collections());
-      log_trace(gc, ergo)("old_gen_capacity: " SIZE_FORMAT " young_gen_capacity: " SIZE_FORMAT,
-                          old_gen->capacity_in_bytes(), young_gen->capacity_in_bytes());
-
-      // Don't check if the size_policy is ready here.  Let
-      // the size_policy check that internally.
-      if (UseAdaptiveGenerationSizePolicyAtMajorCollection &&
-          AdaptiveSizePolicy::should_update_promo_stats(gc_cause)) {
-        // Swap the survivor spaces if from_space is empty. The
-        // resize_young_gen() called below is normally used after
-        // a successful young GC and swapping of survivor spaces;
-        // otherwise, it will fail to resize the young gen with
-        // the current implementation.
-        if (young_gen->from_space()->is_empty()) {
-          young_gen->from_space()->clear(SpaceDecorator::Mangle);
-          young_gen->swap_spaces();
-        }
-
-        // Calculate optimal free space amounts
-        assert(young_gen->max_gen_size() >
-          young_gen->from_space()->capacity_in_bytes() +
-          young_gen->to_space()->capacity_in_bytes(),
-          "Sizes of space in young gen are out-of-bounds");
-
-        size_t young_live = young_gen->used_in_bytes();
-        size_t eden_live = young_gen->eden_space()->used_in_bytes();
-        size_t old_live = old_gen->used_in_bytes();
-        size_t cur_eden = young_gen->eden_space()->capacity_in_bytes();
-        size_t max_old_gen_size = old_gen->max_gen_size();
-        size_t max_eden_size = young_gen->max_gen_size() -
-          young_gen->from_space()->capacity_in_bytes() -
-          young_gen->to_space()->capacity_in_bytes();
-
-        // Used for diagnostics
-        size_policy->clear_generation_free_space_flags();
-
-        size_policy->compute_generations_free_space(young_live,
-                                                    eden_live,
-                                                    old_live,
-                                                    cur_eden,
-                                                    max_old_gen_size,
-                                                    max_eden_size,
-                                                    true /* full gc*/);
-
-        size_policy->check_gc_overhead_limit(eden_live,
-                                             max_old_gen_size,
-                                             max_eden_size,
-                                             true /* full gc*/,
-                                             gc_cause,
-                                             heap->soft_ref_policy());
-
-        size_policy->decay_supplemental_growth(true /* full gc*/);
-
-        heap->resize_old_gen(
-          size_policy->calculated_old_free_size_in_bytes());
-
-        heap->resize_young_gen(size_policy->calculated_eden_size_in_bytes(),
-                               size_policy->calculated_survivor_size_in_bytes());
-      }
-
-      log_debug(gc, ergo)("AdaptiveSizeStop: collection: %d ", heap->total_collections());
-    }
-
-    if (UsePerfData) {
-      PSGCAdaptivePolicyCounters* const counters = heap->gc_policy_counters();
-      counters->update_counters();
-      counters->update_old_capacity(old_gen->capacity_in_bytes());
-      counters->update_young_capacity(young_gen->capacity_in_bytes());
-    }
-
-    heap->resize_all_tlabs();
-
-    // Resize the metaspace capacity after a collection
-    MetaspaceGC::compute_new_size();
-
-    if (log_is_enabled(Debug, gc, heap, exit)) {
-      accumulated_time()->stop();
-    }
-
-    heap->print_heap_change(pre_gc_values);
-
-    // Track memory usage and detect low memory
-    MemoryService::track_memory_usage();
-    heap->update_counters();
-
-    heap->post_full_gc_dump(&_gc_timer);
-  }
-
-  if (VerifyAfterGC && heap->total_collections() >= VerifyGCStartAt) {
-    Universe::verify("After GC");
-  }
-
-  // Re-verify object start arrays
-  if (VerifyObjectStartArray &&
-      VerifyAfterGC) {
-    old_gen->verify_object_start_array();
-  }
-
-  if (ZapUnusedHeapArea) {
-    old_gen->object_space()->check_mangled_unused_area_complete();
-  }
-
-  collection_exit.update();
-
-  heap->print_heap_after_gc();
-  heap->trace_heap_after_gc(&_gc_tracer);
-
-  log_debug(gc, task, time)("VM-Thread " JLONG_FORMAT " " JLONG_FORMAT " " JLONG_FORMAT,
-                         marking_start.ticks(), compaction_start.ticks(),
-                         collection_exit.ticks());
-
-  AdaptiveSizePolicyOutput::print(size_policy, heap->total_collections());
-
-  _gc_timer.register_gc_end();
-
-  _gc_tracer.report_dense_prefix(dense_prefix(old_space_id));
-  _gc_tracer.report_gc_end(_gc_timer.gc_end(), _gc_timer.time_partitions());
-
-  return true;
-}
-```
+1. `UseMaximumCompactionOnSystemGC=true` 且当前是用户主动请求的 GC（`System.gc()`）；
+2. 全部存活字数超过老年代容量；
+3. 距上一次 maximum compaction 已经超过 `HeapMaximumCompactionInterval`（默认 20 次 full GC）；
+4. `full_region_prefix_end` 已到达 `top` 所在（对齐后）的 Region，说明老年代前缀已经全满。
+
+`post_compact` 的收尾同样重要：重置 mark bitmap 与 summary 数据，更新各空间 top 与老年代起始数组；若年轻代已空则清空老年代卡片表，否则把老年代卡片全部标脏；之后按 `UseAdaptiveSizePolicy` 调整老年代/年轻代大小，调用 `MetaspaceGC::compute_new_size()` 收缩元空间，最后 `resize_all_tlabs()`。
+
+## Workers and Adaptive Policy
+
+### GC Threads
+
+Parallel GC 的线程数分两层：**上限 `ParallelGCThreads`** 在启动时根据 CPU 数计算，**每次 GC 的活跃 worker 数**在每次收集前根据 Java 线程数与当前堆容量动态选择。
+
+![线程与自适应策略](./img/ps-workers-ergonomics-sketch.svg)
+
+<p style="text-align: center;">图 5. Parallel GC 的线程与自适应：读上半部分看 ParallelGCThreads 默认公式与每次 GC 的 active_workers 动态伸缩规则，读下半部分看 PSAdaptiveSizePolicy 如何从 Eden/存活/晋升/耗时反馈到代大小与晋升阈值。</p>
+
+- `ParallelArguments::initialize` 在 `ParallelGCThreads == 0`（默认）时调用 `WorkerPolicy::parallel_worker_threads()`，后者用 `nof_parallel_worker_threads(5, 8, 8)`：设 CPU 数为 N，N ≤ 8 时取 N；N > 8 时取 `8 + (N - 8) × 5 / 8`（整数除法）。72 核机器得到 `8 + 64×5/8 = 48` 个 GC 线程。
+- 每次 GC 前 `WorkerPolicy::calc_active_workers` 计算活跃数：`active_workers_by_JT = max(GCWorkersPerJavaThread(2) × 非守护 Java 线程数, min_workers)`，`active_workers_by_heap_size = max(2, heap.capacity() / HeapSizePerGCThread)`，取两者较大再与 `ParallelGCThreads` 取小。`UseDynamicNumberOfGCThreads` 默认 `true`；需要增加时立刻加满，需要减少时每次只收敛到 `max(min_workers, (prev + new) / 2)`，避免线程数剧烈抖动。
+
+### PSAdaptiveSizePolicy
+
+`PSAdaptiveSizePolicy` 默认随 `UseAdaptiveSizePolicy=true` 开启，目标是**吞吐优先**：默认 `GCTimeRatio=99` 意味着 GC 时间目标约为总时间的 `1/(1+99)=1%`；`MaxGCPauseMillis` 默认 `max_uintx-1`，等于没有设置停顿上限。
+
+每次 Young GC 成功后，它用 `survived`、`promoted`、Eden 占用、`survivor_overflow`、GC 耗时等反馈：
+
+- `compute_survivor_space_size_and_threshold` 调整 Survivor 目标大小与 `_tenuring_threshold`（范围 0..`MaxTenuringThreshold`，默认上限 15；初始 `InitialTenuringThreshold=7`；目标 Survivor 占用 `TargetSurvivorRatio=50`）；
+- `compute_eden_space_size` 调整 Eden 目标容量，每次 minor 后都可能 `resize_young_gen`；
+- 老年代大小只在 Full GC 后通过 `compute_generations_free_space` + `resize_old_gen` 调整，避免在 Young GC 频繁改老年代导致策略反馈失真；
+- `UseAdaptiveSizePolicyWithSystemGC` 默认 `false`，`System.gc()` 的统计不纳入自适应；promotion failure 这一次只记耗时，随后直接升级 Full GC，不在失败现场重算尺寸。
 
 ## Tuning
 
-Parallel Scavenge具有自适应调节策略（-XX:+UseAdaptiveSizePolicy）
+### Flag Reference
 
-PS 以前是BFS对象图的 JDK1.6更改为默认DFS ParNew 一直是 BFS
+以下默认值均来自 JDK 25 的 `gc/shared/gc_globals.hpp`、`gc/shared/tlab_globals.hpp`、`gc/parallel/parallel_globals.hpp`：
 
+| Flag | 默认值 | 说明 |
+| :-- | :-- | :-- |
+| `UseParallelGC` | `false` | 显式启用 Parallel GC（JDK 25 默认 G1） |
+| `ParallelGCThreads` | `0` | 0 表示按 CPU 数计算；显式设置后覆盖自动公式 |
+| `UseDynamicNumberOfGCThreads` | `true` | 每次 GC 动态选活跃 worker 数（上限仍为 `ParallelGCThreads`） |
+| `HeapSizePerGCThread` | `ScaleForWordSize(32M)` | 按当前堆容量估算活跃 worker 数的粒度 |
+| `UseAdaptiveSizePolicy` | `true` | 总开关：自适应调整 Eden/Survivor/Old 与晋升阈值 |
+| `GCTimeRatio` | `99` | 应用时间 / GC 时间比目标；默认 GC 时间约 1% |
+| `MaxGCPauseMillis` | `max_uintx - 1` | 默认基本不设停顿目标；设了会进入策略权衡 |
+| `SurvivorRatio` | `8` | Eden : 单个 Survivor 容量比 |
+| `InitialSurvivorRatio` / `MinSurvivorRatio` | `8` / `3` | 年轻代 : Survivor 的初始/最小比例 |
+| `NewRatio` | `2` | 老年代 : 年轻代容量比 |
+| `MaxTenuringThreshold` / `InitialTenuringThreshold` | `15` / `7` | 晋升年龄上限与初始值 |
+| `TargetSurvivorRatio` | `50` | 期望 Survivor 使用率（%） |
+| `YoungPLABSize` / `OldPLABSize` | `4096` / `1024`（HeapWords） | 年轻代/老年代 PromotionLAB 批量大小 |
+| `ParGCArrayScanChunk` | `50` | 并行扫描数组时的分块单位参考值 |
+| `PSChunkLargeArrays` | `true` | 大对象数组切成 chunk 并行扫描 |
+| `HeapMaximumCompactionInterval` | `20` | 两次 maximum compaction 之间的最小 full GC 次数间隔 |
+| `UseMaximumCompactionOnSystemGC` | `true` | 用户主动 `System.gc()` 时做最大压缩 |
+| `MarkSweepDeadRatio` | `5` | Parallel Full GC 允许的 dense prefix 死木比例上限（%） |
 
+### Practical Notes
 
+- **吞吐优先只设 `-Xmx` 与可选的 `-XX:GCTimeRatio`**，把 Eden/Survivor/Old 的比例交给 `PSAdaptiveSizePolicy`；显式设 `-Xmn` 或很小的 `MaxGCPauseMillis` 会压缩策略空间，可能造成更频繁的 Full GC。
+- **晋升缓冲区碎片**：每个 worker 的 Old PromotionLAB 是向老年代一次申请一块再切给对象，LAB 尾部可能留下不足一个对象的空洞。`ParallelGCThreads` 越多、老年代预留越紧，碎片越明显；减少线程或增大老年代可缓解。
+- **`System.gc()` 的代价**：默认 `UseMaximumCompactionOnSystemGC=true`，一次 `System.gc()` 很可能触发 maximum compaction + 全堆 STW；生产环境通常配合 `-XX:+DisableExplicitGC` 或改为仅并发类收集器处理。
+- **观察手段**：`-Xlog:gc` 看 Young/Full 停顿与各代前后容量；`-Xlog:gc+ergo=debug` 看自适应尺寸决策；`-Xlog:gc+promotion=debug` 看晋升与失败信息。Parallel GC 没有并发阶段，日志里所有 `Pause Young` / `Pause Full` 都是完整 STW。
+- **何时不该用**：延迟敏感的在线服务（Web/交互式）不适合；单核或 1~2 核机器上并行同步开销可能抵消收益，此时 Serial 反而更稳。Parallel GC 的最佳位置是批处理、科学计算、离线导入等**对总吞吐敏感、对单次停顿不敏感**的后台任务。
 
 ## Links
 
@@ -717,11 +246,22 @@ PS 以前是BFS对象图的 JDK1.6更改为默认DFS ParNew 一直是 BFS
 - [G1 GC](/docs/CS/Java/JDK/JVM/GC/G1.md)
 - [Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)
 - [Card Table](/docs/CS/Java/JDK/JVM/GC/CardTable.md)
-
-
+- [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)
 
 ## References
 
-1. [Optimizing best-of-2 work stealing queue selection](https://bugs.openjdk.org/browse/JDK-8205921)
-2. [Characterizing and Optimizing Hotspot Parallel Garbage Collection on Multicore Systems](https://ranger.uta.edu/~jrao/papers/EuroSys18.pdf)
-3. [Understanding and improving JVM GC work stealing at the data center scale](https://dl.acm.org/doi/pdf/10.1145/3241624.2926706)
+- [JEP 248: Make G1 the Default Garbage Collector](https://openjdk.org/jeps/248)
+- [parallelScavengeHeap.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/parallel/parallelScavengeHeap.hpp)
+- [parallelScavengeHeap.cpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/parallel/parallelScavengeHeap.cpp)
+- [psYoungGen.cpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/parallel/psYoungGen.cpp)
+- [psScavenge.cpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/parallel/psScavenge.cpp)
+- [psPromotionManager.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/parallel/psPromotionManager.hpp)
+- [psPromotionManager.inline.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/parallel/psPromotionManager.inline.hpp)
+- [psParallelCompact.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/parallel/psParallelCompact.hpp)
+- [psParallelCompact.cpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/parallel/psParallelCompact.cpp)
+- [workerPolicy.cpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/workerPolicy.cpp)
+- [parallelArguments.cpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/parallel/parallelArguments.cpp)
+- [gc_globals.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/gc_globals.hpp)
+- [parallel_globals.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/parallel/parallel_globals.hpp)
+- [Optimizing best-of-2 work stealing queue selection](https://bugs.openjdk.org/browse/JDK-8205921)
+- [Characterizing and Optimizing Hotspot Parallel Garbage Collection on Multicore Systems](https://ranger.uta.edu/~jrao/papers/EuroSys18.pdf)

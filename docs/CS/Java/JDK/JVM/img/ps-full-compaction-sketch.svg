@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="950" viewBox="0 0 1120 950" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="684" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="950" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="21.5" fill="#16232E" text-anchor="start" font-weight="700">Parallel Full GC：按 512 KB 区域算目标地址，再转发、改指针、并行搬对象；最前面一段可留死木</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">PSParallelCompact 的整场 Full GC 仍是 STW：标记 → 汇总（含 dense prefix）→ 转发 → 调整引用 → 压缩 → 收尾</text>
+  <rect x="36" y="100" width="1048" height="610" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 五个相位</text>
+  <rect x="56" y="142" width="190" height="204" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="151.0" y="212.456" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Marking Phase</text>
+  <text x="151.0" y="231.456" font-size="9.0" fill="#33424F" text-anchor="middle">多线程从根标记</text>
+  <text x="151.0" y="245.456" font-size="9.0" fill="#33424F" text-anchor="middle">写入 ParMarkBitMap</text>
+  <text x="151.0" y="259.456" font-size="9.0" fill="#33424F" text-anchor="middle">Reference 处理</text>
+  <text x="151.0" y="273.456" font-size="9.0" fill="#33424F" text-anchor="middle">卸载类 → 整理元数据</text>
+  <text x="151.0" y="287.456" font-size="9.0" fill="#33424F" text-anchor="middle">mark_bitmap 记录对象起点</text>
+  <path d="M 246 244 L 254 244" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="254" y="142" width="190" height="204" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="349.0" y="212.456" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Summary Phase</text>
+  <text x="349.0" y="231.456" font-size="9.0" fill="#33424F" text-anchor="middle">按 Region 64K words 统计 live</text>
+  <text x="349.0" y="245.456" font-size="9.0" fill="#33424F" text-anchor="middle">算 full_region_prefix_end</text>
+  <text x="349.0" y="259.456" font-size="9.0" fill="#33424F" text-anchor="middle">决定 maximum compaction</text>
+  <text x="349.0" y="273.456" font-size="9.0" fill="#33424F" text-anchor="middle">否则算 dense_prefix 允许死木</text>
+  <text x="349.0" y="287.456" font-size="9.0" fill="#33424F" text-anchor="middle">给每个源区算目标地址</text>
+  <path d="M 444 244 L 452 244" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="452" y="142" width="190" height="204" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="547.0" y="212.456" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Forward</text>
+  <text x="547.0" y="231.456" font-size="9.0" fill="#33424F" text-anchor="middle">forward_to_new_addr()</text>
+  <text x="547.0" y="245.456" font-size="9.0" fill="#33424F" text-anchor="middle">遍历已标记对象</text>
+  <text x="547.0" y="259.456" font-size="9.0" fill="#33424F" text-anchor="middle">对象要挪就写转发指针</text>
+  <text x="547.0" y="273.456" font-size="9.0" fill="#33424F" text-anchor="middle">新地址 ≠ 旧地址才写</text>
+  <text x="547.0" y="287.456" font-size="9.0" fill="#33424F" text-anchor="middle">preserved_marks 保存旧头</text>
+  <path d="M 642 244 L 650 244" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="650" y="142" width="190" height="204" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="745.0" y="212.456" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Adjust Pointers</text>
+  <text x="745.0" y="231.456" font-size="9.0" fill="#33424F" text-anchor="middle">adjust_pointers()</text>
+  <text x="745.0" y="245.456" font-size="9.0" fill="#33424F" text-anchor="middle">根、栈、代码缓存、</text>
+  <text x="745.0" y="259.456" font-size="9.0" fill="#33424F" text-anchor="middle">堆内所有引用字段</text>
+  <text x="745.0" y="273.456" font-size="9.0" fill="#33424F" text-anchor="middle">都按新地址改写</text>
+  <text x="745.0" y="287.456" font-size="9.0" fill="#33424F" text-anchor="middle">Parallel workers 分任务</text>
+  <path d="M 840 244 L 848 244" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="848" y="142" width="190" height="204" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="943.0" y="212.456" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Compact</text>
+  <text x="943.0" y="231.456" font-size="9.0" fill="#33424F" text-anchor="middle">initialize_shadow_regions</text>
+  <text x="943.0" y="245.456" font-size="9.0" fill="#33424F" text-anchor="middle">区域分给 worker 并 drain</text>
+  <text x="943.0" y="259.456" font-size="9.0" fill="#33424F" text-anchor="middle">填 dense prefix 里的死对象</text>
+  <text x="943.0" y="273.456" font-size="9.0" fill="#33424F" text-anchor="middle">搬活对象、修跨区引用</text>
+  <text x="943.0" y="287.456" font-size="9.0" fill="#33424F" text-anchor="middle">post_compact 清 bitmap / 摘要</text>
+  <text x="56" y="392" font-size="10.6" fill="#33424F" text-anchor="start" font-weight="600">老年代区域视角：RegionSize = 64K HeapWords = 512 KB（64 位）；dense prefix 里的对象原地不动，后面区的活对象向密集前缀尾部压实</text>
+  <rect x="80" y="424" width="100" height="58" rx="7" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="130.0" y="448" font-size="9.2" fill="#16232E" text-anchor="middle" font-weight="700">0 全活</text>
+  <text x="130.0" y="468" font-size="8.3" fill="#4E5D69" text-anchor="middle">live+dead</text>
+  <rect x="190" y="424" width="100" height="58" rx="7" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="240.0" y="448" font-size="9.2" fill="#16232E" text-anchor="middle" font-weight="700">1 全活</text>
+  <text x="240.0" y="468" font-size="8.3" fill="#4E5D69" text-anchor="middle">live+dead</text>
+  <rect x="300" y="424" width="100" height="58" rx="7" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="350.0" y="448" font-size="9.2" fill="#16232E" text-anchor="middle" font-weight="700">2 有死木</text>
+  <text x="350.0" y="468" font-size="8.3" fill="#4E5D69" text-anchor="middle">live+dead</text>
+  <rect x="410" y="424" width="100" height="58" rx="7" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="460.0" y="448" font-size="9.2" fill="#16232E" text-anchor="middle" font-weight="700">3 有死木</text>
+  <text x="460.0" y="468" font-size="8.3" fill="#4E5D69" text-anchor="middle">live+dead</text>
+  <rect x="520" y="424" width="100" height="58" rx="7" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="570.0" y="448" font-size="9.2" fill="#16232E" text-anchor="middle" font-weight="700">4 待压缩</text>
+  <text x="570.0" y="468" font-size="8.3" fill="#4E5D69" text-anchor="middle">live+dead</text>
+  <rect x="630" y="424" width="100" height="58" rx="7" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="680.0" y="448" font-size="9.2" fill="#16232E" text-anchor="middle" font-weight="700">5 待压缩</text>
+  <text x="680.0" y="468" font-size="8.3" fill="#4E5D69" text-anchor="middle">live+dead</text>
+  <rect x="740" y="424" width="100" height="58" rx="7" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="790.0" y="448" font-size="9.2" fill="#16232E" text-anchor="middle" font-weight="700">6 待压缩</text>
+  <text x="790.0" y="468" font-size="8.3" fill="#4E5D69" text-anchor="middle">live+dead</text>
+  <rect x="850" y="424" width="100" height="58" rx="7" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="900.0" y="448" font-size="9.2" fill="#16232E" text-anchor="middle" font-weight="700">7 待压缩</text>
+  <text x="900.0" y="468" font-size="8.3" fill="#4E5D69" text-anchor="middle">live+dead</text>
+  <line x1="80" y1="498" x2="290" y2="498" stroke="#2F6B4F" stroke-width="1.6"/>
+  <text x="185" y="516" font-size="10.0" fill="#2F6B4F" text-anchor="middle" font-weight="700">full_region_prefix_end</text>
+  <line x1="80" y1="534" x2="510" y2="534" stroke="#8A5A1E" stroke-width="1.6"/>
+  <text x="285" y="552" font-size="10.0" fill="#8A5A1E" text-anchor="middle" font-weight="600">dense_prefix_end：前缀内允许 waste ≤ MarkSweepDeadRatio(5)% × old capacity</text>
+  <line x1="510" y1="498" x2="950" y2="498" stroke="#2F5F8A" stroke-width="1.6"/>
+  <text x="700" y="516" font-size="10.0" fill="#2F5F8A" text-anchor="middle" font-weight="600">从 dense_prefix_end 起算目标地址，向末尾压实</text>
+  <path d="M 890 564 L 700 564" stroke="#2F5F8A" stroke-width="2.2" fill="none" marker-end="url(#ar)"/>
+  <text x="816" y="586" font-size="9.8" fill="#2F5F8A" text-anchor="middle">搬走活对象，原区留白/填 filler</text>
+  <rect x="36" y="730" width="1048" height="196" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="760" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② maximum compaction 的四个触发器与区域约束</text>
+  <rect x="56" y="768" width="490" height="94" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="301.0" y="790.264" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">什么时候不吝惜搬运</text>
+  <text x="301.0" y="809.264" font-size="9.0" fill="#33424F" text-anchor="middle">check_maximum_compaction 为真：</text>
+  <text x="301.0" y="823.264" font-size="9.0" fill="#33424F" text-anchor="middle">· UseMaximumCompactionOnSystemGC 且用户主动 System.gc()</text>
+  <text x="301.0" y="837.264" font-size="9.0" fill="#33424F" text-anchor="middle">· 全部存活 &gt; old capacity  · 距上次最大压缩 &gt; HeapMaximumCompactionInterval(20)</text>
+  <text x="301.0" y="851.264" font-size="9.0" fill="#33424F" text-anchor="middle">· full_region_prefix_end 已到 top 所在区域 → 触发最大压缩</text>
+  <rect x="570" y="768" width="494" height="94" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="817.0" y="797.264" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">跨空间放不下时 SplitInfo</text>
+  <text x="817.0" y="816.264" font-size="9.0" fill="#33424F" text-anchor="middle">年轻代活对象先尝试进老年代；一个 Region 装不下时在某个 partial object 边界切一刀，</text>
+  <text x="817.0" y="830.264" font-size="9.0" fill="#33424F" text-anchor="middle">前半进老年代、后半留在年轻代或下一个目标空间；每个空间最多一个 split region，</text>
+  <text x="817.0" y="844.264" font-size="9.0" fill="#33424F" text-anchor="middle">SplitInfo 记 split_region_idx / split_point / preceding_live_words。</text>
+  <text x="56" y="896" font-size="9.8" fill="#4E5D69" text-anchor="start">收尾：post_compact 清 mark bitmap 与 summary，更新各空间 top 与起始数组；若年轻代已空则清空 old 卡片表，否则把 old 卡片全部标脏，最后按策略缩老年代、调整年轻代与元空间。</text>
+  <text x="34" y="934" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

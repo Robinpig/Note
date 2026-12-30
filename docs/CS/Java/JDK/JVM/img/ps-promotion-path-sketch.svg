@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="920" viewBox="0 0 1120 920" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="683" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="920" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="21.5" fill="#16232E" text-anchor="start" font-weight="700">并行复制：先看是否已转发，再依次尝试年轻代 LAB、老年代 LAB，最后 promotion failure</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">每个 worker 持有独立的 young_lab / old_lab；CAS forward 保证同一对象只复制一次，失败方回滚自己的 LAB 分配并返回赢家的地址</text>
+  <rect x="36" y="100" width="1048" height="650" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① copy_to_survivor_space 的完整分支</text>
+  <rect x="56" y="142" width="470" height="74" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="291.0" y="168.016" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">入口：mark = o-&gt;mark()</text>
+  <text x="291.0" y="187.016" font-size="9.6" fill="#33424F" text-anchor="middle">if (mark.is_forwarded()) return o-&gt;forwardee(mark);</text>
+  <text x="291.0" y="201.61599999999999" font-size="9.6" fill="#33424F" text-anchor="middle">否则进入 copy_unmarked_to_survivor_space(o, mark)</text>
+  <path d="M 291 216 L 291 238" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="242" width="470" height="82" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="291.0" y="272.124" font-size="10.7" fill="#16232E" text-anchor="middle" font-weight="600">取 klass / size / age</text>
+  <text x="291.0" y="291.124" font-size="9.3" fill="#33424F" text-anchor="middle">UseCompactObjectHeaders 时从 test_mark 取 klass（不能碰可变对象头）</text>
+  <text x="291.0" y="305.42400000000004" font-size="9.3" fill="#33424F" text-anchor="middle">否则 o-&gt;klass()；age 取 displaced mark 或 test_mark.age()</text>
+  <path d="M 291 324 L 291 344" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="348" width="470" height="184" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="291.0" y="408.23199999999997" font-size="10.1" fill="#16232E" text-anchor="middle" font-weight="600">年轻代路径：!promote_immediately &amp;&amp; age &lt; tenuring_threshold</text>
+  <text x="291.0" y="427.23199999999997" font-size="9.0" fill="#33424F" text-anchor="middle">_young_lab.allocate(new_obj_size) 先试</text>
+  <text x="291.0" y="441.23199999999997" font-size="9.0" fill="#33424F" text-anchor="middle">失败且 _young_gen_is_full 为 false：</text>
+  <text x="291.0" y="455.23199999999997" font-size="9.0" fill="#33424F" text-anchor="middle">  · size &gt; YoungPLABSize/2 → 直接从 to-space cas_allocate 大对象</text>
+  <text x="291.0" y="469.23199999999997" font-size="9.0" fill="#33424F" text-anchor="middle">  · 否则 flush 当前 LAB，再 cas_allocate(YoungPLABSize) 装满</text>
+  <text x="291.0" y="483.23199999999997" font-size="9.0" fill="#33424F" text-anchor="middle">成功命中后 young_lab 分配即返回；若 refill 失败 → 标记 young full</text>
+  <path d="M 291 532 L 291 552" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="556" width="470" height="178" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="291.0" y="606.2320000000001" font-size="10.1" fill="#16232E" text-anchor="middle" font-weight="600">老年代路径：年轻代没放下（或年龄已到阈值）</text>
+  <text x="291.0" y="625.2320000000001" font-size="9.0" fill="#33424F" text-anchor="middle">_old_lab.allocate(new_obj_size) 先试</text>
+  <text x="291.0" y="639.2320000000001" font-size="9.0" fill="#33424F" text-anchor="middle">失败且 !_old_gen_is_full：</text>
+  <text x="291.0" y="653.2320000000001" font-size="9.0" fill="#33424F" text-anchor="middle">  · size &gt; OldPLABSize/2 → 老年代 allocate 大对象</text>
+  <text x="291.0" y="667.2320000000001" font-size="9.0" fill="#33424F" text-anchor="middle">  · 否则 flush old LAB，再 allocate(OldPLABSize) 装满 LAB</text>
+  <text x="291.0" y="681.2320000000001" font-size="9.0" fill="#33424F" text-anchor="middle">仍失败 → _old_gen_is_full = true</text>
+  <text x="291.0" y="695.2320000000001" font-size="9.0" fill="#33424F" text-anchor="middle">→ oop_promotion_failed(o, test_mark)</text>
+  <rect x="550" y="142" width="514" height="208" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="807.0" y="199.66000000000003" font-size="10.5" fill="#16232E" text-anchor="middle" font-weight="600">复制与 CAS 定归属</text>
+  <text x="807.0" y="218.66000000000003" font-size="9.2" fill="#33424F" text-anchor="middle">Copy::aligned_disjoint_words(o, new_obj, new_obj_size)</text>
+  <text x="807.0" y="232.86" font-size="9.2" fill="#33424F" text-anchor="middle">forwardee = o-&gt;forward_to_atomic(new_obj, test_mark,</text>
+  <text x="807.0" y="247.06000000000003" font-size="9.2" fill="#33424F" text-anchor="middle">                                 memory_order_relaxed)</text>
+  <text x="807.0" y="261.26" font-size="9.2" fill="#33424F" text-anchor="middle">· 返回 nullptr：本线程赢 → 对象归我，继续后续处理</text>
+  <text x="807.0" y="275.46000000000004" font-size="9.2" fill="#33424F" text-anchor="middle">· 返回非空：别的线程先转发 → 我在 LAB 里</text>
+  <text x="807.0" y="289.66" font-size="9.2" fill="#33424F" text-anchor="middle">  unallocate_object(new_obj) 回滚，返回它的 forwardee</text>
+  <text x="807.0" y="303.86" font-size="9.2" fill="#33424F" text-anchor="middle">（读对象内容前需另外同步：复制与转发是 relaxed 顺序）</text>
+  <path d="M 807 350 L 807 370" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="550" y="374" width="514" height="196" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="807.0" y="425.978" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">赢家要做什么</text>
+  <text x="807.0" y="444.978" font-size="9.1" fill="#33424F" text-anchor="middle">若对象留在年轻代：new_obj-&gt;incr_age()</text>
+  <text x="807.0" y="459.07800000000003" font-size="9.1" fill="#33424F" text-anchor="middle">ContinuationGCSupport::transform_stack_chunk(new_obj)</text>
+  <text x="807.0" y="473.178" font-size="9.1" fill="#33424F" text-anchor="middle">大数组：size &gt; 3 * ParGCArrayScanChunk / 2</text>
+  <text x="807.0" y="487.278" font-size="9.1" fill="#33424F" text-anchor="middle">  且 is_objArray() 且 PSChunkLargeArrays</text>
+  <text x="807.0" y="501.378" font-size="9.1" fill="#33424F" text-anchor="middle">  → push_objArray 切块并行扫描</text>
+  <text x="807.0" y="515.4780000000001" font-size="9.1" fill="#33424F" text-anchor="middle">否则 push_contents(new_obj) 把引用字段压栈</text>
+  <text x="807.0" y="529.578" font-size="9.1" fill="#33424F" text-anchor="middle">若是 String 且开字符串去重 → 记入 _string_dedup_requests</text>
+  <rect x="550" y="584" width="514" height="144" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="807.0" y="624.264" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">promotion failure：原地留人，不复制</text>
+  <text x="807.0" y="643.264" font-size="9.0" fill="#33424F" text-anchor="middle">oop_promotion_failed：forward_to_self_atomic(o, test_mark)</text>
+  <text x="807.0" y="657.264" font-size="9.0" fill="#33424F" text-anchor="middle">赢家把原对象标记为“转发到自己”，push_contents(o)，</text>
+  <text x="807.0" y="671.264" font-size="9.0" fill="#33424F" text-anchor="middle">把原 mark 存进 _preserved_marks（避免以后回扫 young 找头）</text>
+  <text x="807.0" y="685.264" font-size="9.0" fill="#33424F" text-anchor="middle">post_scavenge 返回 true → clean_up_failed_promotion</text>
+  <text x="807.0" y="699.264" font-size="9.0" fill="#33424F" text-anchor="middle">restore_preserved_marks → invoke 返回 false → 升级 Full GC</text>
+  <rect x="36" y="774" width="1048" height="120" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="804" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 一条不变量</text>
+  <text x="56" y="826" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">一个对象最终只有一个赢家写 forward 指针：赢家负责复制、推进 age（或进位到老年代）、再扫描它的引用；输家只回滚自己 LAB 的 bump 指针。</text>
+  <text x="56" y="852" font-size="10.0" fill="#33424F" text-anchor="start">promotion failure 时没有对象被移动，但原 mark 被换成 self-forward；先恢复 mark 再进入 Full GC，才能让 Full GC 在干净的对象头上重新标记。</text>
+  <text x="56" y="878" font-size="9.8" fill="#4E5D69" text-anchor="start">默认尺寸：YoungPLABSize = 4096 HeapWords（64 位下 32 KB），OldPLABSize = 1024 HeapWords（64 位下 8 KB）。</text>
+  <text x="34" y="904" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

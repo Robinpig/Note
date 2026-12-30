@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="780" viewBox="0 0 1120 780" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="32" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="780" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Serial Young GC：从分配失败到年轻代回收的完整路径</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">全程单线程、Stop-The-World：没有 worker 池，也没有 PLAB，只有一条顺序流水线</text>
+  <rect x="60" y="112" width="200" height="86" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="160.0" y="143.67999999999998" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">分配失败</text>
+  <text x="160.0" y="162.67999999999998" font-size="10.8" fill="#33424F" text-anchor="middle">TLAB refill / Eden 放不下</text>
+  <text x="160.0" y="178.48" font-size="10.8" fill="#33424F" text-anchor="middle">或超过 PretenureSizeThreshold</text>
+  <path d="M264 155 H 302" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="306" y="112" width="244" height="86" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="428.0" y="143.39600000000002" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">VM_SerialCollectForAllocation</text>
+  <text x="428.0" y="162.39600000000002" font-size="10.7" fill="#33424F" text-anchor="middle">VM 线程进入安全点</text>
+  <text x="428.0" y="178.096" font-size="10.7" fill="#33424F" text-anchor="middle">携带 size / is_tlab / gc_count</text>
+  <path d="M554 155 H 592" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="596" y="112" width="220" height="86" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="706.0" y="143.39600000000002" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">satisfy_failed_allocation</text>
+  <text x="706.0" y="162.39600000000002" font-size="10.7" fill="#33424F" text-anchor="middle">should_run_young_gc</text>
+  <text x="706.0" y="178.096" font-size="10.7" fill="#33424F" text-anchor="middle">= young.should_allocate(...)</text>
+  <path d="M820 155 H 856" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="860" y="112" width="200" height="86" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="960.0" y="143.42399999999998" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">collect_at_safepoint</text>
+  <text x="960.0" y="162.42399999999998" font-size="10.8" fill="#33424F" text-anchor="middle">full=false 先试 Young</text>
+  <text x="960.0" y="178.224" font-size="10.8" fill="#33424F" text-anchor="middle">失败则升级 Full GC</text>
+  <rect x="250" y="246" width="610" height="98" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="555.0" y="275.03000000000003" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">is_young_gc_safe() 两道闸门</text>
+  <text x="555.0" y="294.03000000000003" font-size="11.3" fill="#33424F" text-anchor="middle">① 临时的 to 空间必须为空（否则会覆盖上一次未处理对象）</text>
+  <text x="555.0" y="310.33000000000004" font-size="11.3" fill="#33424F" text-anchor="middle">② 老年代可用 = free + uncommitted ≥ min(avg_promoted, young.used)</text>
+  <text x="555.0" y="326.63000000000005" font-size="11.3" fill="#33424F" text-anchor="middle">任一不满足 → do_young_collection 返回 false → 直接升级 Full GC</text>
+  <path d="M960 198 V 270 H 868" stroke="#8F2D2D" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="968" y="238" font-size="12" fill="#8F2D2D" text-anchor="start" font-weight="600">升级</text>
+  <path d="M555 344 V 382" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="60" y="386" width="188" height="164" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="154.0" y="449.082" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">1. 根与卡片扫描</text>
+  <text x="154.0" y="468.082" font-size="10.3" fill="#33424F" text-anchor="middle">process_roots 扫线程栈、</text>
+  <text x="154.0" y="483.382" font-size="10.3" fill="#33424F" text-anchor="middle">CLD、OopStorage、nmethod</text>
+  <text x="154.0" y="498.682" font-size="10.3" fill="#33424F" text-anchor="middle">再扫老年代脏卡（≤ saved_top）</text>
+  <path d="M250 468 H 260" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="262" y="386" width="188" height="164" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="356.0" y="449.082" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">2. 追着复制队列跑</text>
+  <text x="356.0" y="468.082" font-size="10.3" fill="#33424F" text-anchor="middle">scan_evacuated_objs</text>
+  <text x="356.0" y="483.382" font-size="10.3" fill="#33424F" text-anchor="middle">交替扫 to-space 与 old-gen</text>
+  <text x="356.0" y="498.682" font-size="10.3" fill="#33424F" text-anchor="middle">直到不再产生新对象</text>
+  <path d="M452 468 H 462" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="464" y="386" width="188" height="164" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="558.0" y="449.082" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">3. 引用与弱根</text>
+  <text x="558.0" y="468.082" font-size="10.3" fill="#33424F" text-anchor="middle">ReferenceProcessor 处理</text>
+  <text x="558.0" y="483.382" font-size="10.3" fill="#33424F" text-anchor="middle">各类引用；WeakProcessor</text>
+  <text x="558.0" y="498.682" font-size="10.3" fill="#33424F" text-anchor="middle">修正弱根；flush 去重请求</text>
+  <path d="M654 468 H 664" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="666" y="386" width="188" height="164" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="760.0" y="449.082" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">4. 收尾与换代</text>
+  <text x="760.0" y="468.082" font-size="10.3" fill="#33424F" text-anchor="middle">清 Eden/from 后 swap_spaces</text>
+  <text x="760.0" y="483.382" font-size="10.3" fill="#33424F" text-anchor="middle">再调 tenuring 阈值</text>
+  <text x="760.0" y="498.682" font-size="10.3" fill="#33424F" text-anchor="middle">失败保留现场，升 Full GC</text>
+  <path d="M856 468 H 866" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="868" y="386" width="188" height="164" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="962.0" y="449.082" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">5. 代大小与统计</text>
+  <text x="962.0" y="468.082" font-size="10.3" fill="#33424F" text-anchor="middle">返回后更新晋升均值</text>
+  <text x="962.0" y="483.382" font-size="10.3" fill="#33424F" text-anchor="middle">再 compute_new_size</text>
+  <text x="962.0" y="498.682" font-size="10.3" fill="#33424F" text-anchor="middle">调整年轻代容量</text>
+  <rect x="60" y="584" width="1000" height="140" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="614" font-size="14.6" fill="#16232E" text-anchor="start" font-weight="700">四个容易忽略的细节</text>
+  <text x="84" y="622" font-size="12.2" fill="#33424F" text-anchor="start">• 单线程：StrongRootsScope srs(0) 明确用 0 个并行 worker，CardTableRS 走串行扫描路径</text>
+  <text x="84" y="648" font-size="12.2" fill="#33424F" text-anchor="start">• 老年代扫描上界：saved_top_in_old_gen 是 GC 开始前老年代 top；GC 期间新晋升对象不靠卡表，靠 evacuate 队列遍历</text>
+  <text x="84" y="674" font-size="12.2" fill="#33424F" text-anchor="start">• 晋升安全预估：promotion_attempt_is_safe 用 avg_promoted 与 young.used 的较小值做保守估计，避免 Minor GC 后马上 Promotion Failed</text>
+  <text x="84" y="700" font-size="12.2" fill="#33424F" text-anchor="start">• 失败升级：do_young_collection 返回 false 时，collect_at_safepoint 紧接着执行 do_full_collection，而不是简单重试</text>
+  <text x="34" y="764" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

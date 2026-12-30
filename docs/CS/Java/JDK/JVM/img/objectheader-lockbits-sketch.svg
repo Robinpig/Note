@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="800" viewBox="0 0 1120 800" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="653" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="800" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.0" fill="#16232E" text-anchor="start" font-weight="700">lock 两位的状态机：01 未锁 → 00 轻量锁定 → 10 重量级监视器；11 被 GC 借去表示 marked/forwarded</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">JDK 25 默认 LockingMode=LM_LIGHTWEIGHT，偏向锁已从源码删除；GC 标记与锁膨胀复用同一 markWord</text>
+  <rect x="36" y="100" width="620" height="540" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 正常对象锁的四档编码</text>
+  <rect x="64" y="150" width="240" height="104" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="80" y="180" font-size="14.2" fill="#2F6B4F" text-anchor="start" font-weight="700">01</text>
+  <text x="136" y="180" font-size="12.4" fill="#16232E" text-anchor="start" font-weight="700">unlocked / neutral</text>
+  <text x="80" y="204" font-size="10.2" fill="#33424F" text-anchor="start">普通未锁头；hash、age 正常写入</text>
+  <rect x="372" y="150" width="240" height="104" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="388" y="180" font-size="14.2" fill="#2F5F8A" text-anchor="start" font-weight="700">00</text>
+  <text x="444" y="180" font-size="12.4" fill="#16232E" text-anchor="start" font-weight="700">fast-locked</text>
+  <text x="388" y="204" font-size="10.2" fill="#33424F" text-anchor="start">栈上 BasicLock 记录锁；头里 lock=00</text>
+  <text x="388" y="220" font-size="10.2" fill="#33424F" text-anchor="start">LM_LIGHTWEIGHT 下 _metadata 缓存 OM*</text>
+  <rect x="372" y="384" width="240" height="104" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="388" y="414" font-size="14.2" fill="#8A5A1E" text-anchor="start" font-weight="700">10</text>
+  <text x="444" y="414" font-size="12.4" fill="#16232E" text-anchor="start" font-weight="700">monitor</text>
+  <text x="388" y="438" font-size="10.2" fill="#33424F" text-anchor="start">膨胀；对象头存 header 或 ObjectMonitor*</text>
+  <text x="388" y="454" font-size="10.2" fill="#33424F" text-anchor="start">取决于 UseObjectMonitorTable</text>
+  <rect x="64" y="384" width="240" height="104" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="80" y="414" font-size="14.2" fill="#5A3F88" text-anchor="start" font-weight="700">11</text>
+  <text x="136" y="414" font-size="12.4" fill="#16232E" text-anchor="start" font-weight="700">marked / forwarded</text>
+  <text x="80" y="438" font-size="10.2" fill="#33424F" text-anchor="start">GC 标记；转发指针编进 markWord 高位</text>
+  <text x="80" y="454" font-size="10.2" fill="#33424F" text-anchor="start">或 self-forwarded</text>
+  <path d="M 304 202 L 368 202" stroke="#2B3A47" stroke-width="2.2" fill="none" marker-end="url(#ar)"/>
+  <text x="336" y="190" font-size="9.6" fill="#4E5D69" text-anchor="middle">fast_lock</text>
+  <path d="M 368 230 L 306 230" stroke="#2B3A47" stroke-width="1.7" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="340" y="258" font-size="9.4" fill="#4E5D69" text-anchor="middle">unlock</text>
+  <path d="M 492 258 L 492 380" stroke="#2B3A47" stroke-width="2.2" fill="none" marker-end="url(#ar)"/>
+  <text x="506" y="324" font-size="9.8" fill="#4E5D69" text-anchor="start">inflate()</text>
+  <path d="M 520 380 L 520 260" stroke="#2B3A47" stroke-width="1.7" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="536" y="356" font-size="9.6" fill="#4E5D69" text-anchor="start">deflate / restore</text>
+  <path d="M 186 384 L 186 264" stroke="#2B3A47" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+  <text x="198" y="330" font-size="9.8" fill="#5A3F88" text-anchor="start">GC 转发</text>
+  <path d="M 234 398 L 374 430" stroke="#2B3A47" stroke-width="1.6" fill="none" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+  <text x="280" y="452" font-size="9.4" fill="#5A3F88" text-anchor="start">GC 标记转移</text>
+  <rect x="64" y="514" width="548" height="96" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="338.0" y="543.212" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">没有 biased 这一档</text>
+  <text x="338.0" y="562.212" font-size="10.0" fill="#33424F" text-anchor="middle">UseBiasedLocking 在 JDK 25 已删除，源码 grep 零命中；</text>
+  <text x="338.0" y="577.212" font-size="10.0" fill="#33424F" text-anchor="middle">旧资料里的 [threadId|epoch|1|01] 偏向布局不存在。</text>
+  <text x="338.0" y="592.212" font-size="10.0" fill="#33424F" text-anchor="middle">lock=01 就是未锁，00 直接 fast-locking，10 直接膨胀。</text>
+  <rect x="672" y="100" width="412" height="540" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="690" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② monitor 两种形态与 BasicLock</text>
+  <rect x="692" y="142" width="372" height="112" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="878.0" y="179.416" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">UseObjectMonitorTable=false</text>
+  <text x="878.0" y="198.416" font-size="9.8" fill="#33424F" text-anchor="middle">markWord = ObjectMonitor* | 10（头被换出）</text>
+  <text x="878.0" y="213.216" font-size="9.8" fill="#33424F" text-anchor="middle">monitor() 用 value() ^ monitor_value 解码</text>
+  <text x="878.0" y="228.016" font-size="9.8" fill="#33424F" text-anchor="middle">额外一位 tag 校验，防止字段错位</text>
+  <rect x="692" y="268" width="372" height="112" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="878.0" y="305.416" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">UseObjectMonitorTable=true</text>
+  <text x="878.0" y="324.416" font-size="9.8" fill="#33424F" text-anchor="middle">markWord 保留 [header | 10]，OM 在独立哈希表</text>
+  <text x="878.0" y="339.216" font-size="9.8" fill="#33424F" text-anchor="middle">紧凑头必须走这条：头里腾不出 64 位指针</text>
+  <text x="878.0" y="354.016" font-size="9.8" fill="#33424F" text-anchor="middle">inflate 不再改写整个 markWord</text>
+  <rect x="692" y="394" width="372" height="112" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="878.0" y="424.016" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">BasicLock._metadata（栈上锁记录）</text>
+  <text x="878.0" y="443.016" font-size="9.8" fill="#33424F" text-anchor="middle">LM_LIGHTWEIGHT：缓存 ObjectMonitor*（可空）</text>
+  <text x="878.0" y="457.81600000000003" font-size="9.8" fill="#33424F" text-anchor="middle">LM_LEGACY：displaced header 或 0 哨兵</text>
+  <text x="878.0" y="472.61600000000004" font-size="9.8" fill="#33424F" text-anchor="middle">LM_MONITOR：未使用</text>
+  <text x="878.0" y="487.41600000000005" font-size="9.8" fill="#33424F" text-anchor="middle">move_to() 把轻量锁记录从解释器帧搬到编译帧</text>
+  <rect x="692" y="520" width="372" height="100" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="878.0" y="551.534" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">GC 复用必须保留原头</text>
+  <text x="878.0" y="570.534" font-size="9.7" fill="#33424F" text-anchor="middle">must_be_preserved() = !is_unlocked() || !has_no_hash()</text>
+  <text x="878.0" y="585.234" font-size="9.7" fill="#33424F" text-anchor="middle">有锁标记或有 identity hash，就不能被转发指针覆盖；</text>
+  <text x="878.0" y="599.934" font-size="9.7" fill="#33424F" text-anchor="middle">这也是紧凑头下 hash 与转发位抢位的根源。</text>
+  <text x="34" y="784" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

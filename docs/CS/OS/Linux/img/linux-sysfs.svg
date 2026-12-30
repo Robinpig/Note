@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="302" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">sysfs：把内核对象模型导出成一棵树</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜kobject -&gt; kernfs_node 目录 + 属性文件（show/store），由 kernfs 提供 VFS 与生命周期</text>
+<rect x="34" y="96" width="362" height="360" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 对象模型如何映射到目录</text>
+<text x="52" y="160" font-size="15.2" fill="#1E2A35" text-anchor="start">kobject：引用计数 + 名字 + parent</text>
+<text x="52" y="186.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  + ktype（release / sysfs_ops）</text>
+<text x="52" y="213" font-size="15.2" fill="#1E2A35" text-anchor="start">kobject_add() → kobject_add_internal()</text>
+<text x="52" y="239.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  → sysfs_create_dir_ns()</text>
+<text x="52" y="266" font-size="15.2" fill="#1E2A35" text-anchor="start">  → kernfs_create_dir_ns(root/parent,</text>
+<text x="52" y="292.5" font-size="15.2" fill="#1E2A35" text-anchor="start">       kobject_name(kobj), 0755,...)</text>
+<text x="52" y="319" font-size="15.2" fill="#1E2A35" text-anchor="start">kobj-&gt;sd = kn   （目录节点）</text>
+<text x="52" y="345.5" font-size="15.2" fill="#1E2A35" text-anchor="start">属性文件：sysfs_create_file_ns()</text>
+<text x="52" y="372" font-size="15.2" fill="#1E2A35" text-anchor="start">  → sysfs_add_file_mode_ns()</text>
+<text x="52" y="398.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  → __kernfs_create_file()</text>
+<text x="52" y="425" font-size="15.2" fill="#1E2A35" text-anchor="start">  kn-&gt;priv = attribute 或 bin_attribute</text>
+<text x="52" y="451.5" font-size="15.2" fill="#1E2A35" text-anchor="start">class/bus 视图多为 symlink</text>
+<rect x="418" y="96" width="362" height="360" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 读写路径：seq_file 与 show/store</text>
+<text x="436" y="160" font-size="15.2" fill="#1E2A35" text-anchor="start">读：kernfs_fop_read_iter → seq_read</text>
+<text x="436" y="186.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  → sysfs_kf_seq_show()</text>
+<text x="436" y="213" font-size="15.2" fill="#1E2A35" text-anchor="start">  seq_get_buf() 拿 PAGE_SIZE 缓冲</text>
+<text x="436" y="239.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  memset(buf, 0, PAGE_SIZE)</text>
+<text x="436" y="266" font-size="15.2" fill="#1E2A35" text-anchor="start">  count = ops-&gt;show(kobj, kn-&gt;priv, buf)</text>
+<text x="436" y="292.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  count &gt;= PAGE_SIZE 时 WARN 并截断</text>
+<text x="436" y="319" font-size="15.2" fill="#1E2A35" text-anchor="start">  seq_commit(sf, count)</text>
+<text x="436" y="345.5" font-size="15.2" fill="#1E2A35" text-anchor="start">写：kernfs_fop_write_iter → sysfs_kf_write</text>
+<text x="436" y="372" font-size="15.2" fill="#1E2A35" text-anchor="start">  → ops-&gt;store(kobj, kn-&gt;priv, buf, len)</text>
+<text x="436" y="398.5" font-size="15.2" fill="#1E2A35" text-anchor="start">属性通常单值单行：读回要能再写回；</text>
+<text x="436" y="425" font-size="15.2" fill="#1E2A35" text-anchor="start">store 返回完整 count 才算成功；</text>
+<text x="436" y="451.5" font-size="15.2" fill="#1E2A35" text-anchor="start">不要假设写入以 NUL 结尾之外还有格式</text>
+<rect x="802" y="96" width="364" height="360" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ uevent 与 udev 的分工</text>
+<text x="820" y="160" font-size="15.2" fill="#1E2A35" text-anchor="start">sysfs 只提供状态与属性文件；</text>
+<text x="820" y="186.5" font-size="15.2" fill="#1E2A35" text-anchor="start">热插拔事件走 kobject_uevent()：</text>
+<text x="820" y="213" font-size="15.2" fill="#1E2A35" text-anchor="start">  组装 env（ACTION/DEVPATH/SUBSYSTEM</text>
+<text x="820" y="239.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  /MAJOR/MINOR/MODALIAS/...）</text>
+<text x="820" y="266" font-size="15.2" fill="#1E2A35" text-anchor="start">  netlink 广播 + /sys/.../uevent 文件</text>
+<text x="820" y="292.5" font-size="15.2" fill="#1E2A35" text-anchor="start">udev 监听 netlink：</text>
+<text x="820" y="319" font-size="15.2" fill="#1E2A35" text-anchor="start">  建 /dev 节点、设权限、建稳定链接</text>
+<text x="820" y="345.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  按 MODALIAS 调 modprobe</text>
+<text x="820" y="372" font-size="15.2" fill="#1E2A35" text-anchor="start">手动重放：echo add &gt; .../uevent</text>
+<text x="820" y="398.5" font-size="15.2" fill="#1E2A35" text-anchor="start">或 udevadm trigger / settle</text>
+<text x="820" y="425" font-size="15.2" fill="#1E2A35" text-anchor="start">uevent 文件也可被 poll/inotify 观察</text>
+<rect x="34" y="476" width="1132" height="214" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="510" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">读 sysfs 的常见坑与约定</text>
+<text x="54" y="542" font-size="15.2" fill="#1E2A35" text-anchor="start">• 属性是单值文本：一个文件尽量只表达一个值；多值用多个属性，格式稳定是用户态 ABI 的一部分，改语义要看 Documentation/ABI</text>
+<text x="54" y="572" font-size="15.2" fill="#1E2A35" text-anchor="start">• 不是任意可读写的配置中心：设备相关的值才放 sysfs；全局调优在 /proc/sys（sysctl）；对象创建型接口用 configfs；调试信息放 debugfs</text>
+<text x="54" y="602" font-size="15.2" fill="#1E2A35" text-anchor="start">• 写属性常触发动作而不是存值（如 /sys/class/leds/.../brightness、/sys/block/sda/device/delete），先读实现或文档；批量写注意错误返回与部分失败</text>
+<text x="54" y="632" font-size="15.2" fill="#1E2A35" text-anchor="start">• 删除设备后旧路径会消失：读取方要能在 open/read 时处理 -ENODEV/-ENOENT，长期打开的 fd 由 kernfs active 引用保证安全回收</text>
+<text x="54" y="662" font-size="15.2" fill="#1E2A35" text-anchor="start">• show/store 在进程上下文运行，可睡眠；但不能假设持有外部锁；需要串行化时由驱动自己加锁或依赖 kernfs 的 per-open 语义</text>
+</svg>

@@ -91,8 +91,17 @@ HPC。HPC 系统最显著的特点是任务执行时间极长，一个天体物�
 云计算。对于一个云计算系统而言，常见任务是虚拟主机或容器的创建、资源调整、销毁等操作，如何减少这些操作的完成时间，从而提升用户体验是设计者们要重点关注的。另外，云计算系统本质上卖的是资源，那么降低系统本身的资源开销，也是系统设计的重中之重。
 区块链。区块链的吞吐量比较低，比特币的 TPS 只有 7 次每秒，单平均一次交易的确认就需要 10 分钟左右，因此吞吐量和完成时间通常是区块链系统设计者的首要目标。
 
-
-
-
-
 ## Links
+
+- [Capacity](/docs/CS/SE/Capacity.md)
+- [APM](/docs/CS/SE/APM.md)
+- [Stress testing](/docs/CS/SE/Stress_testing.md)
+- [Optimize](/docs/CS/SE/Optimize.md)
+- [SystemDesign](/docs/CS/SE/SystemDesign.md)
+- [Reliability](/docs/CS/SE/Reliability.md)
+
+## References
+
+1. [Latency Numbers Every Programmer Should Know](https://colin-scott.github.io/personal_website/research/interactive_latency.html)
+2. [The USE Method — Brendan Gregg](https://www.brendangregg.com/usemethod.html)
+3. [Systems Performance: Enterprise and the Cloud — Brendan Gregg](https://www.brendangregg.com/systems-performance-2nd-edition-book.html)

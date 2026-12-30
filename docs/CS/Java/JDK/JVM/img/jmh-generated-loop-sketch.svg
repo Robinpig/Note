@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="780" viewBox="0 0 1120 780" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="43" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="780" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">注解处理器生成测试外壳：真正的计时循环不在你的类里</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">jmh-generator-annprocess 在编译期读取 @Benchmark，生成 _jmhType 与 _jmhTest，并写入 META-INF/BenchmarkList</text>
+  <rect x="60" y="112" width="300" height="190" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">编译期</text>
+  <text x="84" y="166" font-size="11.8" fill="#33424F" text-anchor="start">@Benchmark 类</text>
+  <path d="M230 178 V 202" stroke="#8A5A1E" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="84" y="228" font-size="11.8" fill="#16232E" text-anchor="start" font-weight="700">Annotation Processor</text>
+  <text x="84" y="254" font-size="11.2" fill="#33424F" text-anchor="start">生成 _jmhType（状态包装）</text>
+  <text x="84" y="278" font-size="11.2" fill="#33424F" text-anchor="start">生成 _jmhTest（测试外壳）</text>
+  <rect x="382" y="112" width="340" height="190" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="400" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">生成物</text>
+  <text x="406" y="164" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">MyBenchmark_jmhType</text>
+  <text x="406" y="188" font-size="10.7" fill="#33424F" text-anchor="start">持有 @State 字段、Setup/TearDown 调用</text>
+  <line x1="406" y1="202" x2="696" y2="202" stroke="#D2D8DD" stroke-width="1.0"/>
+  <text x="406" y="226" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">MyBenchmark_sum_jmhTest</text>
+  <text x="406" y="250" font-size="10.7" fill="#33424F" text-anchor="start">被测方法名 + 模式短标签（thrpt/avgt/sample）</text>
+  <text x="406" y="274" font-size="10.7" fill="#33424F" text-anchor="start">BenchmarkList 注册表：供 Runner 发现</text>
+  <rect x="744" y="112" width="316" height="190" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="762" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">生成的计时循环（示意）</text>
+  <text x="766" y="164" font-size="10.8" fill="#33424F" text-anchor="start">do {</text>
+  <text x="778" y="184" font-size="10.8" fill="#33424F" text-anchor="start">invocationProlog(...);</text>
+  <text x="778" y="204" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="700">sum();</text>
+  <text x="778" y="224" font-size="10.8" fill="#33424F" text-anchor="start">operations++;</text>
+  <text x="766" y="244" font-size="10.8" fill="#33424F" text-anchor="start">} while (!control.isDone);</text>
+  <text x="766" y="266" font-size="10.4" fill="#4E5D69" text-anchor="start">startTime / stopTime 由框架采样</text>
+  <text x="766" y="286" font-size="10.4" fill="#4E5D69" text-anchor="start">被测方法被强制内联进循环</text>
+  <rect x="60" y="326" width="500" height="240" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="356" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">@State 与 @Setup/@TearDown 的生命周期</text>
+  <text x="84" y="380" font-size="12.0" fill="#16232E" text-anchor="start" font-weight="700">作用域（决定状态实例共享范围）</text>
+  <text x="84" y="404" font-size="11.2" fill="#33424F" text-anchor="start">• Scope.Benchmark：所有 worker 共享同一实例</text>
+  <text x="84" y="428" font-size="11.2" fill="#33424F" text-anchor="start">• Scope.Thread：每个线程一份，互不干扰</text>
+  <text x="84" y="452" font-size="11.2" fill="#33424F" text-anchor="start">• Scope.Group：同一 @Group 内共享，多线程协作</text>
+  <text x="84" y="484" font-size="12.0" fill="#16232E" text-anchor="start" font-weight="700">执行级别（@Setup 默认 Level.Trial）</text>
+  <text x="84" y="508" font-size="11.2" fill="#33424F" text-anchor="start">• Trial：每个 fork 一次；Iteration：每轮迭代一次</text>
+  <text x="84" y="532" font-size="11.2" fill="#33424F" text-anchor="start">• Invocation：每次调用一次，会插时间戳、同步状态</text>
+  <text x="84" y="556" font-size="10.8" fill="#8F2D2D" text-anchor="start">  成本极高，官方警告仅适合单次 &gt;1ms 的方法</text>
+  <rect x="580" y="326" width="480" height="240" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="598" y="356" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">Blackhole：让 JIT 无法证明结果无用</text>
+  <text x="604" y="380" font-size="11.2" fill="#33424F" text-anchor="start">① 继承层级 + 布尔填充，隔离伪共享</text>
+  <text x="604" y="404" font-size="11.2" fill="#33424F" text-anchor="start">② volatile tombstone 对比原始值</text>
+  <text x="604" y="428" font-size="11.2" fill="#33424F" text-anchor="start">③ 两个永不相同的值做位运算分支</text>
+  <text x="604" y="452" font-size="11.2" fill="#33424F" text-anchor="start">④ Blackhole 方法禁止内联，打断跨过程优化</text>
+  <text x="604" y="476" font-size="11.2" fill="#33424F" text-anchor="start">⑤ 对象用弱引用保留，定期 evaporate()</text>
+  <text x="604" y="506" font-size="12.0" fill="#16232E" text-anchor="start" font-weight="700">两种模式</text>
+  <text x="604" y="530" font-size="11.2" fill="#33424F" text-anchor="start">• FULL_DONTINLINE：Java 层 volatile + 分支</text>
+  <text x="604" y="554" font-size="11.2" fill="#33424F" text-anchor="start">• COMPILER：自动检测，否则回退 full</text>
+  <rect x="60" y="592" width="1000" height="126" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="622" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">读生成代码时的三个结论</text>
+  <text x="84" y="646" font-size="11.5" fill="#33424F" text-anchor="start">• 结果不是靠“返回一个值”就自动防 DCE：JMH 在生成外壳里把返回值交给 Blackhole 消费，才形成可观察副作用</text>
+  <text x="84" y="672" font-size="11.5" fill="#33424F" text-anchor="start">• 性能路径上真正热的是生成的 _jmhTest 循环；你的 @Benchmark 方法会被内联进去，因此方法体本身必须短小且无额外分支</text>
+  <text x="84" y="698" font-size="11.5" fill="#33424F" text-anchor="start">• @Setup/@TearDown 只能在 @State 类里；Setup 与 TearDown 可能由不同线程执行，不要依赖 ThreadLocal 跨两者传递状态</text>
+  <text x="34" y="764" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JMH 1.37 · OpenJDK jmh 为准。</text>
+</svg>

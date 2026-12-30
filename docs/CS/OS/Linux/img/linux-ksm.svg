@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="705" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">KSM：匿名页同页合并的双树与写保护</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">madvise(MADV_MERGEABLE) 标记 VMA｜ksmd 扫描匿名页：先查 stable 再查 unstable；合并前 write_protect_page 校验引用，写时 COW 分裂</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 注册与扫描候选</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">madvise(MADV_MERGEABLE)：</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  VMA 置 VM_MERGEABLE，mm 进 ksm_mm_head</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">ksmd 按 ksm_scan 游标遍历 mm → VMA → 页：</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  每页一个 ksm_rmap_item（挂 rmap_list）</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  只处理匿名页，不碰 page cache</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">候选进入 unstable tree 前需：</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  内容自上次扫描未变、校验和一致</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">全扫描结束：清空 unstable tree 重建</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">每轮扫 pages_to_scan（默认 100）后</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  休眠 sleep_millisecs（默认 20ms）</text>
+<text x="52" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">run 默认 0：必须 echo 1 启动扫描线程</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 两棵树与合并判定</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">stable tree（跨轮保留，rbtree + 链）：</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  按页内容/校验和搜索，命中即复用已合并页</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">unstable tree（每轮清空重建）：</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  节点就是 ksm_rmap_item 本身，无独立结构</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">cmp_and_merge_page 顺序：</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  先 stable → 命中则 append rmap 到 stable_node</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  否则查 unstable → 匹配则 try_to_merge_two_pages</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  成功：建 stable_node，双方 rmap 都挂上</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">max_page_sharing（默认 256）：</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  单 stable_node 共享链上限，超过走 chain</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">merge_across_nodes=0：每 NUMA node 各套双树</text>
+<text x="436" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">write_protect_page 的拒绝条件：</text>
+<text x="436" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  anon_exclusive / refcount≠mapcount 等 → 放弃</text>
+<text x="436" y="448.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  即被 GUP pin 住的页无法合并</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 合并之后：共享与分裂</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">replace_page：把匿名页换成 KSM 页的只读 PTE</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  （mk_pte + 写保护）</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">多个 rmap_item 共用同一物理页；</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  无 anon_vma，反向映射走 stable_node-&gt;hlist</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">写入共享页：</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  缺页 → do_wp_page → wp_page_copy 分裂副本</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  （计 COW_KSM），原页共享计数回落</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">unmap/回收：rmap_walk_ksm 遍历全部 rmap_item</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  stable_node chain 过长时由 prune 剪枝回收</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">unmerge（MADV_UNMERGEABLE/退出）：</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  break_ksm + unmerge 逐映射拆开</text>
+<text x="820" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">use_zero_pages=1：全零页指向专用零页（默认关）</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">调参、收益与排障</text>
+<text x="54" y="608" font-size="15" fill="#1E2A35" text-anchor="start">• 收益看 /sys/kernel/mm/ksm/general_profit 与 pages_sharing/pages_unshared，不要看 /proc/meminfo（没有 KSM 字段）</text>
+<text x="54" y="636" font-size="15" fill="#1E2A35" text-anchor="start">• 开销在扫描与 COW：pages_to_scan 调大提高合并速度但吃 CPU；KSM advisor（advisor_mode=scan-time）可按目标耗时自动调</text>
+<text x="54" y="664" font-size="15" fill="#1E2A35" text-anchor="start">• 典型场景：KVM/QEMU 多虚拟机同镜像、容器高密度同只读内容；先在可合并区域做 madvise(MADV_MERGEABLE)，或由 QEMU 按内存后端配置</text>
+<text x="54" y="692" font-size="15" fill="#1E2A35" text-anchor="start">• 与 THP/大页冲突：透明大页与 PMD 合并会降低 KSM 粒度收益；与 GUP pin 互斥（pin 的页 AnonExclusive 无法合并）</text>
+<text x="54" y="716" font-size="14.8" fill="#3E4C59" text-anchor="start">• 排障：ksmd 占 CPU 高 → 降 pages_to_scan/开 smart_scan；合并率低 → 看 pages_unshared/pages_volatile 是否页内容一直在变</text>
+</svg>

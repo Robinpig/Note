@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="33" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="720" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">复制与晋升：单线程 bump-pointer 复制，失败就保留现场升 Full GC</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">DefNewGeneration::copy_to_survivor_space 没有 PLAB、没有 CAS 竞争：一条路走 to-space，一条路走老年代</text>
+  <rect x="60" y="120" width="188" height="88" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="154.0" y="152.488" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">from-space 对象 old</text>
+  <text x="154.0" y="171.488" font-size="10.8" fill="#33424F" text-anchor="middle">已标记存活、尚未转发</text>
+  <text x="154.0" y="187.288" font-size="10.8" fill="#33424F" text-anchor="middle">age 存在对象头 markWord</text>
+  <path d="M252 164 H 294" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="298" y="114" width="244" height="100" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="420.0" y="152.288" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">age &lt; tenuring_threshold ?</text>
+  <text x="420.0" y="171.288" font-size="11.0" fill="#33424F" text-anchor="middle">是：优先 to()-&gt;allocate(s)</text>
+  <text x="420.0" y="187.288" font-size="11.0" fill="#33424F" text-anchor="middle">否：直接走老年代晋升</text>
+  <path d="M542 164 H 590" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="594" y="112" width="232" height="104" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="710.0" y="144.824" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">复制到 to-space</text>
+  <text x="710.0" y="163.824" font-size="10.6" fill="#33424F" text-anchor="middle">单线程顺序分配 s words</text>
+  <text x="710.0" y="179.424" font-size="10.6" fill="#33424F" text-anchor="middle">无锁、无 PLAB、无 CAS</text>
+  <text x="710.0" y="195.024" font-size="10.6" fill="#33424F" text-anchor="middle">成功：incr_age() 并记录 age_table</text>
+  <path d="M420 214 V 254 H 594" stroke="#8A5A1E" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="594" y="246" width="232" height="116" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="710.0" y="277.42400000000004" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">晋升到老年代</text>
+  <text x="710.0" y="296.42400000000004" font-size="10.4" fill="#33424F" text-anchor="middle">old_gen-&gt;allocate_for_promotion</text>
+  <text x="710.0" y="311.824" font-size="10.4" fill="#33424F" text-anchor="middle">先 allocate(s)，失败再 expand 并分配</text>
+  <text x="710.0" y="327.22400000000005" font-size="10.4" fill="#33424F" text-anchor="middle">容量底线 OldSize</text>
+  <text x="710.0" y="342.624" font-size="10.4" fill="#33424F" text-anchor="middle">扩张粒度 MinHeapDeltaBytes</text>
+  <path d="M826 164 H 864" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M826 304 H 850 V 164 H 864" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="868" y="112" width="192" height="104" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="964.0" y="145.12400000000002" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">拷贝与转发</text>
+  <text x="964.0" y="164.12400000000002" font-size="10.4" fill="#33424F" text-anchor="middle">aligned_disjoint_words 拷贝</text>
+  <text x="964.0" y="179.52400000000003" font-size="10.4" fill="#33424F" text-anchor="middle">old-&gt;forward_to(obj)</text>
+  <text x="964.0" y="194.92400000000004" font-size="10.4" fill="#33424F" text-anchor="middle">字符串去重候选登记</text>
+  <path d="M710 362 V 408 H 420 V 448" stroke="#8F2D2D" stroke-width="2.0" fill="none" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+  <rect x="220" y="448" width="420" height="112" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="430.0" y="484.61" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">晋升失败：handle_promotion_failure(old)</text>
+  <text x="430.0" y="503.61" font-size="10.7" fill="#33424F" text-anchor="middle">old-&gt;forward_to_self()，压入 _promo_failure_scan_stack</text>
+  <text x="430.0" y="519.3100000000001" font-size="10.7" fill="#33424F" text-anchor="middle">并立刻 drain 扫描；整个 young collect 不 swap、不丢现场</text>
+  <text x="430.0" y="535.01" font-size="10.7" fill="#33424F" text-anchor="middle">返回 false → collect_at_safepoint 升级 Full GC</text>
+  <rect x="60" y="578" width="520" height="110" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="608" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">AgeTable 如何算下一次 tenure 阈值</text>
+  <text x="84" y="624" font-size="11.8" fill="#33424F" text-anchor="start">desired_survivor_size = to()-&gt;capacity() × TargetSurvivorRatio(50%) / 100</text>
+  <text x="84" y="648" font-size="11.8" fill="#33424F" text-anchor="start">从 age=1 起累加 sizes[age]，首次超过 desired_survivor_size 的 age 即新阈值</text>
+  <text x="84" y="672" font-size="11.8" fill="#33424F" text-anchor="start">最后再与 MaxTenuringThreshold(15) 取小；AlwaysTenure / NeverTenure 直接特判</text>
+  <rect x="600" y="578" width="460" height="110" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="618" y="608" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">无 PLAB 的两个直接后果</text>
+  <text x="624" y="624" font-size="11.8" fill="#33424F" text-anchor="start">① to-space 尾部只留一个碎片空洞（当前对象放不下就晋升）</text>
+  <text x="624" y="648" font-size="11.8" fill="#33424F" text-anchor="start">② 晋升逐个对象向 old 申请，可能频繁触发 expand()</text>
+  <text x="624" y="672" font-size="11.8" fill="#33424F" text-anchor="start">③ 没有并行竞争，所以不需要 forwarding CAS，只有原子转发</text>
+  <text x="34" y="704" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

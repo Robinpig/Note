@@ -10,6 +10,20 @@ TLAB（Thread-Local Allocation Buffer）的思路是把这段竞争"批发变零
 
 堆的分代/区域布局本身属于 [Runtime_Data_Area](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md) 与各 GC 子树；对象头的位布局与写入口径属于 [对象头](/docs/CS/Java/JDK/JVM/Object_Header.md)。本篇只讲 TLAB 这条分配通道。
 
+## Mental Model
+
+可以把 TLAB 看成一条挂在 `JavaThread` 上的“私有零售柜台”，它只回答四个连续的问题：
+
+| 层次 | 要回答的问题 | 关键机制 | 对应图 |
+| :-- | :-- | :-- | :-- |
+| 结构 | 这段缓冲区从哪到哪、哪几个指针在动 | `_start` / `_top` / `_pf_top` / `_end` / `_allocation_end` + `hard_end()` | 图 1 |
+| 快路径 | 一次 `new` 怎么在三份实现里都变成无锁 bump | C++ / 汇编 / C2 三份同语义代码；清零后最后 release 写 header | 图 2 |
+| 慢路径 | fast path 失败后留还是扔、谁来填尾、谁来要新块 | `mem_allocate_inside_tlab_slow` → `retire_tlab` + filler → `compute_size` → `allocate_new_tlab` | 图 3 |
+| 尺寸策略 | desired size 何时改、refill 为什么没有翻倍逻辑 | 出生 `initial_desired_size`、GC 后 `resize()`、refill 时 `compute_size()`、两处 EMA | 图 4 |
+| GC 差异 | 换一个 GC，上面哪些不变、哪些被覆写 | fast path 相同；差异集中在 `allocate_new_tlab` 与 retire/resize 时机 | 图 5 |
+
+贯穿这四问的两条底线：**对象只有写完 header 才对并发 GC 可解析**；**TLAB 退役时尾部必须补成合法 filler 对象**。后面每一节都是这两条底线在不同路径上的展开。
+
 ## Version Baseline
 
 > [!NOTE]
@@ -21,10 +35,6 @@ TLAB（Thread-Local Allocation Buffer）的思路是把这段竞争"批发变零
 > - fast path 汇编入口是 `MacroAssembler::tlab_allocate`，内部转发给 `BarrierSetAssembler::tlab_allocate`（`gc/shared/barrierSetAssembler.hpp` 声明、`cpu/*/gc/shared/` 按平台实现）。
 >
 > 各 flag 的默认值（`gc/shared/tlab_globals.hpp`）：`UseTLAB=true`、`ResizeTLAB=true`、`MinTLABSize=2K`、`TLABSize=0`、`TLABAllocationWeight=35`、`TLABWasteTargetPercent=1`、`TLABRefillWasteFraction=64`、`TLABWasteIncrement=4`。详见 [JVM 版本基线](/docs/CS/Java/JDK/JVM/JVM.md?id=version-baseline)。
-
-当前 TLAB 不够分配时，如果剩余空间小于**最大浪费空间限制**（`_refill_waste_limit`），那么这个 TLAB 会被退回 Eden，重新申请一个新的。这个剩余空间就会成为孔隙。
-
-如果不管这些孔隙，由于 TLAB 仅线程内知道哪些被分配了，在 GC 扫描发生时返回 Eden 区，如果不填充的话，外部并不知道哪一部分被使用哪一部分没有，需要做额外的检查，那么会影响 GC 扫描效率。所以 TLAB 回归 Eden 的时候，**会将剩余可用的空间用一个 dummy object 填充满**。如果填充**已经确认会被回收的对象**，也就是 dummy object，GC 会直接标记之后跳过这块内存，增加扫描效率。由于需要填充这个 dummy object，所以可能需要**预留出这个对象的对象头的空间**——这一步由 `_allocation_end` 与 `hard_end()` 之间的 `alignment_reserve()` 落实：它来自 `end_reserve()` 向上对齐，取「最小 filler 对象对应的对齐预留（`CollectedHeap::lab_alignment_reserve()`）」与「C2 预取越界预留（`_reserve_for_allocation_prefetch`）」的较大值，而不是"最大 filler 对象"；默认宽对象头下对齐预留为 2 字，开启紧凑对象头后该项为 0，但预取预留仍可能生效（见 `initialize_tlab` 与 `TLAB Refill` 两节）。
 
 ## initialize_tlab
 
@@ -204,6 +214,11 @@ private:
 | `_reserve_for_allocation_prefetch` | C2 预取越界安全垫 | `end_reserve()` 与 `lab_alignment_reserve` 取 `MAX2` |
 | `_target_refills` | 期望 refill 次数 | `startup_initialization` 初始化，`initial_desired_size` / `resize` / `compute_size` 使用 |
 
+
+![TLAB 指针与边界](./img/tlab-boundaries-sketch.svg)
+
+<p style="text-align: center;">图 1. TLAB 的指针边界：读法是先沿着长条从左到右看 `_start`、`_top`、`_end`、`_allocation_end` 与 `hard_end()` 把一段缓冲区切成已分配、剩余可分配、采样点隐藏区与尾部 reserve；再看下方两块对照 `free()` 与 `remaining()` 的差别；最后看右下三格，理解 `_end` 为什么必须能临时被 JVMTI 采样点拉低、又能在慢路径里恢复。</p>
+
 ### _end vs _allocation_end
 
 一次 refill 成功后（`fill()`，`threadLocalAllocBuffer.cpp`）：
@@ -330,6 +345,10 @@ C2 不走 MacroAssembler 而是直接在理想图里展开（`gc/shared/c2/barri
 
 这些预取访问的是 `_end` 之后的"未来"地址，因此 fast path 的 bump 必须保证越界访问落在同一个已 commit 的堆区域内——这正是 JDK 25 的 `_reserve_for_allocation_prefetch` 仍参与 `end_reserve()` 的原因。
 
+![TLAB fast path 三份实现与发布顺序](./img/tlab-fastpath-sketch.svg)
+
+<p style="text-align: center;">图 2. fast path 三份实现与对象发布顺序：读法是先看左上 C++、汇编、C2 三块，确认它们都是“取 `_top` → 加 size → 与 `_end` 比较 → 写回 `_top`”；再看右上三步，注意零化在前、最后 release 写 header 在后；最后看底部四种预取 style 及 `_reserve_for_allocation_prefetch` 安全垫。</p>
+
 ## TLAB Refill
 
 `MemAllocator::mem_allocate`（`gc/shared/memAllocator.cpp`）把三条路径串起来，这也是"慢路径"的权威枚举点：
@@ -409,6 +428,10 @@ HeapWord* MemAllocator::mem_allocate(Allocation& allocation) const {
 5. `fill_tlab → fill()`（`threadLocalAllocBuffer.cpp`）：`_number_of_refills++`、`_allocated_size += new_size`、以 `start + new_size - alignment_reserve` 为 `_end` 摆正指针，并**重置 `_refill_waste_limit`**（注释 "Reset amount of internal fragmentation"）。
 
 JFR 的两个分配事件也在这里挂账：`notify_allocation_jfr_sampler()`（`memAllocator.cpp`）区分 `ObjectAllocationInNewTLAB`（伴随 refill）与 `ObjectAllocationOutsideTLAB`，实现细节见 [JFR](/docs/CS/Java/Tools/JFR.md)。
+
+![TLAB refill 完整决策流程](./img/tlab-refill-flow-sketch.svg)
+
+<p style="text-align: center;">图 3. TLAB refill 决策树：读法是沿左栏自上而下走 `mem_allocate_inside_tlab_slow` 的七个判定，重点看“JVMTI 采样恢复不算 refill”“free 大于 waste limit 时保 TLAB 但去 outside 分配”“扔掉旧块才 retire 填 filler”三个分叉；再看右栏，明确哪些情况会落到 outside_tlab，以及 `retire` / `make_parsable` 两种退役强度的区别。</p>
 
 ### Retire and Filler
 
@@ -561,6 +584,10 @@ HotSpot 内像 `exp_avg()` 这种预测函数都采用 EMA（Exponential Moving 
 
 权重越高，最近样本对预测影响越大。`TLABAllocationWeight=35` 意味着每次观测占 35%——JDK 25 中有两处 EMA 使用它：`ThreadLocalAllocStats::_allocating_threads_avg`（`ThreadLocalAllocStats::initialize()` 里用 `TLABAllocationWeight` 构造）与每线程的 `_allocation_fraction`（`ThreadLocalAllocBuffer` 构造函数里 `_allocation_fraction(TLABAllocationWeight)`）。线程数是动态起落的，`initial_desired_size()` 要基于历史平均分配线程数推测未来规模，权重太小会被单次毛刺带偏，太大则跟不上负载换挡。冷启动阶段另有保护：`AdaptiveWeightedAverage` 在样本数不足 `100/weight` 前先用 `1/count` 平滑（`gcUtil.cpp`）。
 
+![TLAB 动态尺寸的三层口径](./img/tlab-sizing-sketch.svg)
+
+<p style="text-align: center;">图 4. TLAB 尺寸的三层口径：读法是从左到右看三列——线程出生时 `initial_desired_size` 怎么算、每次 GC 后 `resize()` 怎么按分配占比改 desired、每次 refill 时 `compute_size()` 怎么用当前可用量封顶；最后看底部两块 EMA 与不变式，记住 JDK 25 没有按 refill 次数翻倍放大 desired size 的逻辑。</p>
+
 ## Slow Paths
 
 `memAllocator.hpp` 没有枚举（JDK 25 里三个路径就是三个受保护成员函数）：
@@ -591,6 +618,10 @@ HotSpot 内像 `exp_avg()` 这种预测函数都采用 EMA（Exponential Moving 
 | Shenandoah | `allocate_memory(req)`，可返回小值 | 从不直接触发 | `ensure_parsability` 是空操作；Full/Degenerated 才全局 retire | PLAB 通用上限 |
 | Epsilon | 独占 bump | 从不 | 通用 | 4 MiB（`EpsilonMaxTLABSize`） |
 
+![各 GC 的 TLAB 差异矩阵](./img/tlab-gc-matrix-sketch.svg)
+
+<p style="text-align: center;">图 5. 各 GC 的 TLAB 差异矩阵：读法是逐行对照 G1、ZGC、Shenandoah、Epsilon 与 Serial/Parallel 四列行为——refill 来源、是否借 refill 触发 GC、retire/resize 时机、尺寸上限；重点记住 G1 的 refill 不允许触发 GC 且 TLAB 不跨 region，ZGC 分配路径没有同步 GC，Shenandoah 的 `ensure_parsability` 是空操作。</p>
+
 - **G1**：`G1CollectedHeap::allocate_new_tlab`（`gc/g1/g1CollectedHeap.cpp`）注释写明"不允许借 refill 之机做 GC"（否则会吞掉 `UseGCOverheadLimit` 的 OOME 判定），直接 `attempt_allocation(..., allow_gc=false)`。分配区域按 NUMA 节点各一个 `MutatorAllocRegion`（`g1Allocator.cpp`），TLAB 用 `par_allocate(min, desired)` 对 region top 做 CAS（`g1AllocRegion.inline.hpp`），因此 **TLAB 从不跨 region**；region 用尽换新的时会 `retire(true)`，`fill_up_remaining_space`（`g1AllocRegion.cpp`）以"整块一次性 CAS 抢下剩余空间"对抗仍在本 region 上竞争的线程，抢赢才写 dummy 并 `set_pre_dummy_top`。`max_tlab_size` = humongous 阈值（`g1CollectedHeap.cpp`），`unsafe_max_tlab_alloc` 是"当前 alloc region 的剩余额度且不低于 MinTLABSize"（`g1Allocator.cpp`）。详见 [G1](/docs/CS/Java/JDK/JVM/GC/G1.md)。
 - **ZGC**：`ZCollectedHeap::allocate_new_tlab` → `ZHeap::alloc_tlab` → `ZObjectAllocator::alloc`（`zCollectedHeap.cpp`、`zHeap.inline.hpp`）——TLAB 与"outside 分配"用的是同一套共享页原子分配器：small 对象走 **per-CPU 共享页**、medium 走共享 medium 页（`zObjectAllocator.hpp`）。`max_tlab_size() == ZObjectSizeLimitSmall == ZPageSizeSmall/8`，即 2 MiB 小页的 1/8 = **256 KiB**（`zGlobals.hpp`、`zHeap.cpp`）。`unsafe_max_tlab_alloc` 读 eden 分配器剩余额度，剩余额度不足 MinTLABSize 时故意报"最大"（反正下次 refill 会逼分配器换页，`zHeap.cpp`）。`mem_allocate`（outside）返回 null 只会 `out_of_memory()`，**分配路径上不存在同步 GC**，跟不上节奏靠 allocation stall 与 pacer。TLAB 的 retire 不靠全局 safepoint 而是**栈水位线**：`ZStackWatermark::start_processing_impl` 在该线程 GC 栈扫完且处于 mark 阶段时 `ZThreadLocalAllocBuffer::retire`（`zStackWatermark.cpp`），后者 retire 完顺手 `resize()`（`zThreadLocalAllocBuffer.cpp`）。Eden 小页的占用按页做 TLAB accounting（`zHeap.cpp`）。详见 [ZGC](/docs/CS/Java/JDK/JVM/GC/ZGC.md)。
 - **Shenandoah**：`allocate_new_tlab` 把请求包成 `ShenandoahAllocRequest::for_tlab` 交给统一入口 `allocate_memory`（`shenandoahHeap.cpp`），受 pacer/分配缓冲影响，**返回尺寸可以远小于请求**。最有辨识度的一点：`ShenandoahHeap::ensure_parsability` 是**空实现**（注释解释其对象遍历走 bitmap + barrier，不需要线性可解析堆），全局 TLAB retire 只在 Full GC（`shenandoahFullGC.cpp`）与 Degenerated GC（`shenandoahDegeneratedGC.cpp`）里显式 `tlabs_retire()`；正常周期中 resize 发生在 per-thread 栈水位线推进时（`shenandoahStackWatermark.cpp`）。GC 侧还有对称的 GCLAB（晋升缓冲，`PLAB`），与 TLAB 是两套但共用 filler/dummy 机制。详见 [Shenandoah](/docs/CS/Java/JDK/JVM/GC/Shenandoah.md)。
@@ -618,7 +649,9 @@ HotSpot 内像 `exp_avg()` 这种预测函数都采用 EMA（Exponential Moving 
 
 ## References
 
-- [JEP 450: Compact Object Headers (Experimental)](https://openjdk.org/jeps/450)
-- [JEP 534: Compact Object Headers by Default](https://openjdk.org/jeps/534)
+- [JEP 519: Compact Object Headers](https://openjdk.org/jeps/519)
 - [JEP 439: Generational ZGC](https://openjdk.org/jeps/439)
 - [JEP 318: Epsilon: A No-Op Garbage Collector (Experimental)](https://openjdk.org/jeps/318)
+- [ThreadLocalAllocBuffer (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/threadLocalAllocBuffer.hpp)
+- [MemAllocator (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/memAllocator.cpp)
+- [tlab_globals.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/gc/shared/tlab_globals.hpp)

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="850" viewBox="0 0 1120 850" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="642" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="850" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">TLAB fast path：C++、汇编、C2 三份实现语义一致，分配后先清零再最后写 header 才可被 GC 解析</text>
+  <text x="34" y="74" font-size="12.0" fill="#33424F" text-anchor="start">取 _top → 加 size → 与 _end 比较 → 写回 _top；三份实现都只碰线程私有指针，无锁、无原子指令</text>
+  <rect x="36" y="100" width="520" height="540" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 三份实现：同一件事的三种写法</text>
+  <rect x="56" y="142" width="480" height="150" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="296.0" y="176.04399999999998" font-size="11.7" fill="#16232E" text-anchor="middle" font-weight="600">C++：ThreadLocalAllocBuffer::allocate</text>
+  <text x="296.0" y="195.04399999999998" font-size="9.9" fill="#33424F" text-anchor="middle">HeapWord* obj = top();</text>
+  <text x="296.0" y="209.944" font-size="9.9" fill="#33424F" text-anchor="middle">if (pointer_delta(end(), obj) &gt;= size) {</text>
+  <text x="296.0" y="224.844" font-size="9.9" fill="#33424F" text-anchor="middle">  set_top(obj + size);</text>
+  <text x="296.0" y="239.74399999999997" font-size="9.9" fill="#33424F" text-anchor="middle">  return obj;   // 内存不清零</text>
+  <text x="296.0" y="254.64399999999998" font-size="9.9" fill="#33424F" text-anchor="middle">}</text>
+  <text x="296.0" y="269.544" font-size="9.9" fill="#33424F" text-anchor="middle">return nullptr;  // 调用方转 slow path</text>
+  <rect x="56" y="306" width="480" height="160" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="296.0" y="352.49399999999997" font-size="11.7" fill="#16232E" text-anchor="middle" font-weight="600">汇编：MacroAssembler::tlab_allocate → BarrierSetAssembler</text>
+  <text x="296.0" y="371.49399999999997" font-size="9.9" fill="#33424F" text-anchor="middle">x86：load top[r15_thread] → lea end=obj+size</text>
+  <text x="296.0" y="386.39399999999995" font-size="9.9" fill="#33424F" text-anchor="middle">     cmp end, tlab_end → ja slow_case</text>
+  <text x="296.0" y="401.294" font-size="9.9" fill="#33424F" text-anchor="middle">     store top=end（bump）</text>
+  <text x="296.0" y="416.19399999999996" font-size="9.9" fill="#33424F" text-anchor="middle">由解释器 _new、C1 tlab_allocate 调用</text>
+  <text x="296.0" y="431.094" font-size="9.9" fill="#33424F" text-anchor="middle">G1 / ZGC / Shenandoah 都不覆盖此 fast path</text>
+  <rect x="56" y="480" width="480" height="140" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="296.0" y="531.394" font-size="11.7" fill="#16232E" text-anchor="middle" font-weight="600">C2：BarrierSetC2::obj_allocate 的理想图</text>
+  <text x="296.0" y="550.394" font-size="9.9" fill="#33424F" text-anchor="middle">LoadP tlab_top → AddP new_top → CmpP new_top, tlab_end</text>
+  <text x="296.0" y="565.294" font-size="9.9" fill="#33424F" text-anchor="middle">→ Bool ge → If → prefetch_allocation → StoreP tlab_top</text>
+  <text x="296.0" y="580.194" font-size="9.9" fill="#33424F" text-anchor="middle">用 &gt;= 判满，汇编用 above (&gt;), 语义等价（top 永不超过 end）</text>
+  <rect x="568" y="100" width="516" height="540" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="586" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 裸内存怎么变成可解析对象（解释器 _new 顺序）</text>
+  <rect x="588" y="144" width="476" height="112" rx="9" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="604" y="170" font-size="11.8" fill="#16232E" text-anchor="start" font-weight="700">1. bump 出对象地址</text>
+  <text x="604" y="192" font-size="10.0" fill="#33424F" text-anchor="start">只有 _top 前移，这段内存还是裸字节；GC 还不能把它当对象</text>
+  <path d="M 826 256 L 826 266" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="588" y="270" width="476" height="112" rx="9" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="604" y="296" font-size="11.8" fill="#16232E" text-anchor="start" font-weight="700">2. 零化对象体</text>
+  <text x="604" y="318" font-size="10.0" fill="#33424F" text-anchor="start">ZeroTLAB=true：整块 TLAB 已在 refill 时清零，直接跳到写头</text>
+  <text x="604" y="335" font-size="10.0" fill="#33424F" text-anchor="start">否则循环把对象最后一个 8 字节写 0（最小重写）</text>
+  <path d="M 826 382 L 826 392" stroke="#2B3A47" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+  <rect x="588" y="396" width="476" height="112" rx="9" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="604" y="422" font-size="11.8" fill="#16232E" text-anchor="start" font-weight="700">3. 最后写 header（release）</text>
+  <text x="604" y="444" font-size="10.0" fill="#33424F" text-anchor="start">宽头：markWord::prototype + 清 klass gap + store_klass</text>
+  <text x="604" y="461" font-size="10.0" fill="#33424F" text-anchor="start">紧凑头：load Klass::prototype_header 单字 release 写入 mark 槽</text>
+  <text x="604" y="478" font-size="10.0" fill="#33424F" text-anchor="start">header 可见的时刻 = 对象对并发 GC 可解析的时刻</text>
+  <text x="604" y="552" font-size="10.2" fill="#8F2D2D" text-anchor="start" font-weight="600">若 GC 撞见半初始化对象，说明发布顺序或 TLAB parsability 出了问题；</text>
+  <text x="604" y="574" font-size="10.2" fill="#4E5D69" text-anchor="start">TLAB 退役时再由 filler 把 [top, hard_end) 填成对象，整段才完全可遍历。</text>
+  <rect x="36" y="658" width="1048" height="166" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="688" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">③ 分配预取的三种 style 与安全垫</text>
+  <rect x="56" y="700" width="244" height="108" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="178.0" y="735.298" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">Style 1：每次分配</text>
+  <text x="178.0" y="754.298" font-size="9.9" fill="#33424F" text-anchor="middle">无条件发 lines 条 prefetch</text>
+  <text x="178.0" y="769.198" font-size="9.9" fill="#33424F" text-anchor="middle">new_top + i*step</text>
+  <text x="178.0" y="784.098" font-size="9.9" fill="#33424F" text-anchor="middle">成本恒定，代码最简单</text>
+  <rect x="316" y="700" width="244" height="108" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="438.0" y="735.298" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">Style 2：水位线门控</text>
+  <text x="438.0" y="754.298" font-size="9.9" fill="#33424F" text-anchor="middle">比较 new_top &gt; _pf_top？</text>
+  <text x="438.0" y="769.198" font-size="9.9" fill="#33424F" text-anchor="middle">越过才 prefetch 并推进 _pf_top</text>
+  <text x="438.0" y="784.098" font-size="9.9" fill="#33424F" text-anchor="middle">x86 Core distance=384</text>
+  <rect x="576" y="700" width="244" height="108" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="698.0" y="735.298" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">Style 3：逐 cache line</text>
+  <text x="698.0" y="754.298" font-size="9.9" fill="#33424F" text-anchor="middle">地址对齐到 line</text>
+  <text x="698.0" y="769.198" font-size="9.9" fill="#33424F" text-anchor="middle">每 line 一条 prefetch</text>
+  <text x="698.0" y="784.098" font-size="9.9" fill="#33424F" text-anchor="middle">常来自硬件/SPARC 设计假设</text>
+  <rect x="836" y="700" width="228" height="108" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="950.0" y="735.684" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">安全垫</text>
+  <text x="950.0" y="754.684" font-size="9.6" fill="#33424F" text-anchor="middle">_reserve_for_allocation_prefetch</text>
+  <text x="950.0" y="769.284" font-size="9.6" fill="#33424F" text-anchor="middle">= (Distance + StepSize*lines)/WordSize</text>
+  <text x="950.0" y="783.884" font-size="9.6" fill="#33424F" text-anchor="middle">与 lab_alignment_reserve 取 MAX2</text>
+  <text x="34" y="834" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

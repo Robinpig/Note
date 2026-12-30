@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="730" viewBox="0 0 1120 730" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="45" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="730" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">选对工具再测量：JMH、JFR、async-profiler、Arthas 各自解决不同问题</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">JMH 是开发期的微基准仪器，不是线上诊断工具，也不是服务级压测工具</text>
+  <rect x="60" y="116" width="240" height="96" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="180.0" y="152.67999999999998" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">你要回答什么问题？</text>
+  <text x="180.0" y="171.67999999999998" font-size="10.8" fill="#33424F" text-anchor="middle">性能问题先分类</text>
+  <text x="180.0" y="187.48" font-size="10.8" fill="#33424F" text-anchor="middle">再选择观测手段</text>
+  <path d="M304 164 H 340" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="344" y="112" width="230" height="104" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="459.0" y="144.696" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">某个方法/数据结构
+有多快？</text>
+  <text x="459.0" y="163.696" font-size="10.6" fill="#33424F" text-anchor="middle">开发期、需要可复现</text>
+  <text x="459.0" y="179.296" font-size="10.6" fill="#33424F" text-anchor="middle">需要误差区间</text>
+  <text x="459.0" y="194.896" font-size="10.6" fill="#33424F" text-anchor="middle">→ JMH</text>
+  <path d="M578 164 H 592" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="596" y="112" width="230" height="104" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="711.0" y="144.696" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">线上为什么慢？</text>
+  <text x="711.0" y="163.696" font-size="10.6" fill="#33424F" text-anchor="middle">GC、锁、IO、分配</text>
+  <text x="711.0" y="179.296" font-size="10.6" fill="#33424F" text-anchor="middle">持续低开销事件</text>
+  <text x="711.0" y="194.896" font-size="10.6" fill="#33424F" text-anchor="middle">→ JFR</text>
+  <path d="M830 164 H 844" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="848" y="112" width="212" height="104" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="954.0" y="144.696" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">CPU 热在哪？</text>
+  <text x="954.0" y="163.696" font-size="10.6" fill="#33424F" text-anchor="middle">分钟级采样火焰图</text>
+  <text x="954.0" y="179.296" font-size="10.6" fill="#33424F" text-anchor="middle">按线程/栈归因</text>
+  <text x="954.0" y="194.896" font-size="10.6" fill="#33424F" text-anchor="middle">→ async-profiler</text>
+  <rect x="60" y="246" width="1000" height="170" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="276" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">JMH 标准工作流</text>
+  <rect x="84" y="286" width="180" height="108" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="174.0" y="321.468" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">1. 写基准</text>
+  <text x="174.0" y="340.468" font-size="10.0" fill="#33424F" text-anchor="middle">@Benchmark + @State</text>
+  <text x="174.0" y="355.468" font-size="10.0" fill="#33424F" text-anchor="middle">@Param 扫描规模</text>
+  <text x="174.0" y="370.468" font-size="10.0" fill="#33424F" text-anchor="middle">@Setup 准备数据</text>
+  <path d="M266 340 H 282" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="286" y="286" width="180" height="108" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="376.0" y="321.468" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">2. 选模式</text>
+  <text x="376.0" y="340.468" font-size="10.0" fill="#33424F" text-anchor="middle">吞吐 → Throughput</text>
+  <text x="376.0" y="355.468" font-size="10.0" fill="#33424F" text-anchor="middle">均值 → AverageTime</text>
+  <text x="376.0" y="370.468" font-size="10.0" fill="#33424F" text-anchor="middle">尾延迟 → SampleTime</text>
+  <path d="M468 340 H 484" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="488" y="286" width="180" height="108" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="578.0" y="321.468" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">3. 定 fork</text>
+  <text x="578.0" y="340.468" font-size="10.0" fill="#33424F" text-anchor="middle">默认 5 forks</text>
+  <text x="578.0" y="355.468" font-size="10.0" fill="#33424F" text-anchor="middle">每 fork 全新 JVM</text>
+  <text x="578.0" y="370.468" font-size="10.0" fill="#33424F" text-anchor="middle">@Fork(2~5) 保可复现</text>
+  <path d="M670 340 H 686" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="690" y="286" width="180" height="108" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="780.0" y="321.468" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">4. 看收敛</text>
+  <text x="780.0" y="340.468" font-size="10.0" fill="#33424F" text-anchor="middle">-v EXTRA 看每轮</text>
+  <text x="780.0" y="355.468" font-size="10.0" fill="#33424F" text-anchor="middle">预热末轮 ≈ 测量轮</text>
+  <text x="780.0" y="370.468" font-size="10.0" fill="#33424F" text-anchor="middle">否则加预热</text>
+  <path d="M872 340 H 888" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="892" y="286" width="180" height="108" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="982.0" y="321.468" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">5. 报结果</text>
+  <text x="982.0" y="340.468" font-size="10.0" fill="#33424F" text-anchor="middle">带 ±(99.9%) 区间</text>
+  <text x="982.0" y="355.468" font-size="10.0" fill="#33424F" text-anchor="middle">带 JDK/CPU/版本</text>
+  <text x="982.0" y="370.468" font-size="10.0" fill="#33424F" text-anchor="middle">带配置可复现</text>
+  <rect x="60" y="438" width="480" height="186" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="468" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">常用命令</text>
+  <text x="82" y="498" font-size="10.9" fill="#33424F" text-anchor="start">mvn archetype:generate -DarchetypeVersion=1.37 ...</text>
+  <text x="82" y="520" font-size="10.9" fill="#33424F" text-anchor="start">java -jar target/benchmarks.jar MyBenchmark.sum</text>
+  <text x="82" y="542" font-size="10.9" fill="#33424F" text-anchor="start">java -jar target/benchmarks.jar -f 2 -wi 5 -i 5</text>
+  <text x="82" y="564" font-size="10.9" fill="#33424F" text-anchor="start">java -jar target/benchmarks.jar -p size=1024</text>
+  <text x="82" y="586" font-size="10.9" fill="#33424F" text-anchor="start">java -jar target/benchmarks.jar -prof stack</text>
+  <text x="82" y="608" font-size="10.9" fill="#33424F" text-anchor="start">java -jar test/micro/benchmarks.jar -l</text>
+  <rect x="560" y="438" width="500" height="186" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="578" y="468" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">最容易把结论跑废的六件事</text>
+  <text x="584" y="498" font-size="11.2" fill="#33424F" text-anchor="start">① @Fork(0) 或只跑 1 次就下结论：JIT/堆状态未隔离</text>
+  <text x="584" y="520" font-size="11.2" fill="#33424F" text-anchor="start">② 结果没人消费：JIT 把整段计算 DCE 掉</text>
+  <text x="584" y="542" font-size="11.2" fill="#33424F" text-anchor="start">③ 只测冷启动却用 AverageTime 不看预热收敛</text>
+  <text x="584" y="564" font-size="11.2" fill="#33424F" text-anchor="start">④ 用 AverageTime 推断 P99：必须改用 SampleTime</text>
+  <text x="584" y="586" font-size="11.2" fill="#33424F" text-anchor="start">⑤ 带着 profiler / debug / 共享机器噪声测正式结果</text>
+  <text x="584" y="608" font-size="11.2" fill="#33424F" text-anchor="start">⑥ 拿 JMH 做服务端端到端压测：口径与负载都不对</text>
+  <text x="34" y="714" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JMH 1.37 · OpenJDK jmh 为准。</text>
+</svg>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="34" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="720" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Serial Full GC：标记—计算新址—调整引用—压缩，四相位都在安全点内</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">SerialFullGC::invoke_at_safepoint：先保存老年代 used region，再把活着的东西整体推向堆的低地址端</text>
+  <rect x="60" y="112" width="1000" height="70" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="135.48" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">SerialFullGC::invoke_at_safepoint(clear_all_softrefs)</text>
+  <text x="560.0" y="154.48" font-size="11.0" fill="#33424F" text-anchor="middle">save_used_region() → allocate_stacks()（借 to-space 尾部当 preserved marks）</text>
+  <text x="560.0" y="170.48" font-size="11.0" fill="#33424F" text-anchor="middle">phase1_mark → Compacter → restore_marks → maintain_old_to_young_invariant</text>
+  <rect x="60" y="214" width="235" height="206" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="177.5" y="282.48" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">Phase 1 · Mark</text>
+  <text x="177.5" y="301.48" font-size="10.6" fill="#33424F" text-anchor="middle">phase1_mark</text>
+  <text x="177.5" y="317.08000000000004" font-size="10.6" fill="#33424F" text-anchor="middle">process_roots：线程栈/CLD/OopStorage</text>
+  <text x="177.5" y="332.68" font-size="10.6" fill="#33424F" text-anchor="middle">ReferenceProcessor + WeakProcessor</text>
+  <text x="177.5" y="348.28000000000003" font-size="10.6" fill="#33424F" text-anchor="middle">ClassUnloading：卸载类、清 CodeCache</text>
+  <text x="177.5" y="363.88" font-size="10.6" fill="#33424F" text-anchor="middle">大型 objArray 分块压栈避免爆栈</text>
+  <path d="M298 317 H 312" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="315" y="214" width="235" height="206" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="432.5" y="282.48" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">Phase 2 · New Addr</text>
+  <text x="432.5" y="301.48" font-size="10.6" fill="#33424F" text-anchor="middle">phase2_calculate_new_addr</text>
+  <text x="432.5" y="317.08000000000004" font-size="10.6" fill="#33424F" text-anchor="middle">压缩顺序：old → eden → from</text>
+  <text x="432.5" y="332.68" font-size="10.6" fill="#33424F" text-anchor="middle">（若晋升失败再加 to）</text>
+  <text x="432.5" y="348.28000000000003" font-size="10.6" fill="#33424F" text-anchor="middle">DeadSpacer：老年代允许底部留 5% 空洞</text>
+  <text x="432.5" y="363.88" font-size="10.6" fill="#33424F" text-anchor="middle">每 4 次 Full GC 强制完全压缩</text>
+  <path d="M553 317 H 567" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="570" y="214" width="235" height="206" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="687.5" y="274.68" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">Phase 3 · Adjust</text>
+  <text x="687.5" y="293.68" font-size="10.6" fill="#33424F" text-anchor="middle">phase3_adjust_pointers</text>
+  <text x="687.5" y="309.28000000000003" font-size="10.6" fill="#33424F" text-anchor="middle">process_roots(SO_AllCodeCache) 改根</text>
+  <text x="687.5" y="324.88" font-size="10.6" fill="#33424F" text-anchor="middle">WeakProcessor 改弱引用</text>
+  <text x="687.5" y="340.48" font-size="10.6" fill="#33424F" text-anchor="middle">adjust_marks() + oop_iterate</text>
+  <text x="687.5" y="356.08" font-size="10.6" fill="#33424F" text-anchor="middle">改对象内引用</text>
+  <text x="687.5" y="371.68" font-size="10.6" fill="#33424F" text-anchor="middle">之后 DerivedPointerTable 停止新增</text>
+  <path d="M808 317 H 822" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="825" y="214" width="235" height="206" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="942.5" y="282.48" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">Phase 4 · Compact</text>
+  <text x="942.5" y="301.48" font-size="10.6" fill="#33424F" text-anchor="middle">phase4_compact</text>
+  <text x="942.5" y="317.08000000000004" font-size="10.6" fill="#33424F" text-anchor="middle">aligned_conjoint_words 搬对象</text>
+  <text x="942.5" y="332.68" font-size="10.6" fill="#33424F" text-anchor="middle">新地址初始化 markWord</text>
+  <text x="942.5" y="348.28000000000003" font-size="10.6" fill="#33424F" text-anchor="middle">restore_marks() 恢复 hash/锁记录</text>
+  <text x="942.5" y="363.88" font-size="10.6" fill="#33424F" text-anchor="middle">deallocate_stacks() 归还 scratch</text>
+  <rect x="60" y="456" width="1000" height="84" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="84" y="486" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">压缩方向</text>
+  <path d="M190 481 H 956" stroke="#8F2D2D" stroke-width="2.4" fill="none" marker-end="url(#ar)"/>
+  <text x="1030" y="486" font-size="11.8" fill="#8F2D2D" text-anchor="end" font-weight="600">低地址</text>
+  <text x="196" y="516" font-size="11.8" fill="#33424F" text-anchor="start">老年代先填满 → eden → from；只有晋升失败留下的 to-space 活对象参与第 4 段。DeadSpacer 只在老年代底部保留垃圾，避免每轮都搬大前缀。</text>
+  <rect x="60" y="564" width="1000" height="116" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="594" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">压缩之后：恢复 old→young 卡表不变式</text>
+  <text x="84" y="610" font-size="11.9" fill="#33424F" text-anchor="start">is_young_gen_empty() 为真（年轻代全空）：clear_MemRegion(old.prev_used_region())，老年代卡表可以全清</text>
+  <text x="84" y="635" font-size="11.9" fill="#33424F" text-anchor="start">否则：清掉收缩后不再使用的尾部卡，再把 old.used_region() 全部标脏（保守保证不遗漏任何 old→young 指针）</text>
+  <text x="84" y="660" font-size="11.9" fill="#33424F" text-anchor="start">随后 old/young compute_new_size()、清 CLD、MetaspaceGC::compute_new_size()、更新晋升均值，回到 mutator</text>
+  <text x="34" y="704" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

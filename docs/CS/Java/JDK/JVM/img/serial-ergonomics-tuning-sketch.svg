@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="700" viewBox="0 0 1120 700" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="35" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="700" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Serial 的自适应与调优：代大小只在 Full GC 后调整，小堆是它的主场</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">没有复杂的并行策略，所有旋钮都围绕两条线：年轻代复制频率、老年代晋升失败概率</text>
+  <rect x="60" y="110" width="480" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="140" font-size="14.4" fill="#16232E" text-anchor="start" font-weight="700">代大小计算（JDK 25 默认值）</text>
+  <text x="84" y="152" font-size="12.8" fill="#16232E" text-anchor="start" font-weight="700">年轻代：NewRatio = 2（old : young）</text>
+  <text x="84" y="176" font-size="11.7" fill="#33424F" text-anchor="start">desired_new = old.capacity() / NewRatio，再 clamp 到 [NewSize, MaxNewSize]</text>
+  <text x="84" y="200" font-size="12.8" fill="#16232E" text-anchor="start" font-weight="700">Eden 与 Survivor：SurvivorRatio = 8（eden : 单个 survivor）</text>
+  <text x="84" y="224" font-size="11.7" fill="#33424F" text-anchor="start">年轻代总空间 = Eden + 2 × Survivor；默认约 8:1:1，且受 MinSurvivorRatio 保护</text>
+  <text x="84" y="252" font-size="12.8" fill="#16232E" text-anchor="start" font-weight="700">老年代：OldSize 初始大小，MaxOldSize 为预留上限</text>
+  <text x="84" y="276" font-size="11.6" fill="#33424F" text-anchor="start">初始化时固定切分：young_rs = first_part(MaxNewSize) / old_rs = last_part(MaxNewSize)</text>
+  <line x1="84" y1="294" x2="516" y2="294" stroke="#D2D8DD" stroke-width="1.2"/>
+  <text x="84" y="320" font-size="12.8" fill="#16232E" text-anchor="start" font-weight="700">调整时机</text>
+  <text x="84" y="344" font-size="11.7" fill="#33424F" text-anchor="start">• Young GC 成功：只调年轻代（compute_new_size），不动老年代</text>
+  <text x="84" y="368" font-size="11.7" fill="#33424F" text-anchor="start">• Full GC 之后：old 与 young 都按 Min/MaxHeapFreeRatio 伸缩</text>
+  <text x="84" y="392" font-size="11.7" fill="#33424F" text-anchor="start">• MinHeapFreeRatio=40，MaxHeapFreeRatio=70，ShrinkHeapInSteps=true</text>
+  <text x="84" y="416" font-size="11.7" fill="#33424F" text-anchor="start">• 扩张/收缩步长受 MinHeapDeltaBytes=128K 限制，避免抖动</text>
+  <rect x="560" y="110" width="500" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="578" y="140" font-size="14.4" fill="#16232E" text-anchor="start" font-weight="700">常用开关与默认值</text>
+  <text x="584" y="148" font-size="11.9" fill="#16232E" text-anchor="start" font-weight="700">UseSerialGC = false</text>
+  <text x="584" y="166" font-size="10.8" fill="#33424F" text-anchor="start">JDK 25 默认 G1；显式开启后 young+old 都用 Serial</text>
+  <text x="584" y="189" font-size="11.9" fill="#16232E" text-anchor="start" font-weight="700">PretenureSizeThreshold = 0</text>
+  <text x="584" y="207" font-size="10.8" fill="#33424F" text-anchor="start">字节；0 表示不按大小直接预晋升，&gt;0 时 young 拒绝接收</text>
+  <text x="584" y="230" font-size="11.9" fill="#16232E" text-anchor="start" font-weight="700">TargetSurvivorRatio = 50</text>
+  <text x="584" y="248" font-size="10.8" fill="#33424F" text-anchor="start">期望 survivor 占用一半容量，用于 AgeTable 算新阈值</text>
+  <text x="584" y="271" font-size="11.9" fill="#16232E" text-anchor="start" font-weight="700">MaxTenuringThreshold = 15 / Initial = 7</text>
+  <text x="584" y="289" font-size="10.8" fill="#33424F" text-anchor="start">对象年龄上限与初始晋升阈值</text>
+  <text x="584" y="312" font-size="11.9" fill="#16232E" text-anchor="start" font-weight="700">MarkSweepDeadRatio = 5</text>
+  <text x="584" y="330" font-size="10.8" fill="#33424F" text-anchor="start">老年代底部最多留 5% 垃圾，跳过前缀搬运</text>
+  <text x="584" y="353" font-size="11.9" fill="#16232E" text-anchor="start" font-weight="700">MarkSweepAlwaysCompactCount = 4</text>
+  <text x="584" y="371" font-size="10.8" fill="#33424F" text-anchor="start">每 4 次 Full GC 强制一次完全压缩</text>
+  <text x="584" y="394" font-size="11.9" fill="#16232E" text-anchor="start" font-weight="700">ShrinkHeapInSteps = true</text>
+  <text x="584" y="412" font-size="10.8" fill="#33424F" text-anchor="start">默认分步收缩；false 则 Full GC 一次缩到位</text>
+  <rect x="60" y="462" width="480" height="168" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="492" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">怎么观察 Serial</text>
+  <text x="84" y="502" font-size="11.8" fill="#33424F" text-anchor="start">• -Xlog:gc：看 Pause Young / Pause Full 与前后各代容量</text>
+  <text x="84" y="528" font-size="11.8" fill="#33424F" text-anchor="start">• -Xlog:gc+age=trace：看每次 Young GC 的年龄分布与新阈值</text>
+  <text x="84" y="554" font-size="11.8" fill="#33424F" text-anchor="start">• -Xlog:gc+promotion=debug：定位晋升失败的对象大小与原因</text>
+  <text x="84" y="580" font-size="11.8" fill="#33424F" text-anchor="start">• -Xlog:gc+ergo=debug：看代大小调整与阈值推导细节</text>
+  <text x="84" y="606" font-size="11.8" fill="#33424F" text-anchor="start">• jstat -gc / GC.heap_info：看 Eden/Survivor/Old 实际容量与占用</text>
+  <rect x="560" y="462" width="500" height="168" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="578" y="492" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">什么时候选 Serial</text>
+  <text x="584" y="502" font-size="11.8" fill="#33424F" text-anchor="start">✓ 单核 / 小内存容器 / 客户端进程：线程少，暂停短，内存开销最低</text>
+  <text x="584" y="528" font-size="11.8" fill="#33424F" text-anchor="start">✓ 对吞吐要求不高的批处理、工具进程、短生命周期任务</text>
+  <text x="584" y="554" font-size="11.8" fill="#33424F" text-anchor="start">✗ 多核大堆在线服务：单线程搬运会成为瓶颈，应换 G1 / Parallel</text>
+  <text x="584" y="580" font-size="11.8" fill="#33424F" text-anchor="start">✗ 延迟敏感且堆较大：一次 Full GC 的压缩停顿无法分摊到并发阶段</text>
+  <text x="584" y="606" font-size="11.8" fill="#33424F" text-anchor="start">经验线：堆小于一两百 MB、CPU 核数很少时，Serial 往往最省心</text>
+  <text x="34" y="684" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

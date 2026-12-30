@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="601" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">零拷贝数据路径：让 CPU 不再搬数据</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜数据拷贝从 4 次降到 2 次 DMA，甚至只剩引用；核心手段是页缓存引用、页 pin 与交给网卡/磁盘 DMA</text>
+<rect x="34" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#A93226"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 传统 read + write</text>
+<text x="52" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">路径：磁盘 → 页缓存 → 用户缓冲 →</text>
+<text x="52" y="182.2" font-size="13.8" fill="#1E2A35" text-anchor="start">      socket 发送缓冲 → 网卡</text>
+<text x="52" y="204.4" font-size="13.8" fill="#1E2A35" text-anchor="start">计数（一次文件发送）：</text>
+<text x="52" y="226.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  DMA×2：磁盘→页缓存、网卡发送</text>
+<text x="52" y="248.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  CPU copy×2：页缓存→用户、用户→skb</text>
+<text x="52" y="271" font-size="13.8" fill="#1E2A35" text-anchor="start">  系统调用切换×4（read/write 各 2）</text>
+<text x="52" y="293.2" font-size="13.8" fill="#1E2A35" text-anchor="start">问题：</text>
+<text x="52" y="315.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  大文件传输把内存带宽和 CPU 占满</text>
+<text x="52" y="337.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  小包场景系统调用与切换占比高</text>
+<text x="52" y="359.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  页缓存明明已有数据，还要绕用户态</text>
+<text x="52" y="382" font-size="13.8" fill="#1E2A35" text-anchor="start">适用：需要用户态加工数据时，</text>
+<text x="52" y="404.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  read+write 仍是最直接的模型</text>
+<rect x="418" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 减少拷贝的三板斧</text>
+<text x="436" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">mmap + write：</text>
+<text x="436" y="182.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  省掉 页缓存→用户 一次 CPU copy</text>
+<text x="436" y="204.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  但缺页成本、TLB、信号(SIGBUS)要管</text>
+<text x="436" y="226.6" font-size="13.8" fill="#1E2A35" text-anchor="start">sendfile(out_fd, in_fd, ..., count)：</text>
+<text x="436" y="248.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  页缓存页直接挂进 socket 发送队列</text>
+<text x="436" y="271" font-size="13.8" fill="#1E2A35" text-anchor="start">  无 CPU copy；仅内核态一次切换</text>
+<text x="436" y="293.2" font-size="13.8" fill="#1E2A35" text-anchor="start">splice(src/dst 至少一方是 pipe)：</text>
+<text x="436" y="315.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  在 pipe_buffer 之间移动页引用</text>
+<text x="436" y="337.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  支持文件↔socket↔pipe 任意接力</text>
+<text x="436" y="359.8" font-size="13.8" fill="#1E2A35" text-anchor="start">tee：复制 pipe 中的引用（不消费）</text>
+<text x="436" y="382" font-size="13.8" fill="#1E2A35" text-anchor="start">vmsplice：把用户页映射进 pipe</text>
+<rect x="802" y="96" width="364" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 硬件卸载与用户态零拷贝</text>
+<text x="820" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">MSG_ZEROCOPY（TCP/UDP）：</text>
+<text x="820" y="182.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  SO_ZEROCOPY + sendmsg(MSG_ZEROCOPY)</text>
+<text x="820" y="204.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  用户页经 GUP pin 后交给 skb / NIC</text>
+<text x="820" y="226.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  完成通知走 errqueue（需用户处理通知）</text>
+<text x="820" y="248.8" font-size="13.8" fill="#1E2A35" text-anchor="start">AF_XDP：</text>
+<text x="820" y="271" font-size="13.8" fill="#1E2A35" text-anchor="start">  用户态 UMEM + XDP 帧环形队列，</text>
+<text x="820" y="293.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  NIC 直接读写用户内存（零拷贝包处理）</text>
+<text x="820" y="315.4" font-size="13.8" fill="#1E2A35" text-anchor="start">PACKET_MMAP（tpacket ring）：</text>
+<text x="820" y="337.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  抓包/发包共享 mmap 环形帧</text>
+<text x="820" y="359.8" font-size="13.8" fill="#1E2A35" text-anchor="start">io_uring：</text>
+<text x="820" y="382" font-size="13.8" fill="#1E2A35" text-anchor="start">  SQ/CQ 共享环 + sendfile/read/write 提交</text>
+<text x="820" y="404.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  减少 syscall，但数据拷贝语义仍取决于 op</text>
+<rect x="34" y="536" width="1132" height="188" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="568" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">读图要点</text>
+<text x="54" y="598" font-size="15" fill="#1E2A35" text-anchor="start">• 零拷贝不是“没有拷贝”：磁盘/网卡与内存之间的 DMA 仍要搬数据，省掉的是 CPU 在缓冲区间做的拷贝</text>
+<text x="54" y="626" font-size="15" fill="#1E2A35" text-anchor="start">• 页缓存引用（sendfile/splice）依赖页不被提前释放：pipe_buffer 引用计数 + page cache 锁；写者改文件会触发 COW/回写</text>
+<text x="54" y="654" font-size="15" fill="#1E2A35" text-anchor="start">• 用户页交给设备（MSG_ZEROCOPY/AF_XDP/GUP）要 pin 住页：期间不能换出/迁移，长期 pin 会让内存回收与 CMA/THP 受阻</text>
+<text x="54" y="682" font-size="15" fill="#1E2A35" text-anchor="start">• sendfile 到 socket 时数据由 TCP 层按 MSS 切 skb 引用；splice 文件→socket 是同一机制的不同入口</text>
+<text x="54" y="706" font-size="14.8" fill="#3E4C59" text-anchor="start">• 选型：文件到网络首选 sendfile/splice；跨进程大块数据用共享内存或 process_vm_writev；包处理选 AF_XDP/PACKET_MMAP</text>
+</svg>

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="590" viewBox="0 0 1000 590" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5621" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5638" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="590" fill="#FDFCF8"/>
+  <rect width="1000" height="590" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">短链服务：发号器写、缓存读、302 跳转</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">读远大于写（约 200:1）：写路径保证短码唯一且短，读路径把跳转压到毫秒级</text>
+
+  <!-- Write path -->
+  <text x="50" y="96" font-size="12.5" fill="#44515E">写路径（峰值约 350 QPS）：取号 → 转 62 进制 → 唯一索引落库 → 清缓存</text>
+
+  <rect x="48" y="104" width="168" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="104" width="168" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="132" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">创建请求</text>
+  <text x="132" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">长链 · 别名 · TTL</text>
+  <line x1="217" y1="138" x2="224" y2="138" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="231,138 224,133.5 224,142.5" fill="#2B3A47"/>
+
+  <rect x="232" y="104" width="168" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="232" y="104" width="168" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="316" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">校验与风控</text>
+  <text x="316" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">协议 · 黑名单 · 幂等</text>
+  <line x1="401" y1="138" x2="408" y2="138" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="415,138 408,133.5 408,142.5" fill="#2B3A47"/>
+
+  <rect x="416" y="104" width="168" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="416" y="104" width="168" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="500" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">发号器</text>
+  <text x="500" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">号段 / 雪花</text>
+  <line x1="585" y1="138" x2="592" y2="138" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="599,138 592,133.5 592,142.5" fill="#2B3A47"/>
+
+  <rect x="598" y="104" width="168" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="598" y="104" width="168" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="682" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">转 base62</text>
+  <text x="682" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">7 位短码</text>
+  <line x1="767" y1="138" x2="774" y2="138" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="781,138 774,133.5 774,142.5" fill="#2B3A47"/>
+
+  <rect x="784" y="104" width="168" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="784" y="104" width="168" height="7" rx="3.5" fill="#A83226"/>
+  <text x="868" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">映射存储</text>
+  <text x="868" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">唯一索引兜底</text>
+
+  <!-- Read path -->
+  <text x="50" y="200" font-size="12.5" fill="#44515E">读路径（峰值约 7 万 QPS）：缓存优先，未命中回源，返回 302 跳转</text>
+
+  <rect x="48" y="210" width="214" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="210" width="214" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="155" y="246" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">用户点击短链</text>
+  <text x="155" y="268" font-size="11.5" fill="#55636F" text-anchor="middle">HTTP 请求 /code</text>
+  <line x1="263" y1="244" x2="270" y2="244" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="277,244 270,239.5 270,248.5" fill="#2B3A47"/>
+
+  <rect x="278" y="210" width="214" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="278" y="210" width="214" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="385" y="246" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">多级缓存</text>
+  <text x="385" y="268" font-size="11.5" fill="#55636F" text-anchor="middle">本地 → Redis → 回源</text>
+  <line x1="493" y1="244" x2="500" y2="244" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="507,244 500,239.5 500,248.5" fill="#2B3A47"/>
+
+  <rect x="508" y="210" width="214" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="508" y="210" width="214" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="615" y="246" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">映射存储</text>
+  <text x="615" y="268" font-size="11.5" fill="#55636F" text-anchor="middle">未命中回源并回填</text>
+  <line x1="723" y1="244" x2="730" y2="244" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="737,244 730,239.5 730,248.5" fill="#2B3A47"/>
+
+  <rect x="738" y="210" width="214" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="738" y="210" width="214" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="845" y="246" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">302 跳转</text>
+  <text x="845" y="268" font-size="11.5" fill="#55636F" text-anchor="middle">Location 响应头</text>
+
+  <!-- Cards -->
+  <rect x="40" y="318" width="446" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="318" width="446" height="8" rx="4" fill="#2F5F8F"/>
+  <text x="60" y="358" font-size="15.5" fill="#16232E" font-weight="700">防穿透、热点与可用性</text>
+  <text x="60" y="386" font-size="12.5" fill="#2B3A47">· 布隆过滤器 + 空值缓存，挡住扫号段的无效查询</text>
+  <text x="60" y="410" font-size="12.5" fill="#2B3A47">· 爆款短码：本地缓存 + CDN 边缘直接 302</text>
+  <text x="60" y="434" font-size="12.5" fill="#2B3A47">· 热点 key 复制多分片，读请求不压单点</text>
+  <text x="60" y="458" font-size="12.5" fill="#55636F">· 发号器多节点预取号段，DB 抖动时可降级雪花</text>
+
+  <rect x="514" y="318" width="446" height="150" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="318" width="446" height="8" rx="4" fill="#6B4FA3"/>
+  <text x="534" y="358" font-size="15.5" fill="#16232E" font-weight="700">301 还是 302？自定义短码怎么管</text>
+  <text x="534" y="386" font-size="12.5" fill="#2B3A47">· 301：浏览器与 CDN 长期缓存，统计丢失、目标难改</text>
+  <text x="534" y="410" font-size="12.5" fill="#2B3A47">· 302：每次回源可统计、可改目标、可做风控与封禁</text>
+  <text x="534" y="434" font-size="12.5" fill="#2B3A47">· 自定义 alias：唯一索引抢注 + 敏感词校验</text>
+  <text x="534" y="458" font-size="12.5" fill="#55636F">· 删除或过期：写删除标记 + 清缓存 + 加黑名单</text>
+
+  <!-- Band -->
+  <rect x="40" y="486" width="920" height="48" rx="10" fill="#16232E"/>
+  <text x="500" y="516" font-size="13" fill="#F6F1E4" text-anchor="middle">安全底线：短码不可连续枚举；长链只放行 http/https 并过黑名单；删除或过期立即失效</text>
+</svg>

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="708" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">Linux 网络排障：分层工具与证据链</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">从链路层到应用层自下而上定位：先看网卡与 ARP，再看路由与丢包点，然后端口/连接状态/TLS，最后抓包；每层都有计数器与专用工具</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 链路层与网卡</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">ip link：接口 up/down、MTU、MAC</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">ethtool eth0：Speed/Duplex/Link detected</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">ethtool -S eth0：rx/tx errors、dropped、CRC</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  CRC/物理错误 ≠ 内核丢包（指向线缆/光模块）</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  fifo/rx_dropped 指向 ring buffer 溢出</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">ethtool -g/-l/-i：ring 大小、队列数、驱动</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">ip neigh / arping：ARP 表与免费 ARP</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">tc qdisc netem：模拟延迟丢包构造弱网</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">链路层异常常见：MTU 不匹配（大包通小包不通）、</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  双工协商错、bond/team 成员不一致</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② IP 层与丢包定位</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">ping：三层可达与 RTT；禁 ICMP 时不能判死</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">ip route / ip route get：实际出接口与源地址</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">mtr -rwbzc：逐跳丢包率与延迟分布，</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  看「哪一跳开始丢」而非单次 traceroute</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">tcpdump：-i any -nn -w cap.pcap，</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  应用层问题的最终裁判</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">内核统计：</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  nstat / netstat -s / /proc/net/snmp、snmp6</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  ip -s link 看接口 drop/error 增量</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  dropwatch / perf trace kfree_skb 追踪丢包点</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  conntrack -S：连接跟踪丢包统计</text>
+<text x="436" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">路由/邻居：ip -4/-6 route、ip neigh get</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 传输层与应用层</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">ss -lntup：监听；ss -antp state time-wait</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">ss -tinp：队列、RTT、拥塞窗口、重传计数</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  Recv-Q/Send-Q 堆积 → 应用读得慢或对端不收</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">nc -vz host port：只测 TCP 握手通不通</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">telnet host port：临时端口探测（明文）</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">dig/nslookup：DNS 解析、TTL、权威响应</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">openssl s_client -connect host:443：</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  TLS 握手、证书链、SNI、协议版本</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">curl -w / -v：HTTP 分段耗时、TLS、Header</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">iftop / nethogs：按连接/进程看实时带宽</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">iperf3：排除应用后的纯 TCP/UDP 吞吐基线</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">排障路径与高频坑</text>
+<text x="54" y="608" font-size="15" fill="#1E2A35" text-anchor="start">• 路径：ip link/ethtool → ping 网关/公网 → mtr → dig → nc -vz → ss -tinp → openssl s_client → tcpdump；每步拿到证据再向上走</text>
+<text x="54" y="636" font-size="15" fill="#1E2A35" text-anchor="start">• 端口「连不上」分三种：本机没监听（ss -lntp 无）／防火墙 drop（包到不了，看规则与 conntrack）／防火墙 reject 或服务 backlog 满（RST/丢 SYN）</text>
+<text x="54" y="664" font-size="15" fill="#1E2A35" text-anchor="start">• TIME-WAIT 堆积看 ss -s 与本地端口范围；CLOSE-WAIT 堆积是应用没 close；SYN-RECV 堆积看半连接队列与 syn cookies</text>
+<text x="54" y="692" font-size="15" fill="#1E2A35" text-anchor="start">• 抓包看到重传/乱序/零窗口：重传看 ss 重传计数与丢包点，零窗口看接收端应用；大包不通先查 MTU 与 PMTU 黑洞</text>
+<text x="54" y="716" font-size="14.8" fill="#3E4C59" text-anchor="start">• 容器/虚拟化里注意 netns 与 veth：在正确 netns 执行命令（ip netns exec / nsenter），宿主机看到的 tc/iptables 规则可能不同</text>
+</svg>

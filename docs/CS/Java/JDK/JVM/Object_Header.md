@@ -21,6 +21,20 @@ identity hash、以及指向描述该对象类型的 `Klass`。这几件事挤�
 [TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)，`Klass` 自身的地址空间管理见
 [Metaspace](/docs/CS/Java/JDK/JVM/Metaspace.md)。
 
+## Mental Model
+
+对象头可以拆成“三个同心问题”：**内存里长什么样**、**一个 64 位字里各位怎么复用**、**换一种头布局后哪些约束被牵动**。
+
+| 层次 | 要回答的问题 | 关键机制 | 对应图 |
+| :-- | :-- | :-- | :-- |
+| 布局 | 宽头、紧凑头、数组分别占几字节，字段从哪个偏移起 | `markWord` + `narrowKlass` + klass gap；紧凑头只留 `markWord`；数组再加 4 字节 `length` | 图 1 |
+| 位域 | 一个 markWord 怎么同时装锁、年龄、hash、klass | `lock:2` / `self-fwd:1` / `age:4` / `hash:31` / `klass:22`；`age` 位宽钉死 `MaxTenuringThreshold` | 图 2 |
+| 语义 | 锁膨胀与 GC 标记如何复用低位 | `01` 未锁、`00` 轻量锁、`10` monitor、`11` marked；`must_be_preserved()` | 图 3 |
+| 压缩引用 | 为什么堆有 32GiB 天花板，base/shift 怎么配 | `base + (v << shift)`；四种 `Mode`；`ObjectAlignmentInBytes` | 图 4 |
+| 紧凑头代价 | 为什么开紧凑头会牵动堆上限、OM 表、hash | klass 占高 22 位，转发位只剩 40 位；Klass 编码空间 4GiB | 图 5 |
+
+读本篇时始终区分三个容易混为一谈的长度：**逻辑头长**（mark + klass，宽头 12B / 紧凑头 8B）、**字段起始偏移**（`base_offset`，数组 `length` 也从这里起）、**对象总长**（按 `ObjectAlignmentInBytes` 补齐后的长度）。
+
 ## Version Baseline
 
 > [!NOTE]
@@ -86,6 +100,11 @@ class oopDesc {
 
 因此数组的"头"被定义为 oop 头 + length 字段，`arrayOopDesc::header_size()` 取
 `length_offset_in_bytes() + sizeof(int)`。这也是数组比同 klass 的实例对象天生多 4 字节的原因。
+
+
+![对象头三种布局](./img/objectheader-layout-sketch.svg)
+
+<p style="text-align: center;">图 1. 对象头三种布局：读法是先看三条横向字节条，宽头依次是 markWord 8B、narrowKlass 4B、可能的 klass gap 4B、实例字段与 padding；紧凑头把 klass 塞进 markWord 高 22 位，头部缩到 8B；数组则在 oop 头后多 4B 的 length。再看底部三块，把逻辑头长、字段起始偏移和数组头公式对齐起来。</p>
 
 ## markWord Bit Layouts
 
@@ -172,6 +191,11 @@ bit 2 就能保证转发指针被正确判为"未自转发"，否则 `encode_poi
 4 位 `age` 字段是 `MaxTenuringThreshold` 不能超过 15（16 作为"直接晋升、不再计数"的哨兵值）的根因，这不是
 可调参数而是位宽约束。
 
+
+![markWord 位布局](./img/objectheader-markword-sketch.svg)
+
+<p style="text-align: center;">图 2. markWord 三种位布局：读法是从右往左看低位——lock 2 位、self-fwd 1 位、age 4 位固定在最低 7 位；高位在 64 位宽头下是 unused:22，在紧凑头下换成 klass:22，hash 始终占 31 位（32 位 VM 为 25 位）。下方左边是 age 的 0..15 格子与 MaxTenuringThreshold 上界，右边是 self-fwd 利用对象对齐低位和 lock 两位的复用原因。</p>
+
 ## lock Bits and the Object Monitor State Machine
 
 `lock:2` 这两位既描述锁状态，也被 GC 借用来标记对象是否已被 mark / 转发。文件头注释给出全部编码：
@@ -257,6 +281,11 @@ GC 标记-复制阶段借用同一批低位：`set_marked()` 把 lock 位置为 
 > `01 unlocked → 00 fast-locked → 10 monitor`，膨胀直接进重量级监视器。历史：偏向锁在 JDK 15
 > deprecated 并默认禁用（JEP 374），JDK 18 obsolete（JDK-8256425），此后从源码彻底删除。
 
+
+![lock 位状态机](./img/objectheader-lockbits-sketch.svg)
+
+<p style="text-align: center;">图 3. lock 位状态机与 BasicLock：读法是先看左侧四格——01 未锁、00 轻量锁定、10 重量级 monitor、11 GC marked/forwarded，以及它们之间的加锁、膨胀、释放与 GC 转发路径；再看右侧 monitor 在 UseObjectMonitorTable 开关下的两种存法，以及 BasicLock._metadata 在三种 LockingMode 下的语义。底部强调 JDK 25 已没有 biased 这一档。</p>
+
 ## Compressed Oops
 
 32 位引用压缩（`UseCompressedOops`）让 64 位 VM 里的引用只用 32 位存储，靠全局的 **base** 与 **shift**
@@ -323,6 +352,11 @@ not enforced"**——非 AOT 情况下让 base 保持 null、把堆尽量塞进�
 `runtime/globals.hpp` 声明 `ObjectAlignmentInBytes` 默认 8、`range(8, 256)`。对齐从 8 提到 16，可压缩堆
 上限从 32 GiB 翻到 64 GiB，代价是所有对象占用更多 padding。**这就是压缩指针 32GB 天花板的来源**：
 不是拍脑袋的数字，而是 `2^32` 个对齐格子的自然结果。
+
+
+![压缩 oops 编码](./img/objectheader-compressedoops-sketch.svg)
+
+<p style="text-align: center;">图 4. 压缩 oops 的地址账本：读法是先看上方刻度，narrowOop 是 32 位对齐格索引，可寻址范围 = 2^32 × ObjectAlignmentInBytes，所以默认 8 字节对齐给出 32GiB 天花板；再看左下四种编码模式如何由 base/shift 与堆落点决定；最后看右下 JDK 15 之后不再强制 heap base 对齐 32GiB，以及 AOTCompatibleOopCompression 强制非零 base 的例外。</p>
 
 ## Compact Object Headers (JEP 450 / JEP 519)
 
@@ -479,6 +513,11 @@ Encoding Range 包含），细节见 [Metaspace](/docs/CS/Java/JDK/JVM/Metaspace
 `klass_shift = 42` 这个数字在本篇出现三次——它既是紧凑头里 klass 段的起始位，又是 `FullGCForwarding` 推
 8 TiB 堆上限的 `NumLowBitsNarrow`，是理解"为什么紧凑头会牺牲转发位"的枢纽。
 
+
+![紧凑头三个代价与 narrowKlass 几何](./img/objectheader-compactcosts-sketch.svg)
+
+<p style="text-align: center;">图 5. 紧凑头的三个代价与 narrowKlass 两套几何：读法是先看顶部 klass 占高 22 位后，低 42 位里再扣掉 2 位 lock，只剩 40 位可用作转发指针（约 8TiB 堆上限）；再看中间三张卡——堆上限自动降级、强制 OM 表与压缩类指针、identity hash 与转发抢位；最后看底部宽头 32 位 narrowKlass（32GiB 类空间）与紧凑头 22 位 narrowKlass（4GiB 类空间）的差别。</p>
+
 ## LTS Differences
 
 | LTS | 对象头与压缩指针差异 |
@@ -501,6 +540,12 @@ Encoding Range 包含），细节见 [Metaspace](/docs/CS/Java/JDK/JVM/Metaspace
 
 - [JEP 519: Compact Object Headers](https://openjdk.org/jeps/519)
 - [JEP 450: Compact Object Headers (Experimental)](https://openjdk.org/jeps/450)
+- [JEP 534: Compact Object Headers by Default](https://openjdk.org/jeps/534)
+- [oop.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/oops/oop.hpp)
+- [markWord.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/oops/markWord.hpp)
+- [arrayOop.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/oops/arrayOop.hpp)
+- [compressedOops.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/oops/compressedOops.hpp)
+- [compactKlass.hpp / compressedKlass.hpp (JDK 25)](https://github.com/openjdk/jdk25u/blob/jdk-25.0.5-ga/src/hotspot/share/oops/compressedKlass.hpp)
 - [JDK 25: Compact Object Headers](https://openjdk.org/projects/jdk/25/)
 - [JEP 374: Deprecate and Disable Biased Locking](https://openjdk.org/jeps/374)
 - [JEP 142: Reduce Cache Contention on Specified Fields](https://openjdk.org/jeps/142)

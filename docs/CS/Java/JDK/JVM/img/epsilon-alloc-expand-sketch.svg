@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="672" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.0" fill="#16232E" text-anchor="start" font-weight="700">Epsilon 分配路径：先无锁 par_allocate；失败后拿 Heap_lock 重试，再不够才按整块提交虚拟内存</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">allocate_work(size) 是 mem_allocate 与 allocate_loaded_archive_space 的共同实现；只有“已用 + 请求 ≥ 上限”才返回 null</text>
+  <rect x="36" y="100" width="1048" height="570" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 一次分配的完整分支</text>
+  <rect x="56" y="146" width="458" height="78" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="285.0" y="173.812" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">1. 无锁快路径：_space-&gt;par_allocate(size)</text>
+  <text x="285.0" y="192.812" font-size="9.9" fill="#33424F" text-anchor="middle">多线程对 ContiguousSpace 的 top 做 CAS；成功直接返回该地址</text>
+  <text x="285.0" y="207.71200000000002" font-size="9.9" fill="#33424F" text-anchor="middle">失败 → 进堆锁，说明当前 committed 区可能不够</text>
+  <rect x="536" y="146" width="528" height="78" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="800.0" y="173.812" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">2. MutexLocker ml(Heap_lock) 后再试一次</text>
+  <text x="800.0" y="192.812" font-size="9.9" fill="#33424F" text-anchor="middle">持锁再 par_allocate(size)：可能别的线程已经扩展好了</text>
+  <text x="800.0" y="207.71200000000002" font-size="9.9" fill="#33424F" text-anchor="middle">仍然失败 → 才算扩展决策；成功直接 break 返回</text>
+  <path d="M 286 224 L 286 258" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 800 224 L 800 258" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="262" width="1008" height="74" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="287.812" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">3. 算三个量</text>
+  <text x="560.0" y="306.812" font-size="9.9" fill="#33424F" text-anchor="middle">size_in_bytes = size × HeapWordSize；uncommitted_space = max_capacity() − capacity()</text>
+  <text x="560.0" y="321.712" font-size="9.9" fill="#33424F" text-anchor="middle">unused_space = max_capacity() − used()；want_space = MAX2(size_in_bytes, EpsilonMinHeapExpand=128M)</text>
+  <path d="M 560 336 L 560 366" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="56" y="372" width="312" height="128" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="212.0" y="410.216" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">分支 A：want &lt; uncommitted</text>
+  <text x="212.0" y="429.216" font-size="9.7" fill="#33424F" text-anchor="middle">预留里还有足够未提交空间</text>
+  <text x="212.0" y="443.916" font-size="9.7" fill="#33424F" text-anchor="middle">_virtual_space.expand_by(want_space)</text>
+  <text x="212.0" y="458.616" font-size="9.7" fill="#33424F" text-anchor="middle">按 max(请求, 128M) 批量 commit</text>
+  <text x="212.0" y="473.31600000000003" font-size="9.7" fill="#33424F" text-anchor="middle">避免每次分配都 mmap</text>
+  <path d="M 368 431 L 392 431" stroke="#2B3A47" stroke-width="2.0" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <rect x="396" y="372" width="312" height="128" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="552.0" y="410.216" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">分支 B：size_in_bytes &lt; unused</text>
+  <text x="552.0" y="429.216" font-size="9.7" fill="#33424F" text-anchor="middle">预留不够 want，但总账未满</text>
+  <text x="552.0" y="443.916" font-size="9.7" fill="#33424F" text-anchor="middle">_virtual_space.expand_by(uncommitted_space)</text>
+  <text x="552.0" y="458.616" font-size="9.7" fill="#33424F" text-anchor="middle">剩余未提交空间一次全 commit</text>
+  <text x="552.0" y="473.31600000000003" font-size="9.7" fill="#33424F" text-anchor="middle">接近 Xmx 时常见</text>
+  <path d="M 708 431 L 732 431" stroke="#2B3A47" stroke-width="2.0" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <rect x="736" y="372" width="328" height="128" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="900.0" y="410.216" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">分支 C：否则 return nullptr</text>
+  <text x="900.0" y="429.216" font-size="9.7" fill="#33424F" text-anchor="middle">size_in_bytes &gt;= unused_space</text>
+  <text x="900.0" y="443.916" font-size="9.7" fill="#33424F" text-anchor="middle">即“已用 + 本次请求 &gt;= Xmx”</text>
+  <text x="900.0" y="458.616" font-size="9.7" fill="#33424F" text-anchor="middle">直接交回 HotSpot 通用分配失败路径</text>
+  <text x="900.0" y="473.31600000000003" font-size="9.7" fill="#33424F" text-anchor="middle">→ 抛出 OutOfMemoryError</text>
+  <rect x="56" y="512" width="708" height="64" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="410.0" y="540.284" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">4. 扩展成功后 _space-&gt;set_end(_virtual_space.high())</text>
+  <text x="410.0" y="559.284" font-size="9.6" fill="#33424F" text-anchor="middle">把新提交区段并入 ContiguousSpace，回到循环头部重新 par_allocate(size)；下轮应成功，除非并发又抢光</text>
+  <path d="M 228 512 L 228 470 L 228 442" stroke="#2B3A47" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <rect x="36" y="690" width="1048" height="120" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="720" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 两个容易忽略的行为</text>
+  <text x="56" y="736" font-size="11.1" fill="#16232E" text-anchor="start" font-weight="600">只增不减：allocate_work 只有 expand_by，没有任何 uncommit 路径；committed 与 RSS 单调上升，直到进程退出。</text>
+  <text x="56" y="764" font-size="10.9" fill="#33424F" text-anchor="start">小堆的“瞬间吃满”：EpsilonMinHeapExpand 默认 128M，Xmx=64M 时分支 A 直接不成立，分支 B 一次把剩余全部提交。</text>
+  <text x="56" y="790" font-size="10.3" fill="#4E5D69" text-anchor="start">分配成功后按步长刷 perf/日志：用 compare_set 抢着更新，热路径不加锁；只有越界时一个线程真正去刷新。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

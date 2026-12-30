@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="651" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="21.6" fill="#16232E" text-anchor="start" font-weight="700">对象在堆上的第一段：宽头 mark(8)+klass(4)，紧凑头只剩一个 8 字节 markWord；数组再多 4 字节 length</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">64 位 VM、UseCompressedClassPointers=true；宽头下 12 字节头是否补 4 字节 klass gap，取决于字段对齐</text>
+  <rect x="36" y="100" width="1048" height="420" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 三种布局（按字节画，同色同义；地址从左到右递增）</text>
+  <text x="56" y="170" font-size="12.4" fill="#16232E" text-anchor="start" font-weight="700">宽头（默认）</text>
+  <text x="56" y="190" font-size="10.6" fill="#4E5D69" text-anchor="start">UseCompactObjectHeaders=false</text>
+  <rect x="214" y="142" width="176" height="64" rx="6" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="302.0" y="180" font-size="10.1" fill="#16232E" text-anchor="middle">markWord 8B</text>
+  <rect x="390" y="142" width="88" height="64" rx="6" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="434.0" y="180" font-size="10.1" fill="#16232E" text-anchor="middle">narrowKlass 4B</text>
+  <rect x="478" y="142" width="88" height="64" rx="6" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="522.0" y="180" font-size="10.1" fill="#16232E" text-anchor="middle">gap/对齐 4B</text>
+  <rect x="566" y="142" width="264" height="64" rx="6" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="698.0" y="180" font-size="10.1" fill="#16232E" text-anchor="middle">实例字段 12B</text>
+  <rect x="830" y="142" width="88" height="64" rx="6" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.5" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="874.0" y="180" font-size="10.1" fill="#16232E" text-anchor="middle">padding 4B</text>
+  <line x1="214" y1="206" x2="214" y2="216" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="214" y="230" font-size="9.4" fill="#4E5D69" text-anchor="middle">0</text>
+  <line x1="390" y1="206" x2="390" y2="216" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="390" y="230" font-size="9.4" fill="#4E5D69" text-anchor="middle">8</text>
+  <line x1="478" y1="206" x2="478" y2="216" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="478" y="230" font-size="9.4" fill="#4E5D69" text-anchor="middle">12</text>
+  <line x1="566" y1="206" x2="566" y2="216" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="566" y="230" font-size="9.4" fill="#4E5D69" text-anchor="middle">16</text>
+  <line x1="830" y1="206" x2="830" y2="216" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="830" y="230" font-size="9.4" fill="#4E5D69" text-anchor="middle">28</text>
+  <line x1="918" y1="206" x2="918" y2="216" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="918" y="230" font-size="9.4" fill="#4E5D69" text-anchor="middle">32</text>
+  <text x="930" y="180" font-size="10.2" fill="#33424F" text-anchor="start"></text>
+  <text x="56" y="242" font-size="10.6" fill="#33424F" text-anchor="start">→ 头部逻辑长度 12B；这里 16（头+gap）+12（字段）=28，补 4 字节 padding 得对象总长 32B</text>
+  <text x="56" y="296" font-size="12.4" fill="#16232E" text-anchor="start" font-weight="700">紧凑头（opt-in）</text>
+  <text x="56" y="316" font-size="10.6" fill="#4E5D69" text-anchor="start">UseCompactObjectHeaders=true</text>
+  <rect x="214" y="268" width="176" height="64" rx="6" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="302.0" y="306" font-size="10.1" fill="#16232E" text-anchor="middle">markWord：mark+klass22（8B）</text>
+  <rect x="390" y="268" width="264" height="64" rx="6" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="522.0" y="306" font-size="10.1" fill="#16232E" text-anchor="middle">实例字段 12B（从偏移 8 开始）</text>
+  <rect x="654" y="268" width="88" height="64" rx="6" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.5" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="698.0" y="306" font-size="10.1" fill="#16232E" text-anchor="middle">padding 4B</text>
+  <line x1="214" y1="332" x2="214" y2="342" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="214" y="356" font-size="9.4" fill="#4E5D69" text-anchor="middle">0</text>
+  <line x1="390" y1="332" x2="390" y2="342" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="390" y="356" font-size="9.4" fill="#4E5D69" text-anchor="middle">8</text>
+  <line x1="654" y1="332" x2="654" y2="342" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="654" y="356" font-size="9.4" fill="#4E5D69" text-anchor="middle">20</text>
+  <line x1="742" y1="332" x2="742" y2="342" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="742" y="356" font-size="9.4" fill="#4E5D69" text-anchor="middle">24</text>
+  <text x="754" y="306" font-size="10.2" fill="#33424F" text-anchor="start"></text>
+  <text x="56" y="370" font-size="10.6" fill="#33424F" text-anchor="start">→ header_size()=sizeof(markWord)/HeapWordSize=1 word=8B；同一对象比宽头少 8B</text>
+  <text x="56" y="420" font-size="12.4" fill="#16232E" text-anchor="start" font-weight="700">数组对象</text>
+  <text x="56" y="440" font-size="10.6" fill="#4E5D69" text-anchor="start">arrayOopDesc 在 oop 头后紧跟 int length</text>
+  <rect x="214" y="392" width="352" height="64" rx="6" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="390.0" y="430" font-size="10.1" fill="#16232E" text-anchor="middle">oop 头 16B（mark+klass+gap）</text>
+  <rect x="566" y="392" width="88" height="64" rx="6" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="610.0" y="430" font-size="10.1" fill="#16232E" text-anchor="middle">length 4B</text>
+  <rect x="654" y="392" width="176" height="64" rx="6" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="742.0" y="430" font-size="10.1" fill="#16232E" text-anchor="middle">元素区 8B</text>
+  <rect x="830" y="392" width="88" height="64" rx="6" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.5" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="874.0" y="430" font-size="10.1" fill="#16232E" text-anchor="middle">padding 4B</text>
+  <line x1="214" y1="456" x2="214" y2="466" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="214" y="480" font-size="9.4" fill="#4E5D69" text-anchor="middle">0</text>
+  <line x1="566" y1="456" x2="566" y2="466" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="566" y="480" font-size="9.4" fill="#4E5D69" text-anchor="middle">16</text>
+  <line x1="654" y1="456" x2="654" y2="466" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="654" y="480" font-size="9.4" fill="#4E5D69" text-anchor="middle">20</text>
+  <line x1="830" y1="456" x2="830" y2="466" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="830" y="480" font-size="9.4" fill="#4E5D69" text-anchor="middle">28</text>
+  <line x1="918" y1="456" x2="918" y2="466" stroke="#6B7A86" stroke-width="1.2"/>
+  <text x="918" y="480" font-size="9.4" fill="#4E5D69" text-anchor="middle">32</text>
+  <text x="930" y="430" font-size="10.2" fill="#33424F" text-anchor="start"></text>
+  <text x="56" y="498" font-size="10.4" fill="#4E5D69" text-anchor="start">→ length_offset_in_bytes()=oopDesc::base_offset_in_bytes()：宽头 12B、紧凑头 8B；数组头 = length_offset + 4（宽头 16B）</text>
+  <rect x="36" y="540" width="1048" height="222" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="570" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 三个偏移公式，别把“逻辑头长”和“对象总长”混在一起</text>
+  <rect x="56" y="584" width="316" height="150" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="214.0" y="625.34" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">宽头</text>
+  <text x="214.0" y="644.34" font-size="10.0" fill="#33424F" text-anchor="middle">mark 0..7，narrowKlass 8..11</text>
+  <text x="214.0" y="659.34" font-size="10.0" fill="#33424F" text-anchor="middle">base_offset = 12（compact 时 8）</text>
+  <text x="214.0" y="674.34" font-size="10.0" fill="#33424F" text-anchor="middle">klass_gap 在 12..15，可被字段填充</text>
+  <text x="214.0" y="689.34" font-size="10.0" fill="#33424F" text-anchor="middle">header_size = sizeof(oopDesc)=2 words</text>
+  <text x="214.0" y="704.34" font-size="10.0" fill="#33424F" text-anchor="middle">数组 length 占 12..15，元素从对齐处起</text>
+  <rect x="392" y="584" width="316" height="150" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="550.0" y="625.34" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">紧凑头</text>
+  <text x="550.0" y="644.34" font-size="10.0" fill="#33424F" text-anchor="middle">markWord 占 0..7，klass 藏在高 22 位</text>
+  <text x="550.0" y="659.34" font-size="10.0" fill="#33424F" text-anchor="middle">base_offset = 8</text>
+  <text x="550.0" y="674.34" font-size="10.0" fill="#33424F" text-anchor="middle">没有独立 narrowKlass 字段</text>
+  <text x="550.0" y="689.34" font-size="10.0" fill="#33424F" text-anchor="middle">header_size = 1 word=8B</text>
+  <text x="550.0" y="704.34" font-size="10.0" fill="#33424F" text-anchor="middle">需 64 位 + 压缩类指针 + OM 表</text>
+  <rect x="728" y="584" width="336" height="150" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="896.0" y="625.34" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">数组</text>
+  <text x="896.0" y="644.34" font-size="10.0" fill="#33424F" text-anchor="middle">length 不是 C++ 成员，靠偏移访问</text>
+  <text x="896.0" y="659.34" font-size="10.0" fill="#33424F" text-anchor="middle">offset 由 base_offset 决定</text>
+  <text x="896.0" y="674.34" font-size="10.0" fill="#33424F" text-anchor="middle">数组头 = length_offset + 4</text>
+  <text x="896.0" y="689.34" font-size="10.0" fill="#33424F" text-anchor="middle">宽头：16B（12+length4）</text>
+  <text x="896.0" y="704.34" font-size="10.0" fill="#33424F" text-anchor="middle">紧凑头：12B（8+length4）</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

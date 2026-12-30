@@ -74,3 +74,16 @@ JVM 内存热点成因分析
 2. 将执行时间长的sql直接kill掉
 
 ## Links
+
+- [Performance](/docs/CS/SE/Performance.md)
+- [APM](/docs/CS/SE/APM.md)
+- [Incident](/docs/CS/SE/Incident.md)
+- [Optimize](/docs/CS/SE/Optimize.md)
+- [Stress testing](/docs/CS/SE/Stress_testing.md)
+- [Engineering](/docs/CS/SE/Engineering.md)
+
+## References
+
+1. [Effective Troubleshooting — Google SRE Book](https://sre.google/sre-book/effective-troubleshooting/)
+2. [The USE Method — Brendan Gregg](https://www.brendangregg.com/usemethod.html)
+3. [Linux Performance — Brendan Gregg](https://www.brendangregg.com/linuxperf.html)

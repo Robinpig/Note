@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="720" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">为什么手写计时不可信：JIT 会重写你正在测量的代码</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">同一段循环，从解释执行到 C2 编译会被多次改写；不经控制的计时测到的是优化后的残留，而不是原意</text>
+  <rect x="60" y="112" width="300" height="236" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.2" fill="#16232E" text-anchor="start" font-weight="700">你写的朴素测量</text>
+  <text x="84" y="158" font-size="12.0" fill="#33424F" text-anchor="start">long t0 = System.nanoTime();</text>
+  <text x="84" y="188" font-size="12.0" fill="#33424F" text-anchor="start">for (int i = 0; i &lt; N; i++) {</text>
+  <text x="104" y="218" font-size="12.0" fill="#33424F" text-anchor="start">result += compute(data[i]);</text>
+  <text x="84" y="248" font-size="12.0" fill="#33424F" text-anchor="start">}</text>
+  <text x="84" y="278" font-size="12.0" fill="#33424F" text-anchor="start">long cost = System.nanoTime() - t0;</text>
+  <text x="84" y="312" font-size="10.8" fill="#8F2D2D" text-anchor="start">× 冷启动未预热   × 结果可能无人用</text>
+  <text x="84" y="334" font-size="10.8" fill="#8F2D2D" text-anchor="start">× 循环可能被改写 × 只得到一个数</text>
+  <path d="M366 230 H 408" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="387" y="214" font-size="11.5" fill="#8A5A1E" text-anchor="middle" font-weight="600">进入 JIT</text>
+  <rect x="420" y="120" width="320" height="108" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="580.0" y="162.42399999999998" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">预热分层</text>
+  <text x="580.0" y="181.42399999999998" font-size="10.8" fill="#33424F" text-anchor="middle">解释执行 → C1 → C2</text>
+  <text x="580.0" y="197.224" font-size="10.8" fill="#33424F" text-anchor="middle">冷态与稳态差几个量级</text>
+  <rect x="750" y="120" width="320" height="108" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="910.0" y="162.42399999999998" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">死代码消除 DCE</text>
+  <text x="910.0" y="181.42399999999998" font-size="10.8" fill="#33424F" text-anchor="middle">结果没人用：整段计算</text>
+  <text x="910.0" y="197.224" font-size="10.8" fill="#33424F" text-anchor="middle">连同分配一起删掉</text>
+  <rect x="420" y="246" width="320" height="108" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="580.0" y="288.42400000000004" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">循环外提 / 常量折叠</text>
+  <text x="580.0" y="307.42400000000004" font-size="10.8" fill="#33424F" text-anchor="middle">循环不变量提到外面</text>
+  <text x="580.0" y="323.22400000000005" font-size="10.8" fill="#33424F" text-anchor="middle">编译期可算的直接算掉</text>
+  <rect x="750" y="246" width="320" height="108" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="910.0" y="288.42400000000004" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">去虚拟化 / 内联</text>
+  <text x="910.0" y="307.42400000000004" font-size="10.8" fill="#33424F" text-anchor="middle">final 类型静态绑定</text>
+  <text x="910.0" y="323.22400000000005" font-size="10.8" fill="#33424F" text-anchor="middle">小方法被内联后继续优化</text>
+  <rect x="420" y="372" width="320" height="108" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="580.0" y="414.42400000000004" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">逃逸分析 + 标量替换</text>
+  <text x="580.0" y="433.42400000000004" font-size="10.8" fill="#33424F" text-anchor="middle">不逃逸对象拆成局部变量</text>
+  <text x="580.0" y="449.22400000000005" font-size="10.8" fill="#33424F" text-anchor="middle">分配开销原地消失</text>
+  <rect x="60" y="520" width="1000" height="148" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="550" font-size="14.4" fill="#16232E" text-anchor="start" font-weight="700">JMH 把变量逐条钉死：六道护栏</text>
+  <rect x="84" y="556" width="146" height="88" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="157.0" y="588.908" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">① 预热</text>
+  <text x="157.0" y="607.908" font-size="9.9" fill="#33424F" text-anchor="middle">固定 warmup</text>
+  <text x="157.0" y="622.808" font-size="9.9" fill="#33424F" text-anchor="middle">迭代到稳态</text>
+  <rect x="250" y="556" width="146" height="88" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="323.0" y="588.908" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">② 独立 fork</text>
+  <text x="323.0" y="607.908" font-size="9.9" fill="#33424F" text-anchor="middle">全新 JVM 进程</text>
+  <text x="323.0" y="622.808" font-size="9.9" fill="#33424F" text-anchor="middle">隔离 JIT 与堆</text>
+  <rect x="416" y="556" width="146" height="88" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="489.0" y="588.908" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">③ Blackhole</text>
+  <text x="489.0" y="607.908" font-size="9.9" fill="#33424F" text-anchor="middle">消费结果</text>
+  <text x="489.0" y="622.808" font-size="9.9" fill="#33424F" text-anchor="middle">阻止 DCE</text>
+  <rect x="582" y="556" width="146" height="88" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="655.0" y="588.908" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">④ 状态与参数</text>
+  <text x="655.0" y="607.908" font-size="9.9" fill="#33424F" text-anchor="middle">@State / @Param</text>
+  <text x="655.0" y="622.808" font-size="9.9" fill="#33424F" text-anchor="middle">显式生命周期</text>
+  <rect x="748" y="556" width="146" height="88" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="821.0" y="588.908" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">⑤ 时间循环</text>
+  <text x="821.0" y="607.908" font-size="9.9" fill="#33424F" text-anchor="middle">do while !isDone</text>
+  <text x="821.0" y="622.808" font-size="9.9" fill="#33424F" text-anchor="middle">统一计时点</text>
+  <rect x="914" y="556" width="146" height="88" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="987.0" y="588.908" font-size="11.9" fill="#16232E" text-anchor="middle" font-weight="600">⑥ 统计</text>
+  <text x="987.0" y="607.908" font-size="9.9" fill="#33424F" text-anchor="middle">多迭代 + 置信区间</text>
+  <text x="987.0" y="622.808" font-size="9.9" fill="#33424F" text-anchor="middle">不报单点数字</text>
+  <text x="34" y="704" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JMH 1.37 · OpenJDK jmh 为准。</text>
+</svg>

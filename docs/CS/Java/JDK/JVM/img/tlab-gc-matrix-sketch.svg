@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="760" viewBox="0 0 1120 760" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="645" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="760" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">各 GC 的 TLAB 差异：fast path 完全一样，分歧全部落在 allocate_new_tlab 与 retire/resize 时机</text>
+  <text x="34" y="74" font-size="12.0" fill="#33424F" text-anchor="start">同样的 bump 指令；不同 GC 只改变“向谁要新 TLAB、要不要触发 GC、什么时候退役、最大能拿多大”</text>
+  <rect x="36" y="100" width="1048" height="560" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 六类堆的 TLAB 行为对照</text>
+  <text x="56" y="144" font-size="11.3" fill="#16232E" text-anchor="start" font-weight="700">GC</text>
+  <text x="198" y="144" font-size="11.3" fill="#16232E" text-anchor="start" font-weight="700">refill 来源</text>
+  <text x="466" y="144" font-size="11.3" fill="#16232E" text-anchor="start" font-weight="700">TLAB refill 是否触发 GC</text>
+  <text x="674" y="144" font-size="11.3" fill="#16232E" text-anchor="start" font-weight="700">retire / resize 时机</text>
+  <text x="932" y="144" font-size="11.3" fill="#16232E" text-anchor="start" font-weight="700">TLAB 上限</text>
+  <line x1="56" y1="154" x2="1062" y2="154" stroke="#8B99A3" stroke-width="1.2"/>
+  <rect x="52" y="162" width="1014" height="70" rx="8" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="62" y="188" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">G1</text>
+  <text x="198" y="186" font-size="9.9" fill="#33424F" text-anchor="start">当前 alloc region 的 CAS par_allocate；</text>
+  <text x="198" y="202" font-size="9.9" fill="#33424F" text-anchor="start">装不下换 region，TLAB 不跨 region</text>
+  <text x="466" y="186" font-size="9.9" fill="#8F2D2D" text-anchor="start" font-weight="600">不允许（allow_gc=false）</text>
+  <text x="674" y="186" font-size="9.9" fill="#33424F" text-anchor="start">safepoint 统一 retire；</text>
+  <text x="674" y="202" font-size="9.9" fill="#33424F" text-anchor="start">young GC 后逐线程 resize()</text>
+  <text x="932" y="186" font-size="9.9" fill="#5A3F88" text-anchor="start" font-weight="600">humongous 阈值</text>
+  <rect x="52" y="240" width="1014" height="70" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="62" y="266" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">ZGC</text>
+  <text x="198" y="264" font-size="9.9" fill="#33424F" text-anchor="start">small 走 per-CPU 共享页，</text>
+  <text x="198" y="280" font-size="9.9" fill="#33424F" text-anchor="start">medium 走共享 medium 页</text>
+  <text x="466" y="264" font-size="9.9" fill="#8F2D2D" text-anchor="start" font-weight="600">从不；只 stall + pacer</text>
+  <text x="674" y="264" font-size="9.9" fill="#33424F" text-anchor="start">线程栈水位线 retire，</text>
+  <text x="674" y="280" font-size="9.9" fill="#33424F" text-anchor="start">随后立刻 resize()</text>
+  <text x="932" y="264" font-size="9.9" fill="#5A3F88" text-anchor="start" font-weight="600">256 KiB</text>
+  <text x="932" y="280" font-size="9.9" fill="#5A3F88" text-anchor="start" font-weight="600">(ZPageSizeSmall/8)</text>
+  <rect x="52" y="318" width="1014" height="98" rx="8" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="62" y="344" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">Shenandoah</text>
+  <text x="198" y="342" font-size="9.9" fill="#33424F" text-anchor="start">allocate_memory() 统一入口，</text>
+  <text x="198" y="358" font-size="9.9" fill="#33424F" text-anchor="start">返回值可远小于请求</text>
+  <text x="466" y="342" font-size="9.9" fill="#8F2D2D" text-anchor="start" font-weight="600">从不直接触发</text>
+  <text x="674" y="342" font-size="9.9" fill="#33424F" text-anchor="start">ensure_parsability 空实现；</text>
+  <text x="674" y="358" font-size="9.9" fill="#33424F" text-anchor="start">Full/Degenerated 才全局 retire；</text>
+  <text x="674" y="374" font-size="9.9" fill="#33424F" text-anchor="start">正常周期靠水位线 resize</text>
+  <text x="932" y="342" font-size="9.9" fill="#5A3F88" text-anchor="start" font-weight="600">PLAB 通用上限</text>
+  <rect x="52" y="424" width="1014" height="70" rx="8" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="62" y="450" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">Epsilon</text>
+  <text x="198" y="448" font-size="9.9" fill="#33424F" text-anchor="start">独占 bump，无 GC 竞争；</text>
+  <text x="198" y="464" font-size="9.9" fill="#33424F" text-anchor="start">elastic TLAB 惰性增长/衰减</text>
+  <text x="466" y="448" font-size="9.9" fill="#8F2D2D" text-anchor="start" font-weight="600">从不（无 GC）</text>
+  <text x="674" y="448" font-size="9.9" fill="#33424F" text-anchor="start">通用 retire；</text>
+  <text x="674" y="464" font-size="9.9" fill="#33424F" text-anchor="start">ergo_tlab_size 定时衰减</text>
+  <text x="932" y="448" font-size="9.9" fill="#5A3F88" text-anchor="start" font-weight="600">4 MiB</text>
+  <text x="932" y="464" font-size="9.9" fill="#5A3F88" text-anchor="start" font-weight="600">(EpsilonMaxTLABSize)</text>
+  <rect x="52" y="502" width="1014" height="58" rx="8" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="62" y="528" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="700">Serial / Parallel</text>
+  <text x="198" y="526" font-size="9.9" fill="#33424F" text-anchor="start">分代 Eden，堆锁保护</text>
+  <text x="466" y="526" font-size="9.9" fill="#33424F" text-anchor="start" font-weight="600">可以同步触发 GC</text>
+  <text x="674" y="526" font-size="9.9" fill="#33424F" text-anchor="start">通用 ensure_parsability</text>
+  <text x="674" y="542" font-size="9.9" fill="#33424F" text-anchor="start">+ resize_all_tlabs()</text>
+  <text x="932" y="526" font-size="9.9" fill="#5A3F88" text-anchor="start" font-weight="600">通用最大 int[]</text>
+  <rect x="36" y="680" width="1048" height="64" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="56" y="706" font-size="10.5" fill="#16232E" text-anchor="start" font-weight="600">记忆锚点：G1 的 refill 不借机 GC、TLAB 不跨 region；ZGC 分配路径没有同步 GC；Shenandoah 不需要线性可解析堆；Epsilon 用弹性 TLAB 代替 resize-at-GC。</text>
+  <text x="56" y="730" font-size="10.2" fill="#4E5D69" text-anchor="start">共同点：PLAB（YoungPLABSize / OldPLABSize）是 GC 线程晋升缓冲，与 TLAB 机制同构但生命周期只在 GC 内，不共用这套 refill 路径。</text>
+  <text x="34" y="744" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

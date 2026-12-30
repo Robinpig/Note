@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="685" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="21.5" fill="#16232E" text-anchor="start" font-weight="700">线程与自适应：ParallelGCThreads 按 CPU 定额，active worker 动态伸缩，PSAdaptiveSizePolicy 按吞吐调代大小</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">源码口径：WorkerPolicy::calc_parallel_worker_threads / calc_default_active_workers；自适应默认 UseAdaptiveSizePolicy=true</text>
+  <rect x="36" y="100" width="1048" height="330" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① GC 线程定额与动态活跃数</text>
+  <rect x="56" y="146" width="328" height="136" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="220.0" y="174.856" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">默认 ParallelGCThreads</text>
+  <text x="220.0" y="193.856" font-size="9.2" fill="#33424F" text-anchor="middle">ParallelGCThreads == 0 时在 initialize 计算：</text>
+  <text x="220.0" y="208.05599999999998" font-size="9.2" fill="#33424F" text-anchor="middle">N = initial_active_processor_count()</text>
+  <text x="220.0" y="222.256" font-size="9.2" fill="#33424F" text-anchor="middle">· N &lt;= 8  → threads = N</text>
+  <text x="220.0" y="236.456" font-size="9.2" fill="#33424F" text-anchor="middle">· N &gt; 8   → 8 + (N - 8) * 5 / 8</text>
+  <text x="220.0" y="250.656" font-size="9.2" fill="#33424F" text-anchor="middle">例：N=72 → 8 + 64*5/8 = 48</text>
+  <text x="220.0" y="264.856" font-size="9.2" fill="#33424F" text-anchor="middle">若显式 -XX:ParallelGCThreads=N 则原样使用</text>
+  <path d="M 384 214 L 410 214" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="414" y="146" width="650" height="136" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="739.0" y="181.924" font-size="10.7" fill="#16232E" text-anchor="middle" font-weight="600">每次 GC 的 active_workers（UseDynamicNumberOfGCThreads=true）</text>
+  <text x="739.0" y="200.924" font-size="9.2" fill="#33424F" text-anchor="middle">active_workers_by_JT        = max(GCWorkersPerJavaThread(2) * 非守护 Java 线程数, min_workers)</text>
+  <text x="739.0" y="215.124" font-size="9.2" fill="#33424F" text-anchor="middle">active_workers_by_heap_size = max(2, heap.capacity() / HeapSizePerGCThread)</text>
+  <text x="739.0" y="229.324" font-size="9.2" fill="#33424F" text-anchor="middle">new_active = min(ParallelGCThreads, max(上述两者))</text>
+  <text x="739.0" y="243.524" font-size="9.2" fill="#33424F" text-anchor="middle">· 要增加：立刻加到 new_active</text>
+  <text x="739.0" y="257.724" font-size="9.2" fill="#33424F" text-anchor="middle">· 要减少：每次只收敛一半 max(min_workers, (prev_active + new_active) / 2)</text>
+  <rect x="56" y="300" width="490" height="100" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="301.0" y="325.192" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">为什么需要动态线程</text>
+  <text x="301.0" y="344.192" font-size="9.1" fill="#33424F" text-anchor="middle">大堆/多线程时多开 worker 吃吞吐；小堆或线程少时</text>
+  <text x="301.0" y="358.29200000000003" font-size="9.1" fill="#33424F" text-anchor="middle">减少 worker，降低启动、同步与任务队列开销。</text>
+  <text x="301.0" y="372.392" font-size="9.1" fill="#33424F" text-anchor="middle">ParallelScavengeHeap 的 _workers(&quot;GC Thread&quot;, ParallelGCThreads)</text>
+  <text x="301.0" y="386.492" font-size="9.1" fill="#33424F" text-anchor="middle">在 initialize 时创建固定上限线程池，每次 GC 只改 active 数。</text>
+  <rect x="570" y="300" width="494" height="100" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="817.0" y="325.192" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">线程上限与停顿</text>
+  <text x="817.0" y="344.192" font-size="9.1" fill="#33424F" text-anchor="middle">所有 GC 阶段都在 STW 内完成；worker 再多也不能让</text>
+  <text x="817.0" y="358.29200000000003" font-size="9.1" fill="#33424F" text-anchor="middle">mutator 同时跑。线程数只缩短 STW 时长，不消除停顿。</text>
+  <text x="817.0" y="372.392" font-size="9.1" fill="#33424F" text-anchor="middle">单核或 1~2 核时并行同步成本可能抵消收益，</text>
+  <text x="817.0" y="386.492" font-size="9.1" fill="#33424F" text-anchor="middle">这时 Parallel 未必优于 Serial。</text>
+  <rect x="36" y="450" width="1048" height="340" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="480" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② PSAdaptiveSizePolicy 的反馈回路</text>
+  <rect x="56" y="494" width="310" height="128" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="211.0" y="525.9879999999999" font-size="10.9" fill="#16232E" text-anchor="middle" font-weight="600">输入：每次 GC 的测量</text>
+  <text x="211.0" y="544.9879999999999" font-size="9.2" fill="#33424F" text-anchor="middle">Eden 占用 / 存活量 / 晋升量</text>
+  <text x="211.0" y="559.188" font-size="9.2" fill="#33424F" text-anchor="middle">from survivor 存活量</text>
+  <text x="211.0" y="573.3879999999999" font-size="9.2" fill="#33424F" text-anchor="middle">survivor overflow</text>
+  <text x="211.0" y="587.588" font-size="9.2" fill="#33424F" text-anchor="middle">GC 耗时与总运行时间</text>
+  <text x="211.0" y="601.7879999999999" font-size="9.2" fill="#33424F" text-anchor="middle">老年代 used / capacity</text>
+  <path d="M 366 558 L 396 558" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="400" y="494" width="300" height="128" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="550.0" y="526.424" font-size="10.7" fill="#16232E" text-anchor="middle" font-weight="600">目标：吞吐优先</text>
+  <text x="550.0" y="545.424" font-size="9.0" fill="#33424F" text-anchor="middle">GCTimeRatio = 99</text>
+  <text x="550.0" y="559.424" font-size="9.0" fill="#33424F" text-anchor="middle">→ GC 时间目标约 1 / (1+99) = 1%</text>
+  <text x="550.0" y="573.424" font-size="9.0" fill="#33424F" text-anchor="middle">MaxGCPauseMillis 默认 max_uintx - 1</text>
+  <text x="550.0" y="587.424" font-size="9.0" fill="#33424F" text-anchor="middle">→ 基本不设停顿上限</text>
+  <text x="550.0" y="601.424" font-size="9.0" fill="#33424F" text-anchor="middle">UseAdaptiveSizePolicyFootprintGoal = true</text>
+  <path d="M 700 558 L 730 558" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="734" y="494" width="330" height="128" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="899.0" y="526.546" font-size="10.3" fill="#16232E" text-anchor="middle" font-weight="600">输出：下一次 GC 前改什么</text>
+  <text x="899.0" y="545.546" font-size="8.9" fill="#33424F" text-anchor="middle">compute_survivor_space_size_and_threshold：</text>
+  <text x="899.0" y="559.446" font-size="8.9" fill="#33424F" text-anchor="middle">survivor 大小与 _tenuring_threshold（0..15）</text>
+  <text x="899.0" y="573.346" font-size="8.9" fill="#33424F" text-anchor="middle">compute_eden_space_size：Eden 目标容量</text>
+  <text x="899.0" y="587.2460000000001" font-size="8.9" fill="#33424F" text-anchor="middle">resize_young_gen 每次 minor 后都可能调</text>
+  <text x="899.0" y="601.1460000000001" font-size="8.9" fill="#33424F" text-anchor="middle">老年代 resize 只在 major 后（见 Full GC 段）</text>
+  <text x="56" y="676" font-size="10.2" fill="#33424F" text-anchor="start">自适应开关：UseAdaptiveSizePolicy、UsePSAdaptiveSurvivorSizePolicy、两处 UseAdaptiveGenerationSizePolicyAt*Collection 默认均 true；</text>
+  <text x="56" y="702" font-size="10.0" fill="#4E5D69" text-anchor="start">UseAdaptiveSizePolicyWithSystemGC 默认 false（System.gc 不计入统计）；promotion failure 只记耗时，随后升级 Full GC，不在失败现场重算尺寸。</text>
+  <text x="56" y="730" font-size="10.0" fill="#4E5D69" text-anchor="start">调优口径：吞吐优先只设 -Xmx 与（可选）-XX:GCTimeRatio；若显式设 MaxGCPauseMillis 或 -Xmn，就会压缩策略空间，可能把负载推向更频繁的 Full GC。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

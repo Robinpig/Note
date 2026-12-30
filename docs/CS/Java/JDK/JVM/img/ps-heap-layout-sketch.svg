@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="681" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="790" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.0" fill="#16232E" text-anchor="start" font-weight="700">Parallel GC 的堆：预留一整块连续地址，老年代在低地址、年轻代在高地址，分界固定</text>
+  <text x="34" y="74" font-size="11.8" fill="#33424F" text-anchor="start">每代内部各自向上提交内存；年轻代再由 Eden 与两个 Survivor 组成，初始布局 Eden | to | from，Minor GC 后交换为 Eden | from | to</text>
+  <rect x="36" y="100" width="1048" height="356" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 一块预留空间切成两代</text>
+  <rect x="80" y="190" width="930" height="78" rx="8" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="80" y="190" width="250" height="78" rx="8" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <rect x="330" y="190" width="190" height="78" fill="#FFF3D6" stroke="none"/>
+  <rect x="520" y="190" width="410" height="78" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <rect x="760" y="190" width="85" height="78" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.4" filter="url(#rough)"/>
+  <rect x="845" y="190" width="85" height="78" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="175" y="220" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="700">old 已提交</text>
+  <text x="175" y="242" font-size="9.7" fill="#2F6B4F" text-anchor="middle">PSOldGen 向上扩展</text>
+  <text x="385" y="220" font-size="10.6" fill="#8A5A1E" text-anchor="middle">old 预留未提交</text>
+  <text x="640" y="220" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="700">Eden</text>
+  <text x="640" y="242" font-size="9.6" fill="#2F5F8A" text-anchor="middle">MutableSpace</text>
+  <text x="802" y="220" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="700">to</text>
+  <text x="802" y="242" font-size="9.6" fill="#5A3F88" text-anchor="middle">空</text>
+  <text x="887" y="220" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="700">from</text>
+  <text x="887" y="242" font-size="9.6" fill="#8F2D2D" text-anchor="middle">存活区</text>
+  <text x="970" y="220" font-size="10.4" fill="#8A5A1E" text-anchor="middle">未提交</text>
+  <line x1="80" y1="164" x2="80" y2="278" stroke="#16232E" stroke-width="1.4"/>
+  <text x="80" y="160" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">low</text>
+  <text x="80" y="294" font-size="9.6" fill="#4E5D69" text-anchor="middle">预留起点</text>
+  <line x1="520" y1="164" x2="520" y2="278" stroke="#8F2D2D" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="520" y="156" font-size="10.6" fill="#8F2D2D" text-anchor="middle" font-weight="700">generation boundary</text>
+  <text x="520" y="294" font-size="9.6" fill="#4E5D69" text-anchor="middle">固定分界（启动后不变）</text>
+  <line x1="1010" y1="164" x2="1010" y2="278" stroke="#16232E" stroke-width="1.4"/>
+  <text x="1010" y="160" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="700">reserved high</text>
+  <text x="1010" y="294" font-size="9.6" fill="#4E5D69" text-anchor="middle">-Xmx 预留顶</text>
+  <text x="300" y="302" font-size="10.4" fill="#2F6B4F" text-anchor="middle" font-weight="600">PSOldGen：first_part(MaxOldSize)</text>
+  <text x="765" y="302" font-size="10.4" fill="#2F5F8A" text-anchor="middle" font-weight="600">PSYoungGen：last_part(MaxOldSize)</text>
+  <text x="56" y="342" font-size="10.5" fill="#33424F" text-anchor="start">初始化：Universe::reserve_heap(reserved_heap_size, HeapAlignment) 只做一次预留；old_rs / young_rs 用 first_part / last_part 切开，卡片表覆盖整段 _reserved。</text>
+  <text x="56" y="372" font-size="10.3" fill="#4E5D69" text-anchor="start">年轻代三块：_eden_space / _from_space / _to_space 都是 MutableSpace；set_space_boundaries 先排 Eden | to | from，GC 成功后 swap_spaces() 交换 from/to 两个指针。</text>
+  <text x="56" y="400" font-size="10.1" fill="#4E5D69" text-anchor="start">两个 GCMemoryManager（young / old）与三个 MemoryPool（eden / survivor / old）在 initialize_serviceability 注册；服务来源是 ParallelScavengeHeap 的静态代指针。</text>
+  <rect x="36" y="476" width="1048" height="232" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="506" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② 布局带来的直接结果</text>
+  <rect x="56" y="518" width="316" height="146" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="214.0" y="565.048" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">分代边界固定，代内弹缩</text>
+  <text x="214.0" y="584.048" font-size="9.8" fill="#33424F" text-anchor="middle">老年代和年轻代各自持有 PSVirtualSpace</text>
+  <text x="214.0" y="598.848" font-size="9.8" fill="#33424F" text-anchor="middle">扩展只在各自 reserved 区间内向上提交</text>
+  <text x="214.0" y="613.648" font-size="9.8" fill="#33424F" text-anchor="middle">年轻代调整 Eden/Survivor 只在 young_rs 内挪</text>
+  <text x="214.0" y="628.448" font-size="9.8" fill="#33424F" text-anchor="middle">老年代 resize 只在 old_rs 内 expand/shrink</text>
+  <rect x="392" y="518" width="316" height="146" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="550.0" y="565.048" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">老年代需要起始数组</text>
+  <text x="550.0" y="584.048" font-size="9.8" fill="#33424F" text-anchor="middle">PSOldGen 有 ObjectStartArray：每 512B 记对象起点</text>
+  <text x="550.0" y="598.848" font-size="9.8" fill="#33424F" text-anchor="middle">并行遍历、调整引用、建卡片表都靠它找对象边界</text>
+  <text x="550.0" y="613.648" font-size="9.8" fill="#33424F" text-anchor="middle">年轻代没有起始数组：对象都在 Eden/to/from</text>
+  <text x="550.0" y="628.448" font-size="9.8" fill="#33424F" text-anchor="middle">连续复制且存活对象总从空间头开始</text>
+  <rect x="728" y="518" width="336" height="146" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="896.0" y="565.048" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">卡片表按代切边界</text>
+  <text x="896.0" y="584.048" font-size="9.8" fill="#33424F" text-anchor="middle">PSCardTable 构造时记住 old_rs.base() 与 young_rs.base()</text>
+  <text x="896.0" y="598.848" font-size="9.8" fill="#33424F" text-anchor="middle">写屏障只关心 old → young 的跨代引用</text>
+  <text x="896.0" y="613.648" font-size="9.8" fill="#33424F" text-anchor="middle">scavenge 只扫 old 的卡片找年轻代根</text>
+  <text x="896.0" y="628.448" font-size="9.8" fill="#33424F" text-anchor="middle">年轻代内部引用在复制遍历时自然处理</text>
+  <text x="34" y="774" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

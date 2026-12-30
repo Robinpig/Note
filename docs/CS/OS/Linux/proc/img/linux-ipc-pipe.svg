@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="401" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">管道 IPC：环形槽位 + 页级缓冲，读写者靠等待队列会合</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜fs/pipe.c、include/linux/pipe_fs_i.h｜pipe_inode_info 的 bufs 数组指向 pipe_buffer，每个 buffer 装一页数据</text>
+<rect x="34" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① pipe_inode_info：环形账本</text>
+<text x="52" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">struct pipe_inode_info {</text>
+<text x="52" y="182.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  struct mutex mutex;</text>
+<text x="52" y="204.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  wait_queue_head_t rd_wait, wr_wait;</text>
+<text x="52" y="226.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  union pipe_index;   // head / tail</text>
+<text x="52" y="248.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  unsigned int max_usage;  // 槽上限</text>
+<text x="52" y="271" font-size="13.8" fill="#1E2A35" text-anchor="start">  unsigned int ring_size;  // 槽总数</text>
+<text x="52" y="293.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  unsigned int readers, writers;</text>
+<text x="52" y="315.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  struct pipe_buffer *bufs;</text>
+<text x="52" y="337.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  struct page *tmp_page[2]; // 页缓存</text>
+<text x="52" y="359.8" font-size="13.8" fill="#1E2A35" text-anchor="start">};</text>
+<text x="52" y="382" font-size="13.8" fill="#1E2A35" text-anchor="start">head：生产者位置（下一个写槽）</text>
+<text x="52" y="404.2" font-size="13.8" fill="#1E2A35" text-anchor="start">tail：消费者位置（下一个读槽）</text>
+<text x="52" y="426.4" font-size="13.8" fill="#1E2A35" text-anchor="start">pipe_full(head,tail,max_usage)</text>
+<text x="52" y="448.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  判满；空队列为 head == tail</text>
+<text x="52" y="470.8" font-size="13.8" fill="#1E2A35" text-anchor="start">max_usage 可用 F_SETPIPE_SZ 调整，</text>
+<text x="52" y="493" font-size="13.8" fill="#1E2A35" text-anchor="start">  上限受 /proc/sys/fs/pipe-max-size</text>
+<rect x="418" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② pipe_buffer 与写入合并</text>
+<text x="436" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">struct pipe_buffer {</text>
+<text x="436" y="182.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  struct page *page;</text>
+<text x="436" y="204.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  unsigned int offset, len;</text>
+<text x="436" y="226.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  const struct pipe_buf_operations *ops;</text>
+<text x="436" y="248.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  unsigned int flags;</text>
+<text x="436" y="271" font-size="13.8" fill="#1E2A35" text-anchor="start">  unsigned long private;</text>
+<text x="436" y="293.2" font-size="13.8" fill="#1E2A35" text-anchor="start">};</text>
+<text x="436" y="315.4" font-size="13.8" fill="#1E2A35" text-anchor="start">普通写（CAN_MERGE 标志）：</text>
+<text x="436" y="337.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  若上一槽还有空间，追加到其 page 末尾</text>
+<text x="436" y="359.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  合并小写、减少槽位消耗</text>
+<text x="436" y="382" font-size="13.8" fill="#1E2A35" text-anchor="start">大包写：每页一个 buffer，</text>
+<text x="436" y="404.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  分配 page 后 copy_page_from_iter</text>
+<text x="436" y="426.4" font-size="13.8" fill="#1E2A35" text-anchor="start">O_DIRECT 包模式：PIPE_BUF_FLAG_PACKET</text>
+<text x="436" y="448.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  不合并，每次写保留消息边界</text>
+<rect x="802" y="96" width="364" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 满/空、阻塞与唤醒</text>
+<text x="820" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">写路径 pipe_write()：</text>
+<text x="820" y="182.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  无读者 → SIGPIPE + -EPIPE</text>
+<text x="820" y="204.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  非阻塞 → -EAGAIN</text>
+<text x="820" y="226.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  满槽 → 释放 mutex，挂 wr_wait</text>
+<text x="820" y="248.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  等待 buffer 可写后再重试</text>
+<text x="820" y="271" font-size="13.8" fill="#1E2A35" text-anchor="start">读路径 pipe_read()：</text>
+<text x="820" y="293.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  空队列 → 无写者则 EOF(0)</text>
+<text x="820" y="315.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  否则挂 rd_wait 等待数据</text>
+<text x="820" y="337.6" font-size="13.8" fill="#1E2A35" text-anchor="start">写入推进 head、读取推进 tail；</text>
+<text x="820" y="359.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  读完的槽调用 pipe_buf_release()</text>
+<text x="820" y="382" font-size="13.8" fill="#1E2A35" text-anchor="start">  释放 page 或确认 splice 引用</text>
+<text x="820" y="404.2" font-size="13.8" fill="#1E2A35" text-anchor="start">pipe_poll() 把可读/可写映射到</text>
+<text x="820" y="426.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  epoll 事件：POLLIN/POLLOUT</text>
+<rect x="34" y="536" width="1132" height="188" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="568" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">读图要点</text>
+<text x="54" y="598" font-size="15" fill="#1E2A35" text-anchor="start">• 管道不是一块连续内存，而是指向 page 的缓冲槽环形队列；一页一个 buffer，小写合并在同一页里</text>
+<text x="54" y="626" font-size="15" fill="#1E2A35" text-anchor="start">• 同步与缓冲全在内核：pipe 自身就是最经典的阻塞队列；多读者/多写者只约束原子性（PIPE_BUF 以内）</text>
+<text x="54" y="654" font-size="15" fill="#1E2A35" text-anchor="start">• 零拷贝分支：splice/sendfile 让 pipe_buffer 直接引用页缓存页，配 pipe_buf_operations 的 confirm/try_steal</text>
+<text x="54" y="682" font-size="15" fill="#1E2A35" text-anchor="start">• pipe-&gt;mutex 串行化读写；阻塞前释放锁并挂等待队列，唤醒后重新抢锁再检查状态（防止丢失唤醒）</text>
+<text x="54" y="706" font-size="14.8" fill="#3E4C59" text-anchor="start">• 排障：/proc/&lt;pid&gt;/fd 看 pipe:[inode] 两端；strace 看 read/write 阻塞；O_NONBLOCK 可把阻塞变成 -EAGAIN</text>
+</svg>

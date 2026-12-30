@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="322" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">模块内存布局：分节、权限与 init 段回收</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜layout_sections() 按段标志把 ELF 分到 7 类内存；complete_formation() 收紧权限，init 段在 init 返回后释放</text>
+<rect x="34" y="96" width="380" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="352" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 七类内存（enum mod_mem_type）</text>
+<text x="52" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">核心段（常驻）：</text>
+<text x="52" y="182.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  MOD_TEXT           SHF_EXECINSTR|ALLOC</text>
+<text x="52" y="205" font-size="13.4" fill="#1E2A35" text-anchor="start">  MOD_RODATA         ALLOC 且不可写</text>
+<text x="52" y="227.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  MOD_RO_AFTER_INIT  SHF_RO_AFTER_INIT|ALLOC</text>
+<text x="52" y="250" font-size="13.4" fill="#1E2A35" text-anchor="start">  MOD_DATA           SHF_WRITE|ALLOC</text>
+<text x="52" y="272.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  ARCH_SHF_SMALL|ALLOC 也并入 MOD_DATA</text>
+<text x="52" y="295" font-size="13.4" fill="#1E2A35" text-anchor="start">init 段（一次性）：</text>
+<text x="52" y="317.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  MOD_INIT_TEXT      .init.text / .exit.text</text>
+<text x="52" y="340" font-size="13.4" fill="#1E2A35" text-anchor="start">  MOD_INIT_RODATA    .init.rodata</text>
+<text x="52" y="362.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  MOD_INIT_DATA      .init.data 等</text>
+<text x="52" y="385" font-size="13.4" fill="#1E2A35" text-anchor="start">init 段的 .ro_after_init 映射为 MOD_INVALID：</text>
+<text x="52" y="407.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  init 用完即弃，不需要再收紧权限</text>
+<text x="52" y="430" font-size="13.4" fill="#1E2A35" text-anchor="start">ELF 偏移与类型打包进 sh_entsize：</text>
+<text x="52" y="452.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  高 4 位存 mod_mem_type，低位存段内偏移</text>
+<rect x="428" y="96" width="356" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="442" y="97" width="328" height="4" rx="3" fill="#1E7A55"/>
+<text x="446" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 分配与权限收紧</text>
+<text x="446" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">module_memory_alloc(mod, type)：</text>
+<text x="446" y="182.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  size = PAGE_ALIGN(mod-&gt;mem[type].size)</text>
+<text x="446" y="205" font-size="13.4" fill="#1E2A35" text-anchor="start">  文本 → EXECMEM_MODULE_TEXT</text>
+<text x="446" y="227.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  数据 → EXECMEM_MODULE_DATA</text>
+<text x="446" y="250" font-size="13.4" fill="#1E2A35" text-anchor="start">  execmem_alloc_rw() 分配 RW 内存</text>
+<text x="446" y="272.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  memset 清零，记录 is_rox</text>
+<text x="446" y="295" font-size="13.4" fill="#1E2A35" text-anchor="start">move_module()：</text>
+<text x="446" y="317.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  按 layout 偏移 memcpy 每个 SHF_ALLOC 段</text>
+<text x="446" y="340" font-size="13.4" fill="#1E2A35" text-anchor="start">  SHT_NOBITS 段只清零不拷贝</text>
+<text x="446" y="362.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  per-cpu 段单独 percpu_modalloc</text>
+<text x="446" y="385" font-size="13.4" fill="#1E2A35" text-anchor="start">complete_formation()：</text>
+<text x="446" y="407.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  verify_exported_symbols 查重导出符号</text>
+<text x="446" y="430" font-size="13.4" fill="#1E2A35" text-anchor="start">  module_enable_rodata_ro()</text>
+<text x="446" y="452.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  module_enable_data_nx()</text>
+<text x="446" y="475" font-size="13.4" fill="#1E2A35" text-anchor="start">  module_enable_text_rox()</text>
+<text x="446" y="497.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  之后 state = COMING，才允许执行 init</text>
+<rect x="802" y="96" width="364" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 生命周期与释放</text>
+<text x="820" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">init 阶段：</text>
+<text x="820" y="182.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  do_mod_ctors → do_one_initcall(mod-&gt;init)</text>
+<text x="820" y="205" font-size="13.4" fill="#1E2A35" text-anchor="start">  成功后 state=LIVE，kallsyms 切到 core_kallsyms</text>
+<text x="820" y="227.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  module_enable_rodata_ro_after_init()</text>
+<text x="820" y="250" font-size="13.4" fill="#1E2A35" text-anchor="start">  init 段 base/size 清空，挂入 init_free_list</text>
+<text x="820" y="272.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  schedule_work(&amp;init_free_wq) 延迟释放</text>
+<text x="820" y="295" font-size="13.4" fill="#1E2A35" text-anchor="start">    （kallsyms 可能正在 RCU 读，先等宽限期）</text>
+<text x="820" y="317.5" font-size="13.4" fill="#1E2A35" text-anchor="start">卸载阶段 free_module()：</text>
+<text x="820" y="340" font-size="13.4" fill="#1E2A35" text-anchor="start">  mod_sysfs_teardown、state=UNFORMED</text>
+<text x="820" y="362.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  module_unload_free() 释放依赖引用</text>
+<text x="820" y="385" font-size="13.4" fill="#1E2A35" text-anchor="start">  list_del_rcu(&amp;mod-&gt;list) + synchronize_rcu()</text>
+<text x="820" y="407.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  percpu_modfree、free_mod_mem</text>
+<text x="820" y="430" font-size="13.4" fill="#1E2A35" text-anchor="start">  MOD_DATA 最后释放（struct module 在里面）</text>
+<text x="820" y="452.5" font-size="13.4" fill="#1E2A35" text-anchor="start">引用计数：module_get/module_put，</text>
+<text x="820" y="475" font-size="13.4" fill="#1E2A35" text-anchor="start">  MODULE_REF_BASE 占位表示装载中/引用持有</text>
+<rect x="34" y="532" width="1132" height="176" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="562" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">内存安全与排查要点</text>
+<text x="54" y="588" font-size="15" fill="#1E2A35" text-anchor="start">• 为什么模块代码需要 execmem：内核镜像已映射，模块文本必须另有可执行映射；strict RWX 下禁止 W+X 同时存在</text>
+<text x="54" y="614" font-size="15" fill="#1E2A35" text-anchor="start">• __ro_after_init 的数据在 init 完成后才设为只读，写它的驱动代码若晚于 init 执行会触发页错误</text>
+<text x="54" y="640" font-size="15" fill="#1E2A35" text-anchor="start">• __init 标错的函数/数据在 init 后会被释放，仍被回调引用就会 use-after-free；只有模块加载期使用的资源放这里</text>
+<text x="54" y="666" font-size="15" fill="#1E2A35" text-anchor="start">• /sys/module/&lt;name&gt;/sections 显示各段最终地址（受 kptr_restrict 影响），可对照 /proc/modules 的 size 估算占用</text>
+<text x="54" y="692" font-size="15" fill="#1E2A35" text-anchor="start">• 模块 unload 后不能立刻再加载同名模块：free_module 先 list_del_rcu + synchronize_rcu，wake_up_all(module_wq) 等释放</text>
+</svg>

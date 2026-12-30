@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="570" viewBox="0 0 1000 570" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5914" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="570" fill="#FDFCF8"/>
+  <rect width="1000" height="570" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">架构设计闭环：约束 → 特征 → 结构 → 验证</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">结构可以抄，特征只能从约束里推；每次决策都要写清服务了哪条特征、放弃了什么</text>
+
+  <text x="50" y="96" font-size="12.5" fill="#44515E">决策流程：先排约束，再把约束翻译成可度量的架构特征，最后才选结构</text>
+
+  <rect x="48" y="104" width="168" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="104" width="168" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="132" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">约束与驱动</text>
+  <text x="132" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">团队 · 流量 · 合规</text>
+  <line x1="217" y1="138" x2="224" y2="138" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="231,138 224,133.5 224,142.5" fill="#2B3A47"/>
+
+  <rect x="232" y="104" width="168" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="232" y="104" width="168" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="316" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">架构特征</text>
+  <text x="316" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">可用性 · 性能 · 成本</text>
+  <line x1="401" y1="138" x2="408" y2="138" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="415,138 408,133.5 408,142.5" fill="#2B3A47"/>
+
+  <rect x="416" y="104" width="168" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="416" y="104" width="168" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="500" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">候选结构</text>
+  <text x="500" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">单体 / 模块化 / 服务</text>
+  <line x1="585" y1="138" x2="592" y2="138" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="599,138 592,133.5 592,142.5" fill="#2B3A47"/>
+
+  <rect x="600" y="104" width="168" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="600" y="104" width="168" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="684" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">权衡与决策</text>
+  <text x="684" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">敏感点 · 权衡点 · 风险</text>
+  <line x1="769" y1="138" x2="776" y2="138" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="783,138 776,133.5 776,142.5" fill="#2B3A47"/>
+
+  <rect x="784" y="104" width="168" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="784" y="104" width="168" height="7" rx="3.5" fill="#A83226"/>
+  <text x="868" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">验证与演进</text>
+  <text x="868" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">SLO · 架构测试 · 灰度</text>
+
+  <path d="M868 171 L868 208 L132 208 L132 181" fill="none" stroke="#44515E" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <polygon points="132,175 127.5,182 136.5,182" fill="#44515E"/>
+  <text x="500" y="197" font-size="12" fill="#44515E" text-anchor="middle">度量反馈：不达标或约束变化 → 回到起点重新评估（架构不是一次性设计）</text>
+
+  <rect x="40" y="246" width="446" height="212" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="246" width="446" height="8" rx="4" fill="#2F5F8F"/>
+  <text x="60" y="286" font-size="15.5" fill="#16232E" font-weight="700">结构视图：4+1 与 C4</text>
+  <text x="60" y="314" font-size="12.5" fill="#2B3A47">· 4+1：逻辑 / 开发 / 进程 / 物理视图 + 场景串联</text>
+  <text x="60" y="340" font-size="12.5" fill="#2B3A47">· C4：Context → Container → Component → Code</text>
+  <text x="60" y="366" font-size="12.5" fill="#2B3A47">· 数据视图单列：库表归属、数据流向、一致性边界</text>
+  <text x="60" y="392" font-size="12.5" fill="#2B3A47">· 沟通时只画到合适的一层，别一上来摊源码</text>
+  <text x="60" y="418" font-size="12.5" fill="#55636F">· 图会过期：结构图要与代码一起评审维护</text>
+
+  <rect x="514" y="246" width="446" height="212" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="246" width="446" height="8" rx="4" fill="#6B4FA3"/>
+  <text x="534" y="286" font-size="15.5" fill="#16232E" font-weight="700">度量视图：架构特征必须可测</text>
+  <text x="534" y="314" font-size="12.5" fill="#2B3A47">· 可用性：N 个 9、MTTR、错误预算</text>
+  <text x="534" y="340" font-size="12.5" fill="#2B3A47">· 性能：P99 延迟、QPS、资源利用率</text>
+  <text x="534" y="366" font-size="12.5" fill="#2B3A47">· 可演进：变更前置时间、部署频率、回滚时长</text>
+  <text x="534" y="392" font-size="12.5" fill="#2B3A47">· 成本：单请求成本、资源利用率</text>
+  <text x="534" y="418" font-size="12.5" fill="#55636F">· 质量场景六段式：来源 → 刺激 → 环境 → 制品 → 响应 → 度量</text>
+
+  <rect x="40" y="484" width="920" height="48" rx="10" fill="#16232E"/>
+  <text x="500" y="514" font-size="13" fill="#F6F1E4" text-anchor="middle">关键少数：架构特征彼此冲突，不可能同时做到最好——挑出最关键的 3–5 个，并显式写下放弃了什么</text>
+</svg>

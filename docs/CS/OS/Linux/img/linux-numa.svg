@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="706" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">NUMA 平衡：hinting fault 与双向迁移</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">AutoNUMA 周期性把页表改成 PROT_NONE 制造 hinting fault，在 fault 中采样访问位置；页向任务迁移、任务向页迁移，另有 mempolicy 显式策略兜底</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 感知：扫描与 hinting fault</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">调度器 task_tick_numa 累计时间到阈值：</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  task_numa_work 走查地址空间</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  分批 change_prot_numa：PTE 置 PROT_NONE</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">任务访问该页 → NUMA hinting fault</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  fault 不是错误，是一次访问采样</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">扫描节流参数：</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  /proc/sys/kernel/numa_balancing_scan_*</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  延迟、周期、每批大小；numa_balancing 总开关</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">共享页直接跳过：</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  NUMAB_SKIP_SHARED_RO 等理由不求迁移</text>
+<text x="52" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">只标记可迁移的匿名/可移动页</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 页迁移：do_numa_page</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">do_numa_page 主干：</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  numa_migrate_check 判定目标 nid、是否值得搬</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  migrate_misplaced_folio_prepare：隔离页</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  migrate_misplaced_folio：复制到目标 node 新页</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">    成功 → TNF_MIGRATED</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">    失败 → TNF_MIGRATE_FAIL，仍恢复映射</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">不迁移也要收尾：</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  numa_rebuild_single_mapping 恢复可访问 PTE，</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  避免同一页反复 fault</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">最后 task_numa_fault 记页数/迁移结果，</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  供调度器做任务放置</text>
+<text x="436" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">should_numa_migrate_memory 最终把关</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 任务放置与双向收敛</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">task_numa_fault 累计每任务/node：</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  私有页、共享页（加权）、迁移成败</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">调度器周期比较当前 node 与候选 node 得分：</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  当前明显更差 → 迁移任务（连同 group 统计），</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  让协作线程整体靠拢数据所在 node</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">闭环：页追任务、任务追页，收敛到局部最优</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">mempolicy 显式策略（用户比内核更懂）：</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  set_mempolicy 进程级、mbind VMA 级、</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  alloc 单次（MPOL_F_ADDR）</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  DEFAULT/PREFERRED/BIND/</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  INTERLEAVE/LOCAL/PREFERRED_MANY 等</text>
+<text x="820" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">mbind + MPOL_MF_MOVE 可迁移已分配页</text>
+<text x="820" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">MPOL_F_NUMA_BALANCING 交给 AutoNUMA 优化</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">分配回退与排障</text>
+<text x="54" y="608" font-size="15" fill="#1E2A35" text-anchor="start">• 首选 node 不足：zonelist fallback 拿远端内存，或本地回收再分配；由 zone_reclaim_mode 决定（默认 0 = 直接用远端，避免 direct reclaim 抖动）</text>
+<text x="54" y="636" font-size="15" fill="#1E2A35" text-anchor="start">• 分层内存：冷页可 demote 到慢 node、再访问 promote 回快 node（见 Tiered_Memory），与 AutoNUMA 的 migrate_misplaced_folio 共用迁移引擎</text>
+<text x="54" y="664" font-size="15" fill="#1E2A35" text-anchor="start">• 观测：numactl -H、numastat、/proc/&lt;pid&gt;/numa_maps、vmstat 的 numa_hint_faults/numa_pages_migrated/numa_hint_faults_local</text>
+<text x="54" y="692" font-size="15" fill="#1E2A35" text-anchor="start">• hint_faults 与 local 差距大且迁移抖动：可能任务跨 node 漂移或策略不当；对延迟抖动敏感负载可关 AutoNUMA 改用 mbind/numactl 绑定</text>
+<text x="54" y="716" font-size="14.8" fill="#3E4C59" text-anchor="start">• 排查内存「看起来够但分配失败」：看 zone_reclaim_mode、各 node 水位与 mempolicy，不要只看总 free</text>
+</svg>

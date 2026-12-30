@@ -73,7 +73,7 @@ bool cgrp_dfl_visible;
 
 ## Unified Hierarchy: One Tree Holds All Controllers
 
-v1 时代每个控制器各建一棵树，于是"CPU 限额"和"内存限额"在两个互不相干的树里，进程迁移、限额联动全都要额外处理。v2 把它们合并成**一棵 kernfs 树**，每个控制器在每个 cgroup 目录下有自己的一组文件。
+v1 时代每个控制器各建一棵树，于是"CPU 限额"和"内存限额"在两个互不相干的树里，进程迁移、限额联动全都要额外处理。v2 把它们合并成**一棵 kernfs 树**（kernfs 的节点树、active 引用与删除 drain 机制见 [kernfs](/docs/CS/OS/Linux/fs/kernfs.md)），每个控制器在每个 cgroup 目录下有自己的一组文件。
 
 `cgroup_setup_root()` 是建立层级的核心，它按固定顺序做六件事：
 

@@ -116,7 +116,7 @@ The fundamental data retrieval logic can be summarized as follows:
 3. If the data isn’t available (a cache miss), the database is queried for the data.
    The cache is then populated with the data that is retrieved from the database, and the data is returned to the caller.
 
-![](https://cdn-images-1.readmedium.com/v2/resize:fit:800/1*CmM4Gk6rRqmlSL22SEymXg.png)
+![cache-aside](img/cache-aside.png)
 
 This approach has a couple of advantages:
 
@@ -134,7 +134,7 @@ A write-through cache reverses the order of how the cache is populated. Instead 
 
 The write-through pattern is almost always implemented along with lazy loading. If the application gets a cache miss because the data is not present or has expired, the lazy loading pattern is performed to update the cache.
 
-![](https://cdn-images-1.readmedium.com/v2/resize:fit:800/1*jqEFeug5DzxyZm-cygN6wA.png)
+![cache-write-through](img/cache-write-through.png)
 
 The write-through approach has a couple of advantages:
 
@@ -151,7 +151,7 @@ A disadvantage of the write-through approach is that infrequently-requested data
 不同之处在于，使用 Cache-Aside 时，重点是读取和懒加载--只有在首次从数据存储中读取数据时才将其填充到缓存中。而使用 Write-Around 缓存时，重点则是写入性能。当数据被频繁写入但不被频繁读取时，这种技术通常用于避免缓存污染。
 
 
-![](https://cdn-images-1.readmedium.com/v2/resize:fit:800/1*ff5rO7x7w858hLOqpXvqLQ.png)
+![cache-write-around](img/cache-write-around.png)
 优点
 
 减少缓存污染，因为每次写入都不会填充缓存
@@ -168,7 +168,7 @@ A disadvantage of the write-through approach is that infrequently-requested data
 
 Write-Behind 缓存策略通常由缓存产品处理。如果缓存产品有这种机制，应用将向缓存写入内容，然后缓存产品将负责向数据库发送更改内容。如果缓存产品不支持这种机制，应用程序本身将触发对数据库的异步更新。
 
-![](https://cdn-images-1.readmedium.com/v2/resize:fit:800/1*zK_El88WRHFCZ_zU919J4A.png)
+![cache-write-behind](img/cache-write-behind.png)
 
 
 优点
@@ -189,7 +189,7 @@ Write-Behind 缓存策略通常由缓存产品处理。如果缓存产品有这�
 
 直读缓存在某种意义上类似于旁路缓存模式，因为在这两种模式中，缓存都是我们首先查找记录的地方。如果缓存未命中，就会在数据库中查找。不过，在旁路缓存模式中，查询缓存和数据库的责任都落在了应用程序身上，而在直读缓存中，这一责任则落在了缓存产品身上（如果它有这种机制的话）。
 
-![](https://cdn-images-1.readmedium.com/v2/resize:fit:800/1*dpWPJxDphTKb_Z63FmPzNA.png)
+![cache-read-through](img/cache-read-through.png)
 优点
 
 简单--所有逻辑都封装在缓存应用程序中

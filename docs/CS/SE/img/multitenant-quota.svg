@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="6221" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="6238" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="600" fill="#FDFCF8"/>
+  <rect width="1000" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">多租户：租户识别、配额限流、资源隔离、计量计费</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">一套系统服务多个客户：数据看不到别人的、配额不被别人抢、账单每一笔都算得清</text>
+
+  <!-- Row 1 -->
+  <rect x="48" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="94" width="214" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="155" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">请求进入</text>
+  <text x="155" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">API Key / OIDC Token</text>
+  <text x="155" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">租户身份只认令牌</text>
+  <line x1="263" y1="136" x2="270" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="277,136 270,131.5 270,140.5" fill="#2B3A47"/>
+
+  <rect x="278" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="278" y="94" width="214" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="385" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">鉴权与识别</text>
+  <text x="385" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">租户状态 · 套餐 · 密钥</text>
+  <text x="385" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">绑定租户上下文透传</text>
+  <line x1="493" y1="136" x2="500" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="507,136 500,131.5 500,140.5" fill="#2B3A47"/>
+
+  <rect x="508" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="508" y="94" width="214" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="615" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">配额校验</text>
+  <text x="615" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">租户桶 + 平台全局池</text>
+  <text x="615" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">超额 429 + Retry-After</text>
+  <line x1="723" y1="136" x2="730" y2="136" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="737,136 730,131.5 730,140.5" fill="#2B3A47"/>
+
+  <rect x="738" y="94" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="738" y="94" width="214" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="845" y="125" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">路由</text>
+  <text x="845" y="149" font-size="11.5" fill="#55636F" text-anchor="middle">共享集群 / 独享单元</text>
+  <text x="845" y="167" font-size="11.5" fill="#55636F" text-anchor="middle">大租户独立部署或分池</text>
+
+  <!-- Snake -->
+  <path d="M 845 180 L 845 204 L 155 204 L 155 222" fill="none" stroke="#B0661A" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="155,230 148,218 162,218" fill="#B0661A"/>
+
+  <!-- Row 2 -->
+  <rect x="48" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="230" width="214" height="7" rx="3.5" fill="#A83226"/>
+  <text x="155" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">隔离执行</text>
+  <text x="155" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">线程池 · 连接池 · 队列</text>
+  <text x="155" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">按租户配额分组</text>
+  <line x1="263" y1="272" x2="270" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="277,272 270,267.5 270,276.5" fill="#2B3A47"/>
+
+  <rect x="278" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="278" y="230" width="214" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="385" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">用量采集</text>
+  <text x="385" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">事件带 tenantId + eventId</text>
+  <text x="385" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">写 Kafka，至少一次</text>
+  <line x1="493" y1="272" x2="500" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="507,272 500,267.5 500,276.5" fill="#2B3A47"/>
+
+  <rect x="508" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="508" y="230" width="214" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="615" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">聚合与账单</text>
+  <text x="615" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">窗口聚合 · 去重 · 计费</text>
+  <text x="615" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">用量记录幂等 upsert</text>
+  <line x1="723" y1="272" x2="730" y2="272" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="737,272 730,267.5 730,276.5" fill="#2B3A47"/>
+
+  <rect x="738" y="230" width="214" height="84" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="738" y="230" width="214" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="845" y="261" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">配额回写与告警</text>
+  <text x="845" y="285" font-size="11.5" fill="#55636F" text-anchor="middle">80% 预警 · 100% 拒绝</text>
+  <text x="845" y="303" font-size="11.5" fill="#55636F" text-anchor="middle">套餐变更下发缓存</text>
+
+  <!-- Cards -->
+  <rect x="40" y="336" width="446" height="148" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="336" width="446" height="8" rx="4" fill="#A83226"/>
+  <text x="60" y="372" font-size="15.5" fill="#16232E" font-weight="700">三条隔离线：数据、资源、发布</text>
+  <text x="60" y="400" font-size="12.5" fill="#2B3A47">· 数据：共享表 tenant_id + 联合索引，或分 schema / 独立库</text>
+  <text x="60" y="424" font-size="12.5" fill="#2B3A47">· 资源：线程池、连接池、队列、K8s resource quota</text>
+  <text x="60" y="448" font-size="12.5" fill="#2B3A47">· 发布：共享集群统一灰度，独享单元按租户逐个升级</text>
+  <text x="60" y="470" font-size="12.5" fill="#55636F">· 缓存 key、MQ 消息、日志 MDC 都带 tenantId，防串租户</text>
+
+  <rect x="514" y="336" width="446" height="148" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="336" width="446" height="8" rx="4" fill="#6B4FA3"/>
+  <text x="534" y="372" font-size="15.5" fill="#16232E" font-weight="700">计量与账单怎么不出错</text>
+  <text x="534" y="400" font-size="12.5" fill="#2B3A47">· 网关日志、计量事件、账单三方对账，差异告警</text>
+  <text x="534" y="424" font-size="12.5" fill="#2B3A47">· 事件幂等：eventId 唯一 upsert，避免重复计费</text>
+  <text x="534" y="448" font-size="12.5" fill="#2B3A47">· 高价值资源先扣配额再执行，低价值可后付费</text>
+  <text x="534" y="470" font-size="12.5" fill="#55636F">· 免费额度、试用与超额策略写在套餐里，不写死在代码</text>
+
+  <!-- Band -->
+  <rect x="40" y="500" width="920" height="46" rx="10" fill="#16232E"/>
+  <text x="500" y="528" font-size="13" fill="#F6F1E4" text-anchor="middle">噪声邻居防线：入口限流只是第一层，执行层隔离 + 每租户并发上限 + 慢查询隔离才算完整</text>
+
+  <text x="500" y="574" font-size="12.5" fill="#44515E" text-anchor="middle">配额分配：共享池弹性 + 每租户硬上限；预留过多会浪费，纯共享会被大租户打爆。</text>
+</svg>

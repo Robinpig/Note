@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="940" viewBox="0 0 1120 940" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="613" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="940" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">frame 值对象与栈上解读：x86 解释器帧怎么排、sender 怎么走、OOPMap 怎么扫</text>
+  <text x="34" y="74" font-size="12.0" fill="#33424F" text-anchor="start">frame 只装少量指针/偏移；真正的帧布局在栈内存里，GC 根由 OOPMap 与固定槽位共同给出</text>
+  <rect x="36" y="100" width="490" height="590" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① x86 asm interpreter 帧（高地址在上，栈向低地址增长）</text>
+  <rect x="112" y="142" width="250" height="33" rx="6" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="163" font-size="10.7" fill="#16232E" text-anchor="start">caller locals / outgoing args</text>
+  <text x="374" y="163" font-size="9.8" fill="#33424F" text-anchor="start">高地址端（caller 的栈）</text>
+  <rect x="112" y="178" width="250" height="33" rx="6" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="199" font-size="10.7" fill="#16232E" text-anchor="start">fp+2  old stack pointer / sender_sp</text>
+  <text x="374" y="199" font-size="9.8" fill="#33424F" text-anchor="start">addr_at(sender_sp_offset)</text>
+  <rect x="112" y="214" width="250" height="33" rx="6" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="235" font-size="10.7" fill="#16232E" text-anchor="start">fp+1  return pc</text>
+  <text x="374" y="235" font-size="9.8" fill="#33424F" text-anchor="start">sender_pc = fp[1]</text>
+  <rect x="112" y="250" width="250" height="33" rx="6" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="271" font-size="10.7" fill="#16232E" text-anchor="start">fp+0  old fp  ← fp = link()</text>
+  <text x="374" y="271" font-size="9.8" fill="#33424F" text-anchor="start">frame_x86::link_offset</text>
+  <rect x="112" y="286" width="250" height="33" rx="6" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="307" font-size="10.7" fill="#16232E" text-anchor="start">fp-1  sender_sp</text>
+  <text x="374" y="307" font-size="9.8" fill="#33424F" text-anchor="start">caller unextended sp</text>
+  <rect x="112" y="322" width="250" height="33" rx="6" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="343" font-size="10.7" fill="#16232E" text-anchor="start">fp-2  last_sp</text>
+  <text x="374" y="343" font-size="9.8" fill="#33424F" text-anchor="start">解释器上一次调用前的 sp</text>
+  <rect x="112" y="358" width="250" height="33" rx="6" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="379" font-size="10.7" fill="#16232E" text-anchor="start">fp-3  Method*</text>
+  <text x="374" y="379" font-size="9.8" fill="#33424F" text-anchor="start">method()</text>
+  <rect x="112" y="394" width="250" height="33" rx="6" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="415" font-size="10.7" fill="#16232E" text-anchor="start">fp-4  mirror（klass）</text>
+  <text x="374" y="415" font-size="9.8" fill="#33424F" text-anchor="start">GC 根，无条件是 root</text>
+  <rect x="112" y="430" width="250" height="33" rx="6" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="451" font-size="10.7" fill="#16232E" text-anchor="start">fp-5  mdp (methodData)</text>
+  <text x="374" y="451" font-size="9.8" fill="#33424F" text-anchor="start">mdx_offset</text>
+  <rect x="112" y="466" width="250" height="33" rx="6" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="487" font-size="10.7" fill="#16232E" text-anchor="start">fp-6  cache</text>
+  <text x="374" y="487" font-size="9.8" fill="#33424F" text-anchor="start">constant pool cache</text>
+  <rect x="112" y="502" width="250" height="33" rx="6" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="523" font-size="10.7" fill="#16232E" text-anchor="start">fp-7  locals ptr</text>
+  <text x="374" y="523" font-size="9.8" fill="#33424F" text-anchor="start">locals() 的 fp 相对值</text>
+  <rect x="112" y="538" width="250" height="33" rx="6" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="559" font-size="10.7" fill="#16232E" text-anchor="start">fp-8  bcp</text>
+  <text x="374" y="559" font-size="9.8" fill="#33424F" text-anchor="start">bytecode pointer</text>
+  <rect x="112" y="574" width="250" height="33" rx="6" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="595" font-size="10.7" fill="#16232E" text-anchor="start">fp-9  monitor block size</text>
+  <text x="374" y="595" font-size="9.8" fill="#33424F" text-anchor="start">initial_sp_offset</text>
+  <rect x="112" y="610" width="250" height="33" rx="6" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="122" y="631" font-size="10.7" fill="#16232E" text-anchor="start">monitors + expression stack</text>
+  <text x="374" y="631" font-size="9.8" fill="#33424F" text-anchor="start">低地址端 ← sp</text>
+  <path d="M 94 210 L 112 210" stroke="#8A5A1E" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="62" y="214" font-size="12.0" fill="#8A5A1E" text-anchor="start" font-weight="700">fp</text>
+  <path d="M 94 608 L 112 608" stroke="#2F5F8A" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="62" y="612" font-size="12.0" fill="#2F5F8A" text-anchor="start" font-weight="700">sp</text>
+  <line x1="112" y1="636" x2="362" y2="636" stroke="#2B3A47" stroke-width="1.4"/>
+  <text x="238" y="668" font-size="10.4" fill="#4E5D69" text-anchor="middle">地址向低处增长：expression stack 在最低端，caller locals 在最高端</text>
+  <rect x="548" y="100" width="536" height="590" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="566" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② frame 本身是一个轻量值</text>
+  <rect x="568" y="142" width="496" height="106" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="816.0" y="168.312" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">runtime/frame.hpp：值语义，无虚表</text>
+  <text x="816.0" y="187.312" font-size="10.2" fill="#33424F" text-anchor="middle">union { intptr_t* _sp; int _offset_sp; }</text>
+  <text x="816.0" y="202.512" font-size="10.2" fill="#33424F" text-anchor="middle">address _pc;  CodeBlob* _cb;  ImmutableOopMap* _oop_map</text>
+  <text x="816.0" y="217.71200000000002" font-size="10.2" fill="#33424F" text-anchor="middle">enum deopt_state { not_deoptimized, is_deoptimized, unknown }</text>
+  <text x="816.0" y="232.912" font-size="10.2" fill="#33424F" text-anchor="middle">bool _on_heap;  DEBUG_ONLY(int _frame_index;)</text>
+  <text x="568" y="274" font-size="10.6" fill="#33424F" text-anchor="start">x86 追加：_fp / _unextended_sp（各与 _offset_* 组成 union）；</text>
+  <text x="568" y="294" font-size="10.6" fill="#33424F" text-anchor="start">aarch64 另有 _sp_is_trusted；堆上帧用 _offset_*，_frame_index &gt;= 0。</text>
+  <line x1="568" y1="310" x2="1064" y2="310" stroke="#C9D2D8" stroke-width="1.1"/>
+  <rect x="568" y="324" width="496" height="126" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="816.0" y="337.862" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">frame::sender()：下一条帧从哪来</text>
+  <text x="816.0" y="356.862" font-size="10.1" fill="#33424F" text-anchor="middle">interpreted：</text>
+  <text x="816.0" y="371.96200000000005" font-size="10.1" fill="#33424F" text-anchor="middle">  sender_pc = fp[return_addr_offset]（fp[1]）</text>
+  <text x="816.0" y="387.062" font-size="10.1" fill="#33424F" text-anchor="middle">  sender_sp = addr_at(sender_sp_offset)（fp+2）</text>
+  <text x="816.0" y="402.16200000000003" font-size="10.1" fill="#33424F" text-anchor="middle">  sender_unextended_sp = fp[interpreter_frame_sender_sp_offset]（fp-1）</text>
+  <text x="816.0" y="417.262" font-size="10.1" fill="#33424F" text-anchor="middle">compiled：</text>
+  <text x="816.0" y="432.362" font-size="10.1" fill="#33424F" text-anchor="middle">  sender_sp = _unextended_sp + _cb-&gt;frame_size()</text>
+  <text x="816.0" y="447.462" font-size="10.1" fill="#33424F" text-anchor="middle">  sender_unextended_sp = sender_sp；saved_fp = *(sender_sp - sender_sp_offset)</text>
+  <rect x="568" y="466" width="496" height="96" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="816.0" y="494.912" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">两个 sp 的分工</text>
+  <text x="816.0" y="513.912" font-size="10.2" fill="#33424F" text-anchor="middle">sp()：硬件/校准后的 raw sp，用来找返回地址和保存区</text>
+  <text x="816.0" y="529.1120000000001" font-size="10.2" fill="#33424F" text-anchor="middle">unextended_sp()：caller 调用时看到的原始 sp，oop map 按它编号</text>
+  <text x="816.0" y="544.312" font-size="10.2" fill="#33424F" text-anchor="middle">解释器帧可能扩展 caller 帧，所以二者会分开</text>
+  <rect x="568" y="578" width="496" height="86" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="816.0" y="602.1479999999999" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">返回屏障与堆帧</text>
+  <text x="816.0" y="621.1479999999999" font-size="10.0" fill="#33424F" text-anchor="middle">sender_pc == Continuation::is_return_barrier_entry()：</text>
+  <text x="816.0" y="636.1479999999999" font-size="10.0" fill="#33424F" text-anchor="middle">当前帧属于 continuation，用 continuation_bottom_sender() 跳到 entry frame</text>
+  <text x="816.0" y="651.1479999999999" font-size="10.0" fill="#33424F" text-anchor="middle">_on_heap：sp()/fp()/id() 不可直接用，内部指针相对 fp 存偏移</text>
+  <rect x="36" y="708" width="1048" height="196" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="738" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">③ OOPMap：GC 在任意 safepoint 怎么认出帧里的引用</text>
+  <rect x="58" y="750" width="496" height="130" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="306.0" y="781.43" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">解释器帧：按 (method, bci) 惰性抽象解释</text>
+  <text x="306.0" y="800.43" font-size="9.9" fill="#33424F" text-anchor="middle">OopMapCache 按 InstanceKlass 惰性保存 (method, bci) -&gt; InterpreterOopMap</text>
+  <text x="306.0" y="815.3299999999999" font-size="9.9" fill="#33424F" text-anchor="middle">每个槽 2 bit：00 live value / 01 live oop / 10 dead / 11 unused</text>
+  <text x="306.0" y="830.2299999999999" font-size="9.9" fill="#33424F" text-anchor="middle">mask_size = entries * 2；&lt;= 4*BitsPerWord 内联 _bit_mask，否则 C heap 分配</text>
+  <text x="306.0" y="845.13" font-size="9.9" fill="#33424F" text-anchor="middle">frame::oops_interpreted_do：mirror 槽无条件当根；invoke 处补扫调用方参数槽</text>
+  <text x="306.0" y="860.03" font-size="9.9" fill="#33424F" text-anchor="middle">（oops_interpreted_arguments_do）；再 mask.iterate_oop 扫 locals 与表达式栈</text>
+  <rect x="574" y="750" width="490" height="130" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="819.0" y="788.88" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">编译帧：nmethod 内嵌 ImmutableOopMap</text>
+  <text x="819.0" y="807.88" font-size="9.9" fill="#33424F" text-anchor="middle">每个 safepoint pc 对应一张 precomputed OopMap；frame::oop_map() 惰性查 _cb / _pc</text>
+  <text x="819.0" y="822.78" font-size="9.9" fill="#33424F" text-anchor="middle">frame::oops_nmethod_do 按 oop map 扫描寄存器与栈槽；derived pointers 另行处理</text>
+  <text x="819.0" y="837.68" font-size="9.9" fill="#33424F" text-anchor="middle">malloc 与解释器槽无关：nmethod 代码是只读 CodeCache，oop map 随 nmethod 生命周期</text>
+  <text x="819.0" y="852.58" font-size="9.9" fill="#33424F" text-anchor="middle">堆 chunk 帧被 GC 处理时会 transform 成 narrowOop 位图存储，解冻前 decode 回宽 oop</text>
+  <text x="58" y="894" font-size="10.8" fill="#4E5D69" text-anchor="start">槽宽口径：Interpreter::stackElementWords = 1，LP64 上每槽 8 字节；UseCompactObjectHeaders（JDK 25 默认 false）只改 markWord，不改栈槽宽度。</text>
+  <text x="34" y="924" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

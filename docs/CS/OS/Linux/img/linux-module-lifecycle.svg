@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="321" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">LKM 加载与卸载：从 .ko 到 LIVE 的流水线</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜kernel/module/main.c｜两个系统调用入口汇入 load_module()，失败路径逐级回滚，init 成功才进入 LIVE</text>
+<rect x="34" y="96" width="440" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="412" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 加载主流水线（load_module）</text>
+<text x="52" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">finit_module(fd, uargs, flags)  ← 从 fd 读（可解压）</text>
+<text x="52" y="182.5" font-size="13.4" fill="#1E2A35" text-anchor="start">init_module(umod, len, uargs)   ← 从用户内存读</text>
+<text x="52" y="205" font-size="13.4" fill="#1E2A35" text-anchor="start">  → module_sig_check：验签，剥掉尾部签名</text>
+<text x="52" y="227.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  → elf_validity_cache_copy：校验 ELF、缓存段索引</text>
+<text x="52" y="250" font-size="13.4" fill="#1E2A35" text-anchor="start">  → early_mod_check：黑名单/段头/struct 版本/</text>
+<text x="52" y="272.5" font-size="13.4" fill="#1E2A35" text-anchor="start">       vermagic/重名检查</text>
+<text x="52" y="295" font-size="13.4" fill="#1E2A35" text-anchor="start">  → layout_and_allocate：分节、execmem 分配、拷贝</text>
+<text x="52" y="317.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  → add_unformed_module：挂入 modules 链占位</text>
+<text x="52" y="340" font-size="13.4" fill="#1E2A35" text-anchor="start">  → find_module_sections + setup_modinfo</text>
+<text x="52" y="362.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  → simplify_symbols：解析未定义符号</text>
+<text x="52" y="385" font-size="13.4" fill="#1E2A35" text-anchor="start">  → apply_relocations：处理 REL/RELA</text>
+<text x="52" y="407.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  → post_relocation：extable/per-cpu/kallsyms</text>
+<text x="52" y="430" font-size="13.4" fill="#1E2A35" text-anchor="start">  → complete_formation：RO/NX/ROX、state=COMING</text>
+<text x="52" y="452.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  → parse_args + mod_sysfs_setup</text>
+<text x="52" y="475" font-size="13.4" fill="#1E2A35" text-anchor="start">  → do_init_module：do_one_initcall(mod-&gt;init)</text>
+<rect x="488" y="96" width="318" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="502" y="97" width="290" height="4" rx="3" fill="#1E7A55"/>
+<text x="506" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 状态机与卸载</text>
+<text x="506" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">enum module_state:</text>
+<text x="506" y="182.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  UNFORMED → COMING → LIVE → GOING</text>
+<text x="506" y="205" font-size="13.4" fill="#1E2A35" text-anchor="start">init 成功后：state=LIVE + uevent ADD</text>
+<text x="506" y="227.5" font-size="13.4" fill="#1E2A35" text-anchor="start">delete_module(name, flags):</text>
+<text x="506" y="250" font-size="13.4" fill="#1E2A35" text-anchor="start">  需 CAP_SYS_MODULE、modules_disabled=0</text>
+<text x="506" y="272.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  仍有 source_list 依赖 → -EWOULDBLOCK</text>
+<text x="506" y="295" font-size="13.4" fill="#1E2A35" text-anchor="start">  state != LIVE → -EBUSY</text>
+<text x="506" y="317.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  try_stop_module：减 MODULE_REF_BASE，</text>
+<text x="506" y="340" font-size="13.4" fill="#1E2A35" text-anchor="start">    引用非 0 → -EWOULDBLOCK</text>
+<text x="506" y="362.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  释放 module_mutex 后调 mod-&gt;exit()</text>
+<text x="506" y="385" font-size="13.4" fill="#1E2A35" text-anchor="start">  通知 GOING、释放 ftrace/livepatch</text>
+<text x="506" y="407.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  free_module() 拆 sysfs、RCU 摘链并释放</text>
+<rect x="820" y="96" width="346" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="834" y="97" width="318" height="4" rx="3" fill="#A45F0A"/>
+<text x="838" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 错误处理：goto 阶梯</text>
+<text x="838" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">load_module() 的每个阶段都有 goto 标签：</text>
+<text x="838" y="182.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  free_copy      临时 ELF 副本</text>
+<text x="838" y="205" font-size="13.4" fill="#1E2A35" text-anchor="start">  free_module    释放已分配内存</text>
+<text x="838" y="227.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  unlink_mod     摘出 modules 链</text>
+<text x="838" y="250" font-size="13.4" fill="#1E2A35" text-anchor="start">  free_unload/modinfo</text>
+<text x="838" y="272.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  coming_cleanup 通知 GOING、拆参数</text>
+<text x="838" y="295" font-size="13.4" fill="#1E2A35" text-anchor="start">  sysfs_cleanup  拆 /sys/module</text>
+<text x="838" y="317.5" font-size="13.4" fill="#1E2A35" text-anchor="start">do_init_module() 中 init 返回 &lt;0：</text>
+<text x="838" y="340" font-size="13.4" fill="#1E2A35" text-anchor="start">  -EEXIST 改映射为 -EBUSY（保留给加载器）</text>
+<text x="838" y="362.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  state = GOING、synchronize_rcu()</text>
+<text x="838" y="385" font-size="13.4" fill="#1E2A35" text-anchor="start">  module_put(mod) 释放初始引用</text>
+<text x="838" y="407.5" font-size="13.4" fill="#1E2A35" text-anchor="start">  通知 GOING、free_module() 全回滚</text>
+<text x="838" y="430" font-size="13.4" fill="#1E2A35" text-anchor="start">init 返回 &gt;0 只告警，仍按成功处理</text>
+<text x="838" y="452.5" font-size="13.4" fill="#1E2A35" text-anchor="start">签名/vermagic/CRC 失败都在分配前拒绝</text>
+<rect x="34" y="532" width="1132" height="176" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="562" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">读图要点</text>
+<text x="54" y="588" font-size="15" fill="#1E2A35" text-anchor="start">• 加载是事务式的：先在临时副本上校验，再一次性 layout_and_allocate 到最终内存；失败不会留下半个模块</text>
+<text x="54" y="614" font-size="15" fill="#1E2A35" text-anchor="start">• module_mutex 串行化模块列表与符号解析；module_sig_check 最先做，尽量不让损坏的 ELF 进入解析流程</text>
+<text x="54" y="640" font-size="15" fill="#1E2A35" text-anchor="start">• MODULE_STATE_UNFORMED 只用于加载/释放过渡，/proc/modules 会跳过它；COMING 表示正在跑 init，不能卸载</text>
+<text x="54" y="666" font-size="15" fill="#1E2A35" text-anchor="start">• finit_module 对同一 inode 幂等去重（idempotent_init_module），并发 modprobe 同一 .ko 不会重复执行 init</text>
+<text x="54" y="692" font-size="15" fill="#1E2A35" text-anchor="start">• 常用 flags：IGNORE_VERMAGIC / IGNORE_MODVERSIONS 强制加载（污染 taint），COMPRESSED_FILE 让内核解压</text>
+</svg>

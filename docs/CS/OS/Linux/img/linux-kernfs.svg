@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="303" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">kernfs：sysfs 与 cgroup 共用的内核对象文件系统</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜节点树（rb-tree）+ active 引用 + RCU 释放；把内存对象安全地暴露为目录与文件</text>
+<rect x="34" y="96" width="362" height="392" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① kernfs_node：一棵可删的树</text>
+<text x="52" y="160" font-size="15.2" fill="#1E2A35" text-anchor="start">struct kernfs_node {</text>
+<text x="52" y="186.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  atomic_t count;    // 对象基引用</text>
+<text x="52" y="213" font-size="15.2" fill="#1E2A35" text-anchor="start">  atomic_t active;   // 使用中引用 + 偏置</text>
+<text x="52" y="239.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  __parent / name / rb / hash / flags</text>
+<text x="52" y="266" font-size="15.2" fill="#1E2A35" text-anchor="start">  mode / id / priv / iattr</text>
+<text x="52" y="292.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  union { dir; symlink; attr; }</text>
+<text x="52" y="319" font-size="15.2" fill="#1E2A35" text-anchor="start">}</text>
+<text x="52" y="345.5" font-size="15.2" fill="#1E2A35" text-anchor="start">dir: children 红黑树 + root + rev</text>
+<text x="52" y="372" font-size="15.2" fill="#1E2A35" text-anchor="start">   rev 用于负 dentry 重验证</text>
+<text x="52" y="398.5" font-size="15.2" fill="#1E2A35" text-anchor="start">attr: ops( kernfs_ops ) + size + open</text>
+<text x="52" y="425" font-size="15.2" fill="#1E2A35" text-anchor="start">symlink: target_kn</text>
+<text x="52" y="451.5" font-size="15.2" fill="#1E2A35" text-anchor="start">iattr: 独立 inode 属性（权限/时间）</text>
+<text x="52" y="478" font-size="15.2" fill="#1E2A35" text-anchor="start">id 在 64 位系统即 inode 号;</text>
+<text x="52" y="504.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  32 位：低 32 位 ino + 高位 generation</text>
+<rect x="418" y="96" width="362" height="392" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 查与用：锁 + active 引用</text>
+<text x="436" y="160" font-size="15.2" fill="#1E2A35" text-anchor="start">kernfs_iop_lookup()：</text>
+<text x="436" y="186.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  down_read(&amp;root-&gt;kernfs_rwsem)</text>
+<text x="436" y="213" font-size="15.2" fill="#1E2A35" text-anchor="start">  kernfs_find_ns(parent, name, ns)</text>
+<text x="436" y="239.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  非 active 节点当作不存在</text>
+<text x="436" y="266" font-size="15.2" fill="#1E2A35" text-anchor="start">  kernfs_get_inode() → d_splice_alias</text>
+<text x="436" y="292.5" font-size="15.2" fill="#1E2A35" text-anchor="start">常规读/写/回调：</text>
+<text x="436" y="319" font-size="15.2" fill="#1E2A35" text-anchor="start">  先 kernfs_get_active(parent)</text>
+<text x="436" y="345.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  → 失败则 -ENODEV（正在删除）</text>
+<text x="436" y="372" font-size="15.2" fill="#1E2A35" text-anchor="start">  → 调用 syscall_ops / file ops</text>
+<text x="436" y="398.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  → kernfs_put_active()</text>
+<text x="436" y="425" font-size="15.2" fill="#1E2A35" text-anchor="start">count 保证节点内存不释放；</text>
+<text x="436" y="451.5" font-size="15.2" fill="#1E2A35" text-anchor="start">active 保证外层对象（kobject 等）还活着</text>
+<text x="436" y="478" font-size="15.2" fill="#1E2A35" text-anchor="start">open 文件持有 open_node 与 of 状态</text>
+<rect x="802" y="96" width="364" height="392" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 删除：先摘可见性，再等 drain</text>
+<text x="820" y="160" font-size="15.2" fill="#1E2A35" text-anchor="start">kernfs_remove() → __kernfs_remove()：</text>
+<text x="820" y="186.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  置 KERNFS_REMOVING 标志</text>
+<text x="820" y="213" font-size="15.2" fill="#1E2A35" text-anchor="start">  活性位加 KN_DEACTIVATED_BIAS</text>
+<text x="820" y="239.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  （新访问者 get_active 失败）</text>
+<text x="820" y="266" font-size="15.2" fill="#1E2A35" text-anchor="start">  逐节点 kernfs_drain()：</text>
+<text x="820" y="292.5" font-size="15.2" fill="#1E2A35" text-anchor="start">    wait_event(deactivate_waitq,</text>
+<text x="820" y="319" font-size="15.2" fill="#1E2A35" text-anchor="start">      active == KN_DEACTIVATED_BIAS)</text>
+<text x="820" y="345.5" font-size="15.2" fill="#1E2A35" text-anchor="start">    kernfs_drain_open_files()：</text>
+<text x="820" y="372" font-size="15.2" fill="#1E2A35" text-anchor="start">      等 mmap/打开者退出，摘除文件</text>
+<text x="820" y="398.5" font-size="15.2" fill="#1E2A35" text-anchor="start">  从父节点红黑树摘除</text>
+<text x="820" y="425" font-size="15.2" fill="#1E2A35" text-anchor="start">  kernfs_put() → RCU 延迟释放</text>
+<text x="820" y="451.5" font-size="15.2" fill="#1E2A35" text-anchor="start">所有等待不持 kernfs_rwsem，</text>
+<text x="820" y="478" font-size="15.2" fill="#1E2A35" text-anchor="start">给正在进行的 show/store 让路</text>
+<rect x="34" y="508" width="1132" height="202" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="542" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">同一套 kernfs，两种用法</text>
+<text x="54" y="572" font-size="15.2" fill="#1E2A35" text-anchor="start">• sysfs：kernfs_create_root(NULL, KERNFS_ROOT_EXTRA_OPEN_PERM_CHECK, NULL) 包装 kobject；节点 priv 存 kobject/attribute</text>
+<text x="54" y="600" font-size="15.2" fill="#1E2A35" text-anchor="start">• cgroup v2：独立 kernfs_root + syscall_ops（mkdir/rmdir/rename）；每个 cgroup 目录一个 kernfs_node，文件由 cftype 生成</text>
+<text x="54" y="628" font-size="15.2" fill="#1E2A35" text-anchor="start">• mount 时 kernfs_get_tree() 通过 sget_fc 复用 super_block；节点 id 在 64 位系统直接作 inode 号，32 位带 generation</text>
+<text x="54" y="656" font-size="15.2" fill="#1E2A35" text-anchor="start">• 删除会等所有正在进行的 show/store 返回；回调里不要反向阻塞 remove，否则 kernfs_drain 会一直等下去</text>
+<text x="54" y="684" font-size="15.2" fill="#1E2A35" text-anchor="start">• 调试点：debugfs 下的 kernfs 或 kprobe kernfs_remove/kernfs_drain；用户态常见错误码 -ENODEV / -EIO</text>
+</svg>

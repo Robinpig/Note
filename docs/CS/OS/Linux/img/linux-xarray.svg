@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="313" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">XArray：稀疏整数索引到指针的多级树</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜xa_head 指向顶层节点；每个 xa_node 64 槽（BASE_SMALL 为 16），按索引 6 位一层向下走</text>
+<rect x="34" y="96" width="362" height="444" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 结构：xarray 与 xa_node</text>
+<text x="52" y="160" font-size="14.2" fill="#1E2A35" text-anchor="start">struct xarray {</text>
+<text x="52" y="184" font-size="14.2" fill="#1E2A35" text-anchor="start">  spinlock_t xa_lock;</text>
+<text x="52" y="208" font-size="14.2" fill="#1E2A35" text-anchor="start">  gfp_t xa_flags;</text>
+<text x="52" y="232" font-size="14.2" fill="#1E2A35" text-anchor="start">  void __rcu *xa_head;</text>
+<text x="52" y="256" font-size="14.2" fill="#1E2A35" text-anchor="start">};</text>
+<text x="52" y="280" font-size="14.2" fill="#1E2A35" text-anchor="start">xa_head 为空：空数组；</text>
+<text x="52" y="304" font-size="14.2" fill="#1E2A35" text-anchor="start">否则是唯一一个条目或指向顶层 xa_node</text>
+<text x="52" y="328" font-size="14.2" fill="#1E2A35" text-anchor="start">struct xa_node { shift; offset; count;</text>
+<text x="52" y="352" font-size="14.2" fill="#1E2A35" text-anchor="start">  nr_values; parent; array;</text>
+<text x="52" y="376" font-size="14.2" fill="#1E2A35" text-anchor="start">  slots[XA_CHUNK_SIZE];</text>
+<text x="52" y="400" font-size="14.2" fill="#1E2A35" text-anchor="start">  tags[XA_MAX_MARKS][XA_MARK_LONGS];</text>
+<text x="52" y="424" font-size="14.2" fill="#1E2A35" text-anchor="start">  marks[...] (与 tags 同址 union)</text>
+<text x="52" y="448" font-size="14.2" fill="#1E2A35" text-anchor="start">};</text>
+<text x="52" y="472" font-size="14.2" fill="#1E2A35" text-anchor="start">shift：该节点以下每层还剩多少位</text>
+<text x="52" y="496" font-size="14.2" fill="#1E2A35" text-anchor="start">  根 shift = 6*(levels-1)，叶 shift=0</text>
+<text x="52" y="520" font-size="14.2" fill="#1E2A35" text-anchor="start">count 非空槽数；nr_values 值条目数</text>
+<rect x="418" y="96" width="362" height="444" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 条目编码与多级索引</text>
+<text x="436" y="160" font-size="14.2" fill="#1E2A35" text-anchor="start">条目最低两位决定类型：</text>
+<text x="436" y="184" font-size="14.2" fill="#1E2A35" text-anchor="start">  00 普通指针</text>
+<text x="436" y="208" font-size="14.2" fill="#1E2A35" text-anchor="start">  10 internal（节点/重试/错误）</text>
+<text x="436" y="232" font-size="14.2" fill="#1E2A35" text-anchor="start">  x1 value（整数）或 tagged pointer</text>
+<text x="436" y="256" font-size="14.2" fill="#1E2A35" text-anchor="start">整数：xa_mk_value(v) = (v &lt;&lt; 1) | 1</text>
+<text x="436" y="280" font-size="14.2" fill="#1E2A35" text-anchor="start">  最多 BITS_PER_LONG-1 位，非负</text>
+<text x="436" y="304" font-size="14.2" fill="#1E2A35" text-anchor="start">错误：xa_mk_internal(-errno)</text>
+<text x="436" y="328" font-size="14.2" fill="#1E2A35" text-anchor="start">  xa_is_err()/xa_err() 转换</text>
+<text x="436" y="352" font-size="14.2" fill="#1E2A35" text-anchor="start">索引：index 每层取</text>
+<text x="436" y="376" font-size="14.2" fill="#1E2A35" text-anchor="start">  (index &gt;&gt; node-&gt;shift) &amp; (64-1)</text>
+<text x="436" y="400" font-size="14.2" fill="#1E2A35" text-anchor="start">64 位索引最长约 11 层（6×10+4）</text>
+<text x="436" y="424" font-size="14.2" fill="#1E2A35" text-anchor="start">节点按需分配；空区间不建节点</text>
+<text x="436" y="448" font-size="14.2" fill="#1E2A35" text-anchor="start">多索引条目（CONFIG_XARRAY_MULTI）：</text>
+<text x="436" y="472" font-size="14.2" fill="#1E2A35" text-anchor="start">  一个值覆盖 2^order 个槽，其余槽填</text>
+<text x="436" y="496" font-size="14.2" fill="#1E2A35" text-anchor="start">  sibling 条目（internal 0..62）指回首槽</text>
+<rect x="802" y="96" width="364" height="444" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 读写与并发：RCU + xa_lock</text>
+<text x="820" y="160" font-size="14.2" fill="#1E2A35" text-anchor="start">读：xa_load(xa, index)</text>
+<text x="820" y="184" font-size="14.2" fill="#1E2A35" text-anchor="start">  rcu_read_lock()</text>
+<text x="820" y="208" font-size="14.2" fill="#1E2A35" text-anchor="start">  xas_load() 从 xa_head 逐层 descend</text>
+<text x="820" y="232" font-size="14.2" fill="#1E2A35" text-anchor="start">  遇 RETRY_ENTRY 则 xas_reset 重走</text>
+<text x="820" y="256" font-size="14.2" fill="#1E2A35" text-anchor="start">  直到叶节点或空槽 → xa_zero_to_null</text>
+<text x="820" y="280" font-size="14.2" fill="#1E2A35" text-anchor="start">无需 xa_lock；读者可与写者并发</text>
+<text x="820" y="304" font-size="14.2" fill="#1E2A35" text-anchor="start">写：xa_store(xa, index, entry, gfp)</text>
+<text x="820" y="328" font-size="14.2" fill="#1E2A35" text-anchor="start">  xa_lock(xa) 串行化写者</text>
+<text x="820" y="352" font-size="14.2" fill="#1E2A35" text-anchor="start">  xas_store() 必要时建节点、更新 marks</text>
+<text x="820" y="376" font-size="14.2" fill="#1E2A35" text-anchor="start">  分配内存时可能释放锁再重取</text>
+<text x="820" y="400" font-size="14.2" fill="#1E2A35" text-anchor="start">   成功后重走（__xas_nomem 循环）</text>
+<text x="820" y="424" font-size="14.2" fill="#1E2A35" text-anchor="start">删除节点用 call_rcu 延迟释放</text>
+<text x="820" y="448" font-size="14.2" fill="#1E2A35" text-anchor="start">marks 由子树向上聚合，范围查找 O(log)</text>
+<rect x="34" y="558" width="1132" height="168" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="590" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">使用要点与常见坑</text>
+<text x="54" y="618" font-size="15.2" fill="#1E2A35" text-anchor="start">• 适用：键为无符号长整数、稀疏、需要范围/标记查询；典型用户是 PageCache 的 i_pages、IDR/IDA、fdtable、kvm 内存槽</text>
+<text x="54" y="644" font-size="15.2" fill="#1E2A35" text-anchor="start">• 值条目不是指针：存整数用 xa_mk_value()，读回用 xa_to_value()；负数/错误用 XA_ERROR(-errno)；普通指针不要污染低两位</text>
+<text x="54" y="670" font-size="15.2" fill="#1E2A35" text-anchor="start">• xa_store 返回旧条目（可能是 error pointer）；xa_erase 等价存 NULL；要查“是否存在”用 xa_load，要锁定读改写用 xa_lock + __xa_*</text>
+<text x="54" y="696" font-size="15.2" fill="#1E2A35" text-anchor="start">• marks/tags 不自动维护：用 xa_set_mark/xa_clear_mark；节点仅在范围全空时回收，删除后内存不会立即归还，注意 RCU 宽限期与 xa_for_each</text>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="780" viewBox="0 0 1120 780" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="42" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="780" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">JMH 运行架构：父进程编排，子进程隔离执行，结果经二进制链路回流</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">一次基准 = 多次 fork；每个 fork 是全新 JVM，父进程只负责下发计划、收集结果与聚合</text>
+  <rect x="60" y="116" width="200" height="86" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="160.0" y="147.688" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">Runner（父 JVM）</text>
+  <text x="160.0" y="166.688" font-size="10.6" fill="#33424F" text-anchor="middle">解析 Options / BenchmarkList</text>
+  <text x="160.0" y="182.28799999999998" font-size="10.6" fill="#33424F" text-anchor="middle">生成 ActionPlan</text>
+  <path d="M264 159 H 302" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="306" y="116" width="230" height="86" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="421.0" y="147.688" font-size="13.4" fill="#16232E" text-anchor="middle" font-weight="600">ForkedRunner</text>
+  <text x="421.0" y="166.688" font-size="10.6" fill="#33424F" text-anchor="middle">按 fork 顺序启动子进程</text>
+  <text x="421.0" y="182.28799999999998" font-size="10.6" fill="#33424F" text-anchor="middle">warmup fork 不计结果</text>
+  <path d="M540 159 H 578" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="582" y="116" width="214" height="86" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="689.0" y="147.62400000000002" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">子 JVM：ForkedMain</text>
+  <text x="689.0" y="166.62400000000002" font-size="10.6" fill="#33424F" text-anchor="middle">启动即回连 BinaryLink</text>
+  <text x="689.0" y="182.22400000000002" font-size="10.6" fill="#33424F" text-anchor="middle">拉取 Options 再执行</text>
+  <path d="M800 159 H 838" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="842" y="116" width="218" height="86" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="951.0" y="147.504" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">ForkedRunner（子 JVM）</text>
+  <text x="951.0" y="166.504" font-size="10.4" fill="#33424F" text-anchor="middle">BenchmarkHandler</text>
+  <text x="951.0" y="181.904" font-size="10.4" fill="#33424F" text-anchor="middle">调用生成的 _jmhTest</text>
+  <path d="M950 206 V 232 H 160 V 206" stroke="#2F6B4F" stroke-width="2.0" fill="none" stroke-dasharray="7 5" marker-end="url(#ar)"/>
+  <text x="555" y="254" font-size="11.8" fill="#2F6B4F" text-anchor="middle" font-weight="600">BinaryLink（本地 socket）：options 下发、stdout/stderr、IterationResult、异常回传</text>
+  <rect x="60" y="278" width="1000" height="236" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="308" font-size="14.4" fill="#16232E" text-anchor="start" font-weight="700">单个 fork 的生命周期（BenchmarkHandler）</text>
+  <rect x="84" y="320" width="180" height="132" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="174.0" y="367.14599999999996" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">启动</text>
+  <text x="174.0" y="386.14599999999996" font-size="10.3" fill="#33424F" text-anchor="middle">新 JVM</text>
+  <text x="174.0" y="401.44599999999997" font-size="10.3" fill="#33424F" text-anchor="middle">类加载从零开始</text>
+  <text x="174.0" y="416.746" font-size="10.3" fill="#33424F" text-anchor="middle">JIT 状态干净</text>
+  <path d="M266 386 H 272" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="276" y="320" width="180" height="132" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="366.0" y="367.14599999999996" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">Trial Setup</text>
+  <text x="366.0" y="386.14599999999996" font-size="10.3" fill="#33424F" text-anchor="middle">@Setup(Level.Trial)</text>
+  <text x="366.0" y="401.44599999999997" font-size="10.3" fill="#33424F" text-anchor="middle">每个 fork 一次</text>
+  <text x="366.0" y="416.746" font-size="10.3" fill="#33424F" text-anchor="middle">构造 @State 实例</text>
+  <path d="M458 386 H 464" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="468" y="320" width="180" height="132" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="558.0" y="367.14599999999996" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">Warmup</text>
+  <text x="558.0" y="386.14599999999996" font-size="10.3" fill="#33424F" text-anchor="middle">默认 5 轮 × 10s</text>
+  <text x="558.0" y="401.44599999999997" font-size="10.3" fill="#33424F" text-anchor="middle">逐轮打印结果</text>
+  <text x="558.0" y="416.746" font-size="10.3" fill="#33424F" text-anchor="middle">等 JIT 收敛</text>
+  <path d="M650 386 H 656" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="660" y="320" width="180" height="132" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="750.0" y="367.14599999999996" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">Measurement</text>
+  <text x="750.0" y="386.14599999999996" font-size="10.3" fill="#33424F" text-anchor="middle">默认 5 轮 × 10s</text>
+  <text x="750.0" y="401.44599999999997" font-size="10.3" fill="#33424F" text-anchor="middle">生成 PRIMARY 结果</text>
+  <text x="750.0" y="416.746" font-size="10.3" fill="#33424F" text-anchor="middle">每轮一个 IterationResult</text>
+  <path d="M842 386 H 848" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="852" y="320" width="180" height="132" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="942.0" y="367.14599999999996" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">Trial TearDown</text>
+  <text x="942.0" y="386.14599999999996" font-size="10.3" fill="#33424F" text-anchor="middle">@TearDown(Level.Trial)</text>
+  <text x="942.0" y="401.44599999999997" font-size="10.3" fill="#33424F" text-anchor="middle">释放资源</text>
+  <text x="942.0" y="416.746" font-size="10.3" fill="#33424F" text-anchor="middle">结果经链路回传</text>
+  <rect x="60" y="544" width="484" height="154" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="574" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">JMH 1.37 默认值（Defaults.java）</text>
+  <text x="84" y="600" font-size="11.6" fill="#33424F" text-anchor="start">• mode = Throughput，timeUnit = SECONDS，opsPerInvocation = 1</text>
+  <text x="84" y="622" font-size="11.6" fill="#33424F" text-anchor="start">• warmup = 5 轮 × 10s；measurement = 5 轮 × 10s</text>
+  <text x="84" y="644" font-size="11.6" fill="#33424F" text-anchor="start">• measurement forks = 5；warmup forks = 0</text>
+  <text x="84" y="666" font-size="11.6" fill="#33424F" text-anchor="start">• syncIterations = true；GC between iterations = false</text>
+  <text x="84" y="688" font-size="11.6" fill="#33424F" text-anchor="start">• timeout = 10min；默认在 fork 里跑，@Fork(0) 仅调试</text>
+  <rect x="560" y="544" width="500" height="154" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="578" y="574" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">为什么要每次 fork 都换 JVM</text>
+  <text x="584" y="600" font-size="11.6" fill="#33424F" text-anchor="start">• 隔离 JIT：上一基准的编译产物、内联缓存、类型谱系全部清零</text>
+  <text x="584" y="622" font-size="11.6" fill="#33424F" text-anchor="start">• 隔离堆与元空间：残留大对象、类加载、TLAB 状态不影响下一轮</text>
+  <text x="584" y="644" font-size="11.6" fill="#33424F" text-anchor="start">• 隔离 JVM 参数：每个 @Param / 模式可带自己的 -Xmx、GC、JVM args</text>
+  <text x="584" y="666" font-size="11.6" fill="#33424F" text-anchor="start">• 可复现：fork 结果单独成一个 RunResult，再聚合均值与误差</text>
+  <text x="584" y="688" font-size="11.6" fill="#33424F" text-anchor="start">• 代价：启动慢；调试可临时 -f 1 或 @Fork(0)，结论必须正式 fork</text>
+  <text x="34" y="764" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JMH 1.37 · OpenJDK jmh 为准。</text>
+</svg>

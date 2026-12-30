@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="920" viewBox="0 0 1120 920" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="609" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="920" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.4" fill="#16232E" text-anchor="start" font-weight="700">stack banging 与 SIGSEGV 分流：同一段 guard zone，踩哪一页决定 SOE 还是 hs_err</text>
+  <text x="34" y="74" font-size="12.0" fill="#33424F" text-anchor="start">左侧是 Java 入口的 bang 快慢路径，右侧是 os::Posix::handle_stack_overflow 对信号地址的四路判定</text>
+  <rect x="36" y="100" width="512" height="594" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">① 入口检查：从 sp 到 growth_watermark</text>
+  <rect x="58" y="144" width="468" height="58" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="292.0" y="161.44" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">Java 方法入口 / 返回站点</text>
+  <text x="292.0" y="180.44" font-size="10.4" fill="#33424F" text-anchor="middle">C2：PhaseOutput::need_stack_bang(frame_size)</text>
+  <text x="292.0" y="195.84" font-size="10.4" fill="#33424F" text-anchor="middle">解释器：bang_stack_shadow_pages（x86）</text>
+  <path d="M 292 204 L 292 224" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="228" width="468" height="52" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="292.0" y="250.04" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">sp &gt; shadow_zone_growth_watermark ?</text>
+  <text x="292.0" y="269.03999999999996" font-size="10.6" fill="#33424F" text-anchor="middle">是：这段栈已经 bang 过 → 直接进入方法体</text>
+  <path d="M 292 282 L 292 302" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="306" width="468" height="70" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="292.0" y="329.44" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">逐页 bang：向低地址探测 shadow zone</text>
+  <text x="292.0" y="348.44" font-size="10.4" fill="#33424F" text-anchor="middle">for p = 1..n_shadow_pages: bang_stack_with_offset(p * page)</text>
+  <text x="292.0" y="363.84" font-size="10.4" fill="#33424F" text-anchor="middle">保证每次栈增长都先踩到已检查过的页（或踩进 guard）</text>
+  <path d="M 292 378 L 292 398" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="402" width="468" height="54" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="292.0" y="425.09" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">SP 仍在 safe_limit 之上 ?</text>
+  <text x="292.0" y="444.09" font-size="10.5" fill="#33424F" text-anchor="middle">是：更新 growth_watermark = sp；否：保持原水位</text>
+  <path d="M 292 458 L 292 478" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="58" y="482" width="468" height="58" rx="10" fill="#FFFFFF" stroke="#8B99A3" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="292.0" y="507.09" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">进入方法体；下一次入口继续复用 watermark</text>
+  <text x="292.0" y="526.0899999999999" font-size="10.5" fill="#33424F" text-anchor="middle">踩到 PROT_NONE：进入右侧 SIGSEGV 处理</text>
+  <rect x="58" y="560" width="468" height="52" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="292.0" y="574.44" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">JavaCalls::call_helper 预检（VM → Java）</text>
+  <text x="292.0" y="593.44" font-size="10.4" fill="#33424F" text-anchor="middle">sp &lt;= safe_limit + frame_size → 不进入被调方法</text>
+  <text x="292.0" y="608.84" font-size="10.4" fill="#33424F" text-anchor="middle">直接 throw_stack_overflow_exception(THREAD, ...)</text>
+  <text x="58" y="638" font-size="10.8" fill="#33424F" text-anchor="start">C2 省略条件：非 stub、无 Java 调用且 frame_size &lt;= page/8（debug 恒 bang）；</text>
+  <text x="58" y="660" font-size="10.8" fill="#33424F" text-anchor="start">反优化 / uncommon trap 额外 bang 出解释器所需深度，避免 deopt 时 SOE。</text>
+  <rect x="568" y="100" width="516" height="594" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="586" y="130" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">② os::Posix::handle_stack_overflow(thread, addr, pc)</text>
+  <rect x="590" y="144" width="472" height="52" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="826.0" y="166.14000000000001" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">addr 落在哪个区？</text>
+  <text x="826.0" y="185.14000000000001" font-size="10.4" fill="#33424F" text-anchor="middle">先看 guard zone 是否启用；只处理 JavaThread 的栈地址</text>
+  <rect x="590" y="216" width="222" height="126" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="701.0" y="245.18" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">yellow / reserved 区</text>
+  <text x="701.0" y="264.18" font-size="10.0" fill="#33424F" text-anchor="middle">thread_state == _thread_in_Java ?</text>
+  <text x="701.0" y="279.18" font-size="10.0" fill="#33424F" text-anchor="middle">• reserved 且非 mounted vthread 且</text>
+  <text x="701.0" y="294.18" font-size="10.0" fill="#33424F" text-anchor="middle">  找到 @ReservedStackAccess → 放行</text>
+  <text x="701.0" y="309.18" font-size="10.0" fill="#33424F" text-anchor="middle">• 否则抛 StackOverflowError</text>
+  <text x="701.0" y="324.18" font-size="10.0" fill="#33424F" text-anchor="middle">vm / native → 解除保护后继续</text>
+  <rect x="840" y="216" width="222" height="126" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="951.0" y="252.68" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">red 区</text>
+  <text x="951.0" y="271.68" font-size="10.0" fill="#33424F" text-anchor="middle">disable_stack_red_zone()</text>
+  <text x="951.0" y="286.68" font-size="10.0" fill="#33424F" text-anchor="middle">打印 irrecoverable stack overflow</text>
+  <text x="951.0" y="301.68" font-size="10.0" fill="#33424F" text-anchor="middle">→ 返回 false 落入常规 SIGSEGV</text>
+  <text x="951.0" y="316.68" font-size="10.0" fill="#33424F" text-anchor="middle">→ hs_err / core，进程退出</text>
+  <rect x="700" y="356" width="362" height="96" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="881.0" y="377.848" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">guard 之外（仅 Linux attach）</text>
+  <text x="881.0" y="396.848" font-size="9.9" fill="#33424F" text-anchor="middle">用户自建 MAP_GROWSDOWN 栈并 attach 给 JVM：</text>
+  <text x="881.0" y="411.748" font-size="9.9" fill="#33424F" text-anchor="middle">manually_expand_stack(thread, addr) 扩栈后返回 true；</text>
+  <text x="881.0" y="426.648" font-size="9.9" fill="#33424F" text-anchor="middle">递归扩栈（expanding_stack 已置位）直接 fatal</text>
+  <text x="881.0" y="441.548" font-size="9.9" fill="#33424F" text-anchor="middle">普通 Java 线程栈创建后不扩容</text>
+  <path d="M 700 198 C 700 208, 700 210, 700 212" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 950 198 C 950 208, 950 210, 950 212" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 640 342 L 640 466" stroke="#8A5A1E" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="590" y="470" width="472" height="142" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="826.0" y="499.68" font-size="11.5" fill="#16232E" text-anchor="middle" font-weight="600">抛 SOE 的真实路径（SharedRuntime）</text>
+  <text x="826.0" y="518.6800000000001" font-size="10.0" fill="#33424F" text-anchor="middle">continuation_for_implicit_exception(STACK_OVERFLOW)</text>
+  <text x="826.0" y="533.6800000000001" font-size="10.0" fill="#33424F" text-anchor="middle">→ 解释器 / 编译帧各自的 throw_StackOverflowError_entry</text>
+  <text x="826.0" y="548.6800000000001" font-size="10.0" fill="#33424F" text-anchor="middle">→ throw_StackOverflowError_common：</text>
+  <text x="826.0" y="563.6800000000001" font-size="10.0" fill="#33424F" text-anchor="middle">   直接 allocate_instance，不走 Java &lt;init&gt; 上调用</text>
+  <text x="826.0" y="578.6800000000001" font-size="10.0" fill="#33424F" text-anchor="middle">   fill_in_stack_trace + clear ScopedValue + inc counter</text>
+  <text x="826.0" y="593.6800000000001" font-size="10.0" fill="#33424F" text-anchor="middle">→ 展开时逐帧 reguard_stack，离开 overflow 后恢复 PROT_NONE</text>
+  <rect x="590" y="626" width="472" height="48" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="826.0" y="645.9839999999999" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">reserved zone 的激活</text>
+  <text x="826.0" y="664.9839999999999" font-size="10.2" fill="#33424F" text-anchor="middle">disable_stack_reserved_zone；set_reserved_stack_activation(命中帧的 sp)</text>
+  <rect x="36" y="714" width="1048" height="166" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="54" y="744" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">几条边界结论</text>
+  <text x="58" y="756" font-size="11.3" fill="#33424F" text-anchor="start">踩 yellow / reserved：Java 帧 → 可恢复 SOE；VM/native 帧 → 解除 yellow/reserved 保护后继续（native 不检测栈溢出）。</text>
+  <text x="58" y="782" font-size="11.3" fill="#33424F" text-anchor="start">踩 red：异常处理或 native 自身继续吃栈 → 不可恢复，disable 后走普通 SIGSEGV → hs_err，计数器见 StackOverflowErrors=&lt;n&gt;。</text>
+  <text x="58" y="808" font-size="11.3" fill="#33424F" text-anchor="start">VM 线程创建失败是 OutOfMemoryError；-Xss 小于最小值是启动期配置错误；Java 栈越界才是 StackOverflowError。</text>
+  <text x="58" y="838" font-size="11.0" fill="#4E5D69" text-anchor="start">补充：mounted 虚拟线程直接走 yellow 分支抛 SOE，不享受 reserved zone 放行（源码 if (!thread-&gt;is_vthread_mounted() &amp;&amp; ...)）。</text>
+  <text x="34" y="904" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

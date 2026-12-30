@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="475" viewBox="0 0 1000 475" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9105" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="475" fill="#FDFCF8"/>
+  <rect width="1000" height="475" fill="url(#grid)"/>
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">AIGC 内容审核：输入拦截 + 流式输出增量审核 + 人工复审</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">同步链路只放低延迟规则与小模型；重模型与人工复核走异步，策略可热更新与灰度</text>
+  <text x="50" y="92" font-size="12.5" fill="#44515E">生成前：输入审核（同步，延迟预算 &lt; 100 ms）</text>
+  <rect x="40" y="102" width="140" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="102" width="140" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="110" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">用户请求</text>
+  <text x="110" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">文本 / 图片 / 文件</text>
+  <rect x="210" y="102" width="170" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="210" y="102" width="170" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="295" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">规则与敏感词</text>
+  <text x="295" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">DFA · 变体归一化</text>
+  <line x1="183" y1="132" x2="202" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="209,132 202,128 202,136" fill="#2B3A47"/>
+  <rect x="410" y="102" width="170" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="410" y="102" width="170" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="495" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">分类模型</text>
+  <text x="495" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">Prompt 注入 / 风险等级</text>
+  <line x1="383" y1="132" x2="402" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="409,132 402,128 402,136" fill="#2B3A47"/>
+  <rect x="610" y="102" width="160" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="610" y="102" width="160" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="690" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">策略决策</text>
+  <text x="690" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">放行 / 拦截 / 改写</text>
+  <line x1="583" y1="132" x2="602" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="609,132 602,128 602,136" fill="#2B3A47"/>
+  <rect x="800" y="102" width="150" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="800" y="102" width="150" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="875" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">生成 / 审核网关</text>
+  <text x="875" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">带策略上下文</text>
+  <line x1="773" y1="132" x2="792" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="799,132 792,128 792,136" fill="#2B3A47"/>
+  <text x="50" y="200" font-size="12.5" fill="#44515E">生成中：流式输出增量审核（按句 / 滑窗，命中即断流）</text>
+  <rect x="40" y="210" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="210" width="160" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="120" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">流式 token 缓冲</text>
+  <text x="120" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">1–3 句滑窗 · 重叠</text>
+  <rect x="226" y="210" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="226" y="210" width="160" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="306" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">增量检测</text>
+  <text x="306" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">小模型全量 + 规则</text>
+  <line x1="203" y1="239" x2="218" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="225,239 218,234 218,244" fill="#2B3A47"/>
+  <rect x="412" y="210" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="412" y="210" width="160" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="492" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">风险分级</text>
+  <text x="492" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">评分 · 阈值 · 类别</text>
+  <line x1="389" y1="239" x2="404" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="411,239 404,234 404,244" fill="#2B3A47"/>
+  <rect x="598" y="210" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="598" y="210" width="160" height="7" rx="3.5" fill="#A83226"/>
+  <text x="678" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">处置动作</text>
+  <text x="678" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">断流 / 替换 / 标记</text>
+  <line x1="575" y1="239" x2="590" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="597,239 590,234 590,244" fill="#2B3A47"/>
+  <rect x="784" y="210" width="166" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="784" y="210" width="166" height="7" rx="3.5" fill="#A83226"/>
+  <text x="867" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">审计与复审队列</text>
+  <text x="867" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">抽检 · 申诉 · 人工</text>
+  <line x1="761" y1="239" x2="776" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="783,239 776,234 776,244" fill="#2B3A47"/>
+  <rect x="40" y="288" width="910" height="96" rx="9" fill="#F4F1E8" stroke="#B0661A" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="58" y="316" font-size="11.5" fill="#2B3A47">· 流式输出已发给用户的字符无法撤回：命中后立即断流 + 替换后续内容，并标记消息状态；高风险输入直接拒绝生成</text>
+  <text x="58" y="340" font-size="11.5" fill="#2B3A47">· 审核服务不可用时的策略要按业务显式配置：To-C 生成默认 fail-closed（拒绝），内部工具可 fail-open 并全量记录待复核</text>
+  <text x="58" y="364" font-size="11.5" fill="#2B3A47">· 多模态分层：小模型 / 规则全量 → 大模型抽检 → 人工复审仲裁；误杀与漏放样本回流评测集，持续校准阈值</text>
+  <rect x="40" y="404" width="910" height="46" rx="10" fill="#16232E"/>
+  <text x="495" y="433" font-size="12.5" fill="#F6F1E4" text-anchor="middle">治理要点：策略版本化 + 热更新 + 灰度；每条审核决策记录策略版本、模型版本与分数，保证可解释、可申诉、可复盘</text>
+</svg>

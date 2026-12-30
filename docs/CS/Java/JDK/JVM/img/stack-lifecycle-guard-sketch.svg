@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="880" viewBox="0 0 1120 880" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="605" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="880" fill="#FDFCF8"/>
+  <text x="34" y="44" font-size="22.6" fill="#16232E" text-anchor="start" font-weight="700">线程栈的生命周期：先定大小，再记录边界，最后把 guard zone 变成 PROT_NONE</text>
+  <text x="34" y="74" font-size="12.0" fill="#33424F" text-anchor="start">创建线程和主线程走不同的栈来源，但都在 StackOverflow::initialize 后统一由 create_stack_guard_pages 建守卫</text>
+  <rect x="58" y="112" width="560" height="112" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="74" y="138" font-size="12.6" fill="#16232E" text-anchor="start" font-weight="700">① 大小：-Xss → ThreadStackSize</text>
+  <text x="74" y="164" font-size="10.6" fill="#33424F" text-anchor="start">-Xss / -XX:ThreadStackSize=N → parse_xss（KB，上限 1 GiB）</text>
+  <text x="74" y="180" font-size="10.6" fill="#33424F" text-anchor="start">栈大小 = 平台初始栈 + TLS/guard 调整；THP 规避时 +1 页</text>
+  <text x="74" y="196" font-size="10.6" fill="#33424F" text-anchor="start">Linux x86_64 1024KB · aarch64 2040KB · macOS aarch64 2048KB</text>
+  <text x="74" y="212" font-size="10.6" fill="#33424F" text-anchor="start">Windows 0 表示用系统默认；-Xss 过小在 set_minimum_stack_sizes 拒启</text>
+  <rect x="58" y="252" width="560" height="112" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="74" y="278" font-size="12.6" fill="#16232E" text-anchor="start" font-weight="700">② 记录：Thread::record_stack_base_and_size()</text>
+  <text x="74" y="304" font-size="10.6" fill="#33424F" text-anchor="start">os::current_stack_base_and_size() 得到 {base, size}</text>
+  <text x="74" y="320" font-size="10.6" fill="#33424F" text-anchor="start">Java 线程调用 StackOverflow::initialize(base, end)</text>
+  <text x="74" y="336" font-size="10.6" fill="#33424F" text-anchor="start">→ 算 stack_overflow_limit、shadow_zone_safe_limit</text>
+  <text x="74" y="352" font-size="10.6" fill="#33424F" text-anchor="start">→ growth_watermark = stack_base，reserved_activation = base</text>
+  <rect x="58" y="392" width="560" height="112" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="74" y="418" font-size="12.6" fill="#16232E" text-anchor="start" font-weight="700">③ 建守卫：create_stack_guard_pages()</text>
+  <text x="74" y="444" font-size="10.6" fill="#33424F" text-anchor="start">JavaThread::run()；主线程在 Threads::create_vm() 里补打</text>
+  <text x="74" y="460" font-size="10.6" fill="#33424F" text-anchor="start">guard 范围 = [stack_end, stack_end + red + yellow + reserved)</text>
+  <text x="74" y="476" font-size="10.6" fill="#33424F" text-anchor="start">Linux must_commit=true → pd_create_stack_guard_pages()</text>
+  <text x="74" y="492" font-size="10.6" fill="#33424F" text-anchor="start">→ commit_memory（mmap RW/RWX）→ guard_memory（mprotect PROT_NONE）</text>
+  <rect x="58" y="532" width="560" height="112" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="74" y="558" font-size="12.6" fill="#16232E" text-anchor="start" font-weight="700">④ 拆除与重保护：remove / reguard</text>
+  <text x="74" y="584" font-size="10.6" fill="#33424F" text-anchor="start">退出：remove_stack_guard_pages()</text>
+  <text x="74" y="600" font-size="10.6" fill="#33424F" text-anchor="start">primordial → munmap；其他 → uncommit_memory</text>
+  <text x="74" y="616" font-size="10.6" fill="#33424F" text-anchor="start">SOE 抛出时先 disable yellow/reserved，exception 展开后</text>
+  <text x="74" y="632" font-size="10.6" fill="#33424F" text-anchor="start">reguard_stack(sp) 重新 mprotect 回 PROT_NONE</text>
+  <path d="M 338 224 L 338 248" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 338 364 L 338 388" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M 338 504 L 338 528" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="648" y="112" width="436" height="340" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="666" y="142" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">三条不能混为一谈的守卫</text>
+  <rect x="668" y="154" width="396" height="82" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="866.0" y="183.24" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">JVM guard zone</text>
+  <text x="866.0" y="202.24" font-size="10.6" fill="#33424F" text-anchor="middle">red + yellow + reserved 连续三段</text>
+  <text x="866.0" y="217.84" font-size="10.6" fill="#33424F" text-anchor="middle">整段 mprotect(PROT_NONE)；踩到即 SIGSEGV</text>
+  <rect x="668" y="250" width="396" height="82" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="866.0" y="271.59" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">glibc guard</text>
+  <text x="866.0" y="290.59" font-size="10.5" fill="#33424F" text-anchor="middle">pthread_attr_setguardsize(default_guard_size)</text>
+  <text x="866.0" y="306.09" font-size="10.5" fill="#33424F" text-anchor="middle">THPStackMitigation 默认 true：Java/compiler 线程也留 1 页</text>
+  <text x="866.0" y="321.59" font-size="10.5" fill="#33424F" text-anchor="middle">防止相邻线程栈被合并成 VMA</text>
+  <rect x="668" y="346" width="396" height="82" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="866.0" y="375.34" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">shadow zone 不是 guard</text>
+  <text x="866.0" y="394.34" font-size="10.5" fill="#33424F" text-anchor="middle">只是 StackShadowPages 圈出的探测余量：</text>
+  <text x="866.0" y="409.84" font-size="10.5" fill="#33424F" text-anchor="middle">不保护、不预留，让 native/VM 调用有安全深度</text>
+  <rect x="648" y="476" width="436" height="270" rx="12" fill="#FAF8F2" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="666" y="506" font-size="15.5" fill="#16232E" text-anchor="start" font-weight="700">特殊栈来源</text>
+  <text x="668" y="522" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="600">主线程（primordial）：os::Linux::capture_initial_stack()</text>
+  <text x="668" y="544" font-size="10.8" fill="#33424F" text-anchor="start">从 RLIMIT_STACK 推算边界，必要时 munmap 截断再放守卫；</text>
+  <text x="668" y="564" font-size="10.8" fill="#33424F" text-anchor="start">只有 primordial 线程的栈是内核 MAP_GROWSDOWN 映射。</text>
+  <text x="668" y="600" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="600">附着线程（attach）：用户自建 MAP_GROWSDOWN 栈；</text>
+  <text x="668" y="622" font-size="10.8" fill="#33424F" text-anchor="start">收到 guard 外栈内 SIGSEGV 时，Linux 的</text>
+  <text x="668" y="642" font-size="10.8" fill="#33424F" text-anchor="start">handle_stack_overflow → manually_expand_stack(addr)。</text>
+  <text x="668" y="678" font-size="10.8" fill="#4E5D69" text-anchor="start">普通 Java 线程栈创建后不扩容：越界只会走 SOE/崩溃。</text>
+  <text x="668" y="706" font-size="10.6" fill="#4E5D69" text-anchor="start">flag 口径：StackRedPages 等按 4KB 计，实际页大时向上对齐；</text>
+  <text x="668" y="726" font-size="10.6" fill="#4E5D69" text-anchor="start">x86/aarch64 的 MIN_STACK_YELLOW_PAGES = 默认值，不能调小。</text>
+  <text x="58" y="694" font-size="11.4" fill="#33424F" text-anchor="start">失败口径：create_stack_guard_pages 的 guard_memory 失败 →</text>
+  <text x="58" y="718" font-size="11.4" fill="#33424F" text-anchor="start">vm_exit_out_of_memory(..., OOM_MPROTECT_ERROR, ...)；</text>
+  <text x="58" y="742" font-size="11.4" fill="#33424F" text-anchor="start">must_commit 且 create_stack_guard_pages 失败只打 warning 并返回，</text>
+  <text x="58" y="766" font-size="11.4" fill="#33424F" text-anchor="start">线程会在没有 JVM guard 的状态下继续（guard_state=unused）。</text>
+  <text x="58" y="798" font-size="11.2" fill="#4E5D69" text-anchor="start">调试通道：-Xlog:os+thread=debug 可看到 Guard pages activated 日志；</text>
+  <text x="58" y="820" font-size="11.2" fill="#4E5D69" text-anchor="start">-Xlog:os+map=debug 观察 guard/commit 的 mmap 记录。</text>
+  <text x="34" y="864" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

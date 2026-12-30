@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="323" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">写一个内核模块：骨架、Kbuild 与参数</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜module_init/module_exit 定义入口；obj-m 交给 Kbuild；module_param 把变量暴露到 /sys/module/&lt;name&gt;/parameters</text>
+<rect x="34" y="96" width="380" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="352" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 最小模块与 Kbuild</text>
+<text x="52" y="160" font-size="13" fill="#1E2A35" text-anchor="start">// hello.c</text>
+<text x="52" y="181.8" font-size="13" fill="#1E2A35" text-anchor="start">#include &lt;linux/init.h&gt;</text>
+<text x="52" y="203.6" font-size="13" fill="#1E2A35" text-anchor="start">#include &lt;linux/module.h&gt;</text>
+<text x="52" y="225.4" font-size="13" fill="#1E2A35" text-anchor="start">static int __init hello_init(void) {</text>
+<text x="52" y="247.2" font-size="13" fill="#1E2A35" text-anchor="start">    pr_info("hello\n");</text>
+<text x="52" y="269" font-size="13" fill="#1E2A35" text-anchor="start">    return 0;  // 0 成功，-errno 失败</text>
+<text x="52" y="290.8" font-size="13" fill="#1E2A35" text-anchor="start">}</text>
+<text x="52" y="312.6" font-size="13" fill="#1E2A35" text-anchor="start">static void __exit hello_exit(void) { }</text>
+<text x="52" y="334.4" font-size="13" fill="#1E2A35" text-anchor="start">module_init(hello_init);</text>
+<text x="52" y="356.2" font-size="13" fill="#1E2A35" text-anchor="start">module_exit(hello_exit);</text>
+<text x="52" y="378" font-size="13" fill="#1E2A35" text-anchor="start">MODULE_LICENSE("GPL");</text>
+<text x="52" y="399.8" font-size="13" fill="#1E2A35" text-anchor="start">MODULE_AUTHOR("..."); MODULE_DESCRIPTION("...");</text>
+<text x="52" y="421.6" font-size="13" fill="#1E2A35" text-anchor="start"># Makefile</text>
+<text x="52" y="443.4" font-size="13" fill="#1E2A35" text-anchor="start">obj-m += hello.o</text>
+<text x="52" y="465.2" font-size="13" fill="#1E2A35" text-anchor="start">KDIR ?= /lib/modules/$(shell uname -r)/build</text>
+<text x="52" y="487" font-size="13" fill="#1E2A35" text-anchor="start">all: $(MAKE) -C $(KDIR) M=$(PWD) modules</text>
+<rect x="428" y="96" width="356" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="442" y="97" width="328" height="4" rx="3" fill="#1E7A55"/>
+<text x="446" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② module_init 的两副面孔</text>
+<text x="446" y="160" font-size="13" fill="#1E2A35" text-anchor="start">编进内核（!MODULE）：</text>
+<text x="446" y="181.8" font-size="13" fill="#1E2A35" text-anchor="start">  #define module_init(x) __initcall(x);</text>
+<text x="446" y="203.6" font-size="13" fill="#1E2A35" text-anchor="start">  放到 device_initcall 级别的 initcall 段，</text>
+<text x="446" y="225.4" font-size="13" fill="#1E2A35" text-anchor="start">  启动时由 do_initcalls() 依次执行</text>
+<text x="446" y="247.2" font-size="13" fill="#1E2A35" text-anchor="start">编成模块（MODULE）：</text>
+<text x="446" y="269" font-size="13" fill="#1E2A35" text-anchor="start">  int init_module(void) alias(#initfn);</text>
+<text x="446" y="290.8" font-size="13" fill="#1E2A35" text-anchor="start">  __inittest() 借返回类型做编译期检查</text>
+<text x="446" y="312.6" font-size="13" fill="#1E2A35" text-anchor="start">  加载器经 mod-&gt;init 调用，不是 C main()</text>
+<text x="446" y="334.4" font-size="13" fill="#1E2A35" text-anchor="start">module_exit 同理：</text>
+<text x="446" y="356.2" font-size="13" fill="#1E2A35" text-anchor="start">  模块里生成 cleanup_module 别名；</text>
+<text x="446" y="378" font-size="13" fill="#1E2A35" text-anchor="start">  编进内核时 __exitcall 被丢弃</text>
+<text x="446" y="399.8" font-size="13" fill="#1E2A35" text-anchor="start">__init / __exit 标记：</text>
+<text x="446" y="421.6" font-size="13" fill="#1E2A35" text-anchor="start">  __init 段在启动/加载后释放；</text>
+<text x="446" y="443.4" font-size="13" fill="#1E2A35" text-anchor="start">  __exit 编进内核时直接不存在</text>
+<rect x="802" y="96" width="364" height="424" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 参数与可见性</text>
+<text x="820" y="160" font-size="13" fill="#1E2A35" text-anchor="start">static int verbose;</text>
+<text x="820" y="181.8" font-size="13" fill="#1E2A35" text-anchor="start">module_param(verbose, int, 0644);</text>
+<text x="820" y="203.6" font-size="13" fill="#1E2A35" text-anchor="start">MODULE_PARM_DESC(verbose, "...");</text>
+<text x="820" y="225.4" font-size="13" fill="#1E2A35" text-anchor="start">→ /sys/module/hello/parameters/verbose</text>
+<text x="820" y="247.2" font-size="13" fill="#1E2A35" text-anchor="start">perm=0 不建 sysfs；0444 只读，0644 root 可写</text>
+<text x="820" y="269" font-size="13" fill="#1E2A35" text-anchor="start">常用类型：bool, int, uint, long, ulong, charp；</text>
+<text x="820" y="290.8" font-size="13" fill="#1E2A35" text-anchor="start">  数组用 module_param_array()</text>
+<text x="820" y="312.6" font-size="13" fill="#1E2A35" text-anchor="start">自定义 set/get 用 module_param_cb()</text>
+<text x="820" y="334.4" font-size="13" fill="#1E2A35" text-anchor="start">装载传参：insmod hello.ko verbose=1</text>
+<text x="820" y="356.2" font-size="13" fill="#1E2A35" text-anchor="start">加载后可见：/proc/modules、/sys/module/&lt;name&gt;/</text>
+<text x="820" y="378" font-size="13" fill="#1E2A35" text-anchor="start">  {parameters,holders,sections}、modinfo</text>
+<text x="820" y="399.8" font-size="13" fill="#1E2A35" text-anchor="start">  /proc/modules：名字、大小、引用数、依赖、状态</text>
+<rect x="34" y="532" width="1132" height="176" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="562" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">开发与排错清单</text>
+<text x="54" y="588" font-size="15" fill="#1E2A35" text-anchor="start">• 编译环境必须指向目标内核的 build 目录（/lib/modules/$(uname -r)/build），头文件与配置不同会触发 vermagic/CRC 拒绝加载</text>
+<text x="54" y="614" font-size="15" fill="#1E2A35" text-anchor="start">• 用 printk/pr_info 而非 printf；模块代码没有 libc、不能用浮点（除非显式保存 FP 状态）、访问用户指针必须 copy_to_user</text>
+<text x="54" y="640" font-size="15" fill="#1E2A35" text-anchor="start">• 用 EXPORT_SYMBOL_GPL 导出的符号只对 GPL 兼容 license 开放；MODULE_LICENSE("GPL") 才能使用，专有模块会被拒绝</text>
+<text x="54" y="666" font-size="15" fill="#1E2A35" text-anchor="start">• init 失败要按逆序释放自己申请的资源并返回负 errno；不要返回正数，内核只告警但仍会把它当作已加载</text>
+<text x="54" y="692" font-size="15" fill="#1E2A35" text-anchor="start">• 设备驱动用 MODULE_DEVICE_TABLE(pci/usb/platform, id_table) 生成 alias，udev/modprobe 才能按 modalias 自动加载</text>
+</svg>

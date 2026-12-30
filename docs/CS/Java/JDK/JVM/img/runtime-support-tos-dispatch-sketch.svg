@@ -19,7 +19,7 @@
   <line x1="56" y1="148" x2="486" y2="148" stroke="#AAB4BB" stroke-width="1.3"/>
   <text x="58" y="176" font-size="11.6" fill="#16232E" text-anchor="start">btos / ztos / ctos / stos / itos</text>
   <text x="330" y="176" font-size="11.6" fill="#33424F" text-anchor="start">eax / rax</text>
-  <text x="420" y="176" font-size="11.2" fill="#33424F" text-anchor="start">int 类模板共享同一入口</text>
+  <text x="420" y="176" font-size="11.2" fill="#33424F" text-anchor="start">int 类共用入口</text>
   <line x1="56" y1="188" x2="486" y2="188" stroke="#D3D9DE" stroke-width="1.0"/>
   <text x="58" y="216" font-size="11.6" fill="#16232E" text-anchor="start">ltos</text>
   <text x="330" y="216" font-size="11.6" fill="#33424F" text-anchor="start">rax</text>
@@ -27,7 +27,7 @@
   <line x1="56" y1="228" x2="486" y2="228" stroke="#D3D9DE" stroke-width="1.0"/>
   <text x="58" y="256" font-size="11.6" fill="#16232E" text-anchor="start">atos</text>
   <text x="330" y="256" font-size="11.6" fill="#33424F" text-anchor="start">rax</text>
-  <text x="420" y="256" font-size="11.2" fill="#33424F" text-anchor="start">对象引用（oop）</text>
+  <text x="420" y="256" font-size="11.2" fill="#33424F" text-anchor="start">对象引用</text>
   <line x1="56" y1="268" x2="486" y2="268" stroke="#D3D9DE" stroke-width="1.0"/>
   <text x="58" y="296" font-size="11.6" fill="#16232E" text-anchor="start">ftos / dtos</text>
   <text x="330" y="296" font-size="11.6" fill="#33424F" text-anchor="start">xmm0</text>
@@ -35,7 +35,7 @@
   <line x1="56" y1="308" x2="486" y2="308" stroke="#D3D9DE" stroke-width="1.0"/>
   <text x="58" y="336" font-size="11.6" fill="#16232E" text-anchor="start">vtos</text>
   <text x="330" y="336" font-size="11.6" fill="#33424F" text-anchor="start">无缓存</text>
-  <text x="420" y="336" font-size="11.2" fill="#33424F" text-anchor="start">栈顶只在表达式栈内存</text>
+  <text x="420" y="336" font-size="11.2" fill="#33424F" text-anchor="start">仅内存栈顶</text>
   <text x="58" y="396" font-size="11.4" fill="#33424F" text-anchor="start">EntryPoint 构造：btos/ztos/ctos/stos/itos 都填同一个 ientry；</text>
   <text x="58" y="418" font-size="11.4" fill="#33424F" text-anchor="start">atos、ltos、ftos、dtos、vtos 各有独立入口。</text>
   <text x="58" y="442" font-size="11.2" fill="#4E5D69" text-anchor="start">TosState 不是“值类型”；它只描述栈顶缓存状态。</text>

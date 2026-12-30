@@ -6,6 +6,15 @@
 
 NUMA 平衡（NUMA balancing）回答的就是"**让任务和它的数据尽量待在同一个 node 上**"。它由两套互补的机制组成：一套是内核自动进行的 **AutoNUMA**（扫描页表制造 hinting fault，按需迁移页），另一套是用户通过 **mempolicy** 显式表达的放置策略；而 `zone_reclaim_mode` 则控制分配失败时"先本地回收还是直接用远端内存"。本篇按这条顺序展开。
 
+
+<div style="text-align: center;">
+
+![NUMA 平衡：hinting fault 与双向迁移](../img/linux-numa.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. NUMA 平衡：hinting fault 与双向迁移：左侧是 AutoNUMA 扫描与 PROT_NONE 采样，中间是 do_numa_page 的判定-隔离-迁移三步，右侧是任务放置得分与 mempolicy 策略；底部是 zonelist 回退、分层内存与观测排障。</p>
+
 ## AutoNUMA: Probing Access Patterns with Hinting Fault
 
 内核不可能知道进程"逻辑上属于哪个 node"，只能在运行中观测。AutoNUMA 的思路很巧妙：周期性地把进程页表项标记为 **PROT_NONE**（但映射本身保留），这样任务一旦真正访问该页，就会触发一次专门的 **NUMA hinting fault**——fault 不是错误，而是一次"我在这个 CPU 上、访问了这个 node 上的页"的采样信号。

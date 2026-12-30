@@ -93,4 +93,14 @@ We look at three scripting languages: Shell, PERLand Python.
 
 ## Links
 
+- [Engineering](/docs/CS/SE/Engineering.md)
+- [Clean Code](/docs/CS/SE/Clean_Code.md)
+- [Refactoring](/docs/CS/SE/Refactoring.md)
+- [Code](/docs/CS/SE/Code.md)
+- [Test](/docs/CS/SE/Test.md)
+
 ## References
+
+1. [Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html)
+2. [Perl Documentation](https://perldoc.perl.org/)
+3. [The Python Tutorial](https://docs.python.org/3/tutorial/)

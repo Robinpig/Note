@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="709" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">udev：uevent → systemd-udevd → 规则 → /dev 节点</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">内核 device 注册发 kobject_uevent，经 netlink 广播；udevd 匹配规则库，建节点/符号链接/权限、触发 modprobe 与 RUN，并写 /run/udev 数据库</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 内核侧：device 与 uevent</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">驱动 probe 成功 → device_add → kobject 注册：</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  sysfs 出现 /sys/devices/... 目录与属性</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  devtmpfs 按 dev_t 自动建 /dev 基础节点</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  kobject_uevent 经 netlink(KOBJ_UEVENT) 广播：</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  ACTION=add/remove/change、SUBSYSTEM、</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  DEVNAME/MAJOR/MINOR/MODALIAS…</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">uevent 还写入 /sys/.../uevent 文件：</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  echo add &gt; uevent 可手动重放（调试用）</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">只读属性（ATTR）与父链属性（ATTRS）</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  都来自 sysfs，规则匹配全靠它们</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 用户态：systemd-udevd 处理</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">常驻进程从 netlink 收 uevent，按设备排队串行：</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  同一设备事件有序，不同设备可并发 worker</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  worker 限制/事件超时由 udev.conf 控制</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">规则目录与优先级：</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  /usr/lib/udev/rules.d（发行版/包）</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  /etc/udev/rules.d（管理员，覆盖同名）</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  /run/udev/rules.d（运行时）</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">文件按字典序，一个文件内从上到下：</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  NN-xxx.rules 数字越小越先执行</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">每次匹配/赋值累积到 event 的属性集；</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  GOTO / LABEL 控制流，TEST 条件执行</text>
+<text x="436" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">结果：管理 /dev 节点名、SYMLINK、OWNER/</text>
+<text x="436" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  GROUP/MODE、TAG、ENV、RUN+= 程序</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 规则示例与稳定命名</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start"># 固定 USB 串口：名字+权限</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4",</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  ATTRS{idProduct}=="ea60",</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  ATTRS{serial}=="0001",</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  SYMLINK+="myusb", MODE="0666"</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">磁盘稳定链接由发行版规则生成：</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  /dev/disk/by-id（厂商+序列号）</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  /dev/disk/by-uuid、by-label、by-path</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">/etc/fstab 用 UUID=/dev/disk/by-id 避免</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  枚举顺序变化导致 /dev/sdX 漂移</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">自动加载驱动：uevent 的 MODALIAS →</text>
+<text x="820" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  modprobe → MODULE_DEVICE_TABLE 匹配</text>
+<text x="820" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">只读根/容器里注意 udev 不存在时</text>
+<text x="820" y="448.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  devtmpfs 节点仍在，但符号链接/权限不生效</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">调试与排障</text>
+<text x="54" y="608" font-size="15" fill="#1E2A35" text-anchor="start">• 写规则前先看真实属性：udevadm info -a -n /dev/sdb 或 /sys/class/.../device/uevent；ATTR 只看本设备，ATTRS 沿父链向上找</text>
+<text x="54" y="636" font-size="15" fill="#1E2A35" text-anchor="start">• 验证匹配：udevadm test &lt;sysfs路径&gt; 干跑打印规则；改完 udevadm control --reload 再 udevadm trigger --action=add</text>
+<text x="54" y="664" font-size="15" fill="#1E2A35" text-anchor="start">• 监听事件流：udevadm monitor --udev --kernel；脚本等待设备就绪用 udevadm settle；看事件数据库 /run/udev/data</text>
+<text x="54" y="692" font-size="15" fill="#1E2A35" text-anchor="start">• 常见坑：规则文件权限/换行不对、文件名数字顺序被覆盖、SYMLINK 重名、RUN 里命令依赖环境（PATH 精简）与长任务阻塞 worker</text>
+<text x="54" y="716" font-size="14.8" fill="#3E4C59" text-anchor="start">• 容器/K8s 的 /dev 由 device cgroup 与 runtime 管理，不跑 udevd；宿主机规则产生的名字/权限不自动投射进容器</text>
+</svg>

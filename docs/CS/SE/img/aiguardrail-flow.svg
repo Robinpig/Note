@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="475" viewBox="0 0 1000 475" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9106" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="475" fill="#FDFCF8"/>
+  <rect width="1000" height="475" fill="url(#grid)"/>
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">AI 安全围栏：输入拦截、输出防护与工具调用门禁</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">把安全策略从提示词里拿出来，做成可版本化、可审计、可灰度的独立执行链路</text>
+  <text x="50" y="92" font-size="12.5" fill="#44515E">请求链路：输入与输出两段同步围栏，延迟预算内完成检测与处置</text>
+  <rect x="40" y="102" width="140" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="102" width="140" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="110" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">用户输入</text>
+  <text x="110" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">文本 / 文件 / 多模态</text>
+  <rect x="210" y="102" width="170" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="210" y="102" width="170" height="7" rx="3.5" fill="#A83226"/>
+  <text x="295" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">输入围栏</text>
+  <text x="295" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">越狱 · 注入 · PII</text>
+  <line x1="183" y1="132" x2="202" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="209,132 202,128 202,136" fill="#2B3A47"/>
+  <rect x="410" y="102" width="170" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="410" y="102" width="170" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="495" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">LLM 推理</text>
+  <text x="495" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">受策略约束的上下文</text>
+  <line x1="383" y1="132" x2="402" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="409,132 402,128 402,136" fill="#2B3A47"/>
+  <rect x="610" y="102" width="160" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="610" y="102" width="160" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="690" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">输出围栏</text>
+  <text x="690" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">敏感数据 · 违规输出</text>
+  <line x1="583" y1="132" x2="602" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="609,132 602,128 602,136" fill="#2B3A47"/>
+  <rect x="800" y="102" width="150" height="60" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="800" y="102" width="150" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="875" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">用户响应</text>
+  <text x="875" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">脱敏 / 替换 / 拒答</text>
+  <line x1="773" y1="132" x2="792" y2="132" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="799,132 792,128 792,136" fill="#2B3A47"/>
+  <text x="50" y="200" font-size="12.5" fill="#44515E">工具调用门禁：模型只能申请，围栏决定是否放行并签发一次性凭证</text>
+  <rect x="40" y="210" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="210" width="160" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="120" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">工具调用申请</text>
+  <text x="120" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">name + args + 理由</text>
+  <rect x="226" y="210" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="226" y="210" width="160" height="7" rx="3.5" fill="#A83226"/>
+  <text x="306" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">权限校验</text>
+  <text x="306" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">租户/用户/作用域</text>
+  <line x1="203" y1="239" x2="218" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="225,239 218,234 218,244" fill="#2B3A47"/>
+  <rect x="412" y="210" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="412" y="210" width="160" height="7" rx="3.5" fill="#A83226"/>
+  <text x="492" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">参数审计</text>
+  <text x="492" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">越权参数 · 注入载荷</text>
+  <line x1="389" y1="239" x2="404" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="411,239 404,234 404,244" fill="#2B3A47"/>
+  <rect x="598" y="210" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="598" y="210" width="160" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="678" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">放行 / 拒绝</text>
+  <text x="678" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">一次性令牌 · 审计</text>
+  <line x1="575" y1="239" x2="590" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="597,239 590,234 590,244" fill="#2B3A47"/>
+  <rect x="784" y="210" width="166" height="58" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="784" y="210" width="166" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="867" y="242" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">执行沙箱</text>
+  <text x="867" y="260" font-size="11.5" fill="#55636F" text-anchor="middle">最小权限 · 超时</text>
+  <line x1="761" y1="239" x2="776" y2="239" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="783,239 776,234 776,244" fill="#2B3A47"/>
+  <rect x="40" y="290" width="910" height="84" rx="9" fill="#F4F1E8" stroke="#B0661A" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="58" y="318" font-size="11.5" fill="#2B3A47">· 策略独立于模型：输入、输出、工具调用三段共用策略引擎，按租户/场景/风险等级组合规则与模型，版本化并支持灰度与秒级回滚</text>
+  <text x="58" y="344" font-size="11.5" fill="#2B3A47">· 流式输出按句/滑窗增量检测；命中即断流与脱敏替换——已发送前缀不可撤回，只能阻断后续并标记审计</text>
+  <rect x="40" y="404" width="910" height="46" rx="10" fill="#16232E"/>
+  <text x="495" y="433" font-size="12.5" fill="#F6F1E4" text-anchor="middle">三条底线：默认拒绝与最小权限；审核不可用时按场景显式 fail-closed / fail-open；每次决策可追溯到策略版本与命中证据</text>
+</svg>

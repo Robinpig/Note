@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="530" viewBox="0 0 1000 530" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="8412" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="530" fill="#FDFCF8"/>
+  <rect width="1000" height="530" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">集成模式全景：同步保响应，异步保解耦</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">先定同步 / 异步边界，再选消息、事务与补偿模式；每条链路都要能回答「失败了怎么办」</text>
+
+  <text x="50" y="92" font-size="12.5" fill="#44515E">同步链路：请求-响应，结果立即返回；超时预算逐层递减，调用方必须处理失败</text>
+
+  <rect x="44" y="102" width="120" height="62" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="44" y="102" width="120" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="104" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">客户端</text>
+  <text x="104" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">Web / App</text>
+  <line x1="166" y1="133" x2="188" y2="133" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="195,133 188,128.5 188,137.5" fill="#2B3A47"/>
+
+  <rect x="196" y="102" width="150" height="62" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="196" y="102" width="150" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="271" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">BFF / API 网关</text>
+  <text x="271" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">路由 · 鉴权 · 限流</text>
+  <line x1="348" y1="133" x2="370" y2="133" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="377,133 370,128.5 370,137.5" fill="#2B3A47"/>
+
+  <rect x="378" y="102" width="160" height="62" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="378" y="102" width="160" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="458" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">服务 A（订单）</text>
+  <text x="458" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">本地事务 + outbox</text>
+  <line x1="540" y1="133" x2="562" y2="133" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="569,133 562,128.5 562,137.5" fill="#2B3A47"/>
+
+  <rect x="570" y="102" width="160" height="62" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="570" y="102" width="160" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="650" y="136" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">服务 B（支付）</text>
+  <text x="650" y="156" font-size="11.5" fill="#55636F" text-anchor="middle">同步调用 / 查询</text>
+
+  <rect x="758" y="102" width="198" height="62" rx="9" fill="#F4F1E8" stroke="#B0661A" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="774" y="128" font-size="12" fill="#16232E" font-weight="700">同步边界条件</text>
+  <text x="774" y="148" font-size="11.5" fill="#44515E">链路短、能立即返回结果</text>
+
+  <text x="50" y="204" font-size="12.5" fill="#55636F">异步链路：事件解耦、最终一致；写库与事件同事务落 outbox，投递失败靠重试与死信兜底</text>
+
+  <rect x="44" y="216" width="170" height="62" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="44" y="216" width="170" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="129" y="249" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">服务 A（写库）</text>
+  <text x="129" y="269" font-size="11.5" fill="#55636F" text-anchor="middle">业务数据 + outbox 同事务</text>
+  <line x1="216" y1="247" x2="238" y2="247" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="245,247 238,242.5 238,251.5" fill="#2B3A47"/>
+
+  <rect x="246" y="216" width="130" height="62" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="246" y="216" width="130" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="311" y="249" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">Relay / CDC</text>
+  <text x="311" y="269" font-size="11.5" fill="#55636F" text-anchor="middle">投递 · 订阅</text>
+  <line x1="378" y1="247" x2="400" y2="247" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="407,247 400,242.5 400,251.5" fill="#2B3A47"/>
+
+  <rect x="408" y="216" width="130" height="62" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="408" y="216" width="130" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="473" y="249" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">消息队列</text>
+  <text x="473" y="269" font-size="11.5" fill="#55636F" text-anchor="middle">分区 · 位点</text>
+  <line x1="540" y1="247" x2="562" y2="247" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="569,247 562,242.5 562,251.5" fill="#2B3A47"/>
+
+  <rect x="570" y="216" width="170" height="62" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="570" y="216" width="170" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="655" y="249" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">消费者（搜索 / 通知）</text>
+  <text x="655" y="269" font-size="11.5" fill="#55636F" text-anchor="middle">幂等消费 · 重试</text>
+  <line x1="742" y1="247" x2="764" y2="247" stroke="#A83226" stroke-width="1.8"/>
+  <polygon points="771,247 764,242.5 764,251.5" fill="#A83226"/>
+
+  <rect x="772" y="216" width="120" height="62" rx="9" fill="#FFFFFF" stroke="#A83226" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="772" y="216" width="120" height="7" rx="3.5" fill="#A83226"/>
+  <text x="832" y="249" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">死信队列</text>
+  <text x="832" y="269" font-size="11.5" fill="#55636F" text-anchor="middle">人工 / 补偿</text>
+
+  <text x="50" y="302" font-size="11.5" fill="#55636F">事件顺序按聚合维度保证；消费幂等键 = 业务消息 ID；outbox 保证「写库成功则事件必达」</text>
+
+  <text x="50" y="334" font-size="12.5" fill="#44515E">跨服务长事务：Saga —— 每步本地事务提交，任一步失败反向补偿，而不是跨库锁</text>
+
+  <rect x="44" y="346" width="170" height="62" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="44" y="346" width="170" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="129" y="379" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">① 创建订单</text>
+  <text x="129" y="399" font-size="11.5" fill="#55636F" text-anchor="middle">本地事务 + 状态机</text>
+  <line x1="216" y1="377" x2="238" y2="377" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="245,377 238,372.5 238,381.5" fill="#2B3A47"/>
+
+  <rect x="246" y="346" width="170" height="62" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="246" y="346" width="170" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="331" y="379" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">② 预占库存</text>
+  <text x="331" y="399" font-size="11.5" fill="#55636F" text-anchor="middle">本地事务</text>
+  <line x1="418" y1="377" x2="440" y2="377" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="447,377 440,372.5 440,381.5" fill="#2B3A47"/>
+
+  <rect x="448" y="346" width="170" height="62" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="448" y="346" width="170" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="533" y="379" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">③ 扣款</text>
+  <text x="533" y="399" font-size="11.5" fill="#55636F" text-anchor="middle">本地事务</text>
+  <line x1="620" y1="377" x2="658" y2="377" stroke="#A83226" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <polygon points="669,377 658,372.5 658,381.5" fill="#A83226"/>
+
+  <rect x="670" y="346" width="222" height="62" rx="9" fill="#FBF1EF" stroke="#A83226" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="670" y="346" width="222" height="7" rx="3.5" fill="#A83226"/>
+  <text x="781" y="379" font-size="13" fill="#16232E" font-weight="700" text-anchor="middle">任一步失败 → 反向补偿</text>
+  <text x="781" y="399" font-size="11.5" fill="#55636F" text-anchor="middle">释放库存 · 关单 · 幂等重试</text>
+
+  <rect x="44" y="452" width="912" height="46" rx="10" fill="#16232E"/>
+  <text x="500" y="480" font-size="12.5" fill="#F6F1E4" text-anchor="middle">选型口诀：立即要结果走同步，解耦削峰走异步，跨服务长事务用 Saga，跨库一致靠 outbox；所有异步消费必须幂等</text>
+</svg>

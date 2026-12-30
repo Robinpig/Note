@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="451" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">POSIX 线程：clone 共享资源，futex 承接慢路径</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7 + glibc NPTL｜pthread_create → clone3；pthread_mutex/cond 在无竞争时纯用户态原子操作，竞争才进内核</text>
+<rect x="34" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 创建：clone3 的共享标志</text>
+<text x="52" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">pthread_create() 的用户态准备：</text>
+<text x="52" y="182.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  mmap 线程栈 + PROT_NONE 保护页</text>
+<text x="52" y="204.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  设置 TLS/TCB 指针</text>
+<text x="52" y="226.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  clone3(CLONE_VM|CLONE_FS|CLONE_FILES|</text>
+<text x="52" y="248.8" font-size="13.8" fill="#1E2A35" text-anchor="start">    CLONE_SIGHAND|CLONE_THREAD|</text>
+<text x="52" y="271" font-size="13.8" fill="#1E2A35" text-anchor="start">    CLONE_SYSVSEM|CLONE_SETTLS|</text>
+<text x="52" y="293.2" font-size="13.8" fill="#1E2A35" text-anchor="start">    CLONE_PARENT_SETTID|</text>
+<text x="52" y="315.4" font-size="13.8" fill="#1E2A35" text-anchor="start">    CLONE_CHILD_CLEARTID, ...)</text>
+<text x="52" y="337.6" font-size="13.8" fill="#1E2A35" text-anchor="start">CLONE_VM：同 mm_struct 共享地址空间</text>
+<text x="52" y="359.8" font-size="13.8" fill="#1E2A35" text-anchor="start">CLONE_FILES/SIGHAND：共享打开文件</text>
+<text x="52" y="382" font-size="13.8" fill="#1E2A35" text-anchor="start">  与信号处理；CLONE_THREAD 同一 tgid</text>
+<text x="52" y="404.2" font-size="13.8" fill="#1E2A35" text-anchor="start">子任务从 start_thread 进入</text>
+<text x="52" y="426.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  用户函数，返回即退出线程</text>
+<rect x="418" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 栈、TLS 与线程身份</text>
+<text x="436" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">每个线程：独立内核栈 + 用户栈</text>
+<text x="436" y="182.2" font-size="13.8" fill="#1E2A35" text-anchor="start">用户栈由 glibc mmap 固定大小</text>
+<text x="436" y="204.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  默认约 8MB（RLIMIT_STACK）</text>
+<text x="436" y="226.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  栈底/顶各放 PROT_NONE guard page</text>
+<text x="436" y="248.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  溢出触发 SIGSEGV 而不是踩邻栈</text>
+<text x="436" y="271" font-size="13.8" fill="#1E2A35" text-anchor="start">TLS：CLONE_SETTLS 设置 FS base</text>
+<text x="436" y="293.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  线程控制块 TCB 放 pthread_t 指向处</text>
+<text x="436" y="315.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  errno 实际是 TLS 里的变量</text>
+<text x="436" y="337.6" font-size="13.8" fill="#1E2A35" text-anchor="start">gettid() = 内核 pid，getpid() = tgid</text>
+<text x="436" y="359.8" font-size="13.8" fill="#1E2A35" text-anchor="start">/proc/&lt;pid&gt;/task/&lt;tid&gt;/ 每线程一项</text>
+<text x="436" y="382" font-size="13.8" fill="#1E2A35" text-anchor="start">  调度、栈、状态都可单独观察</text>
+<rect x="802" y="96" width="364" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 同步：futex 快慢路径</text>
+<text x="820" y="160" font-size="13.8" fill="#1E2A35" text-anchor="start">pthread_mutex（默认非 PI）：</text>
+<text x="820" y="182.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  lock: 用户态 cmpxchg 0→1</text>
+<text x="820" y="204.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  失败则改为 2，再 futex_wait</text>
+<text x="820" y="226.6" font-size="13.8" fill="#1E2A35" text-anchor="start">  unlock: 有 waiter 时置 0 并唤醒</text>
+<text x="820" y="248.8" font-size="13.8" fill="#1E2A35" text-anchor="start">pthread_cond_wait：</text>
+<text x="820" y="271" font-size="13.8" fill="#1E2A35" text-anchor="start">  释放 mutex → 检查序列号</text>
+<text x="820" y="293.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  睡眠在 cond 字上（futex_wait）</text>
+<text x="820" y="315.4" font-size="13.8" fill="#1E2A35" text-anchor="start">  signal/broadcast 改序列号唤醒</text>
+<text x="820" y="337.6" font-size="13.8" fill="#1E2A35" text-anchor="start">pthread_join：睡眠在 tid 上，</text>
+<text x="820" y="359.8" font-size="13.8" fill="#1E2A35" text-anchor="start">  线程退出时内核写 0（CLEARTID）唤醒</text>
+<text x="820" y="382" font-size="13.8" fill="#1E2A35" text-anchor="start">robust mutex：持有者退出时</text>
+<text x="820" y="404.2" font-size="13.8" fill="#1E2A35" text-anchor="start">  内核置 FUTEX_OWNER_DIED</text>
+<rect x="34" y="536" width="1132" height="188" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="568" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">与内核机制对照</text>
+<text x="54" y="598" font-size="15" fill="#1E2A35" text-anchor="start">• 线程 = 共享资源的 task：mm/files/sighand 共享，task_struct 各自独立（pid、调度实体、内核栈）</text>
+<text x="54" y="626" font-size="15" fill="#1E2A35" text-anchor="start">• 无竞争不加锁进内核：futex 把 mutex/cond 的快路径留给用户态原子指令，慢路径才用 futex_wait/wake</text>
+<text x="54" y="654" font-size="15" fill="#1E2A35" text-anchor="start">• 栈不自动增长保护：默认 mmap 固定大小；ulimit -s、pthread_attr_setstacksize、guard page 决定溢出边界</text>
+<text x="54" y="682" font-size="15" fill="#1E2A35" text-anchor="start">• 线程退出用 exit() 会杀整个线程组；单个线程必须 pthread_exit 或从 start_routine 返回</text>
+<text x="54" y="706" font-size="14.8" fill="#3E4C59" text-anchor="start">• 观察：ps -T / top -H / /proc/&lt;pid&gt;/task；futex 争用用 perf trace 或 futrace 看 FUTEX_WAIT/WAKE</text>
+</svg>

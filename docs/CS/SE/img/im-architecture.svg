@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="590" viewBox="0 0 1000 590" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5812" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="590" fill="#FDFCF8"/>
+  <rect width="1000" height="590" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">IM 系统：长连接接入、消息路由与存储三层</text>
+  <text x="50" y="66" font-size="13" fill="#44515E">目标是「可达、有序、不重不漏」：接入层维持长连接，逻辑层定序与落库，存储层支撑同步与多端漫游</text>
+
+  <text x="50" y="96" font-size="12.5" fill="#44515E">上行（A 发给 B）：连接在接入网关，消息在逻辑层取序号、暂存并投递</text>
+
+  <rect x="48" y="104" width="204" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="104" width="204" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="150" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">客户端 A</text>
+  <text x="150" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">私有协议 + Protobuf</text>
+  <line x1="253" y1="138" x2="260" y2="138" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="267,138 260,133.5 260,142.5" fill="#2B3A47"/>
+
+  <rect x="268" y="104" width="204" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="268" y="104" width="204" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="370" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">接入网关</text>
+  <text x="370" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">TCP 长连接 · TLS · 心跳</text>
+  <line x1="473" y1="138" x2="480" y2="138" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="487,138 480,133.5 480,142.5" fill="#2B3A47"/>
+
+  <rect x="488" y="104" width="204" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="488" y="104" width="204" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="590" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">逻辑层</text>
+  <text x="590" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">取序号 · 存消息 · 路由投递</text>
+  <line x1="693" y1="138" x2="700" y2="138" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="707,138 700,133.5 700,142.5" fill="#2B3A47"/>
+
+  <rect x="708" y="104" width="244" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="708" y="104" width="244" height="7" rx="3.5" fill="#B0661A"/>
+  <text x="830" y="140" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">存储层</text>
+  <text x="830" y="162" font-size="11.5" fill="#55636F" text-anchor="middle">消息内容表 · 收发索引表 · 离线 buffer</text>
+
+  <text x="50" y="196" font-size="12.5" fill="#44515E">下行（服务端 → B）：在线走长连接，不在线转离线存储与推送通道</text>
+
+  <rect x="48" y="204" width="204" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="48" y="204" width="204" height="7" rx="3.5" fill="#2A7354"/>
+  <text x="150" y="240" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">查在线状态</text>
+  <text x="150" y="262" font-size="11.5" fill="#55636F" text-anchor="middle">用户 / 设备维度 → 网关机</text>
+  <line x1="253" y1="238" x2="260" y2="238" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="267,238 260,233.5 260,242.5" fill="#2B3A47"/>
+
+  <rect x="268" y="204" width="204" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="268" y="204" width="204" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="370" y="240" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">下行网关</text>
+  <text x="370" y="262" font-size="11.5" fill="#55636F" text-anchor="middle">包内整流 · 长连接投递</text>
+  <line x1="473" y1="238" x2="480" y2="238" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="487,238 480,233.5 480,242.5" fill="#2B3A47"/>
+
+  <rect x="488" y="204" width="204" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="488" y="204" width="204" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="590" y="240" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">客户端 B</text>
+  <text x="590" y="262" font-size="11.5" fill="#55636F" text-anchor="middle">按序号本地整流 · 幂等去重</text>
+  <line x1="693" y1="238" x2="700" y2="238" stroke="#2B3A47" stroke-width="1.8"/>
+  <polygon points="707,238 700,233.5 700,242.5" fill="#2B3A47"/>
+
+  <rect x="708" y="204" width="244" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="708" y="204" width="244" height="7" rx="3.5" fill="#A83226"/>
+  <text x="830" y="240" font-size="13.5" fill="#16232E" font-weight="700" text-anchor="middle">不在线：离线消息 + 推送</text>
+  <text x="830" y="262" font-size="11.5" fill="#55636F" text-anchor="middle">离线只存消息 ID · APNs / 厂商通道</text>
+
+  <rect x="40" y="306" width="446" height="172" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="306" width="446" height="8" rx="4" fill="#2F5F8F"/>
+  <text x="60" y="346" font-size="15.5" fill="#16232E" font-weight="700">可靠、有序、不重不漏怎么保</text>
+  <text x="60" y="376" font-size="12.5" fill="#2B3A47">· 时序基准：群维度递增 ID 或时间相关 ID，按群分片发号</text>
+  <text x="60" y="401" font-size="12.5" fill="#2B3A47">· 服务端包内整流：packageID + seqId，超时缺包再重试</text>
+  <text x="60" y="426" font-size="12.5" fill="#2B3A47">· 接收端本地整流：按序号向前找到插入位置</text>
+  <text x="60" y="451" font-size="12.5" fill="#55636F">· 消息 ID 幂等 + 会话/总未读原子维护 + 定时对账</text>
+
+  <rect x="514" y="306" width="446" height="172" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="514" y="306" width="446" height="8" rx="4" fill="#6B4FA3"/>
+  <text x="534" y="346" font-size="15.5" fill="#16232E" font-weight="700">热点与扩展怎么扛</text>
+  <text x="534" y="376" font-size="12.5" fill="#2B3A47">· 直播互动：扇出后移到网关层，全局 MQ 广播 + 本机房间在线表</text>
+  <text x="534" y="401" font-size="12.5" fill="#2B3A47">· 上下行通道隔离，多媒体走独立通道与分片上传</text>
+  <text x="534" y="426" font-size="12.5" fill="#2B3A47">· 长连接机器按连接水位做入口调度，扩容后不闲置</text>
+  <text x="534" y="451" font-size="12.5" fill="#55636F">· 心跳保活 + HttpDNS / 多端口 / HTTP Tunnel 保连通</text>
+
+  <rect x="40" y="500" width="920" height="48" rx="10" fill="#16232E"/>
+  <text x="500" y="530" font-size="13" fill="#F6F1E4" text-anchor="middle">先承认连接会断、消息会乱序也会重复：靠心跳、序号、幂等与分片把正确性做出来，而不是假设网络理想</text>
+</svg>
