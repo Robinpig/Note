@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="402" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">开启方式与代模型：Region 归属决定它属于谁</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">ShenandoahGCMode 在堆初始化时选择实现类；GLOBAL 覆盖 young+old，YOUNG/OLD 只服务单一收集范围</text>
+  <rect x="60" y="112" width="490" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">开启分代（JDK 25）</text>
+  <rect x="84" y="154" width="210" height="70" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="189.0" y="185.72799999999998" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">-XX:+UseShenandoahGC</text>
+  <text x="189.0" y="204.72799999999998" font-size="8.4" fill="#33424F" text-anchor="middle">默认 satb</text>
+  <rect x="316" y="154" width="210" height="70" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="421.0" y="185.47199999999998" font-size="9.6" fill="#16232E" text-anchor="middle" font-weight="600">ShenandoahGCMode=generational</text>
+  <text x="421.0" y="204.47199999999998" font-size="8.4" fill="#33424F" text-anchor="middle">分代模式</text>
+  <text x="84" y="256" font-size="9.8" fill="#33424F" text-anchor="start">• JDK 25 起无需 -XX:+UnlockExperimentalVMOptions；</text>
+  <text x="84" y="282" font-size="9.8" fill="#33424F" text-anchor="start">  JDK 24（JEP 404）实验性阶段仍需要 unlock。</text>
+  <text x="84" y="312" font-size="9.8" fill="#33424F" text-anchor="start">• ShenandoahGCHeuristics 在分代模式仅支持 adaptive；</text>
+  <text x="84" y="338" font-size="9.8" fill="#33424F" text-anchor="start">  其他值会被警告并忽略。</text>
+  <rect x="570" y="112" width="490" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">堆实现与枚举</text>
+  <text x="594" y="156" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="600">satb / passive → ShenandoahHeap</text>
+  <text x="594" y="182" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="600">generational → ShenandoahGenerationalHeap</text>
+  <text x="594" y="216" font-size="9.8" fill="#8A5A1E" text-anchor="start" font-weight="600">ShenandoahAffiliation（Region 归属）</text>
+  <text x="594" y="242" font-size="9.4" fill="#33424F" text-anchor="start">FREE / YOUNG_GENERATION / OLD_GENERATION</text>
+  <text x="594" y="276" font-size="9.8" fill="#8A5A1E" text-anchor="start" font-weight="600">ShenandoahGenerationType（收集范围）</text>
+  <text x="594" y="302" font-size="9.4" fill="#33424F" text-anchor="start">NON_GEN / GLOBAL / YOUNG / OLD</text>
+  <text x="594" y="338" font-size="9.4" fill="#33424F" text-anchor="start">GLOBAL = young+old 的全局代</text>
+  <rect x="60" y="390" width="1000" height="260" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="420" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">Region 归属不是固定分区</text>
+  <rect x="84" y="432" width="200" height="150" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="184.0" y="496.98400000000004" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Young Region</text>
+  <text x="184.0" y="515.984" font-size="8.8" fill="#33424F" text-anchor="middle">对象在此分配</text>
+  <text x="184.0" y="529.5840000000001" font-size="8.8" fill="#33424F" text-anchor="middle">年龄在疏散时累加</text>
+  <rect x="360" y="432" width="200" height="150" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="460.0" y="496.98400000000004" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Old Region</text>
+  <text x="460.0" y="515.984" font-size="8.8" fill="#33424F" text-anchor="middle">长期存活对象</text>
+  <text x="460.0" y="529.5840000000001" font-size="8.8" fill="#33424F" text-anchor="middle">被 old / global 周期回收</text>
+  <rect x="636" y="432" width="200" height="150" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="736.0" y="496.98400000000004" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Free Region</text>
+  <text x="736.0" y="515.984" font-size="8.8" fill="#33424F" text-anchor="middle">空闲 Region</text>
+  <text x="736.0" y="529.5840000000001" font-size="8.8" fill="#33424F" text-anchor="middle">可按周期需要重新归属</text>
+  <text x="880" y="470" font-size="9.8" fill="#16232E" text-anchor="start" font-weight="600">归属随周期变化</text>
+  <text x="880" y="498" font-size="9.6" fill="#33424F" text-anchor="start">不是 G1 的固定分区</text>
+  <text x="880" y="526" font-size="9.6" fill="#33424F" text-anchor="start">边界可动态调整</text>
+  <text x="880" y="554" font-size="9.6" fill="#33424F" text-anchor="start">Mixed 时跨代选 Region</text>
+  <path d="M284 500 C 320 420 340 440 356 466" stroke="#2F6B4F" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M640 506 C 610 430 580 440 564 470" stroke="#526673" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="84" y="618" font-size="10.2" fill="#33424F" text-anchor="start">• YOUNG 周期只处理 YOUNG_GENERATION；OLD 周期只处理 OLD_GENERATION；GLOBAL 同时覆盖两者。</text>
+  <text x="84" y="648" font-size="10.2" fill="#33424F" text-anchor="start">• Region 的 affiliation 在分配、晋升、回收、清理时切换；同一块 Region 在不同周期可以是 young 或 old。</text>
+  <rect x="60" y="676" width="1000" height="110" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="706" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">读源码的抓手</text>
+  <text x="84" y="738" font-size="9.8" fill="#33424F" text-anchor="start">先看 shenandoahGenerationType.hpp 与 shenandoahAffiliation.hpp 两个小枚举，再看 ShenandoahGenerationalHeap 覆写了哪些 VirtualSpace / evacuation 方法。</text>
+  <text x="84" y="770" font-size="9.8" fill="#16232E" text-anchor="start" font-weight="600">不要把 ShenandoahGenerationType 与 ShenandoahAffiliation 混用：前者是「这一轮收哪些代」，后者是「这块 Region 当前属于哪一代」。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahGenerationalHeap.cpp 为准。</text>
+</svg>

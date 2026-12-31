@@ -26,16 +26,24 @@ cgroup 构成一棵**树**，系统中的每个进程**有且仅属于一个** c
 - 每个进程的块设备 I/O；
 - 哪些网络报文被识别为同一类型，以便其他应用实施流量规则。
 
+<div style="text-align: center;">
+
+![cgroup core：task_struct → css_set → cgroup_subsys_state，层级与 v1/v2 对照](../img/linux-cgroup-core.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. cgroup core：task_struct → css_set → cgroup_subsys_state，层级与 v1/v2 对照：左列是任务、css_set 与 subsystem state 的引用关系，中列是层级规则与 v2 的 no-internal-process，右列是 v1/v2 接口对照；底部是 CPU/内存限额落地路径与排障要点。</p>
+
 > [!WARNING]
 >
-> 下面这段 shell 是 **v1 写法**（`cpu.cfs_period_us` / `cpu.cfs_quota_us`），保留用于理解 v1 概念。v2 的等价操作是 `echo "max 100000" > cpu.max`（单文件同时含 quota 与 period，默认周期 100 ms），文件名对照见 [cgroup v1 与 v2](#cgroup-v1-与-v2)。
+> 下面这段 shell 是 **v1 写法**（`cpu.cfs_period_us` / `cpu.cfs_quota_us`），保留用于理解 v1 概念。v2 的等价操作是 `echo "max 100000" > cpu.max`（单文件同时含 quota 与 period，默认周期 100 ms），文件名对照见 [cgroup v1 与 v2](/docs/CS/OS/Linux/cgroup.md?id=cgroup-v1-vs-v2)。
 
 ```shell
 cd /sys/fs/cgroup/cpu,cpuacct
 mkdir test
 cd test
-echo 100000 > cpu.cfs_period_us // 100ms 
-echo 100000 > cpu.cfs_quota_us //200ms 
+echo 100000 > cpu.cfs_period_us  # 周期 100ms
+echo 100000 > cpu.cfs_quota_us   # 配额 100ms = 1 个 CPU（200000 才是 2 个）
 echo {$pid} > cgroup.procs
 ```
 
@@ -87,13 +95,13 @@ struct css_set {
 
 容器 CPU 限额（`docker --cpus=1.5` / K8s `resources.limits.cpu: "1500m"`）最终换算为 quota/period 写进 cgroup；内核侧由 **task_group** 承接——cpu 子系统的 `cgroup_subsys_state` 对应一个 task_group，其下每个 CPU 各有一个受配额约束的 cfs_rq。每个周期内配额耗尽即触发 throttle，整个 cfs_rq 被摘出调度，组内进程全部暂停到下个周期补足配额——这就是容器被 **CPU throttling** 的根源（实现细节见 [CFS 带宽控制](/docs/CS/OS/Linux/proc/fair.md?id=cfs-bandwidth-control)）。
 
-注意与实时任务区分：RT 任务受 [RT throttling](/docs/CS/OS/Linux/proc/rt.md?id=rt-throttling) 约束（默认 95%），与 CFS 配额是两套独立机制。
+注意与实时任务区分：RT 任务受 [RT throttling](/docs/CS/OS/Linux/proc/rt.md?id=rt-throttling-and-bandwidth) 约束（默认 95%），与 CFS 配额是两套独立机制。
 
 ## Memory Limit and OOM
 
 内存的资源分配由 **memory controller**（内核里的 **memcg**）承担：它把内存用量沿 cgroup 层级记账，并提供一组限额（v2 `memory.max` / `memory.high`，v1 `memory.limit_in_bytes`）。超限的处理分三档——越过 `memory.high` 只**节流**、不杀进程；越过 `memory.max` 先在**本组内**做局部回收；回收不出来才在**该 memcg 的进程集合里**挑 victim 做 OOM kill。
 
-memcg 的内核机制（`struct mem_cgroup`、per-memcg lruvec、页与内核对象两条记账路径、全部接口语义与层级保护、K8s QoS 映射与排障口径）已独立成篇，见 [cgroup 内存控制（memcg）](/docs/CS/OS/Linux/mm/memcg.md)。本节只留在 cgroup 通用机制里的那一层关系：**memcg 只是挂在 cgroup 层级上的一个 controller**，因此它的限额同样受"越靠近根越不可被覆盖"这条层级规则约束（见 [Introduction](#introduction)）。容器被 OOM kill、退出码 137（OOMKilled）这一现象层记录见 [Issues](/docs/CS/Container/k8s/Issues.md)。
+memcg 的内核机制（`struct mem_cgroup`、per-memcg lruvec、页与内核对象两条记账路径、全部接口语义与层级保护、K8s QoS 映射与排障口径）已独立成篇，见 [cgroup 内存控制（memcg）](/docs/CS/OS/Linux/mm/memcg.md)。本节只留在 cgroup 通用机制里的那一层关系：**memcg 只是挂在 cgroup 层级上的一个 controller**，因此它的限额同样受"越靠近根越不可被覆盖"这条层级规则约束（见 [Introduction](/docs/CS/OS/Linux/cgroup.md?id=introduction)）。容器被 OOM kill、退出码 137（OOMKilled）这一现象层记录见 [Issues](/docs/CS/Container/k8s/Issues.md)。
 
 ## cgroup v1 vs v2
 
@@ -125,5 +133,5 @@ v2 的**控制器注册机制**在 v7.2.7 也变了：`cgroup_subsys_register()`
 - [Linux](/docs/CS/OS/Linux/Linux.md)
 - [Container](/docs/CS/Container/Container.md)
 - [CFS 带宽控制](/docs/CS/OS/Linux/proc/fair.md?id=cfs-bandwidth-control)
-- [RT throttling](/docs/CS/OS/Linux/proc/rt.md?id=rt-throttling)
+- [RT throttling](/docs/CS/OS/Linux/proc/rt.md?id=rt-throttling-and-bandwidth)
 - [容器知识地图](/docs/CS/Container/README.md)

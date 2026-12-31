@@ -18,7 +18,7 @@
 - 不少计算几何算法本质是**分治**（Andrew 凸包、$kd$-tree、最近点对）——正是分治框架「分解 → 递归 → 合并」的直接套用。
 - 与**凸优化 / 线性规划**同源：半平面交、闵可夫斯基和的凸包计算都会用到凸集的性质。
 
-本笔记只覆盖入门所需的**基础工具与两个经典算法**（凸包、线段相交判定），更进阶的旋转卡壳、半平面交、三维计算几何等另见文末链接。
+本笔记只覆盖入门所需的**基础工具与两个经典算法**（凸包、线段相交判定），更进阶的旋转卡壳、半平面交、三维计算几何、Delaunay / Voronoi 与鲁棒几何谓词另见 [Rotating_Calipers](/docs/CS/Algorithms/geometry/Rotating_Calipers.md)、[Half_Plane_Intersection](/docs/CS/Algorithms/geometry/Half_Plane_Intersection.md)、[3D_Geometry](/docs/CS/Algorithms/geometry/3D_Geometry.md)、[Delaunay_Voronoi](/docs/CS/Algorithms/geometry/Delaunay_Voronoi.md)、[Robust_Predicates](/docs/CS/Algorithms/geometry/Robust_Predicates.md)。
 
 ### Vectors and Cross Product
 把一个点视为从原点出发的**向量**。对于两个向量 $u = (u_x, u_y)$ 与 $v = (v_x, v_y)$，定义它们的**二维叉积**（cross product，又称行列式）为

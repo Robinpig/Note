@@ -1,10 +1,6 @@
 ## Introduction
 
-最短路径算法是一系列旨在解决最短路径问题的算法
-最短路径问题是大多数人对此有一定直观熟悉的：给定两个点，A和B，它们之间的最短路径是什么？
-然而，在计算机科学中，最短路径问题可以有不同的形式，因此需要不同的算法来解决所有问题
-
-为了简化和通用，最短路径算法通常运行在某个输入图 G 上, 该图由一组顶点 ( V ) 组成,，以及边 E 连接它们。如果边有权重，则该图称为加权图。有时这些边是双向的，因此该图称为无向的。有时图表中甚至存在循环。这些细微的差异正是某些算法在某些图类型下表现更好的原因。下面展示了一个图表的示例
+最短路径问题是图论中最直观的问题之一：给定两个点 A 和 B，它们之间的最短路径是什么？在计算机科学中，最短路径问题有多种形式，需要不同算法处理。为简化与通用，问题通常定义在某个输入图 $G=(V,E)$ 上：边可以有权重（加权图），可以双向（无向图），也可以存在环。下面是一个无向加权图的示例：
 
 <div style="text-align: center;">
 
@@ -12,146 +8,130 @@
 
 </div>
 
-<p style="text-align: center;">一个无向加权图</p>
+<p style="text-align: center;">图 1. 一个无向加权图：顶点表示地点，边权表示距离或代价。</p>
 
-最短路径算法也有不同类型。也许你需要找到点A到B之间的最短路径，但也许你需要找到点A到图中所有其他点之间的最短路径
+按需求可分为**单源最短路**（求源点到所有点，或只到某一个终点）与**全源最短路**（任意两点之间）；按图的性质可分为无权图、非负权图、含负权图与有向无环图（DAG）。原理推导与算法对比见 [Shortest Path](/docs/CS/Algorithms/graph/Shortest_Path.md)，本页保留题解与刷题入口。
 
-最短路径算法有许多应用。如前所述，像谷歌或苹果地图这样的地图软件使用最短路径算法
-它们对道路网络、运营和后勤研究也非常重要。最短路径算法对计算机网络（如互联网）也非常重要
-任何帮助你选择路线的软件都会使用某种最短路径算法。比如谷歌地图，你可以输入起点和终点，帮你解决最短路径问题
+## Problem Types
 
-## Types of Shortest Path Problems
-最短路径算法主要有两种类型：单源(*Single Source*)算法和全对(*All Pair*)算法
-这两种类型的算法都有各自表现最好的方式
-全对算法因复杂性增加而运行时间更长。所有最短路径算法都会返回可用于寻找最短路径的值，即使这些返回值在不同算法的类型或形式上有所不同
+- **单源最短路（SSSP）**：固定起点 $s$，求 $s$ 到其余顶点（或指定终点 $t$）的最短路。
+- **全源最短路（APSP）**：求任意两点间最短路，可视为对每个顶点跑一次 SSSP。
+- 常见算法：Dijkstra、Bellman-Ford、SPFA、Floyd-Warshall、Johnson、A*；若图是 DAG，还可按拓扑序一次扫描。
 
-最短路径的4个常用算法是 Floyd、Bellman-Ford、SPFA、Dijkstra
+应用包括地图导航、道路网络与物流规划、计算机网络路由（如链路状态路由协议在每台路由器上运行 Dijkstra 构建最短路径树）等。
 
+## Dijkstra: Network Delay Time
 
-全点对最短路径算法用于计算图中所有顶点两两之间的最短路径 可以认为是单源最短路径问题的推广 即分别以每个顶点作为源顶点并求其至其它顶点的最短路径
-常见算法有 `Floyd-Warshall` 算法和 `Jonson's` 算法
-`Floyd-Warshall` 算法适用于稠密图 时间复杂度为 $O(V^3)$ 核心思想为动态规划
+Dijkstra 用于**非负边权图**的单源最短路。基本流程：初始化起点距离为 0；每次从未确定顶点中取距离最小者，标记确定并用它松弛所有出边；重复直到所有顶点确定。朴素实现 $O(n^2)$，堆优化后 $O((n+m)\log n)$。若存在负权边，Dijkstra 可能得到错误结果，应改用 Bellman-Ford 或 Johnson。
 
-`Jonson's` 算法适用于稀疏图 时间复杂度近似为 $O(V^3logV+VE)$ 是Dijkstra算法的变种 利用重新加权的技巧 允许在可能存在负权重边的图上使用 Dijkstra 算法
+下面用堆优化 Dijkstra 解 LeetCode 743（Network Delay Time）：从节点 `k` 出发，求所有节点收到信号的时间；若存在不可达节点返回 `-1`，否则返回所有最短路中的最大值。
 
-
-## Dijkstra's Algorithm
-Dijkstra 算法是用于计算单源最短路径算法
-
-基本思想是: 设置两个顶点集 S 和 T, S 中存放已确定最短路径的顶点, T 中存放待确定最短路径的顶点
-初始时 S 中仅有一个起始的节点, T 中包含除起始顶点之外的其余顶点
-
-Dijkstra 的流程如下:
-
-1. 初始化 dis[start]=0, 其余节点的dis值为无穷大.
-2. 找一个dis值最小的蓝点x, 把节点x变成白点.
-3. 遍历x的所有出边(x,y,z), 若dis[y]>dis[x]+z,则令dis[y]=dis[x]+z
-4. 重复2,3两步,直到所有点都已经确定最短路径. 时间复杂度为 $O(n^2)$
-
-Dijkstra 是一种贪心算法 每一步都做出局部最优的选择 最终达到全局最优的结果 该算法只适用于权重非负的图
-如果图中包含负权重的边 Dijkstra 可能无法正确计算最短路径 在包含负权重的情况下 通常使用 `Bellman-Ford` 算法
-
-```c++
+```java
 class Solution {
-    public:
-    int networkDelayTime(vector<vector<int>>& times, int n, int k) {
-        // 标记未被探索的节点距离
-        const int inf = INT
-        _
-        MAX / 2;
-        // 邻接表
-        vector<vector<int>> g(n, vector<int>(n, inf));
-        // 构图
-        for (auto time: times) {
-            g[time[0] - 1][time[1] - 1] = time[2];
+    public int networkDelayTime(int[][] times, int n, int k) {
+        int INF = Integer.MAX_VALUE / 2;
+        List<List<int[]>> graph = new ArrayList<>();
+        for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
+        for (int[] t : times) {
+            graph.get(t[0] - 1).add(new int[]{t[1] - 1, t[2]});
         }
-        vector<int> dist(n, inf); // 所有节点未被探索时距离都初始化为无穷
-        vector<bool> used(n, false); // 标记是否已经被加入树中
-        dist[k - 1] = 0; // 记录原点距离为0
-        for (int i = 0; i < n; ++i) {
-        int x = -1;
-        // 找出候选集中到S距离最短的节点
-        for (int y = 0; y < n; ++y) {
-            if (!used[y] && (x == -1 || dist[y] < dist[x])) {
-            x = y;
-            }
-            }
-            // 加入树中
-            used[x] = true;
-            // 基于x 对所有x的邻节点进行松弛操作
-            for (int y = 0; y < n; ++y) {
-                dist[y] = min(dist[y], dist[x] + g[x][y]);
-            }
-        }
-        // 取出最短路中的最大值
-        int ans = *max
 
-        element(dist.begin(), dist.end());
-        return ans == inf ? -1 : ans;
+        int[] dist = new int[n];
+        Arrays.fill(dist, INF);
+        dist[k - 1] = 0;
+
+        PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> a[0] - b[0]);
+        pq.offer(new int[]{0, k - 1});
+
+        while (!pq.isEmpty()) {
+            int[] cur = pq.poll();
+            int d = cur[0], u = cur[1];
+            if (d != dist[u]) continue;          // 跳过过期堆元素
+            for (int[] e : graph.get(u)) {
+                int v = e[0], w = e[1];
+                if (dist[v] > d + w) {
+                    dist[v] = d + w;
+                    pq.offer(new int[]{dist[v], v});
+                }
+            }
+        }
+
+        int ans = 0;
+        for (int d : dist) {
+            if (d == INF) return -1;
+            ans = Math.max(ans, d);
+        }
+        return ans;
     }
-};
+}
 ```
 
-时间复杂度上限为 $O(n^2)$(朴素),在实际应用中较为稳定;加上堆优化之后更是具有 $O((n+m)logn)$的时间复杂度,在稠密图中有不俗的表现
+正确性要点：已确定集合中的顶点距离不会再被更短路径更新，因为所有边权非负，未确定顶点到起点的距离不小于当前取出的最小值。负权边会破坏这一单调性。
 
-Dijkstra 算法是逐步构建最短路径树，树中的节点的最短距离不依赖于树外节点，这样才可以一个节点加入最短路径树之后，距离不再改变。
-负权节点的存在会让加入最短路径树的节点的真实最短路径会因为不在树中的节点而改变，整个算法也就无效了
+## Floyd-Warshall
 
-动态路由算法中基于 Dijkstra 算法的链路状态算法，核心思路就是通过节点间的通信，获得每个节点到邻居的链路成本信息，进而在每个节点里都各自独立地绘制出全局路由图，之后就可以基于Dijkstra 算法构建出路由表了
+Floyd-Warshall 一次性求所有顶点对之间的最短路径，核心是动态规划：求 $i$ 到 $j$ 的最短路时，分「经过中转点 $k$」与「不经过 $k$」两种情况取较小值。用邻接矩阵存储，$k$ 必须放在最外层循环：
 
-Dijkstra 算法的优化
+```java
+// d[i][j] 初始化为边权；d[i][i]=0，不存在的边为 INF
+for (int k = 0; k < n; k++)
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            if (d[i][k] < INF && d[k][j] < INF)
+                d[i][j] = Math.min(d[i][j], d[i][k] + d[k][j]);
+```
 
-我们可以用堆对dis数组进行维护,用 $O(logn)$ 的时间取出堆顶元素并删除,用 $O(logn)$ 遍历每条边,总复杂度 $O((n+m)logn)$
+时间复杂度 $O(n^3)$，适合稠密图或顶点数较小的场景。跑完后若存在 `d[i][i] < 0`，说明图中有负环；需要输出路径时可同步维护 `next[i][j]`。
 
-## Floyd-Warshall Algorithm
-Floyd 算法一次性求所有结点之间的最短路径，它用到了动态规划的思想：求两点i、j之间的最短距离，可以分两种情况考虑，即经过图中某个点k的路径和不经过点k的路径，取两者中的最短路径
+## Bellman-Ford and Negative Cycle
 
-Floyd 算法使用邻接矩阵来处理 依次将每个点作为“中心点”去更新最短路径信息
+Bellman-Ford 用动态规划思想处理含负权边的图：对所有边做 $V-1$ 轮松弛，若第 $V$ 轮仍能松弛则存在从源点可达的负环。总时间复杂度 $O(VE)$。SPFA 用队列只处理距离被更新的顶点，平均更快但最坏仍为 $O(VE)$，构造数据可以卡慢。
 
+模板题：[洛谷 P3385 【模板】负环](https://www.luogu.com.cn/problem/P3385)。练习时注意：
 
-
-
-## A* Search
-## Bellman-Ford Algorithm
-和 Dijkstra 用到的贪心思想不同，Bellman-Ford 算法采用的是动态规划的思想
-
-Bellman-Ford 的整体时间复杂度是 $O(V*E)$，大部分实际场景下，边的数量比节点数量大的多，所以时间复杂度要比 Dijkstra 算法差很多。当然好处在于可以处理图中有负边的情况
-
-
-
-
-
-
-
-
-
-
-[洛谷P3385 【模板】负环](https://www.luogu.com.cn/problem/P3385)
+- 负环判定只针对源点可达的负环；若全图任意负环都要检测，可建超级源点向所有点连 0 权边后再跑 Bellman-Ford。
+- `dist[u] != INF` 时再做 `dist[u] + w`，避免溢出成负数被误判为可松弛。
+- 多组数据要清空 `dist` 与边表。
 
 ## Johnson's Algorithm
-Jonson 算法描述如下
-1. 给定图 G = (V, E), 增加一个新的顶点s, 使得s 与图 G 中所有顶点建立连接 设新的图为 G'
-2. 对图 G‘ 中顶点 s 使用 Bellman-Ford 算法计算单源最短路径, 得到结果 h[] = {h[0], h[1], ... h[V-1]}
-3. 对原图 G 中所有边进行 "re-weight", 即对每个边(u, v), 其新的权重为 w(u, v) + (h[u] - h[v])
-4. 移除新增顶点 s, 使用 Dijkstra 算法求最短路径
 
+Johnson 算法用于稀疏图的全源最短路，并允许负权边（无负环）：
 
-Johnson 算法时间复杂度为 $O(V^2logV + VE)$
+1. 给定图 $G=(V,E)$，增加新顶点 $s$ 并向所有顶点连权值为 0 的边，得到 $G'$；
+2. 以 $s$ 为源点运行 Bellman-Ford，得到势函数 $h[v]=\delta(s,v)$；
+3. 对原图每条边 $(u,v)$ 重新赋权：$w'(u,v)=w(u,v)+h[u]-h[v]\ge 0$；
+4. 删去 $s$，对每个原顶点运行 Dijkstra，最后还原 $d(u,v)=d'(u,v)-h[u]+h[v]$。
+
+时间复杂度 $O(V^2\log V+VE)$，优于稀疏图上重复 Bellman-Ford 的 $O(V^2E)$；若第 2 步检测到负环，算法直接报告无解。
 
 ## A* Search
-A star算法最早可追溯到1968年，在IEEE Transactions on Systems Science and Cybernetics中的论文A Formal Basis for the Heuristic Determination of Minimum Cost Paths中首次提出
-A*算法是把启发式方法（heuristic approaches）如BFS（完全使用贪心策略），和常规方法如 Dijsktra 算法结合在一起的算法
-有点不同的是，类似BFS的启发式方法经常给出一个近似解而不是保证最佳解。然而，尽管A star基于无法保证最佳解的启发式方法，A star却能保证找到一条最短路径
 
+A* 算法由 Hart、Nilsson、Raphael 于 1968 年在《A Formal Basis for the Heuristic Determination of Minimum Cost Paths》中提出，面向**单源单目标**寻路。它给每个节点计算
 
+$$
+f(n)=g(n)+h(n)
+$$
+
+其中 $g(n)$ 是从起点到 $n$ 的已走代价，$h(n)$ 是 $n$ 到终点的启发式估计。算法每次扩展 $f$ 最小的节点，相当于把 Dijkstra 的最短代价优先与朝目标方向的贪心启发结合起来。
+
+- 若 $h(n)$ 对所有节点满足 $h(n)\le h^*(n)$（可采纳），A* 保证找到最短路径；
+- 若启发函数一致（$h(u)\le w(u,v)+h(v)$），节点第一次被扩展时距离已最优；
+- $h\equiv 0$ 时 A* 退化为 Dijkstra；$h$ 越接近真实剩余代价，扩展节点越少；
+- 启发式不可采纳时可能更快但不保证最优。
+
+完整推导、复杂度对比与常见实现错误见 [Shortest Path](/docs/CS/Algorithms/graph/Shortest_Path.md)。
 
 ## Links
 
+- [Shortest Path](/docs/CS/Algorithms/graph/Shortest_Path.md)
 - [graph](/docs/CS/Algorithms/graph/graph.md)
 - [Greedy](/docs/CS/Algorithms/paradigm/Greedy.md)
+- [Dynamic Programming](/docs/CS/Algorithms/DP/DP.md)
 
 ## References
 
 1. [最短路 - OI Wiki](https://oi-wiki.org/graph/shortest-path/)
 2. [Dijkstra - CP-Algorithms](https://cp-algorithms.com/graph/dijkstra.html)
 3. [Bellman-Ford - CP-Algorithms](https://cp-algorithms.com/graph/bellman_ford.html)
+4. [Floyd-Warshall - CP-Algorithms](https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html)
+5. [Johnson's Algorithm - CP-Algorithms](https://cp-algorithms.com/graph/all-pair-shortest-path.html)

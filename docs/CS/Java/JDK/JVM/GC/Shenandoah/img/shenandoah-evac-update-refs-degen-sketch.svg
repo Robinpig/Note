@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="505" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">疏散之后：Update Refs 收口，以及退化时怎么从断点续跑</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">对象搬完不等于引用修完；旧地址还散落在线程栈、静态字段、对象字段与 JNI 句柄里，必须分阶段改成 forwardee</text>
+  <rect x="60" y="112" width="1000" height="230" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">Update References 三阶段 + 清理</text>
+  <rect x="84" y="152" width="240" height="160" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="204.0" y="208.99200000000002" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">Concurrent Update Refs</text>
+  <text x="204.0" y="227.99200000000002" font-size="8.4" fill="#33424F" text-anchor="middle">entry_update_refs()</text>
+  <text x="204.0" y="241.192" font-size="8.4" fill="#33424F" text-anchor="middle">并发遍历根与对象图</text>
+  <text x="204.0" y="254.39200000000002" font-size="8.4" fill="#33424F" text-anchor="middle">把指向 CSet 的旧引用换成 forwardee</text>
+  <text x="204.0" y="267.592" font-size="8.4" fill="#33424F" text-anchor="middle">LRB 在普通读路径顺带局部更新</text>
+  <path d="M326 232 H 344" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="328" y="152" width="240" height="160" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="448.0" y="215.592" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">Update Thread Roots</text>
+  <text x="448.0" y="234.592" font-size="8.4" fill="#33424F" text-anchor="middle">entry_update_thread_roots()</text>
+  <text x="448.0" y="247.792" font-size="8.4" fill="#33424F" text-anchor="middle">专门处理线程栈上的根引用</text>
+  <text x="448.0" y="260.992" font-size="8.4" fill="#33424F" text-anchor="middle">与并发更新同属 update_refs 阶段</text>
+  <path d="M570 232 H 588" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="572" y="152" width="240" height="160" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="692.0" y="215.592" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">Final Update Refs STW</text>
+  <text x="692.0" y="234.592" font-size="8.4" fill="#33424F" text-anchor="middle">vmop_entry_final_update_refs()</text>
+  <text x="692.0" y="247.792" font-size="8.4" fill="#33424F" text-anchor="middle">暂停收尾，确保无遗漏根/字段</text>
+  <text x="692.0" y="260.992" font-size="8.4" fill="#33424F" text-anchor="middle">之后才能清理 CSet Region</text>
+  <path d="M814 232 H 832" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="816" y="152" width="240" height="160" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="936.0" y="215.592" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">Cleanup</text>
+  <text x="936.0" y="234.592" font-size="8.4" fill="#33424F" text-anchor="middle">entry_cleanup_complete()</text>
+  <text x="936.0" y="247.792" font-size="8.4" fill="#33424F" text-anchor="middle">回收 CSet Region</text>
+  <text x="936.0" y="260.992" font-size="8.4" fill="#33424F" text-anchor="middle">周期结束 / reset</text>
+  <text x="84" y="336" font-size="9.7" fill="#33424F" text-anchor="start">注意：JDK 25 里 Update Refs 在 entry_evacuate 之后独立执行，不再合在 Concurrent Mark 里；代码入口以 ShenandoahConcurrentGC::collect 为准。</text>
+  <rect x="60" y="362" width="1000" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="392" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">退化点与续跑：已完成的阶段不白做</text>
+  <text x="84" y="402" font-size="9.9" fill="#8A5A1E" text-anchor="start" font-weight="600">退化点</text>
+  <text x="360" y="402" font-size="9.9" fill="#8A5A1E" text-anchor="start" font-weight="600">已经完成的进度</text>
+  <text x="680" y="402" font-size="9.9" fill="#8A5A1E" text-anchor="start" font-weight="600">Degenerated 续跑内容</text>
+  <text x="84" y="440" font-size="9.7" fill="#16232E" text-anchor="start" font-weight="600">_degenerated_roots</text>
+  <text x="360" y="440" font-size="9.5" fill="#33424F" text-anchor="start">Init Mark 完成</text>
+  <text x="680" y="440" font-size="9.5" fill="#33424F" text-anchor="start">继续扫根、标记、final mark、疏散</text>
+  <text x="84" y="482" font-size="9.7" fill="#16232E" text-anchor="start" font-weight="600">_degenerated_mark</text>
+  <text x="360" y="482" font-size="9.5" fill="#33424F" text-anchor="start">并发标记中</text>
+  <text x="680" y="482" font-size="9.5" fill="#33424F" text-anchor="start">继续完成标记，再 final mark 与疏散</text>
+  <text x="84" y="524" font-size="9.7" fill="#16232E" text-anchor="start" font-weight="600">_degenerated_evac</text>
+  <text x="360" y="524" font-size="9.5" fill="#33424F" text-anchor="start">Final Mark 完成，疏散中</text>
+  <text x="680" y="524" font-size="9.5" fill="#33424F" text-anchor="start">STW 完成 CSet 疏散，再做 update refs</text>
+  <text x="84" y="566" font-size="9.7" fill="#16232E" text-anchor="start" font-weight="600">_degenerated_update_refs</text>
+  <text x="360" y="566" font-size="9.5" fill="#33424F" text-anchor="start">疏散完成，更新引用中</text>
+  <text x="680" y="566" font-size="9.5" fill="#33424F" text-anchor="start">STW 完成 update refs 与清理</text>
+  <text x="84" y="590" font-size="9.8" fill="#8F2D2D" text-anchor="start" font-weight="600">续跑仍失败：op_degenerated_fail / op_degenerated_futile → 升级 Full GC（STW mark-compact，复用同一套标记与疏散代码）。</text>
+  <rect x="60" y="640" width="1000" height="176" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="670" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">读图要点</text>
+  <text x="84" y="680" font-size="10.3" fill="#33424F" text-anchor="start">• 并发 Update Refs 是「多数引用在这里改成 forwardee」，Final Update Refs 是「STW 确认收口」，Cleanup 才能释放 CSet Region。</text>
+  <text x="84" y="712" font-size="10.3" fill="#33424F" text-anchor="start">• 退化不是从头再来：ShenandoahDegeneratedGC 从 degen point 开始以 STW 方式续跑，已标记位图、已选 CSet、已转发对象都保留。</text>
+  <text x="84" y="744" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="600">• 越靠后的退化点越贵：_degenerated_evac 要 STW 搬完剩余对象，_degenerated_update_refs 要 STW 修完剩余引用。</text>
+  <text x="84" y="776" font-size="10.2" fill="#4E5D69" text-anchor="start">• 若退化仍无进展（futile）或失败（fail），才升级 Full GC；这是 Shenandoah 最后一道兜底，不是常态路径。</text>
+  <text x="84" y="802" font-size="9.8" fill="#4E5D69" text-anchor="start">• 对照 ConcurrentMarking 页的 collect() 代码：final update refs 是 vmop_entry，前后由 check_cancellation_and_abort 保护。</text>
+  <text x="34" y="844" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahHeap.cpp / shenandoahGenerationalHeap.cpp 为准。</text>
+</svg>

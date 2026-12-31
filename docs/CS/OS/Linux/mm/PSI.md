@@ -1,5 +1,3 @@
-# PSI
-
 ## Introduction
 
 版本基线 **v7.2.7**。
@@ -12,6 +10,14 @@ PSI 对每个资源（CPU / 内存 / IO，以及可选的 IRQ）分别统计两�
 - **full**：该资源上**所有非空闲任务**都被同一资源阻塞（即 CPU 完全被这种失速占满，没有有产出的任务在跑）。
 
 `full` 比 `some` 更危险——它意味着系统在这个维度上"名义上在线、实际上什么都干不了"。对排障而言，PSI 比看 `free` 内存更灵敏：内存可能看着还有，但分配早已卡在 direct reclaim 里，此时 `memory PSI` 早已飙升。
+
+<div style="text-align: center;">
+
+![PSI：some/full 判定、调度与 memstall 驱动点、EWMA 聚合](../img/linux-psi.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. PSI：some/full 判定、调度与 memstall 驱动点、EWMA 聚合：左列是 psi_group_cpu 任务计数与 some/full 判定条件，中列是调度器包裹函数与 psi_memstall_enter/leave 的阻塞路径，右列是 per-CPU → 全局加权与 avg10/60/300；底部是接口、阈值告警与排障用法。</p>
 
 ## Recording Mechanism
 
@@ -37,7 +43,7 @@ PSI 由调度器在任务状态变迁时驱动。v7.2.7 里 `kernel/sched/core.c
 
 ### Memory Stall Sources
 
-内存维度的失速由一对标记 `psi_memstall_enter()`（`psi.c`）/ `psi_memstall_leave()`（`psi.c`）包裹。内核对下列**阻塞路径**调用它（文件:行号经本地树核实）：
+内存维度的失速由一对标记 `psi_memstall_enter()`（`psi.c`）/ `psi_memstall_leave()`（`psi.c`）包裹。内核对下列**阻塞路径**调用它：
 
 - `mm/page_alloc.c` — `__alloc_pages_direct_reclaim()`，**direct reclaim** 阻塞（注释明确 "The really slow allocator path where we enter direct reclaim"）
 - `mm/page_alloc.c` — `__alloc_pages_direct_compact()`，**同步 compaction** 阻塞
@@ -46,7 +52,7 @@ PSI 由调度器在任务状态变迁时驱动。v7.2.7 里 `kernel/sched/core.c
 - `mm/compaction.c` — 同步 compaction 路径
 - `mm/page_io.c` — `swap_read_folio()`，**swap 读（refault 等待）** 阻塞，对应 PSI_MEM 而非 PSI_IO
 
-配对的 `psi_memstall_leave` 分别在 `page_alloc.c`、`vmscan.c/7768`、`compaction.c`、`page_io.c`。
+配对的 `psi_memstall_leave` 分别在这些路径的出口调用（`page_alloc.c`、`vmscan.c`、`compaction.c`、`page_io.c`）。
 
 **kswapd 标记 memstall 的微妙处**：kswapd 本身在 CPU 上跑却代表 stall，因此统计时用 `NR_MEMSTALL_RUNNING` 而非普通 `NR_RUNNING`。只有当"所有 running 任务都是 reclaim-type"时，才计入 `MEM_FULL`——这正解释了为什么要有 `NR_MEMSTALL_RUNNING` 这个独立计数。
 
@@ -62,8 +68,8 @@ PSI 由调度器在任务状态变迁时驱动。v7.2.7 里 `kernel/sched/core.c
 
 由 `psi_proc_init()`（`psi.c`）注册，v7.2.7 真实文件：
 
-- `pressure/io`（0666，`psi.c`）、`pressure/memory`（`:1715`）、`pressure/cpu`（`:1716`）
-- `pressure/irq`（`:1718`，仅 `CONFIG_IRQ_TIME_ACCOUNTING`）
+- `pressure/io`、`pressure/memory`、`pressure/cpu`（权限 0666）
+- `pressure/irq`（仅 `CONFIG_IRQ_TIME_ACCOUNTING`）
 
 读取经 `psi_show()`（`psi.c`）输出 `some` 与 `full` 两块，格式：
 
@@ -76,9 +82,9 @@ full avg10=0.00 avg60=0.00 avg300=0.00 total=0
 
 ### cgroup v2: memory.pressure
 
-`kernel/cgroup/cgroup.c` 注册了 `io.pressure`（`:5552`）、`memory.pressure`（`:5560`）、`cpu.pressure`（`:5568`）、`irq.pressure`（`:5577`），以及根级 `cgroup.pressure`（`:5586`）。每个都有 `.seq_show`（读统计）**与 `.write`**（注册 trigger）。
+`kernel/cgroup/cgroup.c` 注册了 `io.pressure`、`memory.pressure`、`cpu.pressure`、`irq.pressure`，以及根级 `cgroup.pressure`。每个都有 `.seq_show`（读统计）**与 `.write`**（注册 trigger）。
 
-**重要**：`memory.pressure` 确实带 `.write`（`cgroup.c`），即接口是 **rw**——但"写"仅用于设置 poll trigger，不能改统计值。这与本库 [memcg](/docs/CS/OS/Linux/mm/memcg.md) 第 265 行记为 `rw` 一致。它与 `/proc/pressure/memory` 的关系是**作用域不同**：proc 的是整机聚合（`psi_system`），cgroup 的是该分组内任务的聚合（`cgroup_psi()` 取 `cgrp->psi`）。
+**重要**：`memory.pressure` 确实带 `.write`（`cgroup.c`），即接口是 **rw**——但"写"仅用于设置 poll trigger，不能改统计值。这与本库 [memcg](/docs/CS/OS/Linux/mm/memcg.md) 记为 `rw` 一致。它与 `/proc/pressure/memory` 的关系是**作用域不同**：proc 的是整机聚合（`psi_system`），cgroup 的是该分组内任务的聚合（`cgroup_psi()` 取 `cgrp->psi`）。
 
 ## Aggregation: some vs full and EWMA
 
@@ -99,6 +105,21 @@ per-CPU → 全局的聚合：
   - CPU：`tasks[NR_RUNNING] && !oncpu`（`psi.c`）。
 
 因此 `full` 不是字面的"所有任务都阻塞"，对内存而言是"**没有有产出的任务在跑**"。
+
+## Practice: Using PSI for Triage
+
+PSI 的用法不是看一个瞬时值，而是看**趋势与 full 的比例**：
+
+| 观察 | 含义 | 常见处置 |
+| :-- | :-- | :-- |
+| `cpu some` 高、`cpu full` 接近 0 | 有任务在等 CPU，但仍有任务在跑，属正常竞争 | 扩容或调 `cpu.weight`；查负载来源 |
+| `cpu full` 持续 > 5~10 | 所有可运行任务都在等 CPU 时间 | 判断是否 CPU quota 限流过紧、RT 任务抢占、或线程数爆炸 |
+| `memory some` 高、`full` 低 | 局部回收/压缩慢，部分任务等待 | 看 `/proc/vmstat` 的 `allocstall_*`、`compact_stall` |
+| `memory full` 持续升高 | 无产出任务可跑，全部卡在 direct reclaim / compaction / swap-in | 降内存水位、查匿名页或 page cache 泄漏、调 `memory.high`、评估 zswap/MGLRU |
+| `io some/full` 升高而 memory 低 | 瓶颈在块设备或文件系统锁 | 看 `iostat -x` 的 await/util、`blktrace`、是否存在 fsync 风暴 |
+| 容器 `memory.pressure` 升高但整机不高 | 限流只发生在该 cgroup（`memory.high/max` 触发回收） | 调该组 `memory.high`/limit，查组内大内存进程 |
+
+读取方式：`cat /proc/pressure/memory`；带触发通知用 `poll()`/`epoll` 对对应文件 `write()` 注册阈值（写字符串如 `"some 100000 1000000"`，表示 1 秒窗口内 some stall 超过 100ms 时触发可读），这也是 PSI 文件 rw 的原因。
 
 ## Coupling with Existing Subsystems
 

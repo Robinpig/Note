@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="780" viewBox="0 0 1120 780" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="95" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="780" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">版本陷阱与边界：VM.flags -all、PrintAssembly/hsdis、VMStructs 与 SA</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">把“标志门槛、dcmd 权限、工具边界”分清，排查时才不会把配置问题当成功能缺失</text>
+  <rect x="60" y="112" width="490" height="270" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">标志与工具陷阱</text>
+  <text x="84" y="154" font-size="10.9" fill="#33424F" text-anchor="start">• VM.flags 只有一个参数 -all：-final/-range/-experimental/-diagnostic 已不存在。</text>
+  <text x="84" y="184" font-size="10.9" fill="#33424F" text-anchor="start">• PrintFlagsFinal/Initial 默认隐藏未 unlock 的 DIAGNOSTIC/EXPERIMENTAL 标志。</text>
+  <text x="84" y="214" font-size="10.2" fill="#33424F" text-anchor="start">• 要全集：-XX:+UnlockDiagnosticVMOptions -XX:+UnlockExperimentalVMOptions -XX:+PrintFlagsFinal -version。</text>
+  <text x="84" y="244" font-size="10.9" fill="#33424F" text-anchor="start">• 运行时常用 jcmd &lt;pid&gt; VM.flags -all：只给当前值，不给出处与取值范围。</text>
+  <text x="84" y="276" font-size="10.9" fill="#33424F" text-anchor="start">• PrintGC / PrintGCDetails 未废止：仍可识别，打 warning 并翻译为 -Xlog。</text>
+  <text x="84" y="306" font-size="10.9" fill="#33424F" text-anchor="start">• PrintAssembly 是 DIAGNOSTIC；hsdis 是外部动态库，树内无定义，装不上会退化成打印地址。</text>
+  <text x="84" y="338" font-size="10.7" fill="#16232E" text-anchor="start" font-weight="600">• NMT / metaspace / classloaders 仍是 VM.* 前缀；GC.* 只用于真正的 GC 动作。</text>
+  <rect x="570" y="112" width="490" height="270" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">Serviceability Agent（历史含义）</text>
+  <text x="594" y="154" font-size="10.9" fill="#33424F" text-anchor="start">• 组件：jdk.hotspot.agent 模块 + hsdb 工具。</text>
+  <text x="594" y="184" font-size="10.9" fill="#33424F" text-anchor="start">• 机制：VMStructs / VMFieldsInfo 宏导出 C++ 类与字段布局。</text>
+  <text x="594" y="214" font-size="10.9" fill="#33424F" text-anchor="start">• 外部进程按镜像类型系统重建 JVM 对象图。</text>
+  <text x="594" y="244" font-size="10.9" fill="#33424F" text-anchor="start">• 能力：对 core dump 或活进程做带外交互式检视。</text>
+  <text x="594" y="274" font-size="10.9" fill="#33424F" text-anchor="start">• 代价：与内核数据结构强耦合，需要非 strip 二进制。</text>
+  <text x="594" y="314" font-size="10.7" fill="#16232E" text-anchor="start" font-weight="600">今天读者更常用统一日志 + NMT + jcmd；SA 留在 core 分析场景。</text>
+  <rect x="60" y="402" width="1000" height="180" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="432" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">三块底座的适用场景与边界</text>
+  <text x="84" y="444" font-size="10.9" fill="#33424F" text-anchor="start">• 统一日志：低侵入、可常开；回答“过去发生过什么”，如 GC、安全点、反优化、类加载因果序列。</text>
+  <text x="84" y="472" font-size="10.9" fill="#33424F" text-anchor="start">• NMT：中侵入，detail 多抓栈；回答“堆外 native 内存去哪了”，不覆盖第三方库与原始 mmap。</text>
+  <text x="84" y="500" font-size="10.9" fill="#33424F" text-anchor="start">• 诊断命令：瞬时快照，开销随命令变化；Thread.print 会触发安全点，高频采集会误伤停顿分布。</text>
+  <text x="84" y="528" font-size="10.9" fill="#33424F" text-anchor="start">• jcmd 参数是名字=值不是位置参数；VM.log / VM.native_memory / VM.metaspace 都是 dcmd，统一由 attach 送达。</text>
+  <text x="84" y="558" font-size="10.9" fill="#4E5D69" text-anchor="start">• JFR、JMX、Arthas 各有专页；本篇只讲它们共享的 attach / DCmd 底座与观测原语。</text>
+  <rect x="60" y="602" width="1000" height="140" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="84" y="640" font-size="13.0" fill="#16232E" text-anchor="start" font-weight="700">一句话记忆</text>
+  <text x="84" y="672" font-size="11.6" fill="#33424F" text-anchor="start">日志给你时间轴，NMT 给你堆外账本，jcmd 给你当前快照；三者靠 attach 串起来，缺一不可。</text>
+  <text x="84" y="702" font-size="11.6" fill="#33424F" text-anchor="start">别把“能列出命令”当“能随便用”：先看影响级别，再看标志级别，最后确认 attach 是否被关闭。</text>
+  <text x="34" y="764" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

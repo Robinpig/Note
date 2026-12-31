@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="800" viewBox="0 0 1120 800" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="61" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="800" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">JVM 关闭全景：有序与突然两条路，差别在 Java hook 和 VM 收尾深度</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">所有路径最终都要么走到 os::exit / os::abort，要么被 SIGKILL 直接抹掉；关键看中间经过了哪些关卡</text>
+  <rect x="60" y="112" width="480" height="214" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.8" fill="#16232E" text-anchor="start" font-weight="700">有序关闭 orderly</text>
+  <text x="84" y="154" font-size="11.8" fill="#33424F" text-anchor="start">• main() 返回，launcher 调 DestroyJavaVM</text>
+  <text x="84" y="180" font-size="11.8" fill="#33424F" text-anchor="start">• 最后一个 non-daemon 线程结束</text>
+  <text x="84" y="206" font-size="11.8" fill="#33424F" text-anchor="start">• System.exit(n) → Shutdown.exit(n)</text>
+  <text x="84" y="232" font-size="11.8" fill="#33424F" text-anchor="start">• SIGINT / Ctrl-C（平台信号处理）</text>
+  <text x="84" y="266" font-size="11.7" fill="#2F6B4F" text-anchor="start" font-weight="600">共同点：先有机会跑 Java shutdown hooks</text>
+  <text x="84" y="292" font-size="11.5" fill="#33424F" text-anchor="start">区别：DestroyJavaVM 要等 non-daemon 归零；</text>
+  <text x="84" y="312" font-size="11.5" fill="#33424F" text-anchor="start">System.exit 不等，直接进 VM_Exit</text>
+  <rect x="580" y="112" width="480" height="214" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="598" y="142" font-size="14.8" fill="#16232E" text-anchor="start" font-weight="700">突然关闭 abrupt</text>
+  <text x="604" y="154" font-size="11.8" fill="#33424F" text-anchor="start">• Runtime.halt(n)：跳过 Java hooks</text>
+  <text x="604" y="180" font-size="11.8" fill="#33424F" text-anchor="start">• FatalError / 崩溃：走 VMError</text>
+  <text x="604" y="206" font-size="11.8" fill="#33424F" text-anchor="start">• SIGKILL：OS 直接杀进程</text>
+  <text x="604" y="232" font-size="11.8" fill="#33424F" text-anchor="start">• （仅非产品构建）ExitOnFullCodeCache</text>
+  <text x="604" y="266" font-size="11.7" fill="#8F2D2D" text-anchor="start" font-weight="600">共同点：Java shutdown hooks 一个都不跑</text>
+  <text x="604" y="292" font-size="11.5" fill="#33424F" text-anchor="start">halt 仍做 VM 级收尾；崩溃只留 hs_err/core；</text>
+  <text x="604" y="312" font-size="11.5" fill="#33424F" text-anchor="start">SIGKILL 连一行 JVM 代码都不执行</text>
+  <rect x="60" y="348" width="1000" height="356" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="378" font-size="14.2" fill="#16232E" text-anchor="start" font-weight="700">五条终止路径的清理矩阵</text>
+  <text x="120" y="404" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="700">触发</text>
+  <text x="310" y="404" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="700">Java hooks</text>
+  <text x="460" y="404" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="700">before_exit</text>
+  <text x="620" y="404" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="700">VM_Exit 安全点</text>
+  <text x="800" y="404" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="700">exit_globals</text>
+  <text x="950" y="404" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="700">最终出口</text>
+  <rect x="70" y="430" width="980" height="42" rx="8" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.2"/>
+  <text x="120" y="457" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="700">DestroyJavaVM</text>
+  <text x="310" y="457" font-size="11.6" fill="#16232E" text-anchor="middle">✓</text>
+  <text x="470" y="457" font-size="11.4" fill="#33424F" text-anchor="middle">✓ halt=false</text>
+  <text x="640" y="457" font-size="11.2" fill="#33424F" text-anchor="middle">✗ 直接停 VMThread</text>
+  <text x="820" y="457" font-size="11.6" fill="#16232E" text-anchor="middle">✓</text>
+  <text x="945" y="457" font-size="11.1" fill="#33424F" text-anchor="middle">返回 launcher</text>
+  <rect x="70" y="476" width="980" height="42" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.2"/>
+  <text x="120" y="503" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="700">System.exit</text>
+  <text x="310" y="503" font-size="11.6" fill="#16232E" text-anchor="middle">✓</text>
+  <text x="470" y="503" font-size="11.4" fill="#33424F" text-anchor="middle">✓ halt=true*</text>
+  <text x="640" y="503" font-size="11.2" fill="#33424F" text-anchor="middle">✓ VM_Exit op</text>
+  <text x="820" y="503" font-size="11.6" fill="#16232E" text-anchor="middle">✓</text>
+  <text x="945" y="503" font-size="11.1" fill="#33424F" text-anchor="middle">os::exit(n)</text>
+  <rect x="70" y="522" width="980" height="42" rx="8" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.2"/>
+  <text x="120" y="549" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="700">Runtime.halt</text>
+  <text x="310" y="549" font-size="11.6" fill="#16232E" text-anchor="middle">✗</text>
+  <text x="470" y="549" font-size="11.4" fill="#33424F" text-anchor="middle">✓ halt=true</text>
+  <text x="640" y="549" font-size="11.2" fill="#33424F" text-anchor="middle">✓ VM_Exit op</text>
+  <text x="820" y="549" font-size="11.6" fill="#16232E" text-anchor="middle">✓</text>
+  <text x="945" y="549" font-size="11.1" fill="#33424F" text-anchor="middle">os::exit(n)</text>
+  <rect x="70" y="568" width="980" height="42" rx="8" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.2"/>
+  <text x="120" y="595" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="700">FatalError</text>
+  <text x="310" y="595" font-size="11.6" fill="#16232E" text-anchor="middle">✗</text>
+  <text x="470" y="595" font-size="11.4" fill="#33424F" text-anchor="middle">✗</text>
+  <text x="640" y="595" font-size="11.2" fill="#33424F" text-anchor="middle">✗</text>
+  <text x="820" y="595" font-size="11.6" fill="#16232E" text-anchor="middle">✗</text>
+  <text x="945" y="595" font-size="11.1" fill="#33424F" text-anchor="middle">os::abort/core</text>
+  <rect x="70" y="614" width="980" height="42" rx="8" fill="#F3F6F8" stroke="#526673" stroke-width="1.2"/>
+  <text x="120" y="641" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="700">SIGKILL</text>
+  <text x="310" y="641" font-size="11.6" fill="#16232E" text-anchor="middle">✗</text>
+  <text x="470" y="641" font-size="11.4" fill="#33424F" text-anchor="middle">✗</text>
+  <text x="640" y="641" font-size="11.2" fill="#33424F" text-anchor="middle">✗</text>
+  <text x="820" y="641" font-size="11.6" fill="#16232E" text-anchor="middle">✗</text>
+  <text x="945" y="641" font-size="11.1" fill="#33424F" text-anchor="middle">OS 回收</text>
+  <text x="84" y="688" font-size="11.4" fill="#4E5D69" text-anchor="start">注：System.exit 的 JVM_Halt 实际进入时 before_exit(thread, true)；DestroyJavaVM 走 before_exit(thread, false)。</text>
+  <text x="84" y="710" font-size="11.4" fill="#4E5D69" text-anchor="start">halt 的参数只影响 LSan 检查与 JFR on_vm_shutdown，不改变 VM 收尾流程。</text>
+  <rect x="60" y="720" width="1000" height="48" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="84" y="750" font-size="12.1" fill="#16232E" text-anchor="start" font-weight="600">一句话：exit/halt 共享同一条 VM 路径，差别全在 Java 层是否先执行 java.lang.Shutdown.shutdown()。</text>
+  <text x="34" y="784" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

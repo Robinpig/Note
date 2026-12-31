@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="401" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">两大学派：增量更新看新值，SATB 留旧值</text>
+  <text x="60" y="84" font-size="13.4" fill="#33424F" text-anchor="start">同一个并发标记正确性问题，两种写屏障方向：一个保住快照，一个补追新边</text>
+  <rect x="60" y="112" width="470" height="480" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">增量更新：黑对象改指向白对象</text>
+  <rect x="84" y="164" width="110" height="64" rx="10" fill="#DDE3E8" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="139.0" y="192.82000000000002" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">A（黑）</text>
+  <text x="139.0" y="211.82000000000002" font-size="8.6" fill="#33424F" text-anchor="middle">已扫描完</text>
+  <rect x="250" y="164" width="110" height="64" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="305.0" y="192.82000000000002" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">B（白）</text>
+  <text x="305.0" y="211.82000000000002" font-size="8.6" fill="#33424F" text-anchor="middle">未标记</text>
+  <path d="M196 196 H 246" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="210" y="184" font-size="8.8" fill="#4E5D69" text-anchor="start">旧边</text>
+  <text x="84" y="262" font-size="9.8" fill="#16232E" text-anchor="start" font-weight="600">① mutator 写入 x.f = y，新边指向原本白色的 B</text>
+  <rect x="84" y="282" width="420" height="62" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="294.0" y="309.568" font-size="9.9" fill="#16232E" text-anchor="middle" font-weight="600">② 写屏障把 x 所在 card 标脏</text>
+  <text x="294.0" y="328.568" font-size="8.4" fill="#33424F" text-anchor="middle">不立即 push 标记栈（HotSpot 实际实现）</text>
+  <text x="84" y="382" font-size="9.8" fill="#16232E" text-anchor="start" font-weight="600">③ Remark / Precleaning 重扫脏卡与根</text>
+  <rect x="84" y="402" width="420" height="62" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="294.0" y="429.568" font-size="9.9" fill="#16232E" text-anchor="middle" font-weight="600">④ 发现新边 → 标记 B 并继续追踪</text>
+  <text x="294.0" y="448.568" font-size="8.4" fill="#33424F" text-anchor="middle">MarkFromDirtyCardsClosure 重新扫描</text>
+  <text x="84" y="500" font-size="9.4" fill="#4E5D69" text-anchor="start">要点：正确性靠「事后重扫」，所以 Remark 必须处理所有脏卡。</text>
+  <text x="84" y="530" font-size="9.4" fill="#4E5D69" text-anchor="start">不是教科书里那种写屏障当场把对象置灰。</text>
+  <rect x="570" y="112" width="490" height="480" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">SATB：先记录被覆盖的旧值</text>
+  <rect x="594" y="164" width="110" height="64" rx="10" fill="#DDE3E8" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="649.0" y="192.82000000000002" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">A（黑）</text>
+  <text x="649.0" y="211.82000000000002" font-size="8.6" fill="#33424F" text-anchor="middle">已扫描完</text>
+  <rect x="760" y="164" width="110" height="64" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="815.0" y="192.82000000000002" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">B（白）</text>
+  <text x="815.0" y="211.82000000000002" font-size="8.6" fill="#33424F" text-anchor="middle">旧值</text>
+  <rect x="926" y="164" width="110" height="64" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="981.0" y="192.82000000000002" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">C</text>
+  <text x="981.0" y="211.82000000000002" font-size="8.6" fill="#33424F" text-anchor="middle">新值</text>
+  <path d="M706 196 H 756" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="720" y="184" font-size="8.8" fill="#4E5D69" text-anchor="start">旧边</text>
+  <text x="594" y="262" font-size="9.8" fill="#16232E" text-anchor="start" font-weight="600">① mutator 执行 x.f = C，覆盖掉旧值 B</text>
+  <rect x="594" y="282" width="440" height="62" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="814.0" y="309.568" font-size="9.9" fill="#16232E" text-anchor="middle" font-weight="600">② 写屏障把旧值 B 放入 SATB 队列</text>
+  <text x="814.0" y="328.568" font-size="8.4" fill="#33424F" text-anchor="middle">记录的是 pre-value，不是新值 C</text>
+  <text x="594" y="382" font-size="9.8" fill="#16232E" text-anchor="start" font-weight="600">③ Remark 排空 SATB 队列</text>
+  <rect x="594" y="402" width="440" height="62" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="814.0" y="429.568" font-size="9.9" fill="#16232E" text-anchor="middle" font-weight="600">④ B 被标记，快照可达性保住</text>
+  <text x="814.0" y="448.568" font-size="8.4" fill="#33424F" text-anchor="middle">C 作为新分配/新可达对象按新对象处理</text>
+  <text x="594" y="500" font-size="9.4" fill="#4E5D69" text-anchor="start">要点：SATB 保留的是「标记开始那一刻」的边。</text>
+  <text x="594" y="530" font-size="9.4" fill="#4E5D69" text-anchor="start">因此被覆盖的旧对象保守存活，容易带来更多浮动垃圾。</text>
+  <rect x="60" y="612" width="1000" height="150" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="642" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">最容易记反的两句话</text>
+  <text x="84" y="650" font-size="10.3" fill="#33424F" text-anchor="start">• 增量更新：屏障标修改，Remark 补追新边；死亡对象若尚未标记，有机会被回收。</text>
+  <text x="84" y="682" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="600">• SATB：屏障留旧值，快照里的对象一律保活；标记期间死亡的对象也会被保留。</text>
+  <text x="84" y="714" font-size="10.3" fill="#8F2D2D" text-anchor="start" font-weight="600">• 两者都会产生浮动垃圾；SATB 的浮动垃圾通常更多，而不是「天然没有浮动垃圾」。</text>
+  <text x="84" y="746" font-size="10.0" fill="#4E5D69" text-anchor="start">• CMS 并不排斥新对象：标记开始后新分配的对象需要单独保活策略，否则会在本轮被误清。</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JDK 8/11 cmsg 与 cardTable 源码为准。</text>
+</svg>

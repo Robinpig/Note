@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="732" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">THP：不改应用，把 4KiB 映射放大到 2MiB 大页</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜缺页时按需分配 order-9 连续页，碎片时退化为 4K 并交给 khugepaged 后台折叠；mTHP 支持多尺寸</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① anon 缺页：按需分配 2MiB</text>
+<text x="52" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">handle_pte_fault → create_huge_pmd</text>
+<text x="52" y="181.4" font-size="13.4" fill="#1E2A35" text-anchor="start">  → do_huge_pmd_anonymous_page()</text>
+<text x="52" y="202.8" font-size="13.4" fill="#1E2A35" text-anchor="start">前置：thp_vma_suitable_order()</text>
+<text x="52" y="224.2" font-size="13.4" fill="#1E2A35" text-anchor="start">  地址 PMD 对齐、VMA 足够大</text>
+<text x="52" y="245.6" font-size="13.4" fill="#1E2A35" text-anchor="start">  且 VMA 允许（always / madvise）</text>
+<text x="52" y="267" font-size="13.4" fill="#1E2A35" text-anchor="start">buddy 给不出连续 2MiB → 退化 4K 缺页</text>
+<text x="52" y="288.4" font-size="13.4" fill="#1E2A35" text-anchor="start">  不阻塞进程；defrag 控制是否同步压缩</text>
+<text x="52" y="309.8" font-size="13.4" fill="#1E2A35" text-anchor="start">成功后 khugepaged_enter_vma() 登记 VMA</text>
+<text x="52" y="331.2" font-size="13.4" fill="#1E2A35" text-anchor="start">  兜底后续折叠</text>
+<text x="52" y="352.6" font-size="13.4" fill="#1E2A35" text-anchor="start">读缺页：用全局 huge_zero_folio 映射 PMD</text>
+<text x="52" y="374" font-size="13.4" fill="#1E2A35" text-anchor="start">  带引用计数与 thp-zero shrinker；</text>
+<text x="52" y="395.4" font-size="13.4" fill="#1E2A35" text-anchor="start">  写缺页才真正分配可写 folio</text>
+<text x="52" y="416.8" font-size="13.4" fill="#1E2A35" text-anchor="start">大页来源：buddy order-9 + Compaction</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② khugepaged 与 mTHP</text>
+<text x="436" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">khugepaged：把已存在的 4K 映射折叠成 PMD</text>
+<text x="436" y="181" font-size="13.4" fill="#1E2A35" text-anchor="start">  collapse_huge_page()：</text>
+<text x="436" y="202" font-size="13.4" fill="#1E2A35" text-anchor="start">  分配 order-9 folio → swapin 缺页读入</text>
+<text x="436" y="223" font-size="13.4" fill="#1E2A35" text-anchor="start">  → isolate 各 PTE 页、置 RO</text>
+<text x="436" y="244" font-size="13.4" fill="#1E2A35" text-anchor="start">  → copy 数据 → set_huge_pmd 一次替换</text>
+<text x="436" y="265" font-size="13.4" fill="#1E2A35" text-anchor="start">主循环 collapse_scan_mm_slot 每轮扫</text>
+<text x="436" y="286" font-size="13.4" fill="#1E2A35" text-anchor="start">  khugepaged_pages_to_scan（默认 4096 页）</text>
+<text x="436" y="307" font-size="13.4" fill="#1E2A35" text-anchor="start">  休眠 scan_sleep (10s) / alloc_sleep (60s)</text>
+<text x="436" y="328" font-size="13.4" fill="#1E2A35" text-anchor="start">文件/shmem THP：readahead 分配 large folio</text>
+<text x="436" y="349" font-size="13.4" fill="#1E2A35" text-anchor="start">  shmem_enabled 默认 never</text>
+<text x="436" y="370" font-size="13.4" fill="#1E2A35" text-anchor="start">mTHP：/sys/.../hugepages-&lt;size&gt;kB/ 按尺寸</text>
+<text x="436" y="391" font-size="13.4" fill="#1E2A35" text-anchor="start">  enabled：always/inherit/madvise/never</text>
+<text x="436" y="412" font-size="13.4" fill="#1E2A35" text-anchor="start">  可只开 64K 兼顾 TLB 与碎片</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 代价、拆分与观测</text>
+<text x="820" y="160" font-size="13.2" fill="#1E2A35" text-anchor="start">defrag 决定阻塞强度：</text>
+<text x="820" y="181" font-size="13.2" fill="#1E2A35" text-anchor="start">  always → GFP_TRANSHUGE 同步 direct compaction</text>
+<text x="820" y="202" font-size="13.2" fill="#1E2A35" text-anchor="start">  defer → 仅唤醒 kcompactd，快速失败</text>
+<text x="820" y="223" font-size="13.2" fill="#1E2A35" text-anchor="start">  defer+madvise / madvise（默认） / never</text>
+<text x="820" y="244" font-size="13.2" fill="#1E2A35" text-anchor="start">大页难迁移、拆分贵：</text>
+<text x="820" y="265" font-size="13.2" fill="#1E2A35" text-anchor="start">  split_huge_page_to_list_to_order()</text>
+<text x="820" y="286" font-size="13.2" fill="#1E2A35" text-anchor="start">  MADV_DONTNEED/unmap/NUMA 重平衡前先拆</text>
+<text x="820" y="307" font-size="13.2" fill="#1E2A35" text-anchor="start">  内存紧张或 NUMA 抖动时出现 split 抖动</text>
+<text x="820" y="328" font-size="13.2" fill="#1E2A35" text-anchor="start">shrink_underused：定期拆低利用率大页</text>
+<text x="820" y="349" font-size="13.2" fill="#1E2A35" text-anchor="start">观测：/proc/meminfo AnonHugePages、</text>
+<text x="820" y="370" font-size="13.2" fill="#1E2A35" text-anchor="start">  ShmemHugePages；/proc/vmstat thp_*：</text>
+<text x="820" y="391" font-size="13.2" fill="#1E2A35" text-anchor="start">  THP_FAULT_ALLOC/FALLBACK、THP_SPLIT_*</text>
+<text x="820" y="412" font-size="13.2" fill="#1E2A35" text-anchor="start">  khugepaged/pages_collapsed、full_scans</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">调参与排障要点</text>
+<text x="54" y="606" font-size="14.6" fill="#1E2A35" text-anchor="start">• /sys/kernel/mm/transparent_hugepage/enabled：always / madvise / never；MADV_HUGEPAGE / MADV_NOHUGEPAGE 控制单个 VMA</text>
+<text x="54" y="634" font-size="14.6" fill="#1E2A35" text-anchor="start">• 启动参数：transparent_hugepage=always|madvise|never；thp_anon=64K-2M:always 按尺寸配 mTHP；hugepagesz=/hugepages= 属于 HugeTLB 不是 THP</text>
+<text x="54" y="662" font-size="14.6" fill="#1E2A35" text-anchor="start">• 延迟排障：THP_FAULT_FALLBACK 高且 compact_stall 涨 → defrag=always 同步压缩拖慢缺页，改 madvise/defer；khugepaged CPU 看 alloc_sleep</text>
+<text x="54" y="690" font-size="14.6" fill="#1E2A35" text-anchor="start">• 内部碎片：小文件/稀疏堆受益有限却多占内存，用 shrink_underused 或对特定 VMA madvise 关闭；Redis 等对延迟敏感服务按官方建议 madvise</text>
+<text x="54" y="718" font-size="14.4" fill="#3E4C59" text-anchor="start">• 与 HugeTLB 区别：HugeTLB 需显式预留 hugetlbfs/MAP_HUGETLB 且页表可共享；THP 对应用透明，缺页/折叠动态获得，物理内存按需从 buddy 索取</text>
+</svg>

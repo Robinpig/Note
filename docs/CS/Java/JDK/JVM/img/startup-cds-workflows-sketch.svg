@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="800" viewBox="0 0 1120 800" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="82" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="800" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">经典 CDS 三条工作流：-Xshare 模式、退出时动态归档与自动创建</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">经典开关在 JDK 19 全部 obsolete，但 -Xshare 语义与 ArchiveClassesAtExit 仍有效；两者与 AOTMode 互斥</text>
+  <rect x="60" y="112" width="480" height="290" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">-Xshare 四种取值被翻译成两个 flag</text>
+  <rect x="78" y="150" width="444" height="52" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.2"/>
+  <text x="90" y="172" font-size="10.9" fill="#16232E" text-anchor="start" font-weight="700">-Xshare:dump</text>
+  <text x="240" y="170" font-size="9.2" fill="#33424F" text-anchor="start">enable_dumping_static_archive()</text>
+  <text x="90" y="192" font-size="9.2" fill="#4E5D69" text-anchor="start">只写归档，不跑应用</text>
+  <rect x="78" y="208" width="444" height="52" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.2"/>
+  <text x="90" y="230" font-size="10.9" fill="#16232E" text-anchor="start" font-weight="700">-Xshare:on</text>
+  <text x="240" y="228" font-size="9.2" fill="#33424F" text-anchor="start">UseSharedSpaces=true</text>
+  <text x="240" y="244" font-size="9.2" fill="#33424F" text-anchor="start">RequireSharedSpaces=true</text>
+  <text x="90" y="250" font-size="9.2" fill="#4E5D69" text-anchor="start"></text>
+  <rect x="78" y="266" width="444" height="52" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.2"/>
+  <text x="90" y="288" font-size="10.9" fill="#16232E" text-anchor="start" font-weight="700">-Xshare:auto</text>
+  <text x="240" y="286" font-size="9.2" fill="#33424F" text-anchor="start">UseSharedSpaces=true</text>
+  <text x="240" y="302" font-size="9.2" fill="#33424F" text-anchor="start">RequireSharedSpaces=false</text>
+  <text x="90" y="308" font-size="9.2" fill="#4E5D69" text-anchor="start"></text>
+  <rect x="78" y="324" width="444" height="52" rx="8" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.2"/>
+  <text x="90" y="346" font-size="10.9" fill="#16232E" text-anchor="start" font-weight="700">-Xshare:off</text>
+  <text x="240" y="344" font-size="9.2" fill="#33424F" text-anchor="start">两个 flag 置 false</text>
+  <text x="90" y="366" font-size="9.2" fill="#4E5D69" text-anchor="start">完全关闭</text>
+  <text x="84" y="392" font-size="10.4" fill="#8A5A1E" text-anchor="start" font-weight="600">四个分支都调用 set_old_cds_flags_used()</text>
+  <rect x="560" y="112" width="500" height="290" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="578" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">动态归档与自动创建</text>
+  <rect x="584" y="152" width="216" height="76" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="692.0" y="172.734" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">动态归档</text>
+  <text x="692.0" y="191.734" font-size="8.9" fill="#33424F" text-anchor="middle">-XX:ArchiveClassesAtExit=file</text>
+  <text x="692.0" y="205.63400000000001" font-size="8.9" fill="#33424F" text-anchor="middle">VM 退出时归档实际加载过的类</text>
+  <text x="692.0" y="219.53400000000002" font-size="8.9" fill="#33424F" text-anchor="middle">无需手维护 class list</text>
+  <rect x="824" y="152" width="216" height="76" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="932.0" y="172.734" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">自动创建</text>
+  <text x="932.0" y="191.734" font-size="8.9" fill="#33424F" text-anchor="middle">-XX:SharedArchiveFile=path</text>
+  <text x="932.0" y="205.63400000000001" font-size="8.9" fill="#33424F" text-anchor="middle">+ -XX:+AutoCreateSharedArchive</text>
+  <text x="932.0" y="219.53400000000002" font-size="8.9" fill="#33424F" text-anchor="middle">不存在则转成动态归档</text>
+  <text x="584" y="262" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">硬约束：</text>
+  <text x="584" y="286" font-size="10.3" fill="#33424F" text-anchor="start">• 不能与 -Xshare:dump 同用</text>
+  <text x="584" y="308" font-size="10.3" fill="#8F2D2D" text-anchor="start">• 基座静态归档没加载成功 → 动态归档放弃</text>
+  <text x="584" y="330" font-size="10.3" fill="#33424F" text-anchor="start">• RecordDynamicDumpInfo 与 ArchiveClassesAtExit 互斥</text>
+  <text x="584" y="352" font-size="10.3" fill="#33424F" text-anchor="start">• AutoCreate 与 ArchiveClassesAtExit 互斥</text>
+  <text x="584" y="376" font-size="10.3" fill="#4E5D69" text-anchor="start">• 指向静态归档时 AutoCreate 被忽略并告警</text>
+  <rect x="60" y="422" width="1000" height="280" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="452" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">JDK 19 已 obsolete 的四个开关（只剩墓碑）</text>
+  <rect x="84" y="462" width="220" height="90" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="194.0" y="503.084" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">-XX:+DumpSharedSpaces</text>
+  <text x="194.0" y="522.0840000000001" font-size="10.0" fill="#33424F" text-anchor="middle">→ 改用 -Xshare:dump</text>
+  <rect x="322" y="462" width="240" height="90" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="442.0" y="495.992" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">-XX:+DynamicDumpSharedSpaces</text>
+  <text x="442.0" y="514.992" font-size="9.4" fill="#33424F" text-anchor="middle">→ ArchiveClassesAtExit</text>
+  <text x="442.0" y="529.3919999999999" font-size="9.4" fill="#33424F" text-anchor="middle">或 +AutoCreateSharedArchive</text>
+  <rect x="580" y="462" width="220" height="90" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="690.0" y="503.084" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">-XX:+RequireSharedSpaces</text>
+  <text x="690.0" y="522.0840000000001" font-size="10.0" fill="#33424F" text-anchor="middle">→ 改用 -Xshare:on</text>
+  <rect x="818" y="462" width="220" height="90" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="928.0" y="503.084" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">-XX:+UseSharedSpaces</text>
+  <text x="928.0" y="522.0840000000001" font-size="10.0" fill="#33424F" text-anchor="middle">→ -Xshare:off / auto</text>
+  <text x="84" y="588" font-size="10.9" fill="#33424F" text-anchor="start">正确两步：java -XX:DumpLoadedClassList=classes.lst ... 导出清单 →</text>
+  <text x="84" y="612" font-size="10.9" fill="#33424F" text-anchor="start">java -Xshare:dump -XX:SharedClassListFile=classes.lst 生成 classes.jsa。</text>
+  <text x="84" y="648" font-size="10.9" fill="#33424F" text-anchor="start">典型动态归档：java -XX:ArchiveClassesAtExit=app.jsa -jar app.jar（只需基座归档可用）。</text>
+  <text x="84" y="678" font-size="10.9" fill="#33424F" text-anchor="start">自动创建：java -XX:SharedArchiveFile=./app.jsa -XX:+AutoCreateSharedArchive -jar app.jar。</text>
+  <text x="34" y="784" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

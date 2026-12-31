@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="301" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Shenandoah 并发周期全景：两次主暂停 + 疏散后的引用修复</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">JDK 25 把 Update Refs 拆成独立并发阶段；绿色为并发，红色为 STW，蓝色为收尾</text>
+  <text x="84" y="120" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">① 标记与定 CSet</text>
+  <rect x="84" y="136" width="216" height="128" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="192.0" y="190.284" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Init Mark STW</text>
+  <text x="192.0" y="209.284" font-size="8.5" fill="#33424F" text-anchor="middle">entry_reset → vmop_entry_init_mark</text>
+  <text x="192.0" y="222.584" font-size="8.5" fill="#33424F" text-anchor="middle">扫根 / 武装 SATB / 初步 CSet</text>
+  <path d="M302 200 H 320" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="324" y="136" width="216" height="128" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="432.0" y="183.634" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Concurrent Mark</text>
+  <text x="432.0" y="202.634" font-size="8.5" fill="#33424F" text-anchor="middle">remembered set 扫描</text>
+  <text x="432.0" y="215.934" font-size="8.5" fill="#33424F" text-anchor="middle">mark roots → mark</text>
+  <text x="432.0" y="229.23399999999998" font-size="8.5" fill="#33424F" text-anchor="middle">取消点：roots / mark</text>
+  <path d="M542 200 H 560" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="564" y="136" width="216" height="128" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="672.0" y="183.634" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Final Mark STW</text>
+  <text x="672.0" y="202.634" font-size="8.5" fill="#33424F" text-anchor="middle">排空 SATB / 弱引用处理</text>
+  <text x="672.0" y="215.934" font-size="8.5" fill="#33424F" text-anchor="middle">敲定 CSet</text>
+  <text x="672.0" y="229.23399999999998" font-size="8.5" fill="#33424F" text-anchor="middle">取消点：mark（final 前）</text>
+  <path d="M782 200 H 800" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="804" y="136" width="216" height="128" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="912.0" y="183.634" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">弱根与早期清理</text>
+  <text x="912.0" y="202.634" font-size="8.5" fill="#33424F" text-anchor="middle">thread roots → weak refs</text>
+  <text x="912.0" y="215.934" font-size="8.5" fill="#33424F" text-anchor="middle">→ weak roots → class unloading</text>
+  <text x="912.0" y="229.23399999999998" font-size="8.5" fill="#33424F" text-anchor="middle">→ cleanup_early（回收集聚 IGR）</text>
+  <text x="84" y="304" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">② 疏散与引用修复（CSet 非空时）</text>
+  <rect x="84" y="320" width="216" height="128" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="192.0" y="367.634" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Concurrent Evacuate</text>
+  <text x="192.0" y="386.634" font-size="8.5" fill="#33424F" text-anchor="middle">entry_strong_roots（可选）</text>
+  <text x="192.0" y="399.934" font-size="8.5" fill="#33424F" text-anchor="middle">→ entry_evacuate 并发拷贝</text>
+  <text x="192.0" y="413.23400000000004" font-size="8.5" fill="#33424F" text-anchor="middle">取消点：evac</text>
+  <path d="M302 384 H 320" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="324" y="320" width="216" height="128" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="432.0" y="367.634" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Update Refs 准备</text>
+  <text x="432.0" y="386.634" font-size="8.5" fill="#33424F" text-anchor="middle">concurrent_update_refs_prepare</text>
+  <text x="432.0" y="399.934" font-size="8.5" fill="#33424F" text-anchor="middle">若 Verify/Pacing：</text>
+  <text x="432.0" y="413.23400000000004" font-size="8.5" fill="#33424F" text-anchor="middle">vmop_entry_init_update_refs STW</text>
+  <path d="M542 384 H 560" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="564" y="320" width="216" height="128" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="672.0" y="367.634" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Concurrent Update Refs</text>
+  <text x="672.0" y="386.634" font-size="8.5" fill="#33424F" text-anchor="middle">entry_update_refs 修引用</text>
+  <text x="672.0" y="399.934" font-size="8.5" fill="#33424F" text-anchor="middle">→ update_thread_roots</text>
+  <text x="672.0" y="413.23400000000004" font-size="8.5" fill="#33424F" text-anchor="middle">取消点：update_refs</text>
+  <path d="M782 384 H 800" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="804" y="320" width="216" height="128" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="912.0" y="367.634" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Final Update Refs STW</text>
+  <text x="912.0" y="386.634" font-size="8.5" fill="#33424F" text-anchor="middle">vmop_entry_final_update_refs</text>
+  <text x="912.0" y="399.934" font-size="8.5" fill="#33424F" text-anchor="middle">→ cleanup_complete</text>
+  <text x="912.0" y="413.23400000000004" font-size="8.5" fill="#33424F" text-anchor="middle">回收 CSet Region</text>
+  <path d="M912 265 V 294 H 192 V 316" stroke="#2F6B4F" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="60" y="480" width="1000" height="150" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="510" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">两条容易记错的规则</text>
+  <text x="84" y="520" font-size="10.6" fill="#33424F" text-anchor="start">• 标记阶段只负责「谁活着 + 收集哪些 Region（CSet）」；对象字段里指向旧对象的引用，要等疏散后的 Update Refs 才修。</text>
+  <text x="84" y="552" font-size="10.6" fill="#33424F" text-anchor="start">• CSet 为空时走 abbreviated cycle：跳过 evacuate / update refs，只做 final roots 与收尾；所以不是每轮都有 Final Update Refs。</text>
+  <text x="84" y="584" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">• 取消通过 check_cancellation_and_abort 返回 false，控制线程转入 STW 的 Degenerated GC，从对应 degen point 续跑（注意点见图 4）。</text>
+  <rect x="60" y="650" width="1000" height="160" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="680" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">一个周期的数据流</text>
+  <text x="84" y="692" font-size="10.6" fill="#33424F" text-anchor="start">Init Mark 定快照边界 → 并发标记填满 marking bitmap → Final Mark 排空队列并选 CSet → 并发疏散把存活对象拷到新 Region，</text>
+  <text x="84" y="724" font-size="10.6" fill="#33424F" text-anchor="start">旧位置写 forwarding pointer → Update Refs 把整个堆里指向旧位置的引用改到新位置 → Final Update Refs 确认所有线程看到新引用，</text>
+  <text x="84" y="756" font-size="10.6" fill="#33424F" text-anchor="start">随后 cleanup_complete 才能安全回收 CSet Region。标记位图、转发指针、Brooks pointer 三者分工不同，详见 Barriers/Evacuation 页。</text>
+  <text x="84" y="786" font-size="10.4" fill="#4E5D69" text-anchor="start">读源码时抓住 collect() 里的 if (heap-&gt;is_evacuation_in_progress()) 分支：它把「无疏散的短周期」和「标准周期」一刀分开。</text>
+  <text x="34" y="844" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahConcurrentGC.cpp 为准。</text>
+</svg>

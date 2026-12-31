@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="810" viewBox="0 0 1120 810" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="72" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="810" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">引用计数协议：0 死、1..65534 活、0xffff 永久，表桶本身不计数</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">SymbolTable 的存活判据只有 refcount() == 0；CAS 同时维护 hash 与计数，死符号不可复活</text>
+  <rect x="60" y="112" width="1000" height="280" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.2" fill="#16232E" text-anchor="start" font-weight="700">引用计数状态机</text>
+  <rect x="90" y="180" width="220" height="100" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="200.0" y="218.88" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">refcount == 0</text>
+  <text x="200.0" y="237.88" font-size="10.6" fill="#33424F" text-anchor="middle">死亡标记</text>
+  <text x="200.0" y="253.48" font-size="10.6" fill="#33424F" text-anchor="middle">不可 revive</text>
+  <rect x="450" y="180" width="220" height="100" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="218.88" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">1 .. 65534</text>
+  <text x="560.0" y="237.88" font-size="10.6" fill="#33424F" text-anchor="middle">存活</text>
+  <text x="560.0" y="253.48" font-size="10.6" fill="#33424F" text-anchor="middle">持有者计数</text>
+  <rect x="810" y="180" width="220" height="100" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="920.0" y="218.88" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">0xffff (PERM)</text>
+  <text x="920.0" y="237.88" font-size="10.6" fill="#33424F" text-anchor="middle">永久，粘住</text>
+  <text x="920.0" y="253.48" font-size="10.6" fill="#33424F" text-anchor="middle">递减原样返回</text>
+  <path d="M672 230 H 804" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="738" y="218" font-size="10.8" fill="#5A3F88" text-anchor="middle">make_permanent()</text>
+  <path d="M804 258 H 672" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="738" y="280" font-size="10.4" fill="#33424F" text-anchor="middle">decrement 到 1 再减 → 0</text>
+  <path d="M210 230 H 444" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="330" y="218" font-size="10.8" fill="#33424F" text-anchor="middle">引用被递减</text>
+  <text x="330" y="252" font-size="10.4" fill="#4E5D69" text-anchor="middle">最终 release</text>
+  <path d="M444 190 C 380 130, 250 130, 200 176" stroke="#2B3A47" stroke-width="2.0" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="332" y="128" font-size="10.6" fill="#8F2D2D" text-anchor="middle">try_increment_refcount 在 refc==0 时返回 false</text>
+  <text x="90" y="328" font-size="10.8" fill="#33424F" text-anchor="start">• lookup 命中时在 equals() 里立刻 try_increment，返回调用方前已持有一次计数，避免并发清理窗口</text>
+  <text x="90" y="352" font-size="10.8" fill="#33424F" text-anchor="start">• new_symbol 创建时 refcount=1；PERM_REFCOUNT=0xffff 即可永久标记；decrement 用 cmpxchg 后重读判断，避免与 make_permanent 竞争</text>
+  <rect x="60" y="412" width="1000" height="368" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="442" font-size="14.2" fill="#16232E" text-anchor="start" font-weight="700">谁加计数、谁减计数、谁延后释放</text>
+  <rect x="84" y="424" width="300" height="104" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="234.0" y="450.23999999999995" font-size="12" fill="#16232E" text-anchor="middle" font-weight="600">持有者必须加计数</text>
+  <text x="234.0" y="469.23999999999995" font-size="9.8" fill="#33424F" text-anchor="middle">ConstantPool UTF8 项</text>
+  <text x="234.0" y="484.03999999999996" font-size="9.8" fill="#33424F" text-anchor="middle">Klass::_name / fieldDescriptor</text>
+  <text x="234.0" y="498.84" font-size="9.8" fill="#33424F" text-anchor="middle">ModuleEntry / PackageEntry</text>
+  <text x="234.0" y="513.64" font-size="9.8" fill="#33424F" text-anchor="middle">LoaderConstraintTable</text>
+  <rect x="420" y="424" width="300" height="104" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="570.0" y="450.23999999999995" font-size="12" fill="#16232E" text-anchor="middle" font-weight="600">临时引用 TempNewSymbol</text>
+  <text x="570.0" y="469.23999999999995" font-size="9.8" fill="#33424F" text-anchor="middle">构造：认领一次引用</text>
+  <text x="570.0" y="484.03999999999996" font-size="9.8" fill="#33424F" text-anchor="middle">析构：decrement</text>
+  <text x="570.0" y="498.84" font-size="9.8" fill="#33424F" text-anchor="middle">refcount==1 的新符号</text>
+  <text x="570.0" y="513.64" font-size="9.8" fill="#33424F" text-anchor="middle">进 128 槽环形队列延后清理</text>
+  <rect x="756" y="424" width="280" height="104" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="896.0" y="450.23999999999995" font-size="12" fill="#16232E" text-anchor="middle" font-weight="600">省略计数的短命副本</text>
+  <text x="896.0" y="469.23999999999995" font-size="9.8" fill="#33424F" text-anchor="middle">Symbol* kn = klass-&gt;name()</text>
+  <text x="896.0" y="484.03999999999996" font-size="9.8" fill="#33424F" text-anchor="middle">只要不越过原持有者生命周期</text>
+  <text x="896.0" y="498.84" font-size="9.8" fill="#33424F" text-anchor="middle">可省一次原子操作</text>
+  <text x="896.0" y="513.64" font-size="9.8" fill="#33424F" text-anchor="middle">推荐而非强制</text>
+  <text x="84" y="596" font-size="11.4" fill="#33424F" text-anchor="start">查找返回的“加 1”由 lookup 内部完成：equals() 里 try_increment_refcount() 成功才算命中，调用方负责最终减 1。</text>
+  <text x="84" y="624" font-size="11.4" fill="#33424F" text-anchor="start">表桶指针不计入 refcount：所以 refcount 归零意味着除表自身外已无人引用，可安全标死。</text>
+  <text x="84" y="652" font-size="11.4" fill="#33424F" text-anchor="start">TempNewSymbol 延后释放：同一串字节常被连续构造又丢弃，128 槽环形队列让它在短时间内可被后续查找复用。</text>
+  <text x="84" y="680" font-size="11.3" fill="#33424F" text-anchor="start">注意：drain_queue() 有声明有定义，但在 jdk-25 的 src/hotspot 内没有调用点（测试树不在本地），读源码时不要误判 API 已删除。</text>
+  <text x="84" y="714" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="600">TempNewSymbol 与 SymbolHandle 是同一模板的两个实例化：构造时是否认领已有计数不同。</text>
+  <text x="84" y="742" font-size="11.2" fill="#4E5D69" text-anchor="start">头文件注释把规则写死：存进持久字段要加；lookup 拿到要减；借用副本可省；新建临时一律包 TempNewSymbol。</text>
+  <text x="34" y="794" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

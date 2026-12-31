@@ -4,6 +4,23 @@ JVM 的关闭分**有序（orderly）**与**突然（abrupt）**两类。有序�
 
 本篇只讲**退出侧**的 HotSpot 实现。启动侧的对称页见 [start.md](/docs/CS/Java/JDK/JVM/start.md)（`## MainClass` 之后就是退出）；JNI `DestroyJavaVM` 的**程序员可见语义**（返回值、幂等性、多线程注意事项）属于 [JNI.md](/docs/CS/Java/JDK/Basic/JNI.md)，此处不重复，只讲 VM 内部发生了什么。
 
+## Mental Model
+
+JVM 退出不是"一个函数把进程杀掉"，而是**一条由触发源决定能走多远的关卡链**。读代码前先把五层关卡排好：
+
+| 层 | 机制 | 决定什么 | 谁可能跳过它 |
+| :--- | :--- | :--- | :--- |
+| 1 触发层 | `DestroyJavaVM` / `System.exit` / `Runtime.halt` / 致命错误 / 信号 | 是否等最后一个 non-daemon、是否给 Java 层机会 | — |
+| 2 Java 回调层 | `java.lang.Shutdown.shutdown()` 启动已注册 hooks | 用户资源清理能否执行（并发、无序、不保证完成） | `halt`、崩溃、`SIGKILL` |
+| 3 VM 收尾层 | `before_exit(thread, halt)` 一次性状态机 | JFR/JVMTI 事件、CDS dump、停 watcher/GC 线程 | 崩溃、`SIGKILL` |
+| 4 冻结层 | `VM_Exit` 安全点（或 `destroy_vm` 直接停 VMThread） | 其余线程能否再执行字节码、编译器/native 线程是否安静 | 崩溃、`SIGKILL` |
+| 5 资源拆除层 | `exit_globals()` → `os::exit` / `os::abort` / 被内核杀死 | tty、PerfMemory、日志配置等进程级资源收尾 | `SIGKILL` |
+
+两条核心直觉：
+
+1. **`exit` 与 `halt` 在 VM 侧几乎同路**：差别只在 Java 层有没有先跑 `Shutdown.shutdown()`；两者都会做 `before_exit`、进 `VM_Exit` 安全点、拆全局资源。
+2. **过了冻结层就没有回头路**：`VM_Exit` 之后不再消费 VM operation，也不再离开安全点，所有还能运行的代码只能做不需要安全点协助的清理，最后必须自己 `os::exit`。
+
 ## Version Baseline
 
 > [!NOTE]
@@ -29,6 +46,10 @@ JVM 的关闭分**有序（orderly）**与**突然（abrupt）**两类。有序�
 | abrupt | `SIGKILL` | 无 | **不跑** | **无任何 JVM 代码执行** |
 
 关键区分：**`halt` 走的是和 `exit` 完全相同的 VM 侧路径**，差别全在 Java 层是否先执行 `java.lang.Shutdown.shutdown()`。VM 自己并不知道你是 `exit` 还是 `halt`，只有 `before_exit(thread, /*halt=*/true)` 这个参数留下了痕迹。
+
+![JVM 关闭全景与五条路径清理矩阵](./img/destroy-shutdown-map-sketch.svg)
+
+<p style="text-align: center;">图 1. JVM 关闭全景与清理矩阵：先按触发源分有序/突然两类，再看五条路径各自经过哪些关卡。</p>
 
 ## Two VM Side Entry Points
 
@@ -198,6 +219,10 @@ void Threads::destroy_vm() {
 2. **`wait_until_not_protected()` 是新增的必经步骤**：本线程已从主线程表摘掉，但可能还挂在别的线程的 secondary list 上；不等这些交互结束就拉终止安全点，会有线程持有指向已死线程的句柄。上游 `4945125` 注释解释了这里为什么要抢 `Heap_lock`：VMThread 退出时会进安全点，若 GC 类 vm_operation 卡在这个安全点上，堆就处于不可解析状态；**过了这一点，在 VM 真正退出前再也走不出安全点**。
 3. **`LogConfiguration::finalize()` 在最末**（`runtime/threads.cpp`）：统一日志的配置最后才拆，前面所有 shutdown 步骤都还能写日志，见 [Serviceability.md](/docs/CS/Java/JDK/JVM/Serviceability.md)。
 
+![Threads destroy_vm 八步顺序](./img/destroy-vm-sequence-sketch.svg)
+
+<p style="text-align: center;">图 2. Threads::destroy_vm 顺序：从 daemon-aware 等待开始，经 Java hooks、before_exit、线程摘除、SMR 保护等待，最后停 VMThread 并拆全局。</p>
+
 ## VM_Exit and Safepoint
 
 两条路径最终都要把整个 VM 冻在安全点上，做这件事的是 `VM_Exit`：声明在 `runtime/vmOperations.hpp`，实现在 `runtime/vmOperations.cpp`。**注意真实函数名是 `VM_Exit::doit()`，本树不存在 `do_vm_exit` 这种名字。**
@@ -239,6 +264,10 @@ void VM_Exit::doit() {
 3. **`set_vm_exited()`**（`runtime/vmOperations.cpp`）：置全局 `_vm_exited = true`，并给所有仍在 native 的线程打上线程级 `JavaThread::_vm_exited` terminated 标记，返回"仍处于 active 的 native 线程数"。这些线程之后一旦想回到 Java/VM，就会在 `SafepointSynchronize::block()` 里被 `thread->block_if_vm_exited()`（`runtime/safepoint.cpp`）挂住，或走 `JavaThread::block_if_vm_exited()`（`runtime/javaThread.cpp`）；JNI/JVM 入口也统一调 `VM_Exit::block_if_vm_exited()`（`prims/jni.cpp`、`prims/jvm.cpp`）。**这就是注释里 "Disable tracing at JNI/JVM barriers" 与 "do not use anything that could get blocked by Safepoint" 的具体落点。**
 
 与 [Safepoint.md](/docs/CS/Java/JDK/JVM/Safepoint.md) 的分工：安全点协议本身（`SafepointSynchronize::begin/end`、`_at_safepoint` 状态机、spin-block 策略）在那篇讲；本篇只讲**终止安全点是一次不回头的特殊用法**——`VM_Exit` 之后没有任何线程会再执行字节码。
+
+![vm_exit 分支与 VM_Exit doit 的安全点冻结流程](./img/destroy-vm-exit-safepoint-sketch.svg)
+
+<p style="text-align: center;">图 3. vm_exit 的三条分支与 VM_Exit::doit()：进入安全点后依次停编译器线程、等 native 线程、标记 VM 退出、拆全局资源并走 exit hook。</p>
 
 ## Two Sets of Shutdown Hooks
 
@@ -306,6 +335,10 @@ JDK 25 里 `before_exit()` 的实际内容（按代码顺序，`runtime/java.cpp
 
 也就是说：**"通过 `JVM_OnExit()` 注册、唯一用户是 `File.deleteOnExit()`" 这句话在 JDK 25 的 HotSpot 里已经不成立**——机制本身没了，`deleteOnExit` 的语义改由 Java 层 `java.lang.Shutdown` 的 hook 承担（Java 侧源码不在本树，未逐行核实）。VM 级还留着的"注册钩子"只有 `Arguments::exit_hook()`，来源是 JNI Invocation API 的选项字符串 `exit`（`runtime/arguments.cpp`，与 `vfprintf` / `abort` 两个 hook 并列）——这是嵌入 JVM 的宿主程序接管退出行为的手段，与 Java 用户无关。
 
+![Java shutdown hooks 与 VM before_exit 两套机制](./img/destroy-two-hooks-sketch.svg)
+
+<p style="text-align: center;">图 4. 两套 shutdown hook：左侧 Java 层并发无序地跑用户回调，右侧 VM 层 before_exit 以一次性状态机执行自身七步收尾，第 5 步后不再允许用户代码。</p>
+
 ## halt abort and crash
 
 三条终止路径的强度依次递增，共同点是**都不跑 Java shutdown hooks**。
@@ -340,6 +373,10 @@ JDK 25 里 `before_exit()` 的实际内容（按代码顺序，`runtime/java.cpp
 >
 > 还有一个"VM 自己决定退出"的产品外路径：`ExitOnFullCodeCache`（`compiler/compileBroker.cpp`，`#ifndef PRODUCT`）在 CodeCache 打满时直接 `before_exit` → `exit_globals` → `vm_direct_exit(1)`。生产构建里不存在这个开关，别在诊断"进程莫名退出"时找它。
 
+![halt、致命错误与 SIGKILL 三种强终止路径对比](./img/destroy-halt-crash-sketch.svg)
+
+<p style="text-align: center;">图 5. halt、FatalError 与 SIGKILL：halt 只跳过 Java hooks，崩溃只留 hs_err/core，SIGKILL 不执行任何 JVM 代码。</p>
+
 ## Links
 
 - [JVM](/docs/CS/Java/JDK/JVM/JVM.md)
@@ -351,7 +388,7 @@ JDK 25 里 `before_exit()` 的实际内容（按代码顺序，`runtime/java.cpp
 
 ## References
 
-- [Java Native Interface Specification](https://docs.oracle.com/en/java/javase/27/docs/specs/jni/functions.html)
-- [Runtime (Java SE 27 API)](https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Runtime.html)
-- [Java Virtual Machine Tool Interface](https://docs.oracle.com/en/java/javase/27/docs/specs/jvmti.html)
-- [JDK 25 Release Notes](https://openjdk.org/projects/jdk/27/)
+- [Java Native Interface Specification](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html)
+- [Runtime (Java SE 25 API)](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Runtime.html)
+- [Java Virtual Machine Tool Interface](https://docs.oracle.com/en/java/javase/25/docs/specs/jvmti.html)
+- [OpenJDK JDK 25 Project](https://openjdk.org/projects/jdk/25/)

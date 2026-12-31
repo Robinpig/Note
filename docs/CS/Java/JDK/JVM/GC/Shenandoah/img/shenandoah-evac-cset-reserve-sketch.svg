@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="501" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">CSet 选择：垃圾比例决定候选，reserve 与 waste 决定预算</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">Final Mark 结束敲定 CSet；选得太大，并发疏散时没有空闲 Region 可分配就会触发退化</text>
+  <rect x="60" y="112" width="480" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">三套启发式入口</text>
+  <rect x="84" y="158" width="432" height="76" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="300.0" y="179.74200000000002" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">非分代</text>
+  <text x="300.0" y="198.74200000000002" font-size="8.3" fill="#33424F" text-anchor="middle">ShenandoahGarbageThreshold</text>
+  <text x="300.0" y="211.842" font-size="8.3" fill="#33424F" text-anchor="middle">（默认 25，EXPERIMENTAL）</text>
+  <text x="300.0" y="224.942" font-size="8.3" fill="#33424F" text-anchor="middle">Region 垃圾比例参考</text>
+  <rect x="84" y="250" width="432" height="76" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="300.0" y="271.742" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">分代 young</text>
+  <text x="300.0" y="290.742" font-size="8.3" fill="#33424F" text-anchor="middle">shenandoahYoungHeuristics.cpp</text>
+  <text x="300.0" y="303.84200000000004" font-size="8.3" fill="#33424F" text-anchor="middle">get_evacuation_reserve()</text>
+  <text x="300.0" y="316.942" font-size="8.3" fill="#33424F" text-anchor="middle">与 ShenandoahEvacWaste 算 max_cset</text>
+  <rect x="84" y="342" width="432" height="76" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="300.0" y="363.742" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">分代 global / old</text>
+  <text x="300.0" y="382.742" font-size="8.3" fill="#33424F" text-anchor="middle">shenandoahGlobalHeuristics.cpp</text>
+  <text x="300.0" y="395.84200000000004" font-size="8.3" fill="#33424F" text-anchor="middle">shenandoahOldHeuristics.cpp</text>
+  <text x="300.0" y="408.942" font-size="8.3" fill="#33424F" text-anchor="middle">结合 reserve 与 old Region 垃圾比例</text>
+  <rect x="570" y="112" width="490" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">预留空间公式：预留还要被 waste 放大</text>
+  <rect x="594" y="154" width="442" height="84" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="815.0" y="192.6" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">max_cset = (capacity/100 * ShenandoahEvacReserve)</text>
+  <text x="815.0" y="211.6" font-size="8.4" fill="#33424F" text-anchor="middle">　　　　　 / ShenandoahEvacWaste</text>
+  <text x="594" y="278" font-size="9.9" fill="#33424F" text-anchor="start">• ShenandoahEvacReserve：保留多少堆用于疏散空间。</text>
+  <text x="594" y="310" font-size="9.9" fill="#33424F" text-anchor="start">• ShenandoahEvacWaste：放大预留，应对拷贝后体积膨胀与碎片。</text>
+  <text x="594" y="342" font-size="9.7" fill="#33424F" text-anchor="start">• 公式来自 shenandoahAdaptiveHeuristics.cpp；分母越大，单轮 CSet 越保守。</text>
+  <text x="594" y="380" font-size="9.9" fill="#16232E" text-anchor="start" font-weight="600">• 直觉：CSet 不是「能收多少就选多少」，而是「收完还够不够搬」。</text>
+  <text x="594" y="412" font-size="9.6" fill="#33424F" text-anchor="start">• 分代下 young / old 各自有 reserve，不能拿整堆一个数直接套。</text>
+  <rect x="60" y="464" width="1000" height="170" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="494" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">预算失衡的后果</text>
+  <rect x="84" y="506" width="250" height="96" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="209.0" y="544.056" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">CSet 太大</text>
+  <text x="209.0" y="563.056" font-size="8.6" fill="#33424F" text-anchor="middle">空闲 Region 不足</text>
+  <text x="209.0" y="576.456" font-size="8.6" fill="#33424F" text-anchor="middle">并发疏散期间分配失败</text>
+  <path d="M338 554 H 374" stroke="#8F2D2D" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="378" y="506" width="290" height="96" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="523.0" y="543.992" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">handle_alloc_failure_evac</text>
+  <text x="523.0" y="562.992" font-size="8.6" fill="#33424F" text-anchor="middle">分配失败进入疏散失败协议</text>
+  <text x="523.0" y="576.3919999999999" font-size="8.6" fill="#33424F" text-anchor="middle">退化到 STW 完成 / 升级</text>
+  <path d="M672 554 H 708" stroke="#8F2D2D" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="712" y="506" width="324" height="96" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="874.0" y="543.992" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">后果：周期退化 / 停顿变长</text>
+  <text x="874.0" y="562.992" font-size="8.6" fill="#33424F" text-anchor="middle">避免它的唯一办法是选 CSet 时</text>
+  <text x="874.0" y="576.3919999999999" font-size="8.6" fill="#33424F" text-anchor="middle">留足 reserve，而不是事后补救</text>
+  <text x="84" y="616" font-size="9.4" fill="#4E5D69" text-anchor="start">读图：左边是「谁决定候选 Region」，右边是「候选总数受什么预算约束」，下方是预算不足的链路。</text>
+  <rect x="60" y="652" width="1000" height="158" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="682" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">和 G1 的 CSet 选择差别</text>
+  <text x="84" y="692" font-size="10.3" fill="#33424F" text-anchor="start">• G1：在停顿预测模型下选一组 Region，目标是把暂停控制在 MaxGCPauseMillis 附近；疏散空间同样要预留。</text>
+  <text x="84" y="724" font-size="10.3" fill="#33424F" text-anchor="start">• Shenandoah：并发疏散，CSet 太大主要不是「这一停多久」，而是「并发阶段有没有地方放副本」。所以 reserve/waste 是核心约束。</text>
+  <text x="84" y="756" font-size="10.2" fill="#4E5D69" text-anchor="start">• 调参顺序：先看 -Xlog:gc+ergo / shenandoah 日志确认 evacuation reserve 是否充足，再考虑调 ShenandoahEvacReserve / Waste。</text>
+  <text x="84" y="786" font-size="10.0" fill="#4E5D69" text-anchor="start">• ShenandoahGarbageThreshold 只决定候选门槛；分代下 young/old 的 heuristic 会再按各自 reserve 截断。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahHeap.cpp / shenandoahGenerationalHeap.cpp 为准。</text>
+</svg>

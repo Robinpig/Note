@@ -1,439 +1,194 @@
 ## Introduction
 
-A tree is a data structure similar to a linked list but instead of each node pointing simply to the next node in a linear fashion, each node points to a number of nodes.
-Tree is an example of non-linear data structures. 
-A tree structure is a way of representing the hierarchical nature of a structure in a graphical form.
-In trees ADT (Abstract Data Type), the order of the elements is not important. 
-If we need ordering information, linear data structures like linked lists, stacks, queues, etc. can be used.
-
-<div style="text-align: center;">
+树（tree）是一类非线性数据结构：每个节点指向若干子节点，除根节点外每个节点恰有一个父节点，且不存在环。它用图形方式表达层次关系，是文件系统、DOM、语法分析、数据库索引与网络路由等场景的抽象基础。
 
 ![A Tree](../img/Tree.png)
 
-</div>
+- **根（root）**：没有父节点的唯一节点（图中 A）。
+- **边（edge）**：父节点指向子节点的链接。
+- **叶子（leaf）**：没有子节点的节点（图中 E、J、K、H、I）。
+- **兄弟（sibling）**：同一父节点下的子节点（B、C、D 互为兄弟）。
+- **祖先 / 后代（ancestor / descendant）**：从根到某节点的路径上出现的节点是其祖先，该节点是其后代。
+- **深度（depth）**：从根到节点的边数，根深度为 0（G 的深度为 2）。
+- **高度（height）**：从节点到最深叶子的边数，叶子高度为 0；树的高度是根节点的高度。
+- **层（level）**：相同深度的所有节点组成一层，根为第 0 层。
+- **子树大小（size）**：以某节点为根的子树节点数（含自身），C 的子树大小为 3。
 
-- The root of a tree is the node with no parents. There can be at most one root node in a tree (node A in the above example).
-- An edge refers to the link from parent to child (all links in the figure).
-- A node with no children is called leaf node (E,J, K, H and I).
-- Children of same parent are called siblings (B, C, D are siblings of A, and E, F are the siblings of B).
-- A node p is an ancestor of node q if there exists a path from root to q and p appears on the
-  path. The node q is called a descendant of p. For example, A, C and G are the ancestors of K.
-- The depth of a node is the length of the path from the root to the node(depth of G is 2,A– C – G).
-- The height of a node is the length of the path from that node to the deepest node. The height of a tree is the length of the path from the root to the deepest node in the tree. 
-  A (rooted) tree with only one node (the root) has a height of zero. In the previous example, the height of B is 2 (B – F – J).
-- Height of the tree is the maximum height among all the nodes in the tree and depth of the tree is the maximum depth among all the nodes in the tree. For a given tree, depth and height returns the same value. But for individual nodes we may get different results.
-- The size of a node is the number of descendants it has including itself (the size of the subtree C is 3).
-- The set of all nodes at a given depth is called the level of the tree (B, C and D are at the same level). The root node is at level zero.
-
-
-
-<div style="text-align: center;">
-
-![A Tree](../img/Skew-Tree.png)
-
-</div>
-
-
-- The root of a tree is the node with no parents. There can be at most one root node in a tree (node A in the above example).
-- An edge refers to the link from parent to child (all links in the figure).
-- A node with no children is called leaf node (E,J, K, H and I).
-- Children of same parent are called siblings (B, C, D are siblings of A, and E, F are the siblings of B).
-- A node p is an ancestor of node q if there exists a path from root to q and p appears on the path. The node q is called a descendant of p. For example, A, C and G are the ancestors of K.
-- The depth of a node is the length of the path from the root to the node(depth of G is 2,A– C – G).
-- The height of a node is the length of the path from that node to the deepest node. The height
-  of a tree is the length of the path from the root to the deepest node in the tree. A (rooted) tree with only one node (the root) has a height of zero. In the previous example, the height of B is 2 (B – F – J).
-- Height of the tree is the maximum height among all the nodes in the tree and depth of the tree is the maximum depth among all the nodes in the tree. For a given tree, depth and height returns the same value. But for individual nodes we may get different results.
-- The size of a node is the number of descendants it has including itself (the size of the subtree C is 3).
-- The set of all nodes at a given depth is called the level of the tree (B, C and D are at the same level). The root node is at level zero.
-  If every node in a tree has only one child (except leaf nodes) then we call such trees skew trees.
-  If every node has only left child then we call them left skew trees. Similarly, if every node has only right child then we call them right skew trees.
-
-
+![Skew Tree](../img/Skew-Tree.png)
 
 > [!NOTE]
 >
-> Notice that in a tree there is exactly one path from the root to each node.
+> 树中从根到每个节点的路径唯一。深度与高度对单个节点可能不同，但对整棵树而言，树深等于树高。
 
+**斜树（skew tree）**：除叶子外每个节点都只有一个子节点。全是左孩子称为左斜树，全是右孩子称为右斜树。斜树是搜索树退化的最坏形态，操作退化为 $O(n)$，这也是平衡树要解决的问题。
 
-> [!NOTE]
->
-> Notice that in a tree there is exactly one path from the root to each node.For any node ni, the depth of ni is the length of the unique path from the root to ni.
-Thus, the root is at depth 0. The height of ni is the longest path from ni to a leaf.
-Thus all leaves are at height 0.
-The height of a tree is equal to the height of the root.
-The depth of a tree is equal to the depth of the deepest leaf; this is always equal to the height of the tree.
+## Tree Representations
 
-If there is a path from n1 to n2, then n1 is an ancestor of n2 and n2 is a descendant of n1.
-If n1 != n2, then n1 is a proper ancestor of n2 and n2 is a proper descendant of n1.
+树有多种存储方式，选择取决于是否需要按顺序访问孩子、是否需要快速查找父节点、以及节点度数是否固定：
 
-## Implementation
-The typical declaration: keep the children of each node in a linked list of tree nodes.
+- **父指针表示**：每个节点存父节点下标，适合并查集、自底向上遍历；不用存孩子列表。
+- **孩子链表**：每个节点存首个孩子，并让孩子们以单链表相连（first-child / next-sibling），空间 $O(n)$，适合任意度数的通用树。
+- **孩子数组 / 邻接表**：每个节点维护孩子列表，适合需要随机访问孩子的场景。
+- **一维数组（堆式）**：对完全二叉树，下标 $i$ 的左右孩子为 $2i+1, 2i+2$，父节点为 $\lfloor(i-1)/2\rfloor$，无需指针，缓存友好。
+
+典型的孩子兄弟表示法声明：
 
 ```c
 typedef struct tree_node *tree_ptr;
 
-struct tree_node
-{
+struct tree_node {
     element_type element;
     tree_ptr first_child;
     tree_ptr next_sibling;
 };
 ```
 
+孩子兄弟表示法可以把任意树转成二叉树：左指针指向第一个孩子，右指针指向下一个兄弟。这一转换在树与二叉树算法之间架起桥梁。
+
 ## Tree Traversals
-> [!NOTE]
->
-> The UNIX file system is not a tree, but is treelike.
 
-- In a preorder traversal, work at a node is performed before (pre) its children are processed.
-- In a postorder traversal, the work at a node is performed after (post) its children are evaluated.
+树的遍历分为**深度优先（DFS）**与**广度优先（BFS）**两大类，两者时间均为 $O(n)$，但访问顺序和适用场景不同：DFS 用栈（递归调用栈）保存路径，适合求高度、路径、子树聚合与回溯；BFS 用队列按层扩展，适合最短步数、层序输出与分层统计。
 
-
-
-
-
-树的经典遍历算法主要有二种：深度优先算法（DF）及广度优先算法（BF），BF 与DF 的效率其实差不多的。在有些场景，是 DF 更快，在有些场景，是 BF 更快。DF一般用 stack 数据结构，BF 一般用 queue 数据结构
+- **前序遍历（preorder）**：先访问当前节点，再访问子树。
+- **后序遍历（postorder）**：先访问所有子树，再访问当前节点；常用于释放内存、计算子树大小 / 高度。
+- **中序遍历（inorder）**：对二叉树先左、再根、再右；对二叉搜索树得到有序序列。
+- **层序遍历（level order）**：从根开始自上而下、每层从左到右，用队列实现。
 
 ### Level Order Traversal
-层序遍历是从根节点开始 从上至下（先父节点后子节点） 从左至右（先左节点后右节点） 按顺序遍历 这就比较适用于队列FIFO的性质
 
-使用一个Queue用于保存当前层的节点 在下一层出队 获取其子节点入队
-
-以下是直接遍历输出的代码
-
-```go
-    queue := new(LinkQueue)
-    // 根节点先入队
-    queue.Add(root)
-    for queue.size > 0 {
-        // 不断出队列
-        element := queue.Remove()
-        // 先打印节点值
-        fmt.Print(element.Data, " ")
-        // 左子树非空，入队列
-        if element.Left != nil {
-            queue.Add(element.Left)
-        }
-        // 右子树非空，入队列
-        if element.Right != nil {
-            queue.Add(element.Right)
-        }
-    }
-```
-
-大多数情况下是需要整合成一个列表并返回的
+层序遍历使用队列：根节点入队；每次出队一个节点并访问，再把其非空孩子依次入队。由于队列的 FIFO 性质，同一层节点会在下一层节点之前全部被访问。
 
 ```java
-public int[] levelOrder(TreeNode root) {
-        int arr[]=new int[10000];
-        int index=0;
-        Queue<TreeNode>queue=new ArrayDeque<>();
-        if(root!=null)
-            queue.add(root);
-        while (!queue.isEmpty()){
-            TreeNode node=queue.poll();
-            arr[index++]= node.val;
-            if(node.left!=null)
-                queue.add(node.left);
-            if(node.right!=null)
-                queue.add(node.right);
-            
-        }
-        return Arrays.copyOf(arr,index);
+List<Integer> levelOrder(TreeNode root) {
+    List<Integer> res = new ArrayList<>();
+    if (root == null) return res;
+    Queue<TreeNode> queue = new ArrayDeque<>();
+    queue.add(root);
+    while (!queue.isEmpty()) {
+        TreeNode node = queue.poll();
+        res.add(node.val);
+        if (node.left != null) queue.add(node.left);
+        if (node.right != null) queue.add(node.right);
     }
-
-```
-
-在这基础上还有需要分层存储的多级列表 与单层存储相比 在对队列的出队操作需要注意 可以记录上层总共的节点数量 用于界定一层出队的次数
-
-
-
-还有之字形遍历
-
-第一行按照从左到右的顺序打印，第二层按照从右到左的顺序打印，第三行再按照从左到右的顺序打印，其他行以此类推
-
-为了区分每层的遍历顺序 可以使用一个临时变量用作奇偶数判断来变更每层的遍历顺序
-
-```java
-public List<List<Integer>> levelOrder(TreeNode root) {
-  List<List<Integer>> value=new ArrayList<>();//存储到的最终结果
-  if(root==null)
-    return value;
-  int index=0;//判断
-  Queue<TreeNode>queue=new ArrayDeque<>();
-  queue.add(root);
-  while (!queue.isEmpty()){
-    List<Integer>va=new ArrayList<>();//临时 用于存储到value中
-    int len=queue.size();//当前层的数量
-    for(int i=0;i<len;i++){
-      TreeNode node=queue.poll();
-      if(index%2==0)
-        va.add(node.val);
-      else
-        va.add(0,node.val);
-      if(node.left!=null)
-        queue.add(node.left);
-      if(node.right!=null)
-        queue.add(node.right);
-    }
-    value.add(va);
-    index++;
-  }
-  return value;
+    return res;
 }
-
 ```
 
+若需要**分层存储**（每层一个列表），在每轮开始时记录当前队列长度 `len`，只处理 `len` 个节点，这一轮新入队的节点属于下一层。若需要**之字形遍历**，用层号奇偶决定本轮结果是从左到右还是从右到左：
 
-
-
-
-
-
-
-
-
+```java
+List<List<Integer>> levelOrderByLayer(TreeNode root) {
+    List<List<Integer>> res = new ArrayList<>();
+    if (root == null) return res;
+    Queue<TreeNode> queue = new ArrayDeque<>();
+    queue.add(root);
+    for (int level = 0; !queue.isEmpty(); level++) {
+        int len = queue.size();
+        List<Integer> layer = new ArrayList<>(len);
+        for (int i = 0; i < len; i++) {
+            TreeNode node = queue.poll();
+            if ((level & 1) == 0) layer.add(node.val);
+            else layer.add(0, node.val);        // 奇数层头插，实现从右到左
+            if (node.left != null) queue.add(node.left);
+            if (node.right != null) queue.add(node.right);
+        }
+        res.add(layer);
+    }
+    return res;
+}
+```
 
 ## Binary Trees
-A tree is called binary tree if each node has zero child, one child or two children. Empty tree is also a valid binary tree.
-We can visualize a binary tree as consisting of a root and two disjoint binary trees, called the left and right subtrees of the root.
 
-Strict Binary Tree: A binary tree is called strict binary tree if each node has exactly two children or no children.
+**二叉树（binary tree）** 的每个节点至多有左、右两个孩子（0、1 或 2 个），空树也合法。它由根和两棵互不相交的左右子树递归定义。
 
-Full Binary Tree: A binary tree is called full binary tree if each node has exactly two children and all leaf nodes are at the same level.
+- **严格二叉树（strict / proper binary tree）**：每个节点要么有 2 个孩子，要么没有孩子；不存在只有 1 个孩子的节点。
+- **满二叉树（full / perfect binary tree）**：每个非叶节点都有 2 个孩子，且所有叶子在同一层；节点数为 $2^{h+1}-1$。
+- **完全二叉树（complete binary tree）**：除最后一层外每层都填满，最后一层的节点从左到右连续排列；适合用一维数组紧凑存储（堆即完全二叉树）。
 
-Complete Binary Tree: Before defining the complete binary tree, let us assume that the height of the binary tree is h.
-In complete binary trees, if we give numbering for the nodes by starting at the root (let us say the root node has 1) then we get a complete sequence from 1 to the number of nodes in the tree.
-While traversing we should give numbering for NULL pointers also.
-A binary tree is called complete binary tree if all leaf nodes are at height h or h – 1 and also without any missing number in the sequence
+**应用**：表达式树（编译器）、Huffman 编码树（压缩）、二叉搜索树（查找）、堆 / 优先队列（调度与 Top-K）、决策树与线段树等。
 
-### Applications of Binary Trees
-Following are the some of the applications where binary trees play an important role:
+**基本操作**：插入、删除、查找、遍历；**辅助操作**：求大小、高度、逐层求和、最近公共祖先（LCA）、判断平衡等，详见 [Binary-Tree](/docs/CS/Algorithms/tree/Binary-Tree.md)。
 
-- Expression trees are used in compilers.
-- Huffman coding trees that are used in data compression algorithms.
-- Binary Search Tree (BST), which supports search, insertion and deletion on a
-  collection of items in O(logn) (average).
-- Priority Queue (PQ), which supports search and deletion of minimum (or maximum)
-  on a collection of items in logarithmic time (in worst case).
-
-### Operations on Binary Trees
-Basic Operations
-
-- Inserting an element into a tree
-- Deleting an element from a tree
-- Searching for an element
-- Traversing the tree
-
-Auxiliary Operations
-
-- Finding the size of the tree
-- Finding the height of the tree
-- Finding the level which has maximum sum
-- Finding the least common ancestor (LCA) for a given pair of nodes, and many more.
-
-### Implementation
-Because a binary tree has at most two children, we can keep direct pointers to them.
-The declaration of tree nodes is similar in structure to that for doubly linked lists, in that a node is a structure consisting of the *key* information plus two pointers (*left* and  *right* ) to other nodes.
+二叉树节点只需 `element` 与 `left`、`right` 两个指针：
 
 ```c
 typedef struct tree_node *tree_ptr;
-struct tree_node
-
-{
+struct tree_node {
     element_type element;
     tree_ptr left;
     tree_ptr right;
-
 };
-
 typedef tree_ptr TREE;
 ```
 
-We could draw the binary trees using the rectangular boxes that are customary for linked lists, but trees are generally drawn as circles connected by lines, because they are actually graphs. We also do not explicitly draw *NULL* pointers when referring to trees, because every binary tree with *n* nodes would require *n + *1* NULL* pointers.
+### Binary Tree Traversals
 
-This general strattegy ( left, node, right ) is known as an *inorder* traversal.
+对二叉树，访问根记为 D，遍历左子树记为 L，遍历右子树记为 R。按 D 出现的位置分为三种基本遍历：
 
-Full binary  Tree
+1. **前序（DLR）**：先根，再左，再右。
+2. **中序（LDR）**：先左，再根，再右。
+3. **后序（LRD）**：先左，再右，再根。
 
-Complete Binary Tree
+此外还有**层序遍历**（BFS）。递归实现前中后序只需调整三行语句的顺序；非递归实现用显式栈模拟递归，前序可借助「根-右-左」入栈再逆序输出，中序沿左链压栈，后序可用双栈或记录上次访问节点。层序遍历使用队列，见上文。
 
-Heap
+## Binary Search Trees (BSTs)
 
-### Binary Search Trees (BSTs)
-An important application of binary trees is their use in searching.
-
-The property that makes a binary tree into a binary search tree is that for every node,  *X* ,
-in the tree, the values of all the keys in the left subtree are smaller than the key value in  *X* , and the values of all the keys in the right subtree are larger than the key value in  *X* .
-Notice that this implies that all the elements in the tree can be ordered in some consistent manner.
-
-In below figure, the tree on the left is a binary search tree, but the tree on the right is not.
-The tree on the right has a node with key 7 in the left subtree of a node with key 6 (which happens to be the root).
-
-<div style="text-align: center;">
+**二叉搜索树（BST）** 对每个节点 $X$，要求左子树所有键小于 $X$ 的键，右子树所有键大于 $X$ 的键（可扩展到「不大于 / 不小于」以支持重复键）。由此中序遍历得到递增序列。
 
 ![Binary Search Tree](../img/Binary-Search-Tree.png)
 
-</div>
+- 查找、插入、删除的平均时间为 $O(\log n)$（假设输入随机、树形均衡）。
+- BST 的所有节点深度之和称为**内部路径长（internal path length）**。
+- 若输入已有序，连续插入会形成右 / 左斜树，单次操作退化为 $O(n)$，连续 $n$ 次插入为 $O(n^2)$。解决办法是增加**平衡条件**：限制任意节点左右子树高度差或引入旋转调整。
+- 删除分三种情况：叶子直接删；只有一个孩子用孩子替代；有两个孩子用中序后继（右子树最小节点）或前驱替代，再删除替代节点。
 
-Because the average depth of a binary search tree is $O(\log{n})$, we generally do not need to worry about running out of stack space.
+## Balanced Search Trees
 
+### AVL Trees
 
-Because the average depth of a binary search tree is $O(\log{n})$, we generally do not need to worry about running out of stack space.The average depth over all nodes in a tree is $O(\log{n})$, on the assumption that all trees are equally likely.
-
-The sum of the depths of all nodes in a tree is known as the  *internal path length* .
-
-If the input comes into a tree presorted, then a series of *inserts* will take quadratic time and give a very expensive implementation of a linked list, since the tree will consist only of nodes with no left children. One solution to the problem is to insist on an extra structural condition called *balance:* no node is allowed to get too deep.
-
-### Binary Tree Traversals
-Tree traversal is like searching the tree, except that in traversal the goal is to move through the tree in a particular order. In addition, all nodes are processed in the traversal but searching stops when the required node is found.
-
-#### Traversal Possibilities
-
-Starting at the root of a binary tree, there are three main steps that can be performed and the order in which they are performed defines the traversal type.
-These steps are: performing an action on the current node (referred to as “visiting” the node and denoted with “D”), traversing to the left child node (denoted with “L”), and traversing to the right child node (denoted with “R”).
-This process can be easily described through recursion. Based on the above definition there are 6 possibilities:
-
-1. LDR: Process left subtree, process the current node data and then process right subtree
-2. LRD: Process left subtree, process right subtree and then process the current node data
-3. DLR: Process the current node data, process left subtree and then process right subtree
-4. DRL: Process the current node data, process right subtree and then process left subtree
-5. RDL: Process right subtree, process the current node data and then process left subtree
-6. RLD: Process right subtree, process left subtree and then process the current node data
-
-Classifying the Traversals
-
-The sequence in which these entities (nodes) are processed defines a particular traversal method.
-The classification is based on the order in which current node is processed.
-That means, if we are classifying based on current node (D) and if D comes in the middle then it does not matter whether L is on left side of D or R is on left side of D. Similarly, it does not matter whether L is
-on right side of D or R is on right side of D.
-Due to this, the total 6 possibilities are reduced to 3 and these are:
-
-- Preorder (DLR) Traversal
-- Inorder (LDR) Traversal
-- Postorder (LRD) Traversal
-
-There is another traversal method which does not depend on the above orders and it is:
-
-- Level Order Traversal: This method is inspired from Breadth First Traversal (BFS of Graph algorithms).
-
-## Generic Trees (N-ary Trees)
-## Red-Black Trees
-## AVL Trees
-An AVL (Adelson-Velskii and Landis) tree is a binary search tree with a *balance* condition.
-The balance condition must be easy to maintain, and it ensures that the depth of the tree is  $O(\log{n})$.
-The simplest idea is to require that the left and right subtrees have the same height.
-
-An AVL tree is identical to a binary search tree, except that for every node in the tree, the height of the left and right subtrees can differ by at most 1.
-(The height of an empty tree is defined to be -1.)
-
-In below figure the tree on the left is an AVL tree, but the tree on the right is not.
+AVL 树是最早的自平衡二叉搜索树：任意节点左右子树高度差（平衡因子）至多为 1，空树高度定义为 -1。高度限制保证树高为 $O(\log n)$，从而查找、插入、删除最坏都为 $O(\log n)$。
 
 ![AVL Tree](../img/AVL-Tree.png)
 
-### Single Rotation
-### Double Rotation
-## Splay Trees
-We now describe a relatively simple data structure, known as a  *splay tree* , that guarantees that any *m* consecutive tree operations take at most  $O(m\log{n})$ time.
+插入 / 删除破坏平衡时，从失衡节点到根依次调整，每次通过**单旋转**（LL、RR）或**双旋转**（LR、RL）恢复平衡，旋转次数至多为 $O(1)$ 次（删除可能需要沿路径多次旋转，但总时间仍为 $O(\log n)$）。AVL 树平衡严格、查找快，但插入删除的旋转维护成本高于红黑树；详见 [Red-Black-Tree](/docs/CS/Algorithms/tree/Red-Black-Tree.md) 的对比。
 
-Although this guarantee does not preclude the possibility that any *single* operation might take  $O(n)$ time,
-and thus the bound is not as strong as an  $O(\log{n})$ worst-case bound per operation,
-the net effect is the same: There are no bad input sequences.
-Generally, when a sequence of *m* operations has total worst-case running time of  $O(mf(n))$, we say that the *amortized* running time is  *O* ( *f* ( *n* )).
-Thus, a splay tree has  $O(\log{n})$ amortized cost per operation. Over a long sequence of operations, some may take more, some less.
+### Splay Trees
 
-Splay trees are based on the fact that the  $O(n)$ worst-case time per operation for binary search trees is not bad, as long at it occurs relatively infrequently.
-Any one access, even if it takes  $O(n)$, is still likely to be extremely fast.
-The problem with binary search trees is that it is possible, and not uncommon, for a whole sequence of bad accesses to take place.
-The cumulative running time then becomes noticeable.
-A search tree data structure with  $O(n)$ worst-case time, but a *guarantee* of at most  $O(m\log{n})$ for any *m* consecutive operations, is certainly satisfactory, because there are no bad sequences.
+伸展树（splay tree）不维护高度或平衡信息，而是在每次访问节点后，通过一系列旋转把该节点**伸展到根**。它不保证单次操作 $O(\log n)$（最坏可达 $O(n)$），但保证任意连续 $m$ 次操作的总最坏时间为 $O(m\log n)$，即**均摊**每次 $O(\log n)$。
 
-If any particular operation is allowed to have an  $O(n)$ worst-case time bound, and we still want an  $O(\log{n})$ amortized time bound, then it is clear that **whenever a node is accessed, it must be moved**.
-Otherwise, once we find a deep node, we could keep performing *finds* on it.
-If the node does not change location, and each access costs  $O(n)$, then a sequence of *m* accesses will cost $O(M*N)$.
-
-The basic idea of the splay tree is that after a node is accessed, it is pushed to the root by a series of AVL tree rotations.
-Notice that if a node is deep, there are many nodes on the path that are also relatively deep, and by restructuring we can make future accesses cheaper on all these nodes.
-Thus, if the node is unduly deep, then we want this restructuring to have the side effect of balancing the tree (to some extent).
-Besides giving a good time bound in theory, this method is likely to have practical utility, because in many applications when a node is accessed, it is likely to be accessed again in the near future.
-Studies have shown that this happens much more often than one would expect.
-Splay trees also do not require the maintenance of height or balance information, thus saving space and simplifying the code to some extent (especially when careful implementations are written).
-
-### Traversals
-In a level-order traveresal, all nodes at depth d are processed before any node at depth d + 1.
-Level-order traversal differs from the other traversals in that it is not done recursively; a queue is used, instead of the implied stack of recursion.
+核心操作：`zig`（父节点为根时单旋转）、`zig-zig`（同向双旋转）、`zig-zag`（异向双旋转）。伸展树具有动态局部性（访问过的节点更靠近根），适合访问模式有热点的场景；缺点是单次延迟不可控，且不维护平衡信息但需要父指针。
 
 ## B-Trees
-As previously mentioned, unbalanced trees have a worst-case complexity of O(N). Balanced trees give us an average O(log2 N). At the same time, due to low fanout (fanout is the maximum allowed number of children per node), we have to perform balancing, relocate nodes, and update pointers rather frequently. Increased maintenance costs make BSTs impractical as on-disk data structures.
 
-If we wanted to maintain a BST on disk, we’d face several problems. One problem is locality: since elements are added in random order, there’s no guarantee that a newly created node is written close to its parent, which means that node child pointers may span across several disk pages. We can improve the situation to a certain extent by modifying the tree layout and using paged binary trees.
+当数据存放在磁盘上，二叉搜索树的低扇出（每个节点最多 2 个孩子）会导致树高为 $O(\log_2 N)$，每次查找需要 $O(\log_2 N)$ 次磁盘寻道（一次寻道远慢于一次内存比较）。B 树面向磁盘设计，核心性质是**高扇出、低高度**：
 
-Another problem, closely related to the cost of following child pointers, is tree height. Since binary trees have a fanout of just two, height is a binary logarithm of the number of the elements in the tree, and we have to perform $O(log2 N)$ seeks to locate the searched element and, subsequently, perform the same number of disk transfers. 2-3-Trees and other low-fanout trees have a similar limitation: while they are useful as in-memory data structures, small node size makes them impractical for external storage.
+- 每个节点可存储多个有序键与多个孩子（扇出为 $M$），树高降为 $O(\log_M N)$；
+- 节点大小通常与磁盘页 / 文件系统块对齐，一次 I/O 读入整个节点，充分利用局部性；
+- 节点分裂与合并维持平衡：插入溢出时分裂，删除下溢时向兄弟借键或合并。
 
-A naive on-disk BST implementation would require as many disk seeks as comparisons, since there’s no built-in concept of locality. 
-This sets us on a course to look for a data structure that would exhibit this property.
-
-Considering these factors, a version of the tree that would be better suited for disk implementation has to exhibit the following properties:
-
-- *High fanout* to improve locality of the neighboring keys.
-- *Low height* to reduce the number of seeks during traversal.
-
-> [!TIP]
-> Fanout and height are inversely correlated: the higher the fanout, the lower the height. If fanout is high, each node can hold more children, reducing the number of nodes and, subsequently, reducing height.
-
-B-Trees build upon the foundation of balanced search trees and are different in that they have higher fanout (have more child nodes) and smaller height.
-
-In most of the literature, binary tree nodes are drawn as circles. Since each node is responsible just for one key and splits the range into two parts, this level of detail is sufficient and intuitive. At the same time, B-Tree nodes are often drawn as rectangles, and pointer blocks are also shown explicitly to highlight the relationship between child nodes and separator keys. 
-Figure 7 shows binary tree, 2-3-Tree, and B-Tree nodes side by side, which helps to understand the similarities and differences between them.
-
-
-
-
-
-<div style="text-align: center;">
+2-3 树、2-3-4 树是 B 树与 B+ 树的特例；B+ 树把数据全部放在叶子并用链表相连，是数据库索引与文件系统目录的标准结构。B 树的详细规则、分裂合并与 B+ 树差异见 [B-tree](/docs/CS/Algorithms/tree/B-tree.md)，变体见 [B_Link_Tree](/docs/CS/Algorithms/tree/B_Link_Tree.md)。
 
 ![Binary tree, 2-3-Tree, and B-Tree nodes side by side](../img/B-Tree.png)
 
-</div>
-
-<p style="text-align: center;">
-Fig.7. Binary tree, 2-3-Tree, and B-Tree nodes side by side.
-</p>
-
-
 ## LSM-Trees
-The [LSM-tree](/docs/CS/Algorithms/tree/LSM.md) uses an algorithm that defers and batches index changes, migrating the changes out to disk in a particularly efficient way reminiscent of merge sort.
+
+LSM 树（Log-Structured Merge Tree）把随机写先写入内存的有序表（MemTable）与顺序日志（WAL），再批量刷成不可变的磁盘有序文件（SSTable），后台按 LSM 策略合并，把随机磁盘写转化为顺序写，适合写密集型存储引擎（LevelDB、RocksDB、Cassandra 等）。详见 [LSM-Tree](/docs/CS/Algorithms/tree/LSM.md)。
+
+## Reading Map
+
+- **二叉树基础与遍历**：[Binary-Tree](/docs/CS/Algorithms/tree/Binary-Tree.md)
+- **平衡二叉搜索树**：[Red-Black-Tree](/docs/CS/Algorithms/tree/Red-Black-Tree.md)
+- **磁盘索引树**：[B-tree](/docs/CS/Algorithms/tree/B-tree.md)、[B_Link_Tree](/docs/CS/Algorithms/tree/B_Link_Tree.md)
+- **前缀树与压缩**：[Trie](/docs/CS/Algorithms/tree/Trie.md)、[Radix](/docs/CS/Algorithms/tree/Radix.md)
+- **字符串与编码专用树**：[Suffix_Tree](/docs/CS/Algorithms/tree/Suffix_Tree.md)、[Huffman-Tree](/docs/CS/Algorithms/tree/Huffman-Tree.md)
+- **区间查询**：[Segment-Tree](/docs/CS/Algorithms/tree/Segment-Tree.md)
+- **集合合并**：[Disjoint_Set](/docs/CS/Algorithms/tree/Disjoint_Set.md)
+- **写优化存储**：[LSM](/docs/CS/Algorithms/tree/LSM.md)
 
 ## Summary
-We have seen uses of trees in operating systems, compiler design, and searching.
-Expression trees are a small example of a more general structure known as a parse tree, which is a central data structure in compiler design.
-Parse trees are not binary, but are relatively simple extensions of expression trees (although the algorithms to build them are not quite so simple).
 
-Search trees are of great importance in algorithm design.
-They support almost all the useful operations, and the logarithmic average cost is very small.
-The problem with search trees is that their performance depends heavily on the input being random.
-If this is not the case, the running time increases significantly, to the point where search trees become expensive linked lists.
-
-We saw several ways to deal with this problem.
-AVL trees work by insisting that all nodes' left and right subtrees differ in heights by at most one.
-This ensures that the tree cannot get too deep.
-The operations that do not change the tree, as insertion does, can all use the standard binary search tree code.
-Operations that change the tree must restore the tree. This can be somewhat complicated, especially in the case of deletion.
-We showed how to restore the tree after insertions in O(log n) time.
-
-We also examined the splay tree.
-Nodes in splay trees can get arbitrarily deep, but after every access the tree is adjusted in a somewhat mysterious manner.
-The net effect is that any sequence of m operations takes O(m log n) time, which is the same as a balanced tree would take.
-
-B-trees are balanced m-way (as opposed to 2-way or binary) trees, which are well suited for disks; a special case is the 2-3 tree, which is another common method of implementing balanced search trees.
-
-In practice, the running time of all the balanced tree schemes is worse (by a constant factor) than the simple binary search tree,
-but this is generally acceptable in view of the protection being given against easily obtained worst-case input.
-
-> [!NOTE]
->
-> A final note: By inserting elements into a search tree and then performing an inorder traversal, we obtain the elements in sorted order.
-> This gives an $O(n\log{n})$ algorithm to sort, which is a worst-case bound if any sophisticated search tree is used.
+树贯穿操作系统（目录树、进程树）、编译器（语法树、表达式树）、数据库（B+ 树、LSM 树）与网络（路由前缀树）。普通二叉搜索树的性能依赖输入分布，平衡树通过 AVL / 红黑 / 伸展等机制把最坏或均摊代价控制在 $O(\log n)$；磁盘场景用 B 树提高扇出、降低 I/O 次数；按顺序插入搜索树再中序遍历，也是一个最坏 $O(n\log n)$ 的排序方法。
 
 ## Links
 
@@ -442,9 +197,6 @@ but this is generally acceptable in view of the protection being given against e
 - [Red-Black Tree](/docs/CS/Algorithms/tree/Red-Black-Tree.md)
 - [B-tree](/docs/CS/Algorithms/tree/B-tree.md)
 - [Trie](/docs/CS/Algorithms/tree/Trie.md)
-- [Suffix Tree](/docs/CS/Algorithms/tree/Suffix_Tree.md)
-- [Huffman Tree](/docs/CS/Algorithms/tree/Huffman-Tree.md)
-- [Segment Tree](/docs/CS/Algorithms/tree/Segment-Tree.md)
 - [LSM Tree](/docs/CS/Algorithms/tree/LSM.md)
 
 ## References
@@ -452,3 +204,4 @@ but this is generally acceptable in view of the protection being given against e
 1. [树的基本概念 - OI Wiki](https://oi-wiki.org/graph/tree-basic/)
 2. [AVL 树 - OI Wiki](https://oi-wiki.org/ds/avl/)
 3. [Splay 树 - OI Wiki](https://oi-wiki.org/ds/splay/)
+4. Cormen, T. H. et al. *Introduction to Algorithms* (3rd ed.), Ch. 10, 12, 13, 18.

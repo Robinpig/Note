@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="75" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">符号生命周期与维护：谁减计数、什么时候清死项、ServiceThread 怎么排活</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">类卸载释放持有者引用 → refcount 归零 → 节点标死但内存还在；grow / clean / 插入撞车时才真正 FreeHeap</text>
+  <rect x="60" y="112" width="1000" height="220" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">从持有者到 FreeHeap</text>
+  <rect x="84" y="154" width="210" height="108" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="189.0" y="183.312" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">持有者释放</text>
+  <text x="189.0" y="202.312" font-size="9.2" fill="#33424F" text-anchor="middle">Klass::_name</text>
+  <text x="189.0" y="216.512" font-size="9.2" fill="#33424F" text-anchor="middle">ConstantPool UTF8 项</text>
+  <text x="189.0" y="230.71200000000002" font-size="9.2" fill="#33424F" text-anchor="middle">ModuleEntry / PackageEntry</text>
+  <text x="189.0" y="244.912" font-size="9.2" fill="#33424F" text-anchor="middle">LoaderConstraintTable</text>
+  <path d="M298 208 H 332" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="336" y="154" width="180" height="108" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="426.0" y="190.412" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">refcount == 0</text>
+  <text x="426.0" y="209.412" font-size="9.2" fill="#33424F" text-anchor="middle">标死但节点仍在</text>
+  <text x="426.0" y="223.612" font-size="9.2" fill="#33424F" text-anchor="middle">不可 revive</text>
+  <text x="426.0" y="237.812" font-size="9.2" fill="#33424F" text-anchor="middle">表桶不计数</text>
+  <path d="M520 208 H 554" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="558" y="154" width="480" height="108" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="798.0" y="183.312" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">真正回收的四个时机</text>
+  <text x="798.0" y="202.312" font-size="9.2" fill="#33424F" text-anchor="middle">① 插入 CAS 撞重：free_node → FreeHeap 立刻</text>
+  <text x="798.0" y="216.512" font-size="9.2" fill="#33424F" text-anchor="middle">② 快速插入 internal_insert_get → delete_in_bucket</text>
+  <text x="798.0" y="230.71200000000002" font-size="9.2" fill="#33424F" text-anchor="middle">③ ServiceThread clean_dead_entries：BulkDeleteTask 分批</text>
+  <text x="798.0" y="244.912" font-size="9.2" fill="#33424F" text-anchor="middle">④ grow / unzip_bucket：重算 hash 发现 dead_hash 丢弃节点</text>
+  <rect x="60" y="352" width="1000" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="382" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">ServiceThread 维护调度</text>
+  <rect x="84" y="394" width="250" height="84" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="209.0" y="418.584" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">触发：trigger_cleanup</text>
+  <text x="209.0" y="437.584" font-size="9.0" fill="#33424F" text-anchor="middle">lookup/add 返回 rehash hint</text>
+  <text x="209.0" y="451.584" font-size="9.0" fill="#33424F" text-anchor="middle">mark_has_items_to_clean</text>
+  <text x="209.0" y="465.584" font-size="9.0" fill="#33424F" text-anchor="middle">类卸载 do_unloading 无条件触发</text>
+  <path d="M338 436 H 370" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="374" y="394" width="250" height="84" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="499.0" y="418.584" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">ServiceThread 轮询</text>
+  <text x="499.0" y="437.584" font-size="9.0" fill="#33424F" text-anchor="middle">Service_lock-&gt;notify_all</text>
+  <text x="499.0" y="451.584" font-size="9.0" fill="#33424F" text-anchor="middle">算术或聚合工作条件</text>
+  <text x="499.0" y="465.584" font-size="9.0" fill="#33424F" text-anchor="middle">ServiceThreadCleanupInterval 兜底 1000ms</text>
+  <path d="M628 436 H 660" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="664" y="394" width="372" height="84" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="850.0" y="411.584" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">do_concurrent_work 优先级</text>
+  <text x="850.0" y="430.584" font-size="9.0" fill="#33424F" text-anchor="middle">rehash &gt; grow &gt; clean</text>
+  <text x="850.0" y="444.584" font-size="9.0" fill="#33424F" text-anchor="middle">rehash 要进安全点，其余并发</text>
+  <text x="850.0" y="458.584" font-size="9.0" fill="#33424F" text-anchor="middle">grow 顺便丢死项，优先于纯清理</text>
+  <text x="850.0" y="472.584" font-size="9.0" fill="#33424F" text-anchor="middle">每片 pause() 让出 _thread_in_Java</text>
+  <text x="84" y="520" font-size="11.1" fill="#33424F" text-anchor="start">• maybe_rehash_table：能 grow 先 grow；已 rehash 过仍长链 → 打 warning 放弃，不反复进安全点。</text>
+  <text x="84" y="548" font-size="11.1" fill="#33424F" text-anchor="start">• VM_RehashSymbolTable.rehash_table()：在 safepoint 用当前桶数建新表，开启 _alt_hash，rehash_nodes_to 搬迁后 delete 旧表。</text>
+  <text x="84" y="576" font-size="11.1" fill="#33424F" text-anchor="start">• clean_dead_entries 锁序：先 SuspendMark（NativeHeapTrimmer）再 BulkDeleteTask::prepare 拿 ConcurrentHashTableResize_lock，否则死锁。</text>
+  <rect x="60" y="616" width="1000" height="170" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="646" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">诊断与观测</text>
+  <text x="84" y="656" font-size="11.2" fill="#33424F" text-anchor="start">• jcmd &lt;pid&gt; VM.symboltable：看桶数 / 条目数 / footprint / Average &amp; Maximum bucket size；带上 -verbose=true 全量清单。</text>
+  <text x="84" y="714" font-size="11.2" fill="#33424F" text-anchor="start">• 泄漏特征：refcount 长期为 1 且类名像动态生成（$$Lambda$ / GroovyClassLoader）→ 类加载器泄漏牵连符号空间。</text>
+  <text x="84" y="742" font-size="11.2" fill="#33424F" text-anchor="start">• 桶平均正常但最大上百 → 哈希退化；-Xlog:symboltable,perf 与 -XX:+PrintSymbolTableStatistics 可做长期观测。</text>
+  <text x="84" y="744" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="600">• 健康判据：Percent removed 随类卸载波动；长期贴 0 说明根本没东西在死（drain 或泄漏）。</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

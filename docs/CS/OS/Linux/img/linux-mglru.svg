@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="731" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">MGLRU：用代（generation）+ 层（tier）代替 active/inactive 链表</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜冷热判定靠批量走查页表 accessed 位；最多 4 代 × 4 层，驱逐从最老代开始，代内懒排序</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 滑动窗口：min_seq / max_seq</text>
+<text x="52" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">lruvec → struct lru_gen_folio</text>
+<text x="52" y="181.6" font-size="13.4" fill="#1E2A35" text-anchor="start">  max_seq：最年轻代，新 fault 页入此代</text>
+<text x="52" y="203.2" font-size="13.4" fill="#1E2A35" text-anchor="start">  min_seq[ANON_AND_FILE]：最老代，驱逐起点</text>
+<text x="52" y="224.8" font-size="13.4" fill="#1E2A35" text-anchor="start">  MAX_NR_GENS = 4，MIN_NR_GENS = 2</text>
+<text x="52" y="246.4" font-size="13.4" fill="#1E2A35" text-anchor="start">  seq % MAX_NR_GENS 才是链表下标</text>
+<text x="52" y="268" font-size="13.4" fill="#1E2A35" text-anchor="start">  folios[gen][anon/file][zone] 链表</text>
+<text x="52" y="289.6" font-size="13.4" fill="#1E2A35" text-anchor="start">  页数 nr_pages[gen][type][zone]</text>
+<text x="52" y="311.2" font-size="13.4" fill="#1E2A35" text-anchor="start">最少两代 → 二次机会：accessed 先清，</text>
+<text x="52" y="332.8" font-size="13.4" fill="#1E2A35" text-anchor="start">  再观察一轮仍为 0 才能驱逐</text>
+<text x="52" y="354.4" font-size="13.4" fill="#1E2A35" text-anchor="start">最年轻 2 代兼容映射为 vmstat 的 active；</text>
+<text x="52" y="376" font-size="13.4" fill="#1E2A35" text-anchor="start">  min_seq 对匿名/文件分开，swap 不足时</text>
+<text x="52" y="397.6" font-size="13.4" fill="#1E2A35" text-anchor="start">  文件代可单独前进，把匿名页甩在后面</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② aging：走页表，不搬链表</text>
+<text x="436" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">lru_gen_age_node → walk_mm 批量扫页表：</text>
+<text x="436" y="181.2" font-size="13.4" fill="#1E2A35" text-anchor="start">  读 PTE/PMD/PUD 的 accessed 位</text>
+<text x="436" y="202.4" font-size="13.4" fill="#1E2A35" text-anchor="start">  置过 → folio_inc_gen() 提升到更年轻代</text>
+<text x="436" y="223.6" font-size="13.4" fill="#1E2A35" text-anchor="start">  随后清 accessed 位（bit 0x2 / 0x4 控制）</text>
+<text x="436" y="244.8" font-size="13.4" fill="#1E2A35" text-anchor="start">  （必须清叶 PTE 与非叶 PMD/PUD）</text>
+<text x="436" y="266" font-size="13.4" fill="#1E2A35" text-anchor="start">folio_inc_gen()：对 folio-&gt;flags 上</text>
+<text x="436" y="287.2" font-size="13.4" fill="#1E2A35" text-anchor="start">  LRU_GEN 编号做 cmpxchg，无锁提升</text>
+<text x="436" y="308.4" font-size="13.4" fill="#1E2A35" text-anchor="start">lru_gen_mm_walk 记录扫描进度；</text>
+<text x="436" y="329.6" font-size="13.4" fill="#1E2A35" text-anchor="start">  Bloom filter 快速跳过未出现在页表的页</text>
+<text x="436" y="350.8" font-size="13.4" fill="#1E2A35" text-anchor="start">should_run_aging() 懒惰判断：</text>
+<text x="436" y="372" font-size="13.4" fill="#1E2A35" text-anchor="start">  维持 MIN_NR_GENS+1 代、分布均匀时</text>
+<text x="436" y="393.2" font-size="13.4" fill="#1E2A35" text-anchor="start">  尽量不扫，降低页表走查开销</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ eviction：从最老代取页</text>
+<text x="820" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">lru_gen_shrink_lruvec()</text>
+<text x="820" y="181.2" font-size="13.4" fill="#1E2A35" text-anchor="start">  → try_to_shrink_lruvec()</text>
+<text x="820" y="202.4" font-size="13.4" fill="#1E2A35" text-anchor="start">    → evict_folios()</text>
+<text x="820" y="223.6" font-size="13.4" fill="#1E2A35" text-anchor="start">取 min_seq 指向的最老代</text>
+<text x="820" y="244.8" font-size="13.4" fill="#1E2A35" text-anchor="start">代内链表懒排序（只在驱逐时整理）</text>
+<text x="820" y="266" font-size="13.4" fill="#1E2A35" text-anchor="start">逐页按传统判定处置：</text>
+<text x="820" y="287.2" font-size="13.4" fill="#1E2A35" text-anchor="start">  干净文件页 → 直接释放</text>
+<text x="820" y="308.4" font-size="13.4" fill="#1E2A35" text-anchor="start">  脏页 → 先回写</text>
+<text x="820" y="329.6" font-size="13.4" fill="#1E2A35" text-anchor="start">  匿名页 → swap/zswap 换出</text>
+<text x="820" y="350.8" font-size="13.4" fill="#1E2A35" text-anchor="start">驱逐完一代 → min_seq++</text>
+<text x="820" y="372" font-size="13.4" fill="#1E2A35" text-anchor="start">迁移/隔离时 lru_gen_del_folio 摘链，</text>
+<text x="820" y="393.2" font-size="13.4" fill="#1E2A35" text-anchor="start">  之后 lru_gen_add_folio 按当前代重挂</text>
+<text x="820" y="414.4" font-size="13.4" fill="#1E2A35" text-anchor="start">refault 反馈：avg_refaulted/avg_total</text>
+<text x="820" y="435.6" font-size="13.4" fill="#1E2A35" text-anchor="start">  指数移动平均，评估是否误伤工作集</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">层（tier）、接口与取舍</text>
+<text x="54" y="606" font-size="14.6" fill="#1E2A35" text-anchor="start">• tier：每代内按 fd 访问次数分 4 层，第 order_base_2(N) 层；跨层只改 folio-&gt;flags 位，不拿 LRU lock，buffered IO 热路径几乎零成本</text>
+<text x="54" y="634" font-size="14.6" fill="#1E2A35" text-anchor="start">• 控制：/sys/kernel/mm/lru_gen/enabled 位掩码（0x1 主开关 / 0x2 清叶 PTE / 0x4 清 PMD/PUD）；min_ttl_ms 保护工作集 N 毫秒内不被驱逐</text>
+<text x="54" y="662" font-size="14.6" fill="#1E2A35" text-anchor="start">• 编译：CONFIG_LRU_GEN + CONFIG_LRU_GEN_ENABLED；未启用或不支持的位会被忽略；/proc/vmstat 的 refault 字段评估回收是否误伤</text>
+<text x="54" y="690" font-size="14.6" fill="#1E2A35" text-anchor="start">• 与传统 LRU：传统 active/inactive 两态 + LRU lock 搬链表；MGLRU 4 代 × 4 层 + 批量页表扫描 + 原子位操作，大内存下扫描更省</text>
+<text x="54" y="718" font-size="14.4" fill="#3E4C59" text-anchor="start">• 与 DAMON：MGLRU 只改回收顺序不主动回收；DAMON 采样区域并可用 DAMOS 施加动作；两者都读 accessed 位，清位开关会互相影响采样</text>
+</svg>

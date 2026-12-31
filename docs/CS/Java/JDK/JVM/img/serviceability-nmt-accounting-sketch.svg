@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="93" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">NMT：给每笔 malloc / mmap 打 tag 的账本，以及它看不到的盲区</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">它不是剖析器而是记账器；summary 只按 tag，detail 按调用点额外抓栈建账</text>
+  <rect x="60" y="112" width="490" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">级别与命令</text>
+  <rect x="84" y="152" width="206" height="72" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="187.0" y="170.584" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">off / summary / detail</text>
+  <text x="187.0" y="189.584" font-size="9.0" fill="#33424F" text-anchor="middle">off 默认（debug 默认 summary）</text>
+  <text x="187.0" y="203.584" font-size="9.0" fill="#33424F" text-anchor="middle">summary 按 tag 记账</text>
+  <text x="187.0" y="217.584" font-size="9.0" fill="#33424F" text-anchor="middle">detail 每次分配抓 native 栈</text>
+  <rect x="330" y="152" width="200" height="72" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="430.0" y="170.584" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">自动降级</text>
+  <text x="430.0" y="189.584" font-size="9.0" fill="#33424F" text-anchor="middle">内存吃紧时 detail → summary</text>
+  <text x="430.0" y="203.584" font-size="9.0" fill="#33424F" text-anchor="middle">nmt 标签 warning</text>
+  <text x="430.0" y="217.584" font-size="9.0" fill="#33424F" text-anchor="middle">查第二次不可用=危险信号</text>
+  <text x="84" y="256" font-size="11.0" fill="#16232E" text-anchor="start" font-weight="600">VM.native_memory 命名选项（互斥，最多一个）：</text>
+  <text x="84" y="282" font-size="10.6" fill="#33424F" text-anchor="start">summary | detail | baseline | summary.diff | detail.diff | statistics | scale=KB|MB|GB</text>
+  <text x="84" y="308" font-size="10.6" fill="#33424F" text-anchor="start">位置参数会被拒；查询被 MemTracker::query_lock 串行化，高频轮询会排队。</text>
+  <text x="84" y="338" font-size="10.7" fill="#8A5A1E" text-anchor="start" font-weight="600">baseline 与 diff 级别必须一致：summary baseline 不能配 detail.diff。</text>
+  <rect x="570" y="112" width="490" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">常用 tag（memTag.hpp）</text>
+  <text x="594" y="152" font-size="9.2" fill="#16232E" text-anchor="start" font-weight="600">Java Heap</text>
+  <text x="760" y="152" font-size="9.0" fill="#33424F" text-anchor="start">堆预留/提交</text>
+  <text x="594" y="171" font-size="9.2" fill="#16232E" text-anchor="start" font-weight="600">Class</text>
+  <text x="760" y="171" font-size="9.0" fill="#33424F" text-anchor="start">类元数据 native 结构</text>
+  <text x="594" y="190" font-size="9.2" fill="#16232E" text-anchor="start" font-weight="600">Thread / Thread Stack</text>
+  <text x="760" y="190" font-size="9.0" fill="#33424F" text-anchor="start">线程对象与线程栈分开算</text>
+  <text x="594" y="209" font-size="9.2" fill="#16232E" text-anchor="start" font-weight="600">Code</text>
+  <text x="760" y="209" font-size="9.0" fill="#33424F" text-anchor="start">CodeCache 与生成代码</text>
+  <text x="594" y="228" font-size="9.2" fill="#16232E" text-anchor="start" font-weight="600">GC / GCCardSet</text>
+  <text x="760" y="228" font-size="9.0" fill="#33424F" text-anchor="start">GC 数据结构与 G1 卡表</text>
+  <text x="594" y="247" font-size="9.2" fill="#16232E" text-anchor="start" font-weight="600">Compiler</text>
+  <text x="760" y="247" font-size="9.0" fill="#33424F" text-anchor="start">JIT 编译期临时分配</text>
+  <text x="594" y="266" font-size="9.2" fill="#16232E" text-anchor="start" font-weight="600">Internal / Other</text>
+  <text x="760" y="266" font-size="9.0" fill="#33424F" text-anchor="start">VM 无主分配 / 非 VM 使用</text>
+  <text x="594" y="285" font-size="9.2" fill="#16232E" text-anchor="start" font-weight="600">Symbol / NMT</text>
+  <text x="760" y="285" font-size="9.0" fill="#33424F" text-anchor="start">符号表 / NMT 自身开销</text>
+  <text x="594" y="304" font-size="9.2" fill="#16232E" text-anchor="start" font-weight="600">Metaspace</text>
+  <text x="760" y="304" font-size="9.0" fill="#33424F" text-anchor="start">Metaspace 与 class space</text>
+  <text x="594" y="323" font-size="9.2" fill="#16232E" text-anchor="start" font-weight="600">Synchronization / Logging</text>
+  <text x="760" y="323" font-size="9.0" fill="#33424F" text-anchor="start">锁 monitor / 日志子系统</text>
+  <rect x="60" y="382" width="1000" height="220" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="412" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">三类容易混的口径</text>
+  <text x="84" y="424" font-size="11.0" fill="#33424F" text-anchor="start">• 没有 Standard tag：分类合计与全量合计之差落进 Internal / Other，不要把 Internal 当成标准库。</text>
+  <text x="84" y="452" font-size="11.0" fill="#33424F" text-anchor="start">• Class 与 Metaspace 口径不同且互相包含，不能相加；看 Metaspace 内部走 VM.metaspace show-loaders=true。</text>
+  <text x="84" y="480" font-size="11.0" fill="#33424F" text-anchor="start">• NMT 只记 reserved / committed，不记 RSS，也不区分脏页；NMT 与 RSS 对不上是常态。</text>
+  <text x="84" y="508" font-size="11.0" fill="#33424F" text-anchor="start">• NMT 自身账记在 NMT tag；statistics 的哈希冲突与丢弃计数用来判断是否开爆。</text>
+  <text x="84" y="536" font-size="11.0" fill="#8A5A1E" text-anchor="start" font-weight="600">• MallocLimit（DIAGNOSTIC，需 UnlockDiagnosticVMOptions）：依赖 NMT summary/detail，给 tag 设上限。</text>
+  <text x="84" y="566" font-size="10.6" fill="#33424F" text-anchor="start">语法：-XX:MallocLimit=compiler:200m:oom,code:100m；动作 fatal（默认，分配点 fatal）或 oom（模拟 native OOM）。</text>
+  <rect x="60" y="622" width="1000" height="168" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="652" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">盲区：NMT 说没涨 ≠ native 没涨</text>
+  <text x="84" y="664" font-size="11.0" fill="#33424F" text-anchor="start">• 只统计打了点的路径：libc 内部、dlopen 的第三方库自己 malloc、JVM 外的映射都不在账上。</text>
+  <text x="84" y="692" font-size="11.0" fill="#33424F" text-anchor="start">• 绕过 VirtualMemory 封装的原始 mmap 不进账；MallocLimit 超限返回 nullptr 的路径不计入当前分类。</text>
+  <text x="84" y="720" font-size="11.0" fill="#33424F" text-anchor="start">• 标准收尾：System.map / System.dump_map 对照进程级映射；Linux 另可 System.trim_native_heap（malloc_trim）与 native_heap_info。</text>
+  <text x="84" y="752" font-size="10.8" fill="#4E5D69" text-anchor="start">• 注意 System.trim_native_heap 与 native_heap_info 是 Linux 专属。</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

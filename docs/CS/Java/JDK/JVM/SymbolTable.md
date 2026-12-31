@@ -25,6 +25,20 @@ bool ConstantPool::klass_name_at_matches(const InstanceKlass* k, int cp_index) {
 
 本篇讲**符号本体 + 符号表结构 + 并发维护与回收**；`String.intern()` 的 Java 侧语义只在最后一节做结构对比。
 
+## Mental Model
+
+符号体系可以从"身份怎么来、内存怎么放、谁保证它还活着、怎么找、怎么收"五层理解：
+
+| 层 | 机制 | 核心对象 | 一句话结论 |
+| :--- | :--- | :--- | :--- |
+| 1 本体层 | 驻留：同内容只保留唯一 `Symbol*` | `Symbol` / `SymbolTable` | 名字比较退化为指针比较，哈希可缓存 |
+| 2 内存层 | C 堆 malloc、永久 Arena、CDS 归档三来源 | `Symbol` 头部 + 柔性 `_body[]` | 不在 Java 堆，GC 不扫描，NMT 单列 `Symbol` |
+| 3 生命周期层 | 16 位引用计数与 CAS 判活 | `_hash_and_refcount` | 0 死、1..65534 活、0xffff 永久；表桶本身不计数 |
+| 4 查找并发层 | `ConcurrentHashTable` + 共享 compact 表 | `SymbolTableLookup` / `SymbolTableConfig` | 读 wait-free，命中即在临界区内加计数，插入 CAS 重试 |
+| 5 维护层 | ServiceThread 分片任务 + 安全点 rehash | `grow` / `clean_dead_entries` | 优先级 rehash > grow > clean，refcount 归零才可标死 |
+
+一条主线：**类卸载让持有者减计数 → 计数归零标死 → 后续查找/grow/清理顺手把节点从桶里摘掉并 `FreeHeap`**；永久符号和 CDS 归档符号不在正常回收范围内。
+
 ## Version Baseline
 
 > [!NOTE]
@@ -38,6 +52,10 @@ bool ConstantPool::klass_name_at_matches(const InstanceKlass* k, int cp_index) {
 > 详见 [JVM 版本基线](/docs/CS/Java/JDK/JVM/JVM.md?id=version-baseline)。
 
 ## Symbol Layout
+
+![Symbol 驻留与内存布局](./img/symboltable-symbol-layout-sketch.svg)
+
+<p style="text-align: center;">图 1. Symbol 驻留与内存布局：多个常量池的 UTF8 项指向同一个 Symbol*，头部 8 字节把 hash 片段与 refcount 打包在一个 32 位字里，后面跟随柔性字节体。</p>
 
 ### Fields and Immutability
 
@@ -117,6 +135,10 @@ bool Symbol::try_increment_refcount() {
 `decrement_refcount()` 不能简单 `dec`：别的线程可能同时把它升到 `PERM_REFCOUNT`，所以必须 cmpxchg 后重读判断（`oops/symbol.cpp`）。`make_permanent()` 是"粘住"操作，一旦升到 `0xffff` 再也下不来（`oops/symbol.cpp`）。
 
 `TempNewSymbol` 与 `SymbolHandle` 是同一个模板的两个实例化，唯一区别是构造时是否"认领"已有计数（`oops/symbolHandle.hpp`）。`TempNewSymbol` 拿到 `refcount()==1` 的新符号时不会立刻放手，而是塞进 128 槽环形队列延后清理，注释说明原因是"同一串字节往往被连着造出来又扔掉，延后可让它被复用"（`oops/symbolHandle.cpp`）。配套的 `drain_queue()` 有声明有定义，但**在本树 `src/hotspot` 内没有调用点**（该树不含 test 源码）——这条只作"读源码时别被它误导"的提示，不要据此推断 API 被删除。
+
+![引用计数状态机与 TempNewSymbol](./img/symboltable-refcount-protocol-sketch.svg)
+
+<p style="text-align: center;">图 2. 引用计数协议：0 为不可复活的死亡标记，1..65534 为存活，0xffff 为永久；表桶不计数，查找命中时在 equals() 内立刻加一，TempNewSymbol 用 128 槽环形队列延后释放刚建的新符号。</p>
 
 ## Allocation Paths
 
@@ -213,6 +235,10 @@ static OffsetCompactHashtable<
 ```
 
 compact table 的查找是"哈希取模定位桶 + 桶内线性扫"，桶要么是单值要么是 `(hash, value)` 对数组（`classfile/compactHashtable.hpp`）。dump 时每个符号先 `set_permanent()` 再压缩编码指针写入（`classfile/symbolTable.cpp`）。归档桶的平均深度由 `-XX:SharedSymbolTableBucketSize` 控制，默认 4、范围 `2..246`（`cds/cds_globals.hpp`）。整体加速口径见 [Startup_Acceleration](/docs/CS/Java/JDK/JVM/Startup_Acceleration.md)。
+
+![符号分配路径与动态/共享表结构](./img/symboltable-allocation-table-sketch.svg)
+
+<p style="text-align: center;">图 3. 分配与表结构：普通符号走 AllocateHeap，永久符号走 Symbol Arena，CDS dump 走 AOTMetaspace；节点把 Symbol 嵌在哈希表尾部，运行期动态表与静态/动态两张共享 compact 表共同参与查找。</p>
 
 ## Hashing and Lookup
 
@@ -325,6 +351,10 @@ static unsigned int hash_symbol(const char* s, int len, bool useAlt) {
 
 桶状态注释把死锁风险说得很直白（`utilities/concurrentHashTable.hpp`）："You must never busy-spin on trylock() or call lock() without _resize_lock, that would deadlock. Redirect can only be installed by owner and is the final state of a bucket." 链长统计在 `get_node()` 顺手完成（`utilities/concurrentHashTable.inline.hpp`），`internal_get()` 用它产出 hint：`*grow_hint = loops > _grow_hint;`（同文件 `864-881`）。`SymbolTable` 侧把这个出参一律命名为 `rehash_warning`，是同一件事的两种叫法。安全性的最后一环是"死符号不能被读出来复用"，靠 `equals()` 里的 `try_increment_refcount()` 与表操作落在同一临界区内完成。
 
+![查找判活与乐观插入流程](./img/symboltable-lookup-insert-sketch.svg)
+
+<p style="text-align: center;">图 4. 查找与插入：lookup 按 TLS 偏好选择先探共享表还是动态表，equals() 在同一临界区内完成内容比较与 try_increment_refcount；do_add_if_needed 用 insert→get 的乐观循环处理撞车，ClassFileParser 则按 8 个一批走批量路径。</p>
+
 ## Resize Rehash and Cleanup
 
 ### Work Signaling
@@ -433,6 +463,10 @@ void ConstantPool::unreference_symbols() {
 
 `print_histogram()` 里的 `Percent removed = _symbols_removed / _symbols_counted` 正是为这个判断准备的（`classfile/symbolTable.cpp`）：`_symbols_counted` 在每轮 `clean_dead_entries()` 里累加扫描数，`_symbols_removed` 在每次 `item_removed()` 里累加（同文件 `82-83`、`228-231`）。健康进程的百分比应随卸载波动，长期贴着 0 说明根本没有东西在死。句柄与 JNI 引用对符号计数的影响见 [Handles](/docs/CS/Java/JDK/JVM/Handles.md)。
 
+![符号生命周期与 ServiceThread 维护调度](./img/symboltable-lifecycle-maintenance-sketch.svg)
+
+<p style="text-align: center;">图 5. 生命周期与维护：类卸载释放持有者引用后 refcount 归零，节点标死但内存仍在；插入撞车、ServiceThread 分片清理、grow 搬运与 rehash 各自在不同时机真正回收，诊断命令用来判断泄漏与哈希退化。</p>
+
 ## Diagnostics
 
 命令名必须从 `SymboltableDCmd::name()` 读，是 **`VM.symboltable`**（`services/diagnosticCommand.hpp`；注册 `services/diagnosticCommand.cpp`；实现 `classfile/symbolTable.cpp`，参数只有一个 `-verbose`，执行时投递 `VM_DumpHashtable::DumpSymbols` 到 VMThread）。
@@ -489,9 +523,9 @@ void ConstantPool::unreference_symbols() {
 
 ## References
 
-- [The Class File Format, JVM Specification SE 21](https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-4.html)
-- [jcmd, JDK 21 Tools Reference](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jcmd.html)
-- [Native Memory Tracking, JDK 21 JVM Tools Guide](https://docs.oracle.com/en/java/javase/21/vm/native-memory-tracking.html)
-- [JVM Tool Interfaces, JDK 21 JVM Tools Guide](https://docs.oracle.com/en/java/javase/21/vm/tools.html)
+- [The Class File Format, JVM Specification SE 25](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-4.html)
+- [jcmd, JDK 25 Tools Reference](https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html)
+- [Native Memory Tracking, JDK 25 JVM Tools Guide](https://docs.oracle.com/en/java/javase/25/vm/native-memory-tracking.html)
+- [JVM Tool Interfaces, JDK 25 JVM Tools Guide](https://docs.oracle.com/en/java/javase/25/vm/tools.html)
 - [JEP 310: Application Class-Data Sharing](https://openjdk.org/jeps/310)
 - [JEP 350: Dynamic CDS Archives](https://openjdk.org/jeps/350)

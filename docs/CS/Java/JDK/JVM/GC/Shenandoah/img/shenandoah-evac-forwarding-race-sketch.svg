@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="503" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">转发 CAS 竞争：两个线程同时搬一个对象，只有一个装得上 forwardee</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">try_update_forwardee 先读 mark：已标记直接返回旧 forwardee；未标记则 cas_set_mark，赢家返回 update，输家返回前一个 mark 解出的 forwardee</text>
+  <rect x="60" y="112" width="1000" height="264" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">时间线：A 与 B 竞争同一个 from-region 对象 p</text>
+  <text x="84" y="156" font-size="9.9" fill="#16232E" text-anchor="start" font-weight="600">对象 p：mark 指向自身/锁状态，尚未转发</text>
+  <text x="84" y="200" font-size="10.4" fill="#2F6B4F" text-anchor="start" font-weight="600">线程 A</text>
+  <rect x="170" y="178" width="240" height="48" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="290.0" y="205.528" font-size="9.8" fill="#16232E" text-anchor="middle" font-weight="600">读 old_mark = p-&gt;mark()</text>
+  <rect x="440" y="178" width="250" height="48" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="565.0" y="205.528" font-size="9.8" fill="#16232E" text-anchor="middle" font-weight="600">分配副本 copyA</text>
+  <rect x="720" y="178" width="300" height="48" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="870.0" y="198.57199999999997" font-size="9.6" fill="#16232E" text-anchor="middle" font-weight="600">cas_set_mark(copyA, old_mark) 成功</text>
+  <text x="870.0" y="217.57199999999997" font-size="8.2" fill="#33424F" text-anchor="middle">赢了：安装 forwardee</text>
+  <text x="84" y="274" font-size="10.4" fill="#8F2D2D" text-anchor="start" font-weight="600">线程 B</text>
+  <rect x="170" y="252" width="240" height="48" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="290.0" y="272.636" font-size="9.8" fill="#16232E" text-anchor="middle" font-weight="600">读 old_mark = p-&gt;mark()</text>
+  <text x="290.0" y="291.636" font-size="8.2" fill="#33424F" text-anchor="middle">（与 A 相同）</text>
+  <rect x="440" y="252" width="250" height="48" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="565.0" y="279.528" font-size="9.8" fill="#16232E" text-anchor="middle" font-weight="600">分配副本 copyB</text>
+  <rect x="720" y="252" width="300" height="48" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="870.0" y="272.572" font-size="9.6" fill="#16232E" text-anchor="middle" font-weight="600">cas_set_mark(copyB, old_mark) 失败</text>
+  <text x="870.0" y="291.572" font-size="8.2" fill="#33424F" text-anchor="middle">返回 prev_mark</text>
+  <text x="84" y="352" font-size="9.8" fill="#33424F" text-anchor="start">两个线程都以同一 old_mark 作为 CAS 期望；CAS 只有一个能成功，失败者拿到 prev_mark（已编码 copyA 指针）→ 返回 copyA。</text>
+  <rect x="60" y="396" width="1000" height="230" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="426" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">失败者怎么处理自己已经分配好的孤儿副本</text>
+  <rect x="84" y="440" width="430" height="96" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="299.0" y="477.928" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">分支 A：副本来自 GCLAB</text>
+  <text x="299.0" y="496.928" font-size="8.6" fill="#33424F" text-anchor="middle">调用 gclab(thread)-&gt;undo_allocation(copy, size)</text>
+  <text x="299.0" y="510.328" font-size="8.6" fill="#33424F" text-anchor="middle">把线程本地分配指针退回，空间重新可用</text>
+  <rect x="540" y="440" width="490" height="96" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="785.0" y="477.928" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">分支 B：副本来自共享内存（非 LAB）</text>
+  <text x="785.0" y="496.928" font-size="8.6" fill="#33424F" text-anchor="middle">调用 fill_with_object(copy, size) 用 filler 覆盖</text>
+  <text x="785.0" y="510.328" font-size="8.6" fill="#33424F" text-anchor="middle">不能留一个「看似普通对象」的孤儿副本</text>
+  <text x="84" y="570" font-size="10.0" fill="#33424F" text-anchor="start">为什么非 LAB 必须 filler？源码注释给出因果：新副本在 TAMS 之后，下一轮标记会视其为存活；若它内部引用的是本轮已搬迁的旧地址，</text>
+  <text x="84" y="596" font-size="10.0" fill="#33424F" text-anchor="start">下一轮扫描到这些未更新引用就会出错。因此必须让它变成 filler，而不是保留成可扫描对象。</text>
+  <rect x="60" y="648" width="1000" height="166" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="678" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">源码里的四种返回</text>
+  <text x="84" y="688" font-size="10.0" fill="#33424F" text-anchor="start">• old_mark 已 marked：直接 cast_to_oop(old_mark.clear_lock_bits().to_pointer()) 返回已有 forwardee，不分配也不 CAS。</text>
+  <text x="84" y="718" font-size="10.0" fill="#33424F" text-anchor="start">• CAS 成功：返回 update（自己的副本）；CAS 失败：返回 prev_mark 解出的 forwardee（赢家的副本）。</text>
+  <text x="84" y="748" font-size="10.0" fill="#16232E" text-anchor="start" font-weight="600">• 所以 try_evacuate_object 的返回值可能是自己的 copy_val，也可能是别人的副本；调用点用 result == copy_val 判断是否赢。</text>
+  <text x="84" y="778" font-size="9.9" fill="#4E5D69" text-anchor="start">• 读图顺序：先看上方两线程时间线，再看下方失败者清理；clear_lock_bits 是因为 mark 里可能带锁位，解指针前要清掉。</text>
+  <text x="34" y="844" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahHeap.cpp / shenandoahGenerationalHeap.cpp 为准。</text>
+</svg>

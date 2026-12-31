@@ -1,60 +1,84 @@
 ## Introduction
 
+有序数组可以通过二分实现 $O(\log n)$ 查找，但插入元素时为保持有序需要移动后续元素，代价 $O(n)$；[链表](/docs/CS/Algorithms/struct/linked-list.md)插入是 $O(1)$，但查找必须顺序遍历，代价 $O(n)$（即使链表有序，也不支持随机访问）。
 
-有序数组的好处是可以通过二分实现O(lgn)的高效查找，然而插入元素时，为了保证有序性，时间复杂度是O(n)的。链表则刚好相反，插入数据是$O(1)$，查找元素则是$O(n)$的。即使链表数据是有序的，查找元素仍然是O(n)的，因为本质上，链表不支持random access
+**跳表（skip list）** 由 William Pugh 于 1989 年提出，是一种概率型有序数据结构：它在有序链表上增加多层「快速通道」，使搜索、插入、删除的**平均**时间复杂度均为 $O(\log n)$，同时保留链表插入方便的优点，且实现比平衡树简单得多。Redis 的有序集合（zset）、LevelDB / RocksDB 的 MemTable 都使用跳表变体。
 
-skiplist，即跳表是由William Pugh在1989年发明的，允许快速查询一个有序连续元素的数据链表，搜索、插入、删除的平均时间复杂度均为O(lgn)
-In computer science, a skip list (or skiplist) is a probabilistic data structure that allows O(logn) average complexity for search as well as O(logn) average complexity for insertion within an ordered sequence of n elements. 
-Thus it can get the best features of a sorted [array](https://en.wikipedia.org/wiki/Array_data_structure) (for searching) while maintaining a [linked list](https://en.wikipedia.org/wiki/Linked_list)-like structure that allows insertion, which is not possible with a static array.
+## Structure
 
+跳表按层构建。第 1 层是普通的有序链表；更高层是下层的「快速通道」——下层的一个元素以固定概率 $p$ 出现在它的上一层（常用 $p=1/2$ 或 $1/4$）。
 
-|   -   |   平均   | 最差情况下 |
-| :----: | :-------: | :--------: |
-| Space |  $O(n)$  | $O(nlogn)$ |
-| Search | $O(logn)$ |   $O(n)$   |
-| Insert | $O(logn)$ |   $O(n)$   |
-| Delete | $O(logn)$ |   $O(n)$   |
+![Fig.1. Skip list](../img/skip-list.png)
 
-A skip list is built in layers.
-The bottom layer 1 is an ordinary ordered [linked list](/docs/CS/Algorithms/struct/linked-list.md).
-Each higher layer acts as an "express lane" for the lists below, where an element in layer 𝑖 appears in layer 𝑖+1 with some fixed probability 𝑝 (two commonly used values for 𝑝 are 1/2 or 1/4).
-On average, each element appears in 1/(1−𝑝) lists, and the tallest element (usually a special head element at the front of the skip list) appears in all the lists. The skip list contains $log_{1/𝑝}⁡n$ (i.e. logarithm base 1/𝑝 of 𝑛) lists.
+- 每层元素在上一层出现的概率独立为 $p$，平均每个元素出现在 $1/(1-p)$ 层中；
+- 包含 $n$ 个元素的跳表期望层数为 $\log_{1/p} n + O(1)$；
+- 表头（head）是特殊节点，出现在所有层中，层数取 `MaxLevel`。
 
-<div style="text-align: center;">
+| 指标 | 平均 | 最坏 |
+| :-- | :-- | :-- |
+| 空间 | $O(n)$ | $O(n\log n)$ |
+| 查找 | $O(\log n)$ | $O(n)$ |
+| 插入 | $O(\log n)$ | $O(n)$ |
+| 删除 | $O(\log n)$ | $O(n)$ |
 
-![Fig.1. Skip ist](../img/skip-list.png)
+> 最坏情况发生在随机晋升极端不均匀时（概率极小）；实际工程接受这种概率性保证，或用确定性平衡结构（红黑树）提供最坏保证。
 
-</div>
+## Search / Insert / Delete
 
-<p style="text-align: center;">
-Figure 1 Skip list
-</p>
+**查找**：从顶层表头出发，沿当前层向右走，直到下一个节点的 key ≥ 目标；若相等则命中，否则回退到当前节点并下降一层，重复直到第 1 层。回溯查找路径可以证明每层期望步数至多 $1/p$，总期望代价 $O(\frac{1}{p}\log_{1/p} n)$，$p$ 为常数时为 $O(\log n)$。
 
-A search for a target element begins at the head element in the top list, and proceeds horizontally until the current element is greater than or equal to the target.
-If the current element is equal to the target, it has been found.
-If the current element is greater than the target, or the search reaches the end of the linked list, the procedure is repeated after returning to the previous element and dropping down vertically to the next lower list.
-The expected number of steps in each linked list is at most 1/𝑝, which can be seen by tracing the search path backwards from the target until reaching an element that appears in the next higher list or reaching the beginning of the current list.
-Therefore, the total *expected* cost of a search is $1/𝑝log_{1/p}n$ which is $O(logn)$, when 𝑝 is a constant.
-By choosing different values of 𝑝, it is possible to trade search costs against storage costs.
+**插入**：先像查找一样找到每层最后一个 key 小于新 key 的节点，记录路径 `update[level]`；随机生成新节点的层数 `level`（例如不断抛硬币，首次反面即停止，上限 `MaxLevel`）；在第 1..level 层把新节点插入到 `update[i]` 之后。
 
-skiplist 相比 balanced trees的优势
+**删除**：查找目标并记录每层前驱 `update[]`，若找到则在各层摘下该节点并释放。
 
-For many applications, skip lists are a more natural representation than trees, also leading to simpler algorithms.
-The simplicity of skip list algorithms makes them easier to implement and provides significant constant factor speed improvements over balanced tree and self-adjusting tree algorithms.
-Skip lists are also very space efficient.
-They can easily be configured to require an average of 1 1/3 pointers per element (or even less) and do not require balance or priority information to be stored with each node.
-建议同时设置一个 MaxLevel
+```java
+int randomLevel() {
+    int level = 1;
+    while (random.nextDouble() < P && level < MAX_LEVEL) level++;
+    return level;
+}
 
-Determining MaxLevel Since we can safely cap levels at L(n), we should choose MaxLevel = L(N) (where N is an upper bound on the number of elements in a skip list).
-If p = 1/2, using MaxLevel = 16 is appropriate for data structures containing up to 216 elements.
+Node[] update = new Node[MAX_LEVEL];
+Node cur = head;
+for (int i = MAX_LEVEL - 1; i >= 0; i--) {
+    while (cur.next[i] != null && cur.next[i].key < key) cur = cur.next[i];
+    update[i] = cur;
+}
+Node found = (cur.next[0] != null && cur.next[0].key == key) ? cur.next[0] : null;
+```
+
+删除与插入对称：找到 `update[]` 后，对每一层判断 `update[i].next[i] == target` 再更新指针（因为目标节点可能没有出现在所有层）。
+
+## MaxLevel
+
+由于层数可以在 $L(n) = \log_{1/p} n$ 处安全截断，通常选 `MaxLevel = L(N)`，其中 $N$ 是元素数量上界。若 $p=1/2$，`MaxLevel = 16` 适合最多 $2^{16}$ 个元素；`MaxLevel = 32` 适合约 40 亿个元素。超过 `MaxLevel` 的随机层被截断到 `MaxLevel`，对查找期望代价影响可忽略。
+
+## Why Skip List
+
+相比平衡树：
+
+- **实现简单**：查找 / 插入 / 删除都是「同一条下降路径 + 指针拼接」，没有旋转、分裂、颜色或平衡因子维护；
+- **常数因子小**：算法短、分支少，实际速度常快于红黑树；并发场景可用更细粒度锁或无锁实现（如 Java `ConcurrentSkipListMap`）；
+- **空间可调**：$p$ 越大，层数越多、指针开销越大但查找路径越短；$p=1/4$ 时平均每个元素约 $1/(1-p)=1.33$ 个指针，空间接近普通链表；
+- **范围查询天然有序**：第 1 层就是完整有序链表，范围扫描直接顺序遍历。
+
+代价是**概率性**而非最坏保证；对最坏延迟有严格要求的场景，红黑树 / B 树仍是首选。
+
+## System Implementations
+
+- **Redis zset**：元素较少时用 `listpack` / `ziplist`，超过阈值后转为「跳表 + 哈希表」——哈希表提供 $O(1)$ 的 score 查询，跳表提供按 score 排序的范围查询与排名；节点带 `backward` 指针支持逆序遍历，`span` 字段支持 $O(\log n)$ 排名查询。
+- **LevelDB / RocksDB MemTable**：内存中的有序写缓冲（MemTable）使用跳表，支持并发单写多读（读者无锁跳过正在插入的节点），写入时不加全局锁。
+- **Java**：`ConcurrentSkipListMap` / `ConcurrentSkipListSet` 提供线程安全的有序映射，基于无锁 CAS 跳表；`ConcurrentHashMap` 不保证顺序，需排序时二者常配合使用。
 
 ## Links
 
 - [Linked List](/docs/CS/Algorithms/struct/linked-list.md)
 - [Red-Black Tree](/docs/CS/Algorithms/tree/Red-Black-Tree.md)
+- [Array](/docs/CS/Algorithms/struct/array.md)
 - [Algorithms](/docs/CS/Algorithms/Algorithms.md?id=data-structures)
 
 ## References
 
-1. [Skip List(跳表) - Torch-Fan](https://www.torch-fan.site/2023/04/08/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84-Skip-List-%E8%B7%B3%E8%A1%A8/)
-2. [Skip Lists: A Probabilistic Alternative to Balanced Trees](https://15721.courses.cs.cmu.edu/spring2018/papers/08-oltpindexes1/pugh-skiplists-cacm1990.pdf)
+1. Pugh, W. *Skip Lists: A Probabilistic Alternative to Balanced Trees*, CACM 1990.
+2. [Skip Lists: A Probabilistic Alternative to Balanced Trees (PDF)](https://15721.courses.cs.cmu.edu/spring2018/papers/08-oltpindexes1/pugh-skiplists-cacm1990.pdf)
+3. Redis source: `t_zset.c` / `zset.c`.

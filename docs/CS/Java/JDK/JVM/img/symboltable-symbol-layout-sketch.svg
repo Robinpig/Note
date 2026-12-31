@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="780" viewBox="0 0 1120 780" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="71" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="780" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Symbol 是什么：类文件里的 UTF-8 名字，全局驻留成唯一 C 堆节点</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">同一内容只存一份 Symbol*；常量池、字典、模块表拿它当键，比较退化成指针相等</text>
+  <rect x="60" y="112" width="490" height="310" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.2" fill="#16232E" text-anchor="start" font-weight="700">从 class 文件到唯一 Symbol*</text>
+  <rect x="84" y="154" width="210" height="54" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="189.0" y="177.256" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Class A 常量池 #1</text>
+  <text x="189.0" y="196.256" font-size="9.4" fill="#33424F" text-anchor="middle">CONSTANT_Utf8: java/lang/Object</text>
+  <path d="M298 181 C 350 181, 350 270, 392 270" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="228" width="210" height="54" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="189.0" y="251.256" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Class B 常量池 #7</text>
+  <text x="189.0" y="270.256" font-size="9.4" fill="#33424F" text-anchor="middle">CONSTANT_Utf8: java/lang/Object</text>
+  <path d="M298 255 C 350 255, 350 270, 392 270" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="302" width="210" height="54" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="189.0" y="325.256" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Class C 常量池 #23</text>
+  <text x="189.0" y="344.256" font-size="9.4" fill="#33424F" text-anchor="middle">CONSTANT_Utf8: java/lang/Object</text>
+  <path d="M298 329 C 350 329, 350 270, 392 270" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="398" y="214" width="132" height="112" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="464.0" y="258.824" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">Symbol*</text>
+  <text x="464.0" y="277.824" font-size="10.4" fill="#33424F" text-anchor="middle">唯一实例</text>
+  <text x="464.0" y="293.224" font-size="10.4" fill="#33424F" text-anchor="middle">refcount 管理生死</text>
+  <text x="96" y="436" font-size="10.8" fill="#33424F" text-anchor="start">• ConstantPool::klass_name_at_matches 直接比较两个 Symbol*</text>
+  <text x="96" y="460" font-size="10.8" fill="#33424F" text-anchor="start">• Dictionary / ModuleEntry / PackageEntry 用 Symbol* 作键</text>
+  <text x="96" y="484" font-size="10.8" fill="#33424F" text-anchor="start">• 不在 Java 堆：Symbol::is_valid() 先检查 is_in(heap)</text>
+  <text x="96" y="508" font-size="10.8" fill="#33424F" text-anchor="start">• 继承 MetaspaceObj 只为 CDS 协议，不是 Metaspace 对象</text>
+  <rect x="570" y="112" width="490" height="310" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.2" fill="#16232E" text-anchor="start" font-weight="700">Symbol 内存布局（柔性尾部）</text>
+  <text x="594" y="164" font-size="11.0" fill="#16232E" text-anchor="start" font-weight="600">sizeof(Symbol) = 8 字节头部（_hash_and_refcount + _length）</text>
+  <text x="594" y="192" font-size="10.8" fill="#33424F" text-anchor="start">_hash_and_refcount (volatile uint32_t)</text>
+  <rect x="594" y="202" width="440" height="48" rx="6" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.5"/>
+  <text x="704" y="232" font-size="11.0" fill="#16232E" text-anchor="middle">高 16 位：hash 片段</text>
+  <text x="924" y="232" font-size="11.0" fill="#16232E" text-anchor="middle">低 16 位：refcount (0..0xffff)</text>
+  <line x1="810" y1="202" x2="810" y2="250" stroke="#8A5A1E" stroke-dasharray="4 4"/>
+  <text x="594" y="282" font-size="10.8" fill="#33424F" text-anchor="start">_length (u2)：UTF-8 字节数，上限 0xffff</text>
+  <rect x="594" y="294" width="440" height="34" rx="6" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.5"/>
+  <text x="814" y="317" font-size="11.0" fill="#16232E" text-anchor="middle">_length = 0x0011</text>
+  <rect x="594" y="334" width="440" height="40" rx="6" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.5"/>
+  <text x="814" y="360" font-size="11.2" fill="#16232E" text-anchor="middle">_body[] = &#x27;j&#x27;,&#x27;a&#x27;,&#x27;v&#x27;,&#x27;a&#x27;,&#x27;/&#x27;,&#x27;l&#x27;,&#x27;a&#x27;,&#x27;n&#x27;,&#x27;g&#x27;, ...</text>
+  <text x="594" y="396" font-size="10.8" fill="#33424F" text-anchor="start">byte_size(len) = sizeof(Symbol) + max(0, len - 2)</text>
+  <rect x="60" y="440" width="1000" height="290" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="470" font-size="14.2" fill="#16232E" text-anchor="start" font-weight="700">三个容易记错的口径</text>
+  <text x="84" y="480" font-size="11.6" fill="#33424F" text-anchor="start">1. 不是 Java 对象：没有 markWord / oop 头，GC 不扫描；内存来自 C 堆 malloc 或 Symbol Arena。</text>
+  <text x="84" y="510" font-size="11.6" fill="#33424F" text-anchor="start">2. 不可变：没有修改 _body 的公开方法；as_C_string / as_utf8 返回 Resource 区复制品，调用方需 ResourceMark。</text>
+  <text x="84" y="540" font-size="11.6" fill="#33424F" text-anchor="start">3. hash 与 refcount 同一个 32 位字：try_increment_refcount 用一条 CAS 同时判活（refc!=0）与加引用。</text>
+  <text x="84" y="576" font-size="11.2" fill="#33424F" text-anchor="start">identity_hash()：低 16 位来自构造时 os::random()，高 16 位混入地址/长度/前两字节 → 只能当身份，不能当内容。</text>
+  <text x="84" y="604" font-size="11.2" fill="#33424F" text-anchor="start">SymbolTable 自己找重复项用内容哈希：hash_symbol(bytes,len) = java_lang_String::hash_code(jbyte) 或 alt halfsiphash。</text>
+  <text x="84" y="630" font-size="11.2" fill="#33424F" text-anchor="start">CDS dump 时 update_identity_hash() 把随机片段替换成归档熵，保证归档可复现。</text>
+  <text x="84" y="664" font-size="11.2" fill="#33424F" text-anchor="start">fast_compare() 直接比地址：符号只要活着地址不变，可以当身份；String.intern 的地址则可能随 GC 变化。</text>
+  <text x="84" y="700" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="600">结论：Symbol 的“同一性”= 指针 + 引用计数；内容相等只是驻留时用来找唯一实例。</text>
+  <text x="34" y="764" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

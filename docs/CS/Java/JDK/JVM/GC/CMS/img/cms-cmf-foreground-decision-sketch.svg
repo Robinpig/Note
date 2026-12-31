@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="870" viewBox="0 0 1120 870" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="303" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="870" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">接管之后：compact 还是 mark-sweep，由前台自行决定</text>
+  <text x="60" y="84" font-size="13.4" fill="#33424F" text-anchor="start">CMF 之后并非总是 mark-compact；默认会 compact，但代码保留了不压缩的前台 mark-sweep 分支</text>
+  <rect x="60" y="112" width="1000" height="390" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">decide_foreground_collection_type 的判定与两条落点</text>
+  <rect x="380" y="150" width="360" height="64" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="178.656" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">CMSCollector::collect_in_foreground</text>
+  <text x="560.0" y="197.656" font-size="8.8" fill="#33424F" text-anchor="middle">decide_foreground_collection_type(...)</text>
+  <rect x="310" y="252" width="500" height="108" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="289.07800000000003" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">should_compact =</text>
+  <text x="560.0" y="308.07800000000003" font-size="8.7" fill="#33424F" text-anchor="middle">UseCMSCompactAtFullCollection &amp;&amp;</text>
+  <text x="560.0" y="321.57800000000003" font-size="8.7" fill="#33424F" text-anchor="middle">( _full_gcs_since_conc_gc &gt;= CMSFullGCsBeforeCompaction ||</text>
+  <text x="560.0" y="335.07800000000003" font-size="8.7" fill="#33424F" text-anchor="middle">  user_requested_gc || incremental_collection_will_fail(true) )</text>
+  <path d="M560 216 V 248" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="416" width="390" height="64" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="279.0" y="438.32800000000003" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">true → do_compaction_work</text>
+  <text x="279.0" y="457.32800000000003" font-size="8.2" fill="#33424F" text-anchor="middle">GenMarkSweep::invoke_at_safepoint</text>
+  <text x="279.0" y="470.32800000000003" font-size="8.2" fill="#33424F" text-anchor="middle">STW 全堆 mark-compact（复用 Serial Old 的压缩引擎）</text>
+  <rect x="646" y="416" width="390" height="64" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="841.0" y="438.32800000000003" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">false → do_mark_sweep_work</text>
+  <text x="841.0" y="457.32800000000003" font-size="8.2" fill="#33424F" text-anchor="middle">collect_in_foreground → STW 前台 mark-sweep</text>
+  <text x="841.0" y="470.32800000000003" font-size="8.2" fill="#33424F" text-anchor="middle">不搬对象，只标记与清除</text>
+  <path d="M420 360 C 340 380 280 400 280 412" stroke="#8F2D2D" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="292" y="394" font-size="9.8" fill="#8F2D2D" text-anchor="start" font-weight="700">true</text>
+  <path d="M700 360 C 780 380 840 400 840 412" stroke="#2F5F8A" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="884" y="394" font-size="9.8" fill="#2F5F8A" text-anchor="start" font-weight="700">false</text>
+  <rect x="60" y="524" width="1000" height="300" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="554" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">用默认值推一遍（JDK 8u globals.hpp）</text>
+  <text x="84" y="566" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">• UseCMSCompactAtFullCollection = true（默认）</text>
+  <text x="84" y="598" font-size="10.3" fill="#33424F" text-anchor="start">• CMSFullGCsBeforeCompaction = 0（默认）→ `_full_gcs_since_conc_gc &gt;= 0` 恒真</text>
+  <text x="84" y="630" font-size="10.3" fill="#33424F" text-anchor="start">• 所以默认情况下 CMF 的 foreground collection 会 compact：`die_compact` 走 do_compaction_work，调用 GenMarkSweep 完成 STW mark-compact。</text>
+  <text x="84" y="666" font-size="10.2" fill="#4E5D69" text-anchor="start">• 若显式 `-XX:-UseCMSCompactAtFullCollection`，则走 do_mark_sweep_work：仍是 STW 的 CMS 前台标记-清除，只是不压缩。</text>
+  <text x="84" y="702" font-size="10.1" fill="#4E5D69" text-anchor="start">• 为什么说「复用 Serial Old 引擎」：GenMarkSweep 是 JDK 8 中 Serial Old / 压缩式 Full GC 共用的 mark-compact 实现，但调用入口仍属于 CMS 前台收集。</text>
+  <text x="84" y="738" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="600">• 因此更准确的说法是：CMF 让 CMS 前台 STW 完成周期并在需要时 compact，而不是「CMS 退化成 Serial Old 收集器」。</text>
+  <text x="84" y="772" font-size="10.1" fill="#4E5D69" text-anchor="start">• 暂停量级：compact 需要搬移并更新全堆引用，随存活对象量上升；不 compact 也要全堆 STW 标记清除，依然远高于常规 CMS 停顿。</text>
+  <text x="84" y="804" font-size="9.8" fill="#4E5D69" text-anchor="start">• 相关源码：concurrentMarkSweepGeneration.cpp 中 collect_in_foreground / decide_foreground_collection_type / do_compaction_work / do_mark_sweep_work。</text>
+  <text x="34" y="854" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JDK 8/11 cmsg 源码与 JEP 291 / 363 为准。</text>
+</svg>

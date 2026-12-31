@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="405" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">三类周期与 old 状态机：谁决定这一轮收 young、old 还是 mixed</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">ShenandoahGenerationalControlThread 在 old 代状态之间调度；Young 周期独立触发，Global 覆盖两代，Mixed 在 old 周期夹带疏散</text>
+  <rect x="60" y="112" width="1000" height="210" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">三类收集周期</text>
+  <rect x="84" y="152" width="290" height="144" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="229.0" y="207.634" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Young collection</text>
+  <text x="229.0" y="226.634" font-size="8.5" fill="#33424F" text-anchor="middle">回收范围：只回收 young Region</text>
+  <text x="229.0" y="239.934" font-size="8.5" fill="#33424F" text-anchor="middle">触发：young 占用 / 分配速率达阈值</text>
+  <text x="229.0" y="253.23399999999998" font-size="8.5" fill="#33424F" text-anchor="middle">特点：依赖 RSet 找 old→young 活对象</text>
+  <rect x="404" y="152" width="290" height="144" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="549.0" y="207.634" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Global cycle</text>
+  <text x="549.0" y="226.634" font-size="8.5" fill="#33424F" text-anchor="middle">回收范围：young + old 一起标记与回收</text>
+  <text x="549.0" y="239.934" font-size="8.5" fill="#33424F" text-anchor="middle">触发：old 代需要回收或全局触发</text>
+  <text x="549.0" y="253.23399999999998" font-size="8.5" fill="#33424F" text-anchor="middle">特点：GLOBAL 代覆盖两代</text>
+  <rect x="724" y="152" width="290" height="144" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="869.0" y="207.634" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Mixed evacuations</text>
+  <text x="869.0" y="226.634" font-size="8.5" fill="#33424F" text-anchor="middle">回收范围：old 周期中夹带一部分 young/old Region</text>
+  <text x="869.0" y="239.934" font-size="8.5" fill="#33424F" text-anchor="middle">驱动：ShenandoahExpediteMixedThreshold 等策略</text>
+  <text x="869.0" y="253.23399999999998" font-size="8.5" fill="#33424F" text-anchor="middle">协调：old 状态机</text>
+  <rect x="60" y="354" width="1000" height="244" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="384" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">ShenandoahOldGeneration 状态机</text>
+  <rect x="84" y="400" width="292" height="74" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="230.0" y="427.168" font-size="9.9" fill="#16232E" text-anchor="middle" font-weight="600">FILLING</text>
+  <text x="230.0" y="446.168" font-size="8.2" fill="#33424F" text-anchor="middle">old 代填充</text>
+  <text x="230.0" y="459.168" font-size="8.2" fill="#33424F" text-anchor="middle">等待触发</text>
+  <rect x="408" y="400" width="292" height="74" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="554.0" y="427.168" font-size="9.9" fill="#16232E" text-anchor="middle" font-weight="600">WAITING_FOR_BOOTSTRAP</text>
+  <text x="554.0" y="446.168" font-size="8.2" fill="#33424F" text-anchor="middle">等待 bootstrap</text>
+  <text x="554.0" y="459.168" font-size="8.2" fill="#33424F" text-anchor="middle">全局/old 周期</text>
+  <rect x="732" y="400" width="292" height="74" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="878.0" y="427.168" font-size="9.9" fill="#16232E" text-anchor="middle" font-weight="600">BOOTSTRAPPING</text>
+  <text x="878.0" y="446.168" font-size="8.2" fill="#33424F" text-anchor="middle">bootstrap 阶段</text>
+  <text x="878.0" y="459.168" font-size="8.2" fill="#33424F" text-anchor="middle">建立 old 标记基础</text>
+  <rect x="84" y="494" width="292" height="74" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="230.0" y="521.168" font-size="9.9" fill="#16232E" text-anchor="middle" font-weight="600">MARKING</text>
+  <text x="230.0" y="540.168" font-size="8.2" fill="#33424F" text-anchor="middle">old 标记</text>
+  <text x="230.0" y="553.168" font-size="8.2" fill="#33424F" text-anchor="middle">或混合疏散准备</text>
+  <rect x="408" y="494" width="292" height="74" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="554.0" y="527.668" font-size="9.9" fill="#16232E" text-anchor="middle" font-weight="600">EVACUATING</text>
+  <text x="554.0" y="546.668" font-size="8.2" fill="#33424F" text-anchor="middle">old 疏散</text>
+  <rect x="732" y="494" width="292" height="74" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="878.0" y="521.168" font-size="9.9" fill="#16232E" text-anchor="middle" font-weight="600">EVACUATING_AFTER_GLOBAL</text>
+  <text x="878.0" y="540.168" font-size="8.2" fill="#33424F" text-anchor="middle">全局周期后</text>
+  <text x="878.0" y="553.168" font-size="8.2" fill="#33424F" text-anchor="middle">继续 old 疏散</text>
+  <path d="M378 437 H 404" stroke="#526673" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M702 437 H 728" stroke="#526673" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M878 476 V 485 H 230 V 492" stroke="#526673" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M378 531 H 404" stroke="#526673" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M702 531 H 728" stroke="#526673" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="60" y="610" width="1000" height="200" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="640" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">与非分代的差异只集中在三件事</text>
+  <text x="84" y="662" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">① 选择哪些 Region：young / old / mixed 由归属与策略决定，不是整堆一把梭。</text>
+  <text x="84" y="694" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">② 目标代是谁：疏散对象可能去 young 也可能去 old，晋升判定与失败回退都在 evacuate_object。</text>
+  <text x="84" y="726" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">③ 晋升失败怎么回退：handle_failed_promotion / handle_failed_evacuation 进入退化路径，必要时升级 Full GC。</text>
+  <text x="84" y="758" font-size="10.1" fill="#4E5D69" text-anchor="start">其余 LRB、SATB、转发 mark word、Degenerated 流程都与单代共用——读源码时先找这三个分叉，再回到底盘。</text>
+  <text x="84" y="786" font-size="9.7" fill="#4E5D69" text-anchor="start">状态推进由 ShenandoahGenerationalControlThread 调度；old 周期可能从 global cycle 的 bootstrap 借力，也可能在 global 之后继续疏散。</text>
+  <text x="34" y="844" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahGenerationalHeap.cpp 为准。</text>
+</svg>

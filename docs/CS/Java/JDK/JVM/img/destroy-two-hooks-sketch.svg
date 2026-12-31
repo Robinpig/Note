@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="800" viewBox="0 0 1120 800" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="64" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="800" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">两套 shutdown hook：Java 层跑用户回调，VM 层 before_exit 只管自身收尾</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">两者不是同一套机制：Java hooks 并发无序，before_exit 一次性状态机；JVM_OnExit 在 JDK 25 只剩注释化石</text>
+  <rect x="60" y="112" width="480" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">Java 层：java.lang.Shutdown.shutdown()</text>
+  <text x="84" y="152" font-size="11.5" fill="#16232E" text-anchor="start" font-weight="600">入口：JavaThread::invoke_shutdown_hooks()</text>
+  <text x="84" y="178" font-size="11.3" fill="#33424F" text-anchor="start">• 反射调用 java.lang.Shutdown.shutdown()</text>
+  <text x="84" y="204" font-size="11.3" fill="#33424F" text-anchor="start">• 先清当前线程 pending exception</text>
+  <text x="84" y="230" font-size="11.3" fill="#33424F" text-anchor="start">• 所有已注册 hook 以未启动线程并发启动</text>
+  <text x="84" y="256" font-size="11.3" fill="#33424F" text-anchor="start">• 启动顺序不做保证；hook 之间需自行同步</text>
+  <text x="84" y="282" font-size="11.3" fill="#33424F" text-anchor="start">• JVM 不主动停止/中断仍存活的应用线程</text>
+  <text x="84" y="308" font-size="11.3" fill="#8F2D2D" text-anchor="start" font-weight="600">• Shutdown 类加载失败 → 静默跳过全部 hook</text>
+  <text x="84" y="336" font-size="11.3" fill="#33424F" text-anchor="start">• hook 卡住不返回 → 有序关闭挂起，只能强杀</text>
+  <rect x="560" y="112" width="500" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="578" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">VM 层：before_exit(thread, halt) 三段式</text>
+  <rect x="584" y="152" width="136" height="66" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="652.0" y="181.34" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">NOT_RUN</text>
+  <text x="652.0" y="200.34" font-size="10.0" fill="#33424F" text-anchor="middle">初始 0</text>
+  <path d="M724 185 H 764" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="768" y="152" width="136" height="66" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="836.0" y="181.34" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">RUNNING</text>
+  <text x="836.0" y="200.34" font-size="10.0" fill="#33424F" text-anchor="middle">全流程只进一次</text>
+  <path d="M908 185 H 948" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="952" y="152" width="90" height="66" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="997.0" y="181.34" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">DONE</text>
+  <text x="997.0" y="200.34" font-size="10.0" fill="#33424F" text-anchor="middle">2</text>
+  <text x="584" y="248" font-size="11.3" fill="#33424F" text-anchor="start">后到线程（如 hook 再调 System.exit）在 BeforeExit_lock 上</text>
+  <text x="584" y="272" font-size="11.3" fill="#33424F" text-anchor="start">等到第一个线程完成再直接返回。</text>
+  <text x="584" y="300" font-size="11.3" fill="#33424F" text-anchor="start">用 Monitor 而非 Mutex：post_thread_end / post_vm_death</text>
+  <text x="584" y="324" font-size="11.3" fill="#33424F" text-anchor="start">会执行 native 代码，需要可重入锁。</text>
+  <text x="584" y="348" font-size="11.2" fill="#8A5A1E" text-anchor="start" font-weight="600">halt 参数只影响 LSan 检查与 JFR on_vm_shutdown</text>
+  <rect x="60" y="386" width="1000" height="280" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="416" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">before_exit() 实际执行顺序（JDK 25）</text>
+  <rect x="84" y="426" width="152" height="118" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="160.0" y="474.276" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">1 LSan</text>
+  <text x="160.0" y="493.276" font-size="9.5" fill="#33424F" text-anchor="middle">halt / VMError 时</text>
+  <text x="160.0" y="507.776" font-size="9.5" fill="#33424F" text-anchor="middle">可恢复泄漏检查</text>
+  <rect x="250" y="426" width="152" height="118" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="326.0" y="474.276" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">2 CDS</text>
+  <text x="326.0" y="493.276" font-size="9.5" fill="#33424F" text-anchor="middle">DynamicArchive dump</text>
+  <text x="326.0" y="507.776" font-size="9.5" fill="#33424F" text-anchor="middle"> + resolved constants</text>
+  <rect x="416" y="426" width="152" height="118" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="492.0" y="459.776" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">3 JFR</text>
+  <text x="492.0" y="478.776" font-size="9.5" fill="#33424F" text-anchor="middle">EventThreadEnd</text>
+  <text x="492.0" y="493.276" font-size="9.5" fill="#33424F" text-anchor="middle">on_vm_shutdown(</text>
+  <text x="492.0" y="507.776" font-size="9.5" fill="#33424F" text-anchor="middle">  false, halt)</text>
+  <text x="492.0" y="522.2760000000001" font-size="9.5" fill="#33424F" text-anchor="middle">ShowMessageBox 时睡死</text>
+  <rect x="582" y="426" width="152" height="118" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="658.0" y="467.026" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">4 停辅助线程</text>
+  <text x="658.0" y="486.026" font-size="9.5" fill="#33424F" text-anchor="middle">WatcherThread::stop</text>
+  <text x="658.0" y="500.526" font-size="9.5" fill="#33424F" text-anchor="middle">NativeHeapTrimmer</text>
+  <text x="658.0" y="515.0260000000001" font-size="9.5" fill="#33424F" text-anchor="middle">cleanup</text>
+  <rect x="748" y="426" width="152" height="118" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="824.0" y="467.026" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">5 JVMTI</text>
+  <text x="824.0" y="486.026" font-size="9.5" fill="#33424F" text-anchor="middle">post_thread_end</text>
+  <text x="824.0" y="500.526" font-size="9.5" fill="#33424F" text-anchor="middle">post_vm_death</text>
+  <text x="824.0" y="515.0260000000001" font-size="9.5" fill="#33424F" text-anchor="middle">unload_agents</text>
+  <rect x="914" y="426" width="152" height="118" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="990.0" y="467.026" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">6 GC/平台</text>
+  <text x="990.0" y="486.026" font-size="9.5" fill="#33424F" text-anchor="middle">Universe::before_exit</text>
+  <text x="990.0" y="500.526" font-size="9.5" fill="#33424F" text-anchor="middle">停并发 GC</text>
+  <text x="990.0" y="515.0260000000001" font-size="9.5" fill="#33424F" text-anchor="middle">PerfMap/MemoryMap</text>
+  <text x="84" y="580" font-size="11.8" fill="#16232E" text-anchor="start" font-weight="600">7 终止信号线程 → print_statistics → 置 BEFORE_EXIT_DONE</text>
+  <text x="84" y="608" font-size="11.5" fill="#8F2D2D" text-anchor="start">硬边界：第 5 步之后当前线程不能再执行任何用户代码（No user code can be executed after this point）</text>
+  <text x="84" y="636" font-size="11.4" fill="#33424F" text-anchor="start">JVM_OnExit 在 JDK 25 只有注释化石；VM 级唯一保留的退出钩子是 Arguments::exit_hook()（JNI Invocation API 的 exit 选项）</text>
+  <text x="34" y="784" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

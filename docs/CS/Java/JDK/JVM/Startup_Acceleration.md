@@ -19,6 +19,27 @@ JVM 的冷启动不是一笔开销，而是**五笔可以分别计量的账**。
 上越来越多的阶段**。HotSpot 侧的这套机制在源码里统一住在 `share/cds/`（目录名仍是 CDS，但 AOT 相关代码
 已占大半）与 `share/code/aotCodeCache.{hpp,cpp}`。
 
+## Mental Model
+
+把启动加速想成"**把启动过程做成可复用快照**"，就很容易判断每项技术到底覆盖到哪一段：
+
+| 层 | 启动时原本做什么 | 归档里保存什么 | 代表机制 |
+| :--- | :--- | :--- | :--- |
+| 1 字节流层 | 打开 jar/class 读常量池 | 按运行时布局排好的二进制镜像 | 静态 CDS / AppCDS / 动态归档 |
+| 2 类元数据层 | `ClassFileParser` 解析、symbol 去重、verify | 已解析的 `InstanceKlass`、符号表 | CDS 镜像 |
+| 3 链接层 | 解析 super/接口、字段方法、indy | 链接完成态 + 预解析常量池 | AOTClassLinking / AOTInvokeDynamicLinking |
+| 4 初始化层 | 执行 `<clinit>`、构造静态对象图 | 归档 Java 堆对象（mapped 或 streamed） | AOTMode=create 产出的 final image |
+| 5 代码层 | 解释执行、采样、C1/C2 编译 | nmethod / adapter / stub + profile 数据 | AOTRecordTraining / AOTReplayTraining |
+
+两条边界直觉：
+
+1. **经典 CDS 与 AOT 是两套命令行互斥的工作流**：经典靠 `-Xshare` 与 `SharedArchiveFile`，新路线靠 `AOTMode` / `AOTConfiguration` / `AOTCache`；底层共享同一个归档框架，但 flag 不许混用。
+2. **归档阶段决定能力上限**：preimage 只有"加载过什么 + profile"，不能带堆对象与 aot-linked 类；真正的可用快照是 `create` 阶段补完链接、初始化与代码后写出的 final image。
+
+![JVM 冷启动五笔账与技术演进线](./img/startup-five-costs-sketch.svg)
+
+<p style="text-align: center;">图 1. JVM 冷启动五笔账：读字节码、解析校验、链接、初始化、预热编译各自对应归档演进中的一层快照；下方是静态 CDS 到 JDK 25 AOT 命令行与 profile 的推进关系。</p>
+
 ## Version Baseline
 
 > [!NOTE]
@@ -190,6 +211,10 @@ java -XX:SharedArchiveFile=./app.jsa -XX:+AutoCreateSharedArchive -jar app.jar
 > `AOTMode` / `AOTConfiguration` / `AOTCache` / `AOTCacheOutput`**。另外 `-XX:+AutoCreateSharedArchive`
 > 与 `-XX:ArchiveClassesAtExit` 是**两个不同**的东西，别混为一谈。
 
+![经典 CDS 工作流与已作废开关](./img/startup-cds-workflows-sketch.svg)
+
+<p style="text-align: center;">图 2. 经典 CDS 工作流：左上为 -Xshare 四种取值对应的 flag 组合，右上为退出时动态归档与自动创建的约束，下方列出 JDK 19 已 obsolete 的四个老开关及正确替代命令。</p>
+
 ## AOT Class Loading and Linking
 
 ### AOTMode Value Set
@@ -238,6 +263,10 @@ java -XX:AOTCache=hello.aot -cp hello.jar Hello
 etc. See `CDSConfig::check_flag_aliases()`"），路径选择由 `ergo_init_aot_paths()` 完成
 （`cdsConfig.cpp`）：preimage 的输出就是 `AOTConfiguration`；final image 的**输入是
 `AOTConfiguration`、输出是 `AOTCache`**；生产运行若没给 `AOTCache`，输入退回 `default_archive_path()`。
+
+![AOT 三阶段与 AOTMode 取值](./img/startup-aot-three-phase-sketch.svg)
+
+<p style="text-align: center;">图 3. AOT 三阶段：record 产出只含类清单与 profile 的 preimage，create 补链接、初始化并写出 final image，生产运行读取 cache；下方是 AOTMode 五个取值与自动联动的关系。</p>
 
 ### Ergonomics Chain of AOT Flags
 
@@ -335,6 +364,10 @@ ERGONOMIC 来源传给第二个 JVM** 的（注释在 同处）。另外 `-XX:+A
 
 与压缩指针/对象编码相关的背景见 [Object_Header](/docs/CS/Java/JDK/JVM/Object_Header.md)，
 ZGC 侧的加载屏障约束见 [ZGC](/docs/CS/Java/JDK/JVM/GC/ZGC.md)。
+
+![AOT 堆归档 mapped 与 streamed 对比](./img/startup-aot-heap-modes-sketch.svg)
+
+<p style="text-align: center;">图 4. 两种 AOT 堆归档：mapped 依赖 GC 布局与压缩指针，映射即完成但大对象进不去且禁止 ZGC；streamed 格式与 GC 解耦、无对象尺寸限制，代价是加载时逐对象物化，由隐藏线程 AOTThread 承担。</p>
 
 ### AOTThread
 
@@ -458,6 +491,10 @@ up startup"）存在的意义：cache 里的机器码不是原样可用，得先
 有 `src/hotspot`，没有 jlink 的 Java 源码**，因此本篇不复述 jlink 的选项名与打包步骤，只认定一点：
 VM 侧的 final image 就是 `-XX:AOTMode=create` 的产物文件，不是一种独立的运行时格式。
 
+![AOT 方法代码缓存与 FinalImageRecipes](./img/startup-aot-code-recipes-sketch.svg)
+
+<p style="text-align: center;">图 5. AOT 方法代码与菜谱：训练、组装、生产三阶段各自的 record/replay 设定，Code Cache 条目类型与重定位需求，FinalImageRecipes 四类标志位以及超限时只告警不失败的兜底策略。</p>
+
 ## Boundaries and Division of Labor
 
 ### Flag Combination Boundaries
@@ -534,4 +571,4 @@ VM 侧的 final image 就是 `-XX:AOTMode=create` 的产物文件，不是一种
 - [JEP 514: Ahead-of-Time Command-Line Ergonomics](https://openjdk.org/jeps/514)
 - [JEP 515: Ahead-of-Time Method Profiling](https://openjdk.org/jeps/515)
 - [JEP 516: Ahead-of-Time Object Caching with Any GC](https://openjdk.org/jeps/516)
-- [Class Data Sharing - JVM Tools and Tuning Guide](https://docs.oracle.com/en/java/javase/27/vm/class-data-sharing.html)
+- [Class Data Sharing - JVM Tools and Tuning Guide](https://docs.oracle.com/en/java/javase/25/vm/class-data-sharing.html)

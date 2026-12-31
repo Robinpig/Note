@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="870" viewBox="0 0 1120 870" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="305" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="870" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">提前量：阈值怎么算，以及 SafetyFactor 的常见误读</text>
+  <text x="60" y="84" font-size="13.4" fill="#33424F" text-anchor="start">CMS 靠 initiating occupancy 提前启动并发周期；真正的判断在 should_concurrent_collect 的多个信号里</text>
+  <rect x="60" y="112" width="490" height="380" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">initiating occupancy 的默认值怎么来</text>
+  <rect x="84" y="158" width="442" height="86" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="305.0" y="197.564" font-size="10.2" fill="#16232E" text-anchor="middle" font-weight="600">CMSInitiatingOccupancyFraction &lt; 0（默认 -1）</text>
+  <text x="305.0" y="216.564" font-size="8.6" fill="#33424F" text-anchor="middle">不使用显式百分比，改用 CMSTriggerRatio 推导</text>
+  <rect x="84" y="268" width="442" height="96" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="305.0" y="305.728" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">initiating_occupancy =</text>
+  <text x="305.0" y="324.728" font-size="8.8" fill="#33424F" text-anchor="middle">(100 - MinHeapFreeRatio)</text>
+  <text x="305.0" y="338.32800000000003" font-size="8.8" fill="#33424F" text-anchor="middle">+ CMSTriggerRatio * MinHeapFreeRatio / 100</text>
+  <rect x="84" y="390" width="442" height="80" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="305.0" y="426.56" font-size="10.5" fill="#16232E" text-anchor="middle" font-weight="600">默认 40 / 80 → 92%</text>
+  <text x="305.0" y="445.56" font-size="8.8" fill="#33424F" text-anchor="middle">60 + 80 * 40 / 100 = 92%</text>
+  <rect x="570" y="112" width="490" height="380" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">should_concurrent_collect 的四个信号</text>
+  <text x="594" y="164" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="600">1. occupancy() &gt; initiating_occupancy()</text>
+  <text x="594" y="200" font-size="10.1" fill="#33424F" text-anchor="start">2. expansion_cause == _satisfy_allocation</text>
+  <text x="594" y="236" font-size="10.1" fill="#33424F" text-anchor="start">3. _cmsSpace-&gt;should_concurrent_collect()</text>
+  <text x="594" y="272" font-size="10.1" fill="#33424F" text-anchor="start">4. MetaspaceGC::should_concurrent_collect()</text>
+  <text x="594" y="316" font-size="9.6" fill="#33424F" text-anchor="start">• 若 UseCMSInitiatingOccupancyOnly=false（默认），</text>
+  <text x="594" y="344" font-size="9.6" fill="#33424F" text-anchor="start">  还有分配失败前兆 / 空间碎片信号补充触发。</text>
+  <text x="594" y="392" font-size="9.8" fill="#33424F" text-anchor="start">• 若设为 true，只保留占用率门槛。</text>
+  <text x="594" y="434" font-size="9.8" fill="#16232E" text-anchor="start" font-weight="600">• CMS 没有「并发周期耗时 × 1.1」的通用公式；</text>
+  <text x="594" y="462" font-size="9.8" fill="#16232E" text-anchor="start" font-weight="600">  它靠阈值 + 空间信号 + 分配失败兜底。</text>
+  <rect x="60" y="512" width="1000" height="300" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="542" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">SafetyFactor 是什么、不是什么</text>
+  <text x="84" y="554" font-size="10.2" fill="#33424F" text-anchor="start">• 确实存在 `CMSIncrementalSafetyFactor`（默认 10），但它属于已移除的增量模式 `CMSIncrementalMode`，用于控制增量步进的安全余量。</text>
+  <text x="84" y="588" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="600">• 它不是「并发周期总耗时 × 1.1」的通用预留公式，也不是 CMF 的硬保险；JDK 9 起 CMS 增量模式已被移除。</text>
+  <text x="84" y="622" font-size="10.1" fill="#33424F" text-anchor="start">• 调低 CMSInitiatingOccupancyFraction（如 75）确实能更早启动周期、降低 CMF 概率，代价是更多并发 GC CPU 与更早回收的浮动垃圾。</text>
+  <text x="84" y="656" font-size="10.1" fill="#33424F" text-anchor="start">• 调高到 95 则把更多希望寄托在分配速率平稳上；一旦突增，周期未完成老年代就满，CMF 直接打断。</text>
+  <text x="84" y="690" font-size="10.1" fill="#4E5D69" text-anchor="start">• 因此生产上调优要看 GC 日志里的周期耗时、promotion 速率与 concurrent mode failure 次数，而不是背一个 SafetyFactor 系数。</text>
+  <text x="84" y="724" font-size="10.0" fill="#4E5D69" text-anchor="start">• 真正的缓解思路：留出更多老年代余量（更大堆 / 更早触发）、降低晋升速率、减少大对象直接进老年代、最终迁移到 G1/ZGC。</text>
+  <text x="84" y="762" font-size="9.8" fill="#4E5D69" text-anchor="start">• 源码：ConcurrentMarkSweepGeneration::should_concurrent_collect()、init_initiating_occupancy() 与 cmsArguments.cpp 的参数约束。</text>
+  <text x="34" y="854" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JDK 8/11 cmsg 源码与 JEP 291 / 363 为准。</text>
+</svg>

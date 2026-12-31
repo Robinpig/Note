@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="404" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">跨代引用：old→young 如何被卡表与并发 RSet 扫描接住</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">young GC 不会扫整个 old 代，所以必须额外记录「哪些 old 字段指向 young」；JDK 25 Shenandoah 用卡表实现</text>
+  <rect x="60" y="112" width="500" height="360" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">写屏障 → 脏卡 → 并发扫描 → 清卡</text>
+  <rect x="84" y="152" width="452" height="62" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="310.0" y="179.72799999999998" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">1 old 对象写字段</text>
+  <text x="310.0" y="198.72799999999998" font-size="8.4" fill="#33424F" text-anchor="middle">oldRef.f = youngObj（old 指向 young）</text>
+  <path d="M310 216 V 224" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="228" width="452" height="62" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="310.0" y="255.72799999999998" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">2 post-barrier 标脏</text>
+  <text x="310.0" y="274.72799999999995" font-size="8.4" fill="#33424F" text-anchor="middle">write_ref_field_post：把字段所在 card 标脏</text>
+  <path d="M310 292 V 300" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="304" width="452" height="62" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="310.0" y="325.12800000000004" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">3 并发标记扫脏卡</text>
+  <text x="310.0" y="344.12800000000004" font-size="8.4" fill="#33424F" text-anchor="middle">entry_scan_remembered_set()</text>
+  <text x="310.0" y="357.32800000000003" font-size="8.4" fill="#33424F" text-anchor="middle">把卡内 old→young 引用推入标记队列</text>
+  <path d="M310 368 V 376" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="380" width="452" height="62" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="310.0" y="407.728" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">4 扫描后清脏</text>
+  <text x="310.0" y="426.728" font-size="8.4" fill="#33424F" text-anchor="middle">等待下一次写入重新标脏</text>
+  <rect x="590" y="112" width="470" height="360" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="608" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">卡表与标记队列的关系</text>
+  <rect x="614" y="154" width="422" height="70" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="825.0" y="179.05599999999998" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Card Table（粗粒度）</text>
+  <text x="825.0" y="198.05599999999998" font-size="8.6" fill="#33424F" text-anchor="middle">一个 card 覆盖多个字段</text>
+  <text x="825.0" y="211.456" font-size="8.6" fill="#33424F" text-anchor="middle">只记「这一块可能被改过」</text>
+  <path d="M825 226 V 250" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="614" y="254" width="422" height="70" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="825.0" y="279.056" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">并发 RSet 扫描</text>
+  <text x="825.0" y="298.056" font-size="8.6" fill="#33424F" text-anchor="middle">逐脏卡读 old 对象字段</text>
+  <text x="825.0" y="311.45599999999996" font-size="8.6" fill="#33424F" text-anchor="middle">只推 old→young 的引用</text>
+  <path d="M825 326 V 350" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="614" y="354" width="422" height="70" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="825.0" y="379.056" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">标记队列（与 SATB/根同队列）</text>
+  <text x="825.0" y="398.056" font-size="8.6" fill="#33424F" text-anchor="middle">young 对象被标灰</text>
+  <text x="825.0" y="411.45599999999996" font-size="8.6" fill="#33424F" text-anchor="middle">避免 young GC 误收活对象</text>
+  <text x="614" y="450" font-size="9.5" fill="#33424F" text-anchor="start">扫描完成后清脏卡；若期间又有写，会再次标脏。</text>
+  <rect x="60" y="494" width="1000" height="160" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="524" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">为什么用卡表：精度换成本</text>
+  <text x="84" y="534" font-size="10.4" fill="#33424F" text-anchor="start">• 粗粒度：一张卡覆盖多个字段，扫描时会多读同卡上不跨代的字段——这是可接受的误报成本。</text>
+  <text x="84" y="566" font-size="10.4" fill="#33424F" text-anchor="start">• 对比 ZGC Generational：字段级 remembered 位 + 双缓冲位图，精度高但维护更复杂；Shenandoah 选卡表，实现与维护更省。</text>
+  <text x="84" y="598" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">• 写屏障分工：SATB pre-barrier 负责并发标记的快照正确性；card post-barrier 负责分代跨代引用记录。两者服务于不同问题，不要混淆。</text>
+  <text x="84" y="630" font-size="10.3" fill="#33424F" text-anchor="start">• 扫描时机：collect() 在 entry_scan_remembered_set 里并发执行，位于 mark roots 之前；因此 task queue 统计要在这之前 reset。</text>
+  <rect x="60" y="680" width="1000" height="130" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="710" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">排查提示</text>
+  <text x="84" y="740" font-size="10.2" fill="#33424F" text-anchor="start">如果 young GC 后出现「live young 对象被漏标 / 提前回收」，先检查写屏障是否在 old→young 路径都生效，再看 RSet 扫描是否被跳过。</text>
+  <text x="84" y="768" font-size="10.0" fill="#4E5D69" text-anchor="start">卡表按 Region/页组织，查看可用 shenandoah+remembered 相关日志或源码里 card table 的 dirty 统计；不同 GC 模式日志标签不同。</text>
+  <text x="84" y="796" font-size="9.9" fill="#4E5D69" text-anchor="start">读图顺序：上左四步是生命周期，上右是数据如何汇入标记队列；先理解「为什么需要它」，再看「它怎么低成本实现」。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahGenerationalHeap.cpp 为准。</text>
+</svg>

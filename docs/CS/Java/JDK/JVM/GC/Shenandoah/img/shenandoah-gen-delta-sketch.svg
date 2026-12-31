@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="401" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">分代 Shenandoah 的增量式改造：底盘复用，只换四块零件</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">JDK 24 JEP 404 实验性 → JDK 25 JEP 521 product feature；默认仍是单代 satb，分代需显式开启</text>
+  <rect x="60" y="112" width="480" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">直接复用的四件底盘</text>
+  <text x="84" y="168" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">LRB 读屏障</text>
+  <text x="84" y="190" font-size="9.4" fill="#33424F" text-anchor="start">转发解析与按需疏散不变；只是目标 Region 可能属于 old</text>
+  <text x="84" y="238" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">SATB 标记</text>
+  <text x="84" y="260" font-size="9.4" fill="#33424F" text-anchor="start">young/old 周期都使用 SATB；写屏障逻辑不变</text>
+  <text x="84" y="308" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">转发 mark word</text>
+  <text x="84" y="330" font-size="9.4" fill="#33424F" text-anchor="start">仍由 ShenandoahForwarding::try_update_forwardee 安装</text>
+  <text x="84" y="378" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">Degenerated / Full GC</text>
+  <text x="84" y="400" font-size="9.4" fill="#33424F" text-anchor="start">取消点与退化流程共用；多 old 分配失败处理</text>
+  <rect x="570" y="112" width="490" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">新增的四块零件</text>
+  <text x="594" y="168" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">Region 归属</text>
+  <text x="594" y="190" font-size="9.1" fill="#33424F" text-anchor="start">FREE / YOUNG / OLD</text>
+  <text x="594" y="208" font-size="9.1" fill="#33424F" text-anchor="start">边界随周期动态调整</text>
+  <text x="594" y="238" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">对象年龄与晋升</text>
+  <text x="594" y="260" font-size="9.1" fill="#33424F" text-anchor="start">AgeCensus + is_tenurable</text>
+  <text x="594" y="278" font-size="9.1" fill="#33424F" text-anchor="start">按年龄与存活率决定晋升</text>
+  <text x="594" y="308" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">跨代引用记录</text>
+  <text x="594" y="330" font-size="9.1" fill="#33424F" text-anchor="start">write_ref_field_post 标脏</text>
+  <text x="594" y="348" font-size="9.1" fill="#33424F" text-anchor="start">并发 remembered set 扫描</text>
+  <text x="594" y="378" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">新周期类型</text>
+  <text x="594" y="400" font-size="9.1" fill="#33424F" text-anchor="start">Young / Global / Mixed</text>
+  <text x="594" y="418" font-size="9.1" fill="#33424F" text-anchor="start">GenerationalControlThread 调度</text>
+  <rect x="60" y="462" width="1000" height="160" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="492" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">模式选择：先看堆实现谁负责</text>
+  <rect x="84" y="506" width="300" height="96" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="234.0" y="543.92" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">satb（默认）</text>
+  <text x="234.0" y="562.92" font-size="8.8" fill="#33424F" text-anchor="middle">ShenandoahHeap</text>
+  <text x="234.0" y="576.52" font-size="8.8" fill="#33424F" text-anchor="middle">单代并发三阶段 mark-evac-update</text>
+  <rect x="408" y="506" width="300" height="96" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="558.0" y="543.92" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">passive</text>
+  <text x="558.0" y="562.92" font-size="8.8" fill="#33424F" text-anchor="middle">ShenandoahHeap</text>
+  <text x="558.0" y="576.52" font-size="8.8" fill="#33424F" text-anchor="middle">只做 STW（degenerated/full）</text>
+  <rect x="732" y="506" width="300" height="96" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="882.0" y="543.92" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">generational</text>
+  <text x="882.0" y="562.92" font-size="8.8" fill="#33424F" text-anchor="middle">ShenandoahGenerationalHeap</text>
+  <text x="882.0" y="576.52" font-size="8.8" fill="#33424F" text-anchor="middle">young/old/global + mixed</text>
+  <rect x="60" y="640" width="1000" height="150" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="670" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">为什么默认不改成分代</text>
+  <text x="84" y="704" font-size="10.2" fill="#33424F" text-anchor="start">• 兼容性：JDK 25 把 generational 转正为 product，但仍保留 satb 为默认，旧启动参数行为不变；想用分代要显式加 -XX:ShenandoahGCMode=generational。</text>
+  <text x="84" y="734" font-size="10.2" fill="#33424F" text-anchor="start">• 分代模式里 ShenandoahGCHeuristics 只接受 adaptive（默认）；传其他值会警告并被忽略，不要照搬单代的静态启发式参数。</text>
+  <text x="84" y="764" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="600">• 这是「同一套屏障与转发机制 + 不同 Region 归属和晋升策略」，而不是另写一个收集器；读源码时先找 ShenandoahGenerationalHeap 的覆写点。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahGenerationalHeap.cpp 为准。</text>
+</svg>

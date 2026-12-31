@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="800" viewBox="0 0 1120 800" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="74" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="800" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">查找与插入：命中即加计数，乐观插入撞车就重试，批量常量池一次最多建 8 个</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">ConcurrentHashTable 读侧 wait-free；SymbolTableLookup 的 equals() 把“内容匹配 + 判活加计数”放在同一临界区</text>
+  <rect x="60" y="112" width="490" height="430" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">lookup_common / lookup_only</text>
+  <rect x="84" y="154" width="190" height="62" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="179.0" y="174.384" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">输入 name,len,hash</text>
+  <text x="179.0" y="193.384" font-size="9.2" fill="#33424F" text-anchor="middle">先决定 hash 算法</text>
+  <text x="179.0" y="207.58399999999997" font-size="9.2" fill="#33424F" text-anchor="middle">_alt_hash ? halfsiphash : P(31)</text>
+  <path d="M179 218 V 238" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="244" width="190" height="76" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="179.0" y="264.284" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">读 TLS 命中偏好</text>
+  <text x="179.0" y="283.284" font-size="9.2" fill="#33424F" text-anchor="middle">_lookup_shared_first</text>
+  <text x="179.0" y="297.484" font-size="9.2" fill="#33424F" text-anchor="middle">记录上次命中哪张表</text>
+  <text x="179.0" y="311.68399999999997" font-size="9.2" fill="#33424F" text-anchor="middle">决定先探 shared 还是 local</text>
+  <path d="M179 322 V 342" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="348" width="190" height="78" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="179.0" y="369.28400000000005" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">ScopedCS 临界区内查找</text>
+  <text x="179.0" y="388.28400000000005" font-size="9.2" fill="#33424F" text-anchor="middle">ConcurrentHashTable::get</text>
+  <text x="179.0" y="402.48400000000004" font-size="9.2" fill="#33424F" text-anchor="middle">wait-free 读桶链</text>
+  <text x="179.0" y="416.684" font-size="9.2" fill="#33424F" text-anchor="middle">桶数 mod + 线性扫</text>
+  <path d="M278 386 H 304" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="310" y="330" width="210" height="116" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="415.0" y="349.82" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">equals() 判活协议</text>
+  <text x="415.0" y="368.82" font-size="8.9" fill="#33424F" text-anchor="middle">if sym-&gt;equals(str,len):</text>
+  <text x="415.0" y="382.71999999999997" font-size="8.9" fill="#33424F" text-anchor="middle">  if try_increment_refcount():</text>
+  <text x="415.0" y="396.62" font-size="8.9" fill="#33424F" text-anchor="middle">    return true   // 命中且已加 1</text>
+  <text x="415.0" y="410.52" font-size="8.9" fill="#33424F" text-anchor="middle">  else：refcount==0 的死项</text>
+  <text x="415.0" y="424.42" font-size="8.9" fill="#33424F" text-anchor="middle">    跳过继续走链</text>
+  <text x="415.0" y="438.32" font-size="8.9" fill="#33424F" text-anchor="middle"> else false</text>
+  <text x="84" y="470" font-size="10.9" fill="#33424F" text-anchor="start">• probe / lookup_only：未命中返回 nullptr，绝不分配。</text>
+  <text x="84" y="496" font-size="10.9" fill="#33424F" text-anchor="start">• new_symbol：未命中才插入，命中则加 1 返回。</text>
+  <text x="84" y="522" font-size="10.9" fill="#33424F" text-anchor="start">• 共享表永远用原始 Java 哈希，所以 lookup_shared 先纠正 hash。</text>
+  <rect x="570" y="112" width="490" height="430" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">do_add_if_needed 与批量路径</text>
+  <rect x="594" y="154" width="200" height="64" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="694.0" y="175.384" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">insert(current, *tmp)</text>
+  <text x="694.0" y="194.384" font-size="9.2" fill="#33424F" text-anchor="middle">CAS 换桶头</text>
+  <text x="694.0" y="208.58399999999997" font-size="9.2" fill="#33424F" text-anchor="middle">成功返回 true</text>
+  <path d="M694 220 V 238" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="594" y="244" width="200" height="70" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="694.0" y="261.67" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">get(current) 拿回表内实例</text>
+  <text x="694.0" y="280.67" font-size="8.9" fill="#33424F" text-anchor="middle">成功：多了一份计数</text>
+  <text x="694.0" y="294.57" font-size="8.9" fill="#33424F" text-anchor="middle">→ decrement 减掉自己那份</text>
+  <text x="694.0" y="308.47" font-size="8.9" fill="#33424F" text-anchor="middle">（PERM 跳过）</text>
+  <path d="M694 316 V 336" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="594" y="342" width="200" height="70" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="694.0" y="366.62" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">insert 失败 → get 已有符号</text>
+  <text x="694.0" y="385.62" font-size="8.9" fill="#33424F" text-anchor="middle">若 get 也失败（被并发清了）</text>
+  <text x="694.0" y="399.52" font-size="8.9" fill="#33424F" text-anchor="middle">→ while(true) 重来</text>
+  <text x="820" y="182" font-size="11.0" fill="#16232E" text-anchor="start" font-weight="600">批量插入：ClassFileParser 解析常量池</text>
+  <text x="820" y="208" font-size="10.6" fill="#33424F" text-anchor="start">lookup_only 先查不建</text>
+  <text x="820" y="232" font-size="10.6" fill="#33424F" text-anchor="start">未命中攒进 names[]/lengths[]</text>
+  <text x="820" y="256" font-size="10.6" fill="#33424F" text-anchor="start">names_count == 8 触发 new_symbols</text>
+  <text x="820" y="280" font-size="10.6" fill="#33424F" text-anchor="start">一次批处理，减少重复哈希</text>
+  <text x="820" y="314" font-size="10.6" fill="#33424F" text-anchor="start">is_permanent 判据：null CLD</text>
+  <text x="820" y="338" font-size="10.6" fill="#33424F" text-anchor="start">非强隐藏类的 CLD 不算</text>
+  <text x="820" y="362" font-size="10.6" fill="#33424F" text-anchor="start">即使由 bootstrap 加载也不是永久</text>
+  <rect x="60" y="558" width="1000" height="206" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="588" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">ConcurrentHashTable 并发语义一页纸</text>
+  <text x="84" y="600" font-size="11.2" fill="#33424F" text-anchor="start">• 读 get：wait-free，epoch 式 ScopedCS；只在 get_node 顺手累加链长统计，产出 grow_hint。</text>
+  <text x="84" y="628" font-size="11.2" fill="#33424F" text-anchor="start">• 插 insert：CAS 替换桶头 _first；失败 yield / SpinPause 重试；同桶写者互斥。</text>
+  <text x="84" y="656" font-size="11.2" fill="#33424F" text-anchor="start">• 删死节点：每桶一把自旋锁，删除者两两互斥，只挡同桶写者。</text>
+  <text x="84" y="714" font-size="11.2" fill="#33424F" text-anchor="start">• resize / rehash：桶指针低 2 位编码三态，逐桶搬运并安装 redirect；搬运期间读侧照常。</text>
+  <text x="84" y="742" font-size="11.2" fill="#8F2D2D" text-anchor="start">• 死锁禁令：没有 _resize_lock 不得忙等 trylock 或 block 调 lock；redirect 只能由 owner 安装。</text>
+  <text x="34" y="784" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

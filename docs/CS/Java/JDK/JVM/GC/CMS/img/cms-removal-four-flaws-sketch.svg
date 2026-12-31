@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="202" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">四个结构性缺陷：不是 bug，而是设计范式走到头</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">每个方框按「表现 → 根因 → 继任者」阅读；四条缺陷共同解释了为什么不能靠打补丁救 CMS</text>
+  <rect x="60" y="112" width="490" height="224" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="13.4" fill="#16232E" text-anchor="start" font-weight="700">Flaw 1 · 标记-清除不压缩</text>
+  <text x="80" y="174" font-size="9.7" fill="#33424F" text-anchor="start">表现：老年代碎片化，总空闲够也找不到连续大块；</text>
+  <text x="80" y="201" font-size="9.7" fill="#33424F" text-anchor="start">　　　大对象分配失败会触发 Full GC mark-compact。</text>
+  <text x="80" y="228" font-size="9.7" fill="#33424F" text-anchor="start">根因：增量更新 + 标记-清除，无法并发移动对象。</text>
+  <text x="80" y="255" font-size="9.7" fill="#33424F" text-anchor="start">继任：G1 用 Region + STW evacuation；</text>
+  <text x="80" y="282" font-size="9.7" fill="#33424F" text-anchor="start">　　　Shenandoah/ZGC 用并发重定位。</text>
+  <rect x="570" y="112" width="490" height="224" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="13.4" fill="#16232E" text-anchor="start" font-weight="700">Flaw 2 · 浮动垃圾 → CMF</text>
+  <text x="590" y="174" font-size="9.7" fill="#33424F" text-anchor="start">表现：标记期变成不可达的对象不会被取消标记，</text>
+  <text x="590" y="201" font-size="9.7" fill="#33424F" text-anchor="start">　　　占着内存直到下一个周期，堆积则 CMF。</text>
+  <text x="590" y="228" font-size="9.7" fill="#33424F" text-anchor="start">根因：增量更新的正确性语义天然允许浮动垃圾。</text>
+  <text x="590" y="255" font-size="9.7" fill="#33424F" text-anchor="start">继任：G1 用 SATB 快照可达性；Shenandoah/ZGC</text>
+  <text x="590" y="282" font-size="9.7" fill="#33424F" text-anchor="start">　　　在并发重定位时顺手清掉；都不再退化收集器。</text>
+  <rect x="60" y="356" width="490" height="224" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="386" font-size="13.4" fill="#16232E" text-anchor="start" font-weight="700">Flaw 3 · 持续占用 CPU</text>
+  <text x="80" y="418" font-size="9.7" fill="#33424F" text-anchor="start">表现：并发阶段常驻 1 ~ ceil(N/4) 个处理器，吞吐被换走。</text>
+  <text x="80" y="445" font-size="9.7" fill="#33424F" text-anchor="start">根因：并发标记线程要贯穿整个老年代占用周期，</text>
+  <text x="80" y="472" font-size="9.7" fill="#33424F" text-anchor="start">　　　而不是只在某个短周期内开。</text>
+  <text x="80" y="499" font-size="9.7" fill="#33424F" text-anchor="start">继任：G1 并发标记按占用阈值触发、young GC 仍是 STW；</text>
+  <text x="80" y="526" font-size="9.7" fill="#33424F" text-anchor="start">　　　ZGC 读屏障 1-2 条指令、分代写屏障 act-once。</text>
+  <rect x="570" y="356" width="490" height="224" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="386" font-size="13.4" fill="#16232E" text-anchor="start" font-weight="700">Flaw 4 · 维护成本与 ParNew 紧耦合</text>
+  <text x="590" y="418" font-size="9.7" fill="#33424F" text-anchor="start">表现：gc/cms/ 约 20 KLOC，直接依赖 ParNew 的 live bits、</text>
+  <text x="590" y="445" font-size="9.7" fill="#33424F" text-anchor="start">　　　young→old 引用扫描、tenuring，改一处牵一片。</text>
+  <text x="590" y="472" font-size="9.7" fill="#33424F" text-anchor="start">根因：HotSpot 第一个并发收集器，没有现代 GC 框架，</text>
+  <text x="590" y="499" font-size="9.7" fill="#33424F" text-anchor="start">　　　大量基础设施是围绕 CMS 定制的。</text>
+  <text x="590" y="526" font-size="9.7" fill="#33424F" text-anchor="start">结局：JEP 363 整目录删除，不再保留兼容实现。</text>
+  <rect x="60" y="604" width="1000" height="176" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="634" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">共同点：四条缺陷不是并列关系，而是互相放大</text>
+  <text x="84" y="644" font-size="10.8" fill="#33424F" text-anchor="start">不压缩 → 大对象分配失败 → 提前触发 Full GC；增量更新 → 浮动垃圾 → 更早撞上占用上限 → CMF → Full GC；</text>
+  <text x="84" y="676" font-size="10.8" fill="#33424F" text-anchor="start">Full GC 越多，低延迟承诺越失效；而 CMS 的并发线程又长期抢 CPU。用户被迫在「停顿不可控」与「吞吐下降」之间二选一。</text>
+  <text x="84" y="712" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">G1 用「Region 化 + 可预测停顿模型」把收集范围从整个老年代缩成一组 Region，这是范式层面的转身，不是给 CMS 加压缩补丁。</text>
+  <text x="84" y="746" font-size="10.5" fill="#4E5D69" text-anchor="start">所以 JDK 14 选择移除而不是重写：现代 GC 框架（JEP 304）与 G1/ZGC/Shenandoah 已经覆盖了 CMS 的目标场景。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JEP 291 / JEP 363 为准。</text>
+</svg>

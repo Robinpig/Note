@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="780" viewBox="0 0 1120 780" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="62" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="780" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Threads::destroy_vm 顺序：先等最后一个 non-daemon，再拆线程、停 VMThread、拆全局</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">两条“有序入口”之一，主要由 jni_DestroyJavaVM 调用；daemon-aware 等待与 SMR 保护是关键补丁</text>
+  <rect x="60" y="116" width="232" height="168" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="176.0" y="174.504" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">1. 等待 non-daemon</text>
+  <text x="176.0" y="193.504" font-size="9.7" fill="#33424F" text-anchor="middle">bool daemon = is_daemon(threadObj)</text>
+  <text x="176.0" y="208.20399999999998" font-size="9.7" fill="#33424F" text-anchor="middle">expected = daemon ? 0 : 1</text>
+  <text x="176.0" y="222.904" font-size="9.7" fill="#33424F" text-anchor="middle">MonitorLocker wait(0)</text>
+  <text x="176.0" y="237.60399999999998" font-size="9.7" fill="#33424F" text-anchor="middle">number_of_non_daemon &gt; expected</text>
+  <rect x="316" y="116" width="232" height="168" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="432.0" y="174.504" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">2. 跑 Java hooks</text>
+  <text x="432.0" y="193.504" font-size="9.7" fill="#33424F" text-anchor="middle">JavaThread::invoke_shutdown_hooks()</text>
+  <text x="432.0" y="208.20399999999998" font-size="9.7" fill="#33424F" text-anchor="middle">解析 java.lang.Shutdown</text>
+  <text x="432.0" y="222.904" font-size="9.7" fill="#33424F" text-anchor="middle">调用静态 shutdown()</text>
+  <text x="432.0" y="237.60399999999998" font-size="9.7" fill="#33424F" text-anchor="middle">加载失败则静默跳过</text>
+  <rect x="572" y="116" width="232" height="168" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="688.0" y="174.504" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">3. before_exit</text>
+  <text x="688.0" y="193.504" font-size="9.7" fill="#33424F" text-anchor="middle">before_exit(thread, false)</text>
+  <text x="688.0" y="208.20399999999998" font-size="9.7" fill="#33424F" text-anchor="middle">一次性状态机 NOT_RUN→RUNNING→DONE</text>
+  <text x="688.0" y="222.904" font-size="9.7" fill="#33424F" text-anchor="middle">停 watcher/GC/JVMTI/JFR</text>
+  <text x="688.0" y="237.60399999999998" font-size="9.7" fill="#33424F" text-anchor="middle">No user code after step 5(before_exit)</text>
+  <rect x="828" y="116" width="232" height="168" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="944.0" y="174.504" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">4. JavaThread::exit</text>
+  <text x="944.0" y="193.504" font-size="9.7" fill="#33424F" text-anchor="middle">exit(true)</text>
+  <text x="944.0" y="208.20399999999998" font-size="9.7" fill="#33424F" text-anchor="middle">释放 JNI handle block</text>
+  <text x="944.0" y="222.904" font-size="9.7" fill="#33424F" text-anchor="middle">移除栈保护页</text>
+  <text x="944.0" y="237.60399999999998" font-size="9.7" fill="#33424F" text-anchor="middle">从 Threads 链表摘除</text>
+  <rect x="60" y="326" width="232" height="168" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="176.0" y="384.504" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">5. 等 SMR 保护结束</text>
+  <text x="176.0" y="403.504" font-size="9.7" fill="#33424F" text-anchor="middle">ThreadsSMRSupport::</text>
+  <text x="176.0" y="418.204" font-size="9.7" fill="#33424F" text-anchor="middle">wait_until_not_protected(thread)</text>
+  <text x="176.0" y="432.904" font-size="9.7" fill="#33424F" text-anchor="middle">防止其他线程还持有</text>
+  <text x="176.0" y="447.60400000000004" font-size="9.7" fill="#33424F" text-anchor="middle">指向已死线程的句柄</text>
+  <rect x="316" y="326" width="232" height="168" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="432.0" y="384.504" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">6. 停 VMThread</text>
+  <text x="432.0" y="403.504" font-size="9.7" fill="#33424F" text-anchor="middle">MutexLocker(Heap_lock)</text>
+  <text x="432.0" y="418.204" font-size="9.7" fill="#33424F" text-anchor="middle">VMThread::wait_for_vm_thread_exit()</text>
+  <text x="432.0" y="432.904" font-size="9.7" fill="#33424F" text-anchor="middle">assert at safepoint</text>
+  <text x="432.0" y="447.60400000000004" font-size="9.7" fill="#33424F" text-anchor="middle">VMThread::destroy()</text>
+  <rect x="572" y="326" width="232" height="168" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="688.0" y="384.504" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">7. 标记退出并清理</text>
+  <text x="688.0" y="403.504" font-size="9.7" fill="#33424F" text-anchor="middle">VM_Exit::set_vm_exited()</text>
+  <text x="688.0" y="418.204" font-size="9.7" fill="#33424F" text-anchor="middle">notify_vm_shutdown()</text>
+  <text x="688.0" y="432.904" font-size="9.7" fill="#33424F" text-anchor="middle">exit_globals() 删 tty/PerfMemory</text>
+  <text x="688.0" y="447.60400000000004" font-size="9.7" fill="#33424F" text-anchor="middle">delete thread</text>
+  <rect x="828" y="326" width="232" height="168" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="944.0" y="384.504" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">8. 日志收尾</text>
+  <text x="944.0" y="403.504" font-size="9.7" fill="#33424F" text-anchor="middle">LogConfiguration::finalize()</text>
+  <text x="944.0" y="418.204" font-size="9.7" fill="#33424F" text-anchor="middle">放在最末</text>
+  <text x="944.0" y="432.904" font-size="9.7" fill="#33424F" text-anchor="middle">前面的 shutdown 步骤</text>
+  <text x="944.0" y="447.60400000000004" font-size="9.7" fill="#33424F" text-anchor="middle">仍可写统一日志</text>
+  <path d="M292 200 H 314" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M548 200 H 570" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M804 200 H 826" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M944 286 V 308 H 176 V 324" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M292 408 H 314" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M548 408 H 570" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M804 408 H 826" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="60" y="526" width="1000" height="190" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="556" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">三个容易看漏的细节</text>
+  <text x="84" y="568" font-size="11.5" fill="#33424F" text-anchor="start">• 等待循环可响应安全点：wait(0) 不带 no_safepoint_check，等待期间 GC / VM operation 仍正常工作——everything still working。</text>
+  <text x="84" y="596" font-size="11.5" fill="#33424F" text-anchor="start">• daemon-aware：若调 DestroyJavaVM 的线程自己是 daemon，expected=0，不再把自己算进 non-daemon 数。</text>
+  <text x="84" y="624" font-size="11.5" fill="#33424F" text-anchor="start">• 抢 Heap_lock 的原因（4945125）：VMThread 退出时要进安全点；若 GC vm_operation 卡在安全点上，堆不可解析，而过了这一点不会再出来。</text>
+  <text x="84" y="652" font-size="11.5" fill="#33424F" text-anchor="start">• wait_until_not_protected 必须在 JavaThread::exit 之后：线程已从主表摘除，但还可能挂在别人的 secondary list 上。</text>
+  <text x="84" y="680" font-size="11.5" fill="#33424F" text-anchor="start">• ShowMessageBoxOnError 且已报 VMError 时，会在前面插入 os::infinite_sleep() 等调试器附加。</text>
+  <text x="84" y="700" font-size="11.3" fill="#4E5D69" text-anchor="start">• 唯一另一处调用点：ci/ciReplay.cpp 的编译器重放收尾。</text>
+  <text x="34" y="764" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

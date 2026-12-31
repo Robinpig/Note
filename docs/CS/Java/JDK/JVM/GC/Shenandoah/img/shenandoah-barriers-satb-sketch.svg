@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="880" viewBox="0 0 1120 880" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="503" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="880" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">SATB pre-barrier：写之前把被覆盖的旧值留住</text>
+  <text x="60" y="84" font-size="13.4" fill="#33424F" text-anchor="start">先看装饰器是否排除，再看并发标记状态，最后过 requires_marking 过滤后进线程本地队列</text>
+  <rect x="60" y="112" width="1000" height="420" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">satb_barrier(field) 的判定链</text>
+  <rect x="84" y="158" width="300" height="88" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="234.0" y="185.678" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">① 装饰器过滤</text>
+  <text x="234.0" y="204.678" font-size="8.3" fill="#33424F" text-anchor="middle">IS_DEST_UNINITIALIZED</text>
+  <text x="234.0" y="217.778" font-size="8.3" fill="#33424F" text-anchor="middle">AS_NO_KEEPALIVE</text>
+  <text x="234.0" y="230.878" font-size="8.3" fill="#33424F" text-anchor="middle">ON_WEAK / ON_PHANTOM → 直接 return</text>
+  <rect x="430" y="158" width="300" height="88" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="580.0" y="185.678" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">② 阶段判断</text>
+  <text x="580.0" y="204.678" font-size="8.3" fill="#33424F" text-anchor="middle">ShenandoahSATBBarrier &amp;&amp;</text>
+  <text x="580.0" y="217.778" font-size="8.3" fill="#33424F" text-anchor="middle">is_concurrent_mark_in_progress()</text>
+  <text x="580.0" y="230.878" font-size="8.3" fill="#33424F" text-anchor="middle">否则跳过</text>
+  <rect x="776" y="158" width="260" height="88" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="906.0" y="192.22799999999998" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">③ 读取旧值</text>
+  <text x="906.0" y="211.22799999999998" font-size="8.3" fill="#33424F" text-anchor="middle">RawAccess::oop_load(field)</text>
+  <text x="906.0" y="224.32799999999997" font-size="8.3" fill="#33424F" text-anchor="middle">为 null → 不入队</text>
+  <path d="M392 202 H 426" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M738 202 H 772" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="300" y="310" width="520" height="96" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="341.71000000000004" font-size="10.5" fill="#16232E" text-anchor="middle" font-weight="600">④ enqueue(obj)</text>
+  <text x="560.0" y="360.71000000000004" font-size="8.3" fill="#33424F" text-anchor="middle">if (!_heap-&gt;requires_marking(obj)) return;</text>
+  <text x="560.0" y="373.81000000000006" font-size="8.3" fill="#33424F" text-anchor="middle">SATBMarkQueue&amp; queue = thread-local queue;</text>
+  <text x="560.0" y="386.91" font-size="8.3" fill="#33424F" text-anchor="middle">_satb_mark_queue_set.enqueue_known_active(queue, obj)</text>
+  <path d="M906 250 C 906 290 700 286 600 306" stroke="#2F6B4F" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="84" y="464" font-size="10.0" fill="#16232E" text-anchor="start" font-weight="600">几个边界是设计刻意排除：</text>
+  <text x="84" y="494" font-size="9.8" fill="#33424F" text-anchor="start">• 刚分配对象的字段初始化（IS_DEST_UNINITIALIZED）不需要保留旧值。</text>
+  <text x="84" y="520" font-size="9.8" fill="#33424F" text-anchor="start">• 弱/虚字段写入不跑 pre-barrier；旧值若本就不可达，不能因写屏障让它复活。</text>
+  <rect x="60" y="552" width="1000" height="280" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="582" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">为什么写前而不是写后</text>
+  <rect x="84" y="596" width="420" height="104" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="294.0" y="631.41" font-size="10.5" fill="#16232E" text-anchor="middle" font-weight="600">写前：先读旧值入队</text>
+  <text x="294.0" y="650.41" font-size="8.5" fill="#33424F" text-anchor="middle">mutator 执行 x.f = B</text>
+  <text x="294.0" y="663.7099999999999" font-size="8.5" fill="#33424F" text-anchor="middle">屏障先读 A 并送入 SATB 队列</text>
+  <text x="294.0" y="677.01" font-size="8.5" fill="#33424F" text-anchor="middle">然后才真正写入 B</text>
+  <rect x="566" y="596" width="470" height="104" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="801.0" y="631.41" font-size="10.5" fill="#16232E" text-anchor="middle" font-weight="600">写后再看就晚了</text>
+  <text x="801.0" y="650.41" font-size="8.5" fill="#33424F" text-anchor="middle">若写后读只能看到 B，</text>
+  <text x="801.0" y="663.7099999999999" font-size="8.5" fill="#33424F" text-anchor="middle">快照里 A 的边已经消失，</text>
+  <text x="801.0" y="677.01" font-size="8.5" fill="#33424F" text-anchor="middle">SATB 语义被破坏</text>
+  <text x="84" y="750" font-size="10.0" fill="#33424F" text-anchor="start">• SATB 保证「标记开始时刻可达」的对象在本轮不被误清；旧值会在 Remark 排空队列时补标记。</text>
+  <text x="84" y="782" font-size="9.9" fill="#33424F" text-anchor="start">• 读路径的 keep_alive_if_weak 与原子写的 satb_enqueue 是补充：它们不是写前屏障，但同样把旧引用保住。</text>
+  <text x="84" y="808" font-size="9.8" fill="#4E5D69" text-anchor="start">• 快路径：`is_concurrent_mark_in_progress()` 为假时直接跳过，不读字段、不碰队列。</text>
+  <text x="34" y="864" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahBarrierSet*.hpp / .cpp 为准。</text>
+</svg>

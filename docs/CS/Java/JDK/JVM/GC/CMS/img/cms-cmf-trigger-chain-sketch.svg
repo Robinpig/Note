@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="302" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">触发链路：老年代分配失败怎样变成一次 CMF</text>
+  <text x="60" y="84" font-size="13.4" fill="#33424F" text-anchor="start">沿四个节点看：分配失败 → 发起 foreground GC → 接管后台周期 → 归类并打印日志</text>
+  <rect x="60" y="112" width="1000" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">从分配失败到 report_concurrent_mode_interruption</text>
+  <rect x="84" y="160" width="224" height="148" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="196.0" y="217.21599999999998" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">1 分配失败</text>
+  <text x="196.0" y="236.21599999999998" font-size="8.8" fill="#33424F" text-anchor="middle">mutator 在老年代申请</text>
+  <text x="196.0" y="249.81599999999997" font-size="8.8" fill="#33424F" text-anchor="middle">空闲块不足，触发 GC</text>
+  <text x="196.0" y="263.416" font-size="8.8" fill="#33424F" text-anchor="middle">GCCause::_allocation_failure</text>
+  <path d="M310 234 H 322" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="324" y="160" width="224" height="148" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="436.0" y="217.21599999999998" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">2 发起前景 GC</text>
+  <text x="436.0" y="236.21599999999998" font-size="8.8" fill="#33424F" text-anchor="middle">VM thread 进入</text>
+  <text x="436.0" y="249.81599999999997" font-size="8.8" fill="#33424F" text-anchor="middle">GenCollectedHeap::collect</text>
+  <text x="436.0" y="263.416" font-size="8.8" fill="#33424F" text-anchor="middle">走 foreground 路径</text>
+  <path d="M550 234 H 562" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="564" y="160" width="224" height="148" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="676.0" y="217.21599999999998" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">3 夺取 baton</text>
+  <text x="676.0" y="236.21599999999998" font-size="8.8" fill="#33424F" text-anchor="middle">CMSCollector::collect_in_foreground</text>
+  <text x="676.0" y="249.81599999999997" font-size="8.8" fill="#33424F" text-anchor="middle">acquire_control_and_collect</text>
+  <text x="676.0" y="263.416" font-size="8.8" fill="#33424F" text-anchor="middle">first_state &gt; Idling</text>
+  <path d="M790 234 H 802" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="804" y="160" width="224" height="148" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="916.0" y="217.21599999999998" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">4 归类打印</text>
+  <text x="916.0" y="236.21599999999998" font-size="8.8" fill="#33424F" text-anchor="middle">report_concurrent_mode_interruption</text>
+  <text x="916.0" y="249.81599999999997" font-size="8.8" fill="#33424F" text-anchor="middle">外部请求？→ interrupted</text>
+  <text x="916.0" y="263.416" font-size="8.8" fill="#33424F" text-anchor="middle">否则 → concurrent mode failure</text>
+  <text x="84" y="350" font-size="10.8" fill="#8A5A1E" text-anchor="start" font-weight="700">代码判定（JDK 8/11 同构）：</text>
+  <text x="84" y="384" font-size="9.8" fill="#16232E" text-anchor="start">bool is_external_interruption() { cause = gch-&gt;gc_cause();</text>
+  <text x="84" y="412" font-size="9.6" fill="#16232E" text-anchor="start">  return GCCause::is_user_requested_gc(cause) || GCCause::is_serviceability_requested_gc(cause); }</text>
+  <rect x="60" y="462" width="1000" height="190" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="492" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">分类规则：同一个接管点，两种日志</text>
+  <rect x="84" y="510" width="430" height="110" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="299.0" y="548.024" font-size="10.7" fill="#16232E" text-anchor="middle" font-weight="600">外部请求 → concurrent mode interrupted</text>
+  <text x="299.0" y="567.024" font-size="8.8" fill="#33424F" text-anchor="middle">System.gc()（未走并发路径）</text>
+  <text x="299.0" y="580.624" font-size="8.8" fill="#33424F" text-anchor="middle">诊断命令 / serviceability GC</text>
+  <text x="299.0" y="594.224" font-size="8.8" fill="#33424F" text-anchor="middle">日志： (concurrent mode interrupted)</text>
+  <rect x="560" y="510" width="476" height="110" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="798.0" y="548.024" font-size="10.7" fill="#16232E" text-anchor="middle" font-weight="600">非外部请求 → concurrent mode failure</text>
+  <text x="798.0" y="567.024" font-size="8.8" fill="#33424F" text-anchor="middle">典型为老年代分配失败触发</text>
+  <text x="798.0" y="580.624" font-size="8.8" fill="#33424F" text-anchor="middle">日志： (concurrent mode failure)</text>
+  <text x="798.0" y="594.224" font-size="8.8" fill="#33424F" text-anchor="middle">同时 _gc_tracer_cm-&gt;report_concurrent_mode_failure()</text>
+  <rect x="60" y="672" width="1000" height="170" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="702" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">两个容易记错的源码点</text>
+  <text x="84" y="712" font-size="10.3" fill="#33424F" text-anchor="start">• 没有 `CMSCollector::handle_allocation_failure()` 这个函数；分配失败通过 GC cause 传进来，CMF 是前台接管的归类结果。</text>
+  <text x="84" y="744" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="600">• `report_concurrent_mode_interruption()` 名字叫 interruption，但它同时负责打印 CMF；区分只看 `is_external_interruption()`。</text>
+  <text x="84" y="776" font-size="10.1" fill="#4E5D69" text-anchor="start">• `first_state &gt; Idling` 表示后台周期确实在跑；如果后台已经 Idling，就不属于「并发被打断」，不会打印 CMF。</text>
+  <text x="84" y="808" font-size="10.1" fill="#4E5D69" text-anchor="start">• 这里的 foreground 是 CMS 自己的前台收集路径，不是换成 Serial Old / Parallel 收集器。</text>
+  <text x="34" y="844" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JDK 8/11 cmsg 源码与 JEP 291 / 363 为准。</text>
+</svg>

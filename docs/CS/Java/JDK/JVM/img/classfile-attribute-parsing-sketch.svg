@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="770" viewBox="0 0 1120 770" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="770" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">属性表解析：四个位置、一条 if-else 链、可扩展但会被静默跳过</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">每个属性都是 u2 name_index + u4 length + bytes；HotSpot 用 Symbol* 指针比较决定认不认</text>
+  <rect x="60" y="112" width="360" height="122" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="240.0" y="147.024" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">class 属性</text>
+  <text x="240.0" y="166.024" font-size="10.1" fill="#33424F" text-anchor="middle">SourceFile / InnerClasses / EnclosingMethod</text>
+  <text x="240.0" y="181.124" font-size="10.1" fill="#33424F" text-anchor="middle">Signature / NestHost / NestMembers</text>
+  <text x="240.0" y="196.224" font-size="10.1" fill="#33424F" text-anchor="middle">Record / PermittedSubclasses</text>
+  <text x="240.0" y="211.324" font-size="10.1" fill="#33424F" text-anchor="middle">BootstrapMethods / 注解</text>
+  <rect x="60" y="252" width="360" height="122" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="240.0" y="287.024" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">field 属性</text>
+  <text x="240.0" y="306.024" font-size="10.1" fill="#33424F" text-anchor="middle">ConstantValue（仅 static 有效）</text>
+  <text x="240.0" y="321.124" font-size="10.1" fill="#33424F" text-anchor="middle">Signature / Synthetic / Deprecated</text>
+  <text x="240.0" y="336.224" font-size="10.1" fill="#33424F" text-anchor="middle">RuntimeVisible/InvisibleAnnotations</text>
+  <text x="240.0" y="351.324" font-size="10.1" fill="#33424F" text-anchor="middle">TypeAnnotations</text>
+  <rect x="60" y="392" width="360" height="122" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="240.0" y="434.574" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">method 属性</text>
+  <text x="240.0" y="453.574" font-size="10.1" fill="#33424F" text-anchor="middle">Code / Exceptions / MethodParameters</text>
+  <text x="240.0" y="468.67400000000004" font-size="10.1" fill="#33424F" text-anchor="middle">Signature / AnnotationDefault</text>
+  <text x="240.0" y="483.774" font-size="10.1" fill="#33424F" text-anchor="middle">ParameterAnnotations / TypeAnnotations</text>
+  <rect x="60" y="532" width="360" height="122" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="240.0" y="574.574" font-size="13.2" fill="#16232E" text-anchor="middle" font-weight="600">Code 属性</text>
+  <text x="240.0" y="593.574" font-size="10.1" fill="#33424F" text-anchor="middle">LineNumberTable / LocalVariableTable</text>
+  <text x="240.0" y="608.674" font-size="10.1" fill="#33424F" text-anchor="middle">LocalVariableTypeTable</text>
+  <text x="240.0" y="623.774" font-size="10.1" fill="#33424F" text-anchor="middle">StackMapTable（major ≥ 50）</text>
+  <rect x="452" y="112" width="608" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="470" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">解析一条属性的固定流程</text>
+  <rect x="476" y="152" width="176" height="74" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="564.0" y="185.45399999999998" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">读 name_index</text>
+  <text x="564.0" y="204.45399999999998" font-size="9.9" fill="#33424F" text-anchor="middle">必须是合法 Utf8 Symbol</text>
+  <rect x="666" y="152" width="176" height="74" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="754.0" y="185.45399999999998" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">读 length 并定位</text>
+  <text x="754.0" y="204.45399999999998" font-size="9.9" fill="#33424F" text-anchor="middle">u4 字节数；越界即截断</text>
+  <rect x="856" y="152" width="176" height="74" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="944.0" y="185.45399999999998" font-size="12.2" fill="#16232E" text-anchor="middle" font-weight="600">Symbol* 匹配</text>
+  <text x="944.0" y="204.45399999999998" font-size="9.9" fill="#33424F" text-anchor="middle">vmSymbols::tag_xxx() if-else</text>
+  <path d="M654 189 H 664" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M844 189 H 854" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="480" y="266" font-size="11.8" fill="#2F6B4F" text-anchor="start" font-weight="600">命中且版本满足 → 解析到 FieldInfo / Method / InstanceKlass</text>
+  <text x="480" y="292" font-size="11.8" fill="#8A5A1E" text-anchor="start" font-weight="600">未知属性 / 版本不满足 / 只登记不解析 → skip_u1(attribute_length)</text>
+  <text x="480" y="318" font-size="11.6" fill="#33424F" text-anchor="start">不在 _need_verify 校验长度时，代价只是流指针前进；不占 Metaspace</text>
+  <text x="480" y="344" font-size="11.6" fill="#33424F" text-anchor="start">RuntimeInvisible* 记录布尔后直接跳过；类层 TypeAnnotations 不解析</text>
+  <rect x="452" y="378" width="608" height="140" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="470" y="408" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">版本门限（嵌套 if 实现，不是逐个属性标注）</text>
+  <text x="476" y="432" font-size="11.2" fill="#33424F" text-anchor="start">major &lt; 49：Signature 与四个注解属性整体跳过</text>
+  <text x="476" y="454" font-size="11.2" fill="#33424F" text-anchor="start">major ≥ 50：StackMapTable；major ≥ 51：BootstrapMethods</text>
+  <text x="476" y="476" font-size="11.2" fill="#33424F" text-anchor="start">major ≥ 55：NestHost / NestMembers（JEP 181）</text>
+  <text x="476" y="498" font-size="11.2" fill="#8F2D2D" text-anchor="start">major ≥ 60：Record；major ≥ 61：PermittedSubclasses（final 类禁止）</text>
+  <rect x="452" y="534" width="608" height="134" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="470" y="564" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">内部注解白名单：位置 + 权限双重检查</text>
+  <text x="476" y="588" font-size="11.2" fill="#33424F" text-anchor="start">位置：_location 必须匹配 field / method / class 对应分支</text>
+  <text x="476" y="612" font-size="11.2" fill="#33424F" text-anchor="start">权限：仅 boot / platform loader 或 can_access_vm_annotations</text>
+  <text x="476" y="636" font-size="11.2" fill="#8F2D2D" text-anchor="start">普通应用类加载器加 @Contended / @Stable 会被静默丢弃</text>
+  <text x="476" y="660" font-size="11.2" fill="#33424F" text-anchor="start">@Contended 还受 EnableContended / RestrictContended 控制</text>
+  <rect x="60" y="682" width="1000" height="62" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="84" y="718" font-size="12.4" fill="#16232E" text-anchor="start" font-weight="600">记住一句：属性表是向后兼容的扩展点——HotSpot 不认识就跳过，不报错、不保留、不解释。</text>
+  <text x="34" y="754" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

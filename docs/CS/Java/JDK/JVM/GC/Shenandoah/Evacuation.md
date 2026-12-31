@@ -4,6 +4,20 @@ Shenandoah 的疏散（evacuation）发生在 Final Mark 之后：此时 CSet �
 
 与 G1 的疏散相比，Shenandoah 的疏散没有「STW 拷贝」这一步：mutator 继续运行，读到旧对象时由 LRB 负责解析到新副本；需要时 mutator 线程也可以调用 `evacuate_object` 亲自搬对象。JDK 25 中这套流程在基础 `ShenandoahHeap` 与分代子类 `ShenandoahGenerationalHeap` 中各有一份实现。
 
+## Mental Model
+
+Shenandoah 并发疏散按五层来记：
+
+| 层 | 关键对象 / 参数 | 要回答的问题 | 对应章节 |
+| :-- | :-- | :-- | :-- |
+| 预算层 | `ShenandoahEvacReserve`、`ShenandoahEvacWaste`、`max_cset` | 这一轮能选多大 CSet？为什么选完还要留出疏散空间？ | CSet Selection |
+| 单对象层 | `try_evacuate_object`、`evacuate_object`、`ShenandoahEvacOOMScope` | 一个对象怎么分配副本、拷贝、晋升或回退？失败时怎么处理？ | Evacuation Protocol |
+| 发布层 | `ShenandoahForwarding::try_update_forwardee`、mark word、filler / `undo_allocation` | 多个线程同时搬同一个对象，谁赢？输家的副本怎么清理？ | Forwarding CAS Race |
+| 引用层 | LRB、`load_reference_barrier_mutator`、Concurrent / Final Update Refs | 旧引用怎么被导向新副本？疏散完成后谁来收口？ | Mutator-Triggered Evacuation、Update References |
+| 退化层 | `ShenandoahDegenPoint`、`ShenandoahDegeneratedGC`、Full GC | 并发疏散被取消时，已完成的阶段怎么续跑？何时升级 Full GC？ | Degenerated GC and Full GC |
+
+一句话：**CSet 预算决定搬多少，单对象协议决定怎么搬，forwardee CAS 决定谁算搬成，Update Refs 决定旧地址何时消失，退化点决定中断后从哪里继续**。
+
 ## CSet Selection
 
 CSet 选择发生在 Final Mark 结束时，由各代对应的启发式决定：
@@ -19,6 +33,10 @@ size_t max_cset = (size_t)((1.0 * capacity / 100 * ShenandoahEvacReserve) / Shen
 ```
 
 CSet 太大会导致并发疏散期间没有空闲 Region 可分配，触发 `handle_alloc_failure_evac` 并退化到 STW；因此选择逻辑要在「多回收」与「留足疏散空间」之间平衡。
+
+![CSet 选择与预留预算](./img/shenandoah-evac-cset-reserve-sketch.svg)
+
+<p style="text-align: center;">图 1. CSet 选择与预留预算：读法为左上三套启发式入口、右上 reserve 与 waste 的公式，再看下方预算不足如何走到疏散失败与退化。</p>
 
 ## Evacuation Protocol
 
@@ -81,6 +99,10 @@ oop ShenandoahGenerationalHeap::evacuate_object(oop p, Thread* thread) {
 
 `is_oom_during_evac(thread)` 是 evacuation OOM 协议的一部分：一旦线程标记为 evacuation OOM，它之后只能返回 forwardee，不能再申请内存或搬运对象，避免在内存不足时继续加剧失败。
 
+![单对象疏散的七步协议](./img/shenandoah-evac-protocol-sketch.svg)
+
+<p style="text-align: center;">图 2. 单对象疏散的七步协议：读法为沿左侧七步从上往下看分配、拷贝、晋升与转发，再看右侧 OOM 协议与晋升失败回退的兜底分支。</p>
+
 ## Forwarding CAS Race
 
 转发安装的竞争用 `try_update_forwardee` 完成（详见 [BrooksPointer](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)）：
@@ -126,6 +148,10 @@ if (result == copy_val) {
 
 注意失败路径的注释：副本分配在 TAMS 之后，下一轮标记会把它视为存活；如果它里面引用的是本轮已搬迁的旧地址，下一轮扫描就会出错。因此非 LAB 分配必须用 filler 覆盖掉它，LAB 分配则回退分配指针，保证孤儿副本不会以「看起来存活的对象」形态留在堆里。
 
+![转发 CAS 竞争与孤儿副本清理](./img/shenandoah-evac-forwarding-race-sketch.svg)
+
+<p style="text-align: center;">图 3. 转发 CAS 竞争与孤儿副本清理：读法为先看上方两个疏散线程同时 CAS 同一个 mark word，再看下方失败者如何按 LAB 与非 LAB 两条路径撤销孤儿副本。</p>
+
 ## Mutator-Triggered Evacuation
 
 并发疏散阶段，mutator 从堆字段读到指向 CSet 对象的引用时，`load_reference_barrier_mutator` 会：
@@ -136,6 +162,10 @@ if (result == copy_val) {
 4. 如果拿到了新地址，再调用 `ShenandoahHeap::atomic_update_oop(fwd, load_addr, obj)` 把字段里的旧引用 CAS 成新地址
 
 因此 mutator 不是被动等 GC 线程来搬：它读到一个还没疏散的对象时，会直接参与这次疏散。这也是为什么 JDK 25 不需要单独的疏散写屏障——**所有对旧对象的访问都必须先经过 LRB，读到引用时就已经被导向新副本**。
+
+![mutator 触发疏散的 LRB 五步](./img/shenandoah-evac-mutator-lrb-sketch.svg)
+
+<p style="text-align: center;">图 4. mutator 触发疏散的 LRB 五步：读法为沿左侧五步看 LRB 如何判断未转发对象、进入 EvacOOMScope 并调用 evacuate_object，再看右侧为什么要由 mutator 亲自参与疏散。</p>
 
 ## Update References
 
@@ -159,6 +189,10 @@ if (result == copy_val) {
 | `_degenerated_update_refs` | 疏散完成，更新引用中 | STW 完成 update refs 与清理 |
 
 如果连 degenerated 方式也无法推进（比如疏散持续失败），会升级为 **Full GC**：STW 下做完整的标记-压缩，复用同一套标记与疏散代码（`upgrade_to_full`）。`ShenandoahDegeneratedGC` 的 `op_degenerated_fail` / `op_degenerated_futile` 负责处理这两种失败路径。
+
+![Update Refs 收口与退化续跑](./img/shenandoah-evac-update-refs-degen-sketch.svg)
+
+<p style="text-align: center;">图 5. Update Refs 收口与退化续跑：读法为沿上方四段看并发更新、线程根更新、Final Update Refs STW 与 Cleanup，再看下方四个退化点分别从哪里续跑、何时升级 Full GC。</p>
 
 ## Links
 

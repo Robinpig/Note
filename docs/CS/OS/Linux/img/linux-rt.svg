@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="711" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">实时调度：rt_rq 优先级数组、节流与 push/pull</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">SCHED_FIFO/RR 按 rt_priority(1-99) 抢占普通任务；每 CPU 一个 rt_rq，100 条链表+位图 O(1) 选最高优先级；RT throttling 每周期只给 95% CPU</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 策略与优先级</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">SCHED_FIFO：无时间片，同优先级 FIFO；</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  运行到阻塞/主动让出/被更高优先级抢占</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">SCHED_RR：同优先级时间片轮转；</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  sched_rr_timeslice（/proc/sys/kernel/</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  sched_rr_timeslice_ms 可调，默认 100ms）</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">rt_priority 1~99 → 内核 prio 0~98（越小越高）；</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  普通任务 nice 映射到 prio 100~139</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">只要 rt_rq 有可运行任务，fair/idle 类不运行</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">典型用法：chrt -f 80 / chrt -r 50 / chrt -p pid</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">ISR/softirq 也以实时优先级参与（hardirq 更高）</text>
+<text x="52" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  → 用户 RT 任务仍可能被中断/软中断延迟</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 数据结构与调度路径</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">sched_rt_entity：task_struct 与 rq 的媒介，</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  可嵌套成树（RT group sched 时每 cgroup 一层）</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">rt_rq：每 CPU（或每组）一个，含</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  active 优先级数组 rt_prio_array：</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  bitmap[100 bits] + queue[100] 链表</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  sched_find_first_bit(bitmap) 找最高优先级 O(1)</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">pick_next_task_rt 取 active 链首；</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">task_tick_rt 对 RR 递减 time_slice，归零 requeue；</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  FIFO 直接 return</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">RT push/pull：一个 CPU 的 RT 队列空或过载时，</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  与其它 CPU 协商迁移 RT 任务（rt_rq-&gt;pushable）</text>
+<text x="436" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">负载均衡由 rt 调度类 load_balance 处理</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ RT throttling 与带宽</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">默认 sched_rt_period_us = 1s，</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  sched_rt_runtime_us = 950ms（95%）</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">耗尽机制：</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  update_curr_rt 累计 rt_time</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  sched_rt_runtime_exceeded 置 throttle</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  从 rq 移除 rt_rq 并 resched_curr</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  定时器 do_start_rt_bandwidth 下周期补充</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">关闭：sysctl kernel.sched_rt_runtime_us=-1</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  （危险：高优死循环会锁死机器，慎用）</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">CONFIG_RT_GROUP_SCHED：可给每组单独</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  rt_runtime_us/period 限额，防某容器吃满</text>
+<text x="820" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">与 SCHED_DEADLINE 区别：DL 用 ABS 截止期</text>
+<text x="820" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  与运行时间做准入控制；RT 是固定优先级</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">实践与排障</text>
+<text x="54" y="608" font-size="15" fill="#1E2A35" text-anchor="start">• 优先级设计：中断/软中断 &gt; RT &gt; fair；给 RT 任务留出预算，宁可适度提高 rt_priority 也不要全部 99</text>
+<text x="54" y="636" font-size="15" fill="#1E2A35" text-anchor="start">• 优先级反转：低优先级持锁→高优任务被阻塞；rtmutex 只在 SCHED_FIFO/RR 任务上做优先级继承，用户态用 PI futex（PTHREAD_PRIO_INHERIT）</text>
+<text x="54" y="664" font-size="15" fill="#1E2A35" text-anchor="start">• 节流触发现场：dmesg 中 sched: RT throttling activated；/proc/sys/kernel/sched_rt_runtime_us 与 /sys/fs/cgroup/cpu.rt_runtime_us</text>
+<text x="54" y="692" font-size="15" fill="#1E2A35" text-anchor="start">• 观测：chrt -p &lt;pid&gt;、ps -eLo pid,tid,cls,rtprio,pri,comm (cls RT/FF)、/proc/&lt;pid&gt;/sched 的 rt 字段、cat /proc/sched_debug 的 rt_rq</text>
+<text x="54" y="716" font-size="14.8" fill="#3E4C59" text-anchor="start">• 实时性不止调度：关省电 C-states、隔离核 isolcpus/nohz_full、taskset 绑核、避免缺页；PREEMPT_RT 才把自旋锁变可抢占 rtmutex</text>
+</svg>

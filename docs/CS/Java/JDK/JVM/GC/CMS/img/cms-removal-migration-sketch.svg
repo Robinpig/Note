@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="205" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">迁移路线：先按堆规模与延迟目标选继任者，再改启动脚本</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">JDK 14+ 没有 CMS 兼容模式；迁移不是换一个 -XX 开关就结束，还要换调优假设与日志解析</text>
+  <rect x="370" y="118" width="380" height="60" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="144.848" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">现有系统使用 CMS，准备升级 JDK 14+</text>
+  <text x="560.0" y="163.848" font-size="8.8" fill="#33424F" text-anchor="middle">第一步：确认是否依赖 i-cms 或 CMS 专属参数</text>
+  <path d="M560 180 V 204" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="60" y="208" width="300" height="60" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="210.0" y="227.956" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">A. 依赖 i-cms / 行为不可变</text>
+  <text x="210.0" y="246.956" font-size="8.7" fill="#33424F" text-anchor="middle">留在 JDK 8（i-cms 已弃用）</text>
+  <text x="210.0" y="260.456" font-size="8.7" fill="#33424F" text-anchor="middle">或做架构改造后再升级</text>
+  <rect x="400" y="208" width="320" height="60" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="227.956" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">B. 一般服务端、中堆、可预测停顿</text>
+  <text x="560.0" y="246.956" font-size="8.7" fill="#33424F" text-anchor="middle">首选 G1：Region 化 + 停顿预测</text>
+  <text x="560.0" y="260.456" font-size="8.7" fill="#33424F" text-anchor="middle">JDK 9+ 默认，社区资料最多</text>
+  <rect x="760" y="208" width="300" height="60" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="910.0" y="227.956" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">C. 超大堆（TB 级）+ 极低延迟</text>
+  <text x="910.0" y="246.956" font-size="8.7" fill="#33424F" text-anchor="middle">ZGC 或 Shenandoah</text>
+  <text x="910.0" y="260.456" font-size="8.7" fill="#33424F" text-anchor="middle">暂停与堆大小解耦，并发重定位</text>
+  <path d="M430 178 V 192 H 210 V 204" stroke="#8F2D2D" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M560 180 V 204" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M690 178 V 192 H 910 V 204" stroke="#2F5F8A" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="60" y="320" width="300" height="300" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="350" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">G1 迁移要点</text>
+  <text x="80" y="362" font-size="9.4" fill="#33424F" text-anchor="start">• 去掉 CMSInitiatingOccupancyFraction，</text>
+  <text x="80" y="400" font-size="9.4" fill="#33424F" text-anchor="start">• 改用 -XX:MaxGCPauseMillis 设目标</text>
+  <text x="80" y="438" font-size="9.4" fill="#33424F" text-anchor="start">• 年轻代不再固定 NewRatio，交给 G1 自适应</text>
+  <text x="80" y="476" font-size="9.4" fill="#33424F" text-anchor="start">• 关注 Mixed GC 与 Humongous 分配</text>
+  <text x="80" y="514" font-size="9.4" fill="#33424F" text-anchor="start">• 日志切到 -Xlog:gc*,gc+heap=debug</text>
+  <rect x="390" y="320" width="340" height="300" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="408" y="350" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">ZGC / Shenandoah 迁移要点</text>
+  <text x="410" y="362" font-size="9.4" fill="#33424F" text-anchor="start">• ZGC：JDK 15 转正；JDK 21+ 分代 ZGC，</text>
+  <text x="410" y="400" font-size="9.4" fill="#33424F" text-anchor="start">• JDK 23 起 -XX:+UseZGC 默认分代</text>
+  <text x="410" y="438" font-size="9.4" fill="#33424F" text-anchor="start">• Shenandoah：JDK 15 转正，并发撤离</text>
+  <text x="410" y="476" font-size="9.4" fill="#33424F" text-anchor="start">• 两者都用并发重定位，堆越大收益越明显</text>
+  <text x="410" y="514" font-size="9.4" fill="#33424F" text-anchor="start">• 需要更多 CPU 余量与地址空间/屏障开销评估</text>
+  <text x="410" y="552" font-size="9.4" fill="#33424F" text-anchor="start">• 旧 CMS 调优参数全部失效，需重新压测</text>
+  <rect x="750" y="320" width="310" height="300" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="768" y="350" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">上线前检查清单</text>
+  <text x="770" y="362" font-size="9.4" fill="#33424F" text-anchor="start">□ 启动日志确认没有 Ignoring option 告警</text>
+  <text x="770" y="400" font-size="9.4" fill="#33424F" text-anchor="start">□ GC 日志解析器适配统一日志格式</text>
+  <text x="770" y="438" font-size="9.4" fill="#33424F" text-anchor="start">□ 压测对比 P99 停顿、吞吐与堆占用</text>
+  <text x="770" y="476" font-size="9.4" fill="#33424F" text-anchor="start">□ 确认大对象/碎片场景不再依赖 CMS</text>
+  <text x="770" y="514" font-size="9.4" fill="#33424F" text-anchor="start">□ 回滚方案只能回 JDK 8 或保留旧版本</text>
+  <text x="770" y="552" font-size="9.4" fill="#33424F" text-anchor="start">□ 不要用「参数被忽略」冒充迁移完成</text>
+  <rect x="60" y="644" width="1000" height="130" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="674" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">一句话决策</text>
+  <text x="84" y="686" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">中堆求稳选 G1；TB 级堆且延迟极敏感选 ZGC（分代默认）或 Shenandoah；还在用 i-cms 的系统没有平滑路径，只能留在 JDK 8 或重做架构。</text>
+  <text x="84" y="720" font-size="10.6" fill="#33424F" text-anchor="start">迁移的验收标准不是「能启动」，而是「停顿与吞吐在压测中达标，且日志里没有已被忽略的选项」。</text>
+  <text x="84" y="748" font-size="10.2" fill="#4E5D69" text-anchor="start">升级前先读 JEP 363 与目标版本的 GC 调优指南，再决定是否需要 ZGC 的 -XX:+UseZGC 之外的分代/软堆上限参数。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JEP 291 / JEP 363 为准。</text>
+</svg>

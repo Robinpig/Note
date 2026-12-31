@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="105" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Code_Gen 四段与失败兜底：Ideal 图 → Mach 图 → nmethod，推测破产就回解释器</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">匹配 → 全局调度 → Chaitin-Briggs 寄存器分配 → 输出安装；任一层失败都有 bailout 或 deopt 安全网</text>
+  <rect x="60" y="112" width="1000" height="286" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">Code_Gen 四段</text>
+  <rect x="84" y="152" width="216" height="204" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="192.0" y="224.52" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">1 Matcher 指令选择</text>
+  <text x="192.0" y="243.52" font-size="8.4" fill="#33424F" text-anchor="middle">Label_Root DFA 标签化</text>
+  <text x="192.0" y="256.72" font-size="8.4" fill="#33424F" text-anchor="middle">ReduceInst 按最小 cost 造 MachNode</text>
+  <text x="192.0" y="269.92" font-size="8.4" fill="#33424F" text-anchor="middle">Expand 展开为多条指令</text>
+  <text x="192.0" y="283.12" font-size="8.4" fill="#33424F" text-anchor="middle"></text>
+  <text x="192.0" y="296.32" font-size="8.4" fill="#33424F" text-anchor="middle">find_shared 标共享节点</text>
+  <path d="M302 254 H 320" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="324" y="152" width="216" height="204" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="432.0" y="224.52" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">2 GCM 全局调度</text>
+  <text x="432.0" y="243.52" font-size="8.4" fill="#33424F" text-anchor="middle">build_dominator_tree</text>
+  <text x="432.0" y="256.72" font-size="8.4" fill="#33424F" text-anchor="middle">estimate_block_frequency</text>
+  <text x="432.0" y="269.92" font-size="8.4" fill="#33424F" text-anchor="middle">global_code_motion raise/lower</text>
+  <text x="432.0" y="283.12" font-size="8.4" fill="#33424F" text-anchor="middle"></text>
+  <text x="432.0" y="296.32" font-size="8.4" fill="#33424F" text-anchor="middle">OptoRegScheduling 临时 RA 估压力</text>
+  <path d="M542 254 H 560" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="564" y="152" width="216" height="204" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="672.0" y="224.52" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">3 Register Allocation</text>
+  <text x="672.0" y="243.52" font-size="8.4" fill="#33424F" text-anchor="middle">Chaitin-Briggs 图着色</text>
+  <text x="672.0" y="256.72" font-size="8.4" fill="#33424F" text-anchor="middle">SquareUp → 激进合并 → 物理 IFG</text>
+  <text x="672.0" y="269.92" font-size="8.4" fill="#33424F" text-anchor="middle">Simplify/Select + spill-split 循环</text>
+  <text x="672.0" y="283.12" font-size="8.4" fill="#33424F" text-anchor="middle"></text>
+  <text x="672.0" y="296.32" font-size="8.4" fill="#33424F" text-anchor="middle">post_allocate_copy_removal</text>
+  <path d="M782 254 H 800" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="804" y="152" width="216" height="204" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="912.0" y="224.52" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">4 Output 输出</text>
+  <text x="912.0" y="243.52" font-size="8.4" fill="#33424F" text-anchor="middle">shorten_branches 三趟</text>
+  <text x="912.0" y="256.72" font-size="8.4" fill="#33424F" text-anchor="middle">ScheduleAndBundle</text>
+  <text x="912.0" y="269.92" font-size="8.4" fill="#33424F" text-anchor="middle">BuildOopMaps → fill_buffer</text>
+  <text x="912.0" y="283.12" font-size="8.4" fill="#33424F" text-anchor="middle"></text>
+  <text x="912.0" y="296.32" font-size="8.4" fill="#33424F" text-anchor="middle">install_code 注册 nmethod</text>
+  <text x="84" y="382" font-size="10.0" fill="#33424F" text-anchor="start">调试信息：BuildOopMaps 做反向活跃性 + OopFlow 传播，fill_buffer 配对 add_safepoint(pc_offset, oop_map)；scope values 描述 jvmstate。</text>
+  <rect x="60" y="414" width="490" height="280" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="444" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">失败与去优化三层</text>
+  <text x="84" y="456" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">1 图超限</text>
+  <text x="84" y="480" font-size="9.7" fill="#33424F" text-anchor="start">check_node_count：live_nodes + margin &gt; MaxNodeLimit(80000) 或 OOM → 不可编译。</text>
+  <text x="84" y="510" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">2 策略降级</text>
+  <text x="84" y="534" font-size="9.7" fill="#33424F" text-anchor="start">入口重试阶梯跑完仍失败 → env-&gt;record_failure，方法回退低层编译或解释器。</text>
+  <text x="84" y="564" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">3 不可逆失败</text>
+  <text x="84" y="588" font-size="9.7" fill="#33424F" text-anchor="start">已 record_method_not_compilable 的方法后续不再送 C2。</text>
+  <text x="84" y="624" font-size="9.7" fill="#33424F" text-anchor="start">去优化原因高频：intrinsic 25 / unstable_if 11 / range_check 10 / class_check 10 / predicate 9。</text>
+  <text x="84" y="658" font-size="9.8" fill="#16232E" text-anchor="start" font-weight="600">任何推测破产都有退回解释帧的路，不会让应用崩溃——这是 C2 敢激进优化的前提。</text>
+  <rect x="570" y="414" width="490" height="280" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="444" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">诊断与观测</text>
+  <text x="594" y="456" font-size="9.8" fill="#33424F" text-anchor="start">• PrintCompilation / -Xlog:jit+compilation=debug：方法、层级、耗时、bailout 原因。</text>
+  <text x="594" y="486" font-size="9.8" fill="#33424F" text-anchor="start">• -XX:CompileCommand=...：按方法强制内联/排除/打印，并可开关单个 cflags。</text>
+  <text x="594" y="516" font-size="9.8" fill="#33424F" text-anchor="start">• IGV：PrintIdealGraphLevel/File/Address:Port 导出 XML 或推送 IDE 看阶段演变。</text>
+  <text x="594" y="546" font-size="9.8" fill="#33424F" text-anchor="start">• PrintIntrinsics（DIAGNOSTIC）看实际用到的 intrinsic。</text>
+  <text x="594" y="576" font-size="9.6" fill="#8A5A1E" text-anchor="start">• ReplacedNodes 不是标量替换调试信息，而是 Parse 期 replace_in_map 的节点替换传播。</text>
+  <text x="594" y="606" font-size="9.8" fill="#33424F" text-anchor="start">• OSR nmethod 只能从循环回边进入；正常入口有 inline cache 检查与 verification。</text>
+  <text x="594" y="636" font-size="9.8" fill="#33424F" text-anchor="start">• OptoScheduling false / OptoRegScheduling true / OptoPeephole true（x86）。</text>
+  <text x="594" y="668" font-size="9.7" fill="#4E5D69" text-anchor="start">• 平台相关 flag 默认看 c2_globals_x86.hpp 与 globals_x86.hpp。</text>
+  <rect x="60" y="712" width="1000" height="86" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="84" y="746" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">一句话：C2 先用降级阶梯保证编译能成功，再用 Ideal 图上的 GVN/内联/EA/Loop 榨性能，最后靠 OopMap 与 uncommon trap 保证推测失败时能安全退回解释器。</text>
+  <text x="84" y="772" font-size="9.7" fill="#33424F" text-anchor="start">与 C1/JIT/ExecutionEngine/Deoptimization 的分工：C1 快、C2 深；层级选择归 JIT，入口分派归 ExecutionEngine，去优化运行时归 Deoptimization。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="94" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">诊断命令与 attach：命令怎么被注册、怎么送达、为什么首次连接会慢</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">jcmd 走 .java_pid AF_UNIX 套接字；jps 读 hsperfdata，是两条独立通道</text>
+  <rect x="60" y="112" width="1000" height="236" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">attach 惰性握手</text>
+  <rect x="84" y="154" width="172" height="116" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="170.0" y="194.756" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">1 客户端创建触发文件</text>
+  <text x="170.0" y="213.756" font-size="8.8" fill="#33424F" text-anchor="middle">在目标 cwd 或 temp 下</text>
+  <text x="170.0" y="227.556" font-size="8.8" fill="#33424F" text-anchor="middle">创建 .attach_pid&lt;pid&gt;</text>
+  <text x="170.0" y="241.356" font-size="8.8" fill="#33424F" text-anchor="middle">并向进程发信号</text>
+  <path d="M258 212 H 280" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="284" y="154" width="172" height="116" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="370.0" y="194.756" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">2 目标信号处理线程</text>
+  <text x="370.0" y="213.756" font-size="8.8" fill="#33424F" text-anchor="middle">SIGBREAK/QUIT 分支检查文件</text>
+  <text x="370.0" y="227.556" font-size="8.8" fill="#33424F" text-anchor="middle">!DisableAttachMechanism</text>
+  <text x="370.0" y="241.356" font-size="8.8" fill="#33424F" text-anchor="middle">状态跃迁 AL_INITIALIZING</text>
+  <path d="M458 212 H 480" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="484" y="154" width="172" height="116" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="570.0" y="194.756" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">3 建立监听套接字</text>
+  <text x="570.0" y="213.756" font-size="8.8" fill="#33424F" text-anchor="middle">AF_UNIX &lt;temp&gt;/.java_pid&lt;pid&gt;</text>
+  <text x="570.0" y="227.556" font-size="8.8" fill="#33424F" text-anchor="middle">检查触发文件 owner</text>
+  <text x="570.0" y="241.356" font-size="8.8" fill="#33424F" text-anchor="middle">uid/root 才接受</text>
+  <path d="M658 212 H 680" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="684" y="154" width="172" height="116" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="770.0" y="194.756" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">4 客户端重试连接</text>
+  <text x="770.0" y="213.756" font-size="8.8" fill="#33424F" text-anchor="middle">发送行式命令名+参数</text>
+  <text x="770.0" y="227.556" font-size="8.8" fill="#33424F" text-anchor="middle">服务端把 DCmd 输出写回</text>
+  <text x="770.0" y="241.356" font-size="8.8" fill="#33424F" text-anchor="middle">首连延迟可达秒级</text>
+  <path d="M858 212 H 880" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="884" y="154" width="158" height="116" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="963.0" y="194.756" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">5 jcmd 执行 DCmd</text>
+  <text x="963.0" y="213.756" font-size="8.8" fill="#33424F" text-anchor="middle">找到 DCmdFactory</text>
+  <text x="963.0" y="227.556" font-size="8.8" fill="#33424F" text-anchor="middle">解析名字=值参数</text>
+  <text x="963.0" y="241.356" font-size="8.8" fill="#33424F" text-anchor="middle">输出流返回客户端</text>
+  <text x="84" y="298" font-size="10.8" fill="#33424F" text-anchor="start">• StartAttachListener 一启动就建套接字；否则首次 jcmd 触发惰性初始化；DisableAttachMechanism=true 是容器加固真正有效的开关。</text>
+  <text x="84" y="326" font-size="10.8" fill="#33424F" text-anchor="start">• Linux/BSD 会清理崩溃遗留的 .java_pid 文件；客户端应重试而不是只调大 timeout。</text>
+  <rect x="60" y="368" width="490" height="300" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="398" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">DCmd 注册与来源位</text>
+  <text x="84" y="408" font-size="10.6" fill="#33424F" text-anchor="start">DCmdFactory 注册在 diagnosticCommand.cpp；</text>
+  <text x="84" y="432" font-size="10.6" fill="#33424F" text-anchor="start">工厂挂在 DCmdFactory_lock 保护的单向链表，一次性注册不可反注册。</text>
+  <text x="84" y="462" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">三个来源位：</text>
+  <text x="84" y="488" font-size="10.4" fill="#33424F" text-anchor="start">• Internal：VM 内部调用</text>
+  <text x="84" y="512" font-size="10.4" fill="#33424F" text-anchor="start">• AttachAPI：jcmd / jattach 外部调用</text>
+  <text x="84" y="536" font-size="10.4" fill="#33424F" text-anchor="start">• MBean：HotSpotDiagnosticMXBean</text>
+  <text x="84" y="566" font-size="10.5" fill="#8F2D2D" text-anchor="start">GC.heap_dump 没有 MBean 位：刻意不暴露成远程可触发操作。</text>
+  <text x="84" y="594" font-size="10.5" fill="#8F2D2D" text-anchor="start">_hidden 位只是不出现在 help，不是访问控制：attach 能连就能执行隐藏命令。</text>
+  <text x="84" y="624" font-size="10.6" fill="#8A5A1E" text-anchor="start" font-weight="600">dcmd 没有 diagnostic / experimental 解锁开关；</text>
+  <text x="84" y="648" font-size="10.4" fill="#33424F" text-anchor="start">VM.set_flag 能否改，卡在目标标志是否可写与级别，而不是 dcmd 权限。</text>
+  <rect x="570" y="368" width="490" height="300" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="398" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">命名分组与影响级别</text>
+  <text x="594" y="408" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="700">VM.*</text>
+  <text x="666" y="408" font-size="8.8" fill="#33424F" text-anchor="start">VM.version/flags/log/native_memory/metaspace/classloaders/symboltable/stringtable/cds</text>
+  <text x="594" y="448" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="700">GC.*</text>
+  <text x="666" y="448" font-size="8.8" fill="#33424F" text-anchor="start">GC.run/run_finalization/heap_info/finalizer_info/heap_dump/class_histogram</text>
+  <text x="594" y="488" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="700">Thread.*</text>
+  <text x="666" y="488" font-size="8.8" fill="#33424F" text-anchor="start">Thread.print/dump_to_file/vthread_scheduler/vthread_pollers</text>
+  <text x="594" y="528" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="700">Compiler.*</text>
+  <text x="666" y="528" font-size="8.8" fill="#33424F" text-anchor="start">Compiler.codelist/codecache/queue/perfmap/CodeHeap_Analytics/memory</text>
+  <text x="594" y="568" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="700">System.*</text>
+  <text x="666" y="568" font-size="8.8" fill="#33424F" text-anchor="start">System.map/dump_map（跨平台）；trim_native_heap/native_heap_info（Linux）</text>
+  <text x="594" y="608" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="700">JFR.*</text>
+  <text x="666" y="608" font-size="8.8" fill="#33424F" text-anchor="start">JFR.start/dump/check/stop/view/query/configure</text>
+  <text x="594" y="652" font-size="9.6" fill="#4E5D69" text-anchor="start">影响级别：No cost/Low 读状态；Medium 遍历结构可能持锁；Thread.print 需安全点；GC.heap_dump 为 High。</text>
+  <rect x="60" y="682" width="1000" height="108" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="712" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">jps 与 jcmd 两条通道</text>
+  <text x="84" y="724" font-size="10.9" fill="#33424F" text-anchor="start">• jps 读 &lt;temp&gt;/hsperfdata_&lt;user&gt;/&lt;pid&gt;（PerfMemory）；jcmd &lt;pid&gt; 才走 .java_pid&lt;pid&gt; 套接字。</text>
+  <text x="84" y="752" font-size="10.9" fill="#33424F" text-anchor="start">• jps 看不到不代表不能 attach；jps 能看到但 jcmd 连不上，多半是 DisableAttachMechanism 或 /tmp、TMPDIR 不一致。</text>
+  <text x="84" y="778" font-size="10.8" fill="#4E5D69" text-anchor="start">• jcmd -l 输出是 perfdata 列表 + 主类名，不依赖 attach 成功。</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

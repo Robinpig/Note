@@ -76,10 +76,21 @@ DFS 比 BFS 更擅长「沿结构走到底」的问题：环检测、连通分�
 - **存在负权边**：Bellman-Ford 逐轮松弛，$O(VE)$，并借最后一次松弛是否仍在发生来判断**负环**；Johnson 算法用势函数把带负权图转成非负权从而套用 Dijkstra（$O(V^2\log V + VE)$）。
 - **所有点对最短路**：Floyd-Warshall，$O(V^3)$，基于「中转点」枚举的 $k$ 层 DP。
 
-Dijkstra、A*、Johnson 与负环判定的完整推导见 [Shortest-Path](/docs/CS/Algorithms/question/Shortest-Path.md)。
+Dijkstra、Bellman-Ford、Floyd、Johnson、A* 与负环判定的完整推导见 [Shortest Path](/docs/CS/Algorithms/graph/Shortest_Path.md)，题解与练习见 [question/Shortest-Path](/docs/CS/Algorithms/question/Shortest-Path.md)。
 
 ### Eulerian Circuits
 欧拉路径（Eulerian path）是经过每条边**恰好一次**的路径，回到起点则为欧拉回路（Eulerian circuit）。连通图中三个条件等价：存在欧拉回路 / 所有顶点度数为偶数 / 可分解为若干不共边回路的并；存在欧拉路径的条件是恰有 0 个或 2 个奇度顶点。判定与构造见 [Eulerian Graph](/docs/CS/Algorithms/graph/Eulerian_Graph.md)。
+
+### Constraints as Graphs
+
+两类「约束求解」问题可以转化为图上的可达性 / 最短路：
+
+- **2-SAT**：每个二元子句 $(a \lor b)$ 转成两条蕴含 $\neg a \to b$、$\neg b \to a$，变量 $x$ 与 $\neg x$ 同属一个 SCC 即无解；总时间 $O(n+m)$。详见 [2-SAT](/docs/CS/Algorithms/graph/2-SAT.md)。
+- **差分约束**：不等式 $x_j - x_i \le c$ 转成边 $i \to j$ 权 $c$，系统有解当且仅当图中无负环；虚拟源点 + Bellman–Ford / SPFA 求一组解。详见 [Difference Constraints](/docs/CS/Algorithms/graph/Difference_Constraints.md)。
+
+### Lowest Common Ancestor
+
+树上两点 $u,v$ 的**最近公共祖先**（LCA）决定了它们的路径结构：$dist(u,v)=depth[u]+depth[v]-2depth[lca]$。倍增法预处理 $O(n\log n)$、查询 $O(\log n)$；欧拉序 + RMQ 可做到查询 $O(1)$；Tarjan 离线算法用并查集 $O((n+q)\alpha(n))$ 处理大量查询。详见 [LCA](/docs/CS/Algorithms/graph/LCA.md)。
 
 ## Trees and Spanning Trees
 ### Minimum Spanning Tree
@@ -88,12 +99,12 @@ Dijkstra、A*、Johnson 与负环判定的完整推导见 [Shortest-Path](/docs/
 求解有两个互补的贪心算法：**Kruskal** 把全部边按权值升序扫一遍、用并查集拒绝成环，$O(E\log E)$；**Prim** 从任一顶点出发、每轮取当前割 $(S, V-S)$ 上权值最小的跨割边，用堆做到 $O(E\log V)$、用邻接矩阵做到 $O(V^2)$。二者正确性都归结为**割性质**与**环性质**，工程上因此有「稠密图用 Prim、稀疏图用 Kruskal」的经验分工。详见 [Minimum Spanning Tree](/docs/CS/Algorithms/graph/Minimum_Spanning_Tree.md)。
 
 ### Directed Trees and Arborescences
-有向图上的生成树有两个方向：指向根的**内向树**（in-arborescence）与背离根的外向树（out-arborescence）。最小内向树即 Edmonds 算法所求，是最小生成树在有向图上的推广——有向图上不再有「割性质」的简单形式，朴素做法（按边权排序后忽略成环边）并不正确。
+有向图上的生成树有两个方向：指向根的**内向树**（in-arborescence）与背离根的外向树（out-arborescence）。最小内向树即 Edmonds 算法所求，是最小生成树在有向图上的推广——有向图上不再有「割性质」的简单形式，朴素做法（按边权排序后忽略成环边）并不正确。Edmonds 通过「每个非根点选最小入边 → 缩环 → 调整边权」迭代求解，详见 [Edmonds](/docs/CS/Algorithms/graph/Edmonds.md)。
 
 ## Bipartite Graphs
 **二分图**（bipartite graph）指顶点可二染色使每条边两端异色的图，等价于**不含奇环**的图。判定极简：对图做一次 BFS/DFS 染色，若相邻顶点同色则不是二分图。
 
-它的价值在于**两侧可二分**这个性质把匹配问题变成结构化的可解问题，也天然对应现实中的「资源-需求」「账户-交易」双边市场。核心问题是**二分图匹配**（最大匹配、增广路、匈牙利算法、Hopcroft-Karp），详见 [Matching](/docs/CS/Algorithms/graph/Matching.md)；由 König 定理，最大匹配数等于最小点覆盖数，由此衍生出「用最少点覆盖所有边」的一类应用。
+它的价值在于**两侧可二分**这个性质把匹配问题变成结构化的可解问题，也天然对应现实中的「资源-需求」「账户-交易」双边市场。核心问题是**二分图匹配**（最大匹配、增广路、匈牙利算法、Hopcroft-Karp），详见 [Matching](/docs/CS/Algorithms/graph/Matching.md)；由 König 定理，最大匹配数等于最小点覆盖数，由此衍生出「用最少点覆盖所有边」的一类应用。去掉二分图限制后，一般图最大匹配需要处理奇环，Edmonds 的**开花算法**用缩花解决，详见 [Blossom](/docs/CS/Algorithms/graph/Blossom.md)。
 
 ## Network Flow
 把「容量」引入边、把「守恒」引入顶点，就得到网络流模型。它把许多看起来无关的问题——「最小割」「最大匹配」「最小费用调度」——统一成一个「求最大流」的子问题，而最大流又有高效的组合算法（Dinic 等）。这是图论中抽象能力最强的一支，详见 [Network Flow](/docs/CS/Algorithms/graph/Network_Flow.md)。
@@ -115,8 +126,7 @@ Dijkstra、A*、Johnson 与负环判定的完整推导见 [Shortest-Path](/docs/
 - [Tarjan](/docs/CS/Algorithms/graph/Tarjan.md)
 - [Matching](/docs/CS/Algorithms/graph/Matching.md)
 - [Network Flow](/docs/CS/Algorithms/graph/Network_Flow.md)
-- [Eulerian Graph](/docs/CS/Algorithms/graph/Eulerian_Graph.md)
-- [Shortest Path](/docs/CS/Algorithms/question/Shortest-Path.md)
+- [Shortest Path](/docs/CS/Algorithms/graph/Shortest_Path.md)
 
 ## References
 

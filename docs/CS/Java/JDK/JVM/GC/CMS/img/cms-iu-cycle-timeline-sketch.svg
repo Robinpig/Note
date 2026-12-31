@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="403" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">CMS 并发周期全景：Initial Mark → Concurrent Mark → Remark → Sweep</text>
+  <text x="60" y="84" font-size="13.4" fill="#33424F" text-anchor="start">绿色为 STW 暂停，蓝色为并发阶段；增量更新的补扫压力集中在 Remark</text>
+  <rect x="60" y="112" width="1000" height="360" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">四阶段时间线</text>
+  <rect x="84" y="158" width="228" height="92" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="198.0" y="181.048" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">1 Initial Mark</text>
+  <text x="198.0" y="200.048" font-size="8.5" fill="#33424F" text-anchor="middle">STW</text>
+  <text x="198.0" y="213.348" font-size="8.5" fill="#33424F" text-anchor="middle">扫描 GC Roots</text>
+  <text x="198.0" y="226.648" font-size="8.5" fill="#33424F" text-anchor="middle">标记 young→old 引用</text>
+  <text x="198.0" y="239.948" font-size="8.5" fill="#33424F" text-anchor="middle">从根出发的第一层</text>
+  <path d="M314 204 H 342" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="324" y="158" width="228" height="92" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="438.0" y="181.048" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">2 Concurrent Mark</text>
+  <text x="438.0" y="200.048" font-size="8.5" fill="#33424F" text-anchor="middle">并发</text>
+  <text x="438.0" y="213.348" font-size="8.5" fill="#33424F" text-anchor="middle">CMS 标记线程从灰对象出发</text>
+  <text x="438.0" y="226.648" font-size="8.5" fill="#33424F" text-anchor="middle">遍历老年代对象图</text>
+  <text x="438.0" y="239.948" font-size="8.5" fill="#33424F" text-anchor="middle">写屏障持续标脏 card</text>
+  <path d="M554 204 H 582" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="564" y="158" width="228" height="92" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="678.0" y="181.048" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">3 Remark</text>
+  <text x="678.0" y="200.048" font-size="8.5" fill="#33424F" text-anchor="middle">STW</text>
+  <text x="678.0" y="213.348" font-size="8.5" fill="#33424F" text-anchor="middle">重扫年轻代/其余根</text>
+  <text x="678.0" y="226.648" font-size="8.5" fill="#33424F" text-anchor="middle">扫 dirty klass、CLD</text>
+  <text x="678.0" y="239.948" font-size="8.5" fill="#33424F" text-anchor="middle">扫脏卡并排空队列</text>
+  <path d="M794 204 H 822" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="804" y="158" width="228" height="92" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="918.0" y="181.048" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">4 Concurrent Sweep</text>
+  <text x="918.0" y="200.048" font-size="8.5" fill="#33424F" text-anchor="middle">并发</text>
+  <text x="918.0" y="213.348" font-size="8.5" fill="#33424F" text-anchor="middle">按 mark bitmap 判断存活</text>
+  <text x="918.0" y="226.648" font-size="8.5" fill="#33424F" text-anchor="middle">未标记对象归还 free list</text>
+  <text x="918.0" y="239.948" font-size="8.5" fill="#33424F" text-anchor="middle">与 mutator 并发进行</text>
+  <text x="84" y="300" font-size="9.8" fill="#33424F" text-anchor="start">阶段之间：Concurrent Precleaning 在 Remark 之前并发吃脏卡，降低 Remark 的脏卡数量；但不保证清空。</text>
+  <text x="84" y="334" font-size="9.8" fill="#33424F" text-anchor="start">Remark 之后还会做引用处理与类卸载检查，再进入 Sweep；Sweep 完成前 CMS 后台周期不能开始下一轮。</text>
+  <text x="84" y="368" font-size="9.8" fill="#8F2D2D" text-anchor="start" font-weight="600">周期在任何并发阶段都可能被分配失败打断，进入 foreground CMF 路径。</text>
+  <rect x="84" y="400" width="460" height="52" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="314.0" y="422.636" font-size="9.8" fill="#16232E" text-anchor="middle" font-weight="600">标记位图：White = 未标记</text>
+  <text x="314.0" y="441.636" font-size="8.2" fill="#33424F" text-anchor="middle">gray/black 由 mark stack 的待扫状态表达</text>
+  <rect x="576" y="400" width="456" height="52" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="804.0" y="422.636" font-size="9.8" fill="#16232E" text-anchor="middle" font-weight="600">标记栈/工作队列：Gray → Black</text>
+  <text x="804.0" y="441.636" font-size="8.2" fill="#33424F" text-anchor="middle">弹出对象扫描子引用，标完 bit 后变黑</text>
+  <rect x="60" y="492" width="1000" height="310" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="522" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">三色抽象在 CMS 里的落点</text>
+  <rect x="84" y="536" width="270" height="110" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="219.0" y="581.048" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">白 White</text>
+  <text x="219.0" y="600.048" font-size="8.8" fill="#33424F" text-anchor="middle">mark bitmap = 0</text>
+  <text x="219.0" y="613.648" font-size="8.8" fill="#33424F" text-anchor="middle">尚未被发现</text>
+  <rect x="390" y="536" width="270" height="110" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="525.0" y="581.048" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">灰 Gray</text>
+  <text x="525.0" y="600.048" font-size="8.8" fill="#33424F" text-anchor="middle">bitmap = 1 且在队列/栈里</text>
+  <text x="525.0" y="613.648" font-size="8.8" fill="#33424F" text-anchor="middle">子引用尚未扫描</text>
+  <rect x="696" y="536" width="336" height="110" rx="10" fill="#DDE3E8" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="864.0" y="581.048" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">黑 Black</text>
+  <text x="864.0" y="600.048" font-size="8.8" fill="#33424F" text-anchor="middle">bitmap = 1 且已扫描完</text>
+  <text x="864.0" y="613.648" font-size="8.8" fill="#33424F" text-anchor="middle">但后续可能被 mutator 改字段</text>
+  <path d="M358 590 H 386" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M664 590 H 692" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="84" y="690" font-size="10.1" fill="#33424F" text-anchor="start">• 说 CMS「没有黑色」只是语义化简写；实现里 bit=1 且已扫完就是黑，只是不再单独存颜色。</text>
+  <text x="84" y="722" font-size="10.1" fill="#16232E" text-anchor="start" font-weight="600">• 增量更新要防的是「黑对象 → 白对象」新边：黑对象不会再被自动扫描，所以必须靠脏卡重扫补上。</text>
+  <text x="84" y="754" font-size="10.0" fill="#33424F" text-anchor="start">• Initial Mark 与 Remark 都靠 STW 保证根与对象图一致；Concurrent Mark / Sweep 与 mutator 并发。</text>
+  <text x="84" y="786" font-size="9.8" fill="#4E5D69" text-anchor="start">• 并发阶段被分配压力打断就进入 CMF；被外部请求打断则是 CM Interruption。</text>
+  <text x="34" y="844" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JDK 8/11 cmsg 与 cardTable 源码为准。</text>
+</svg>

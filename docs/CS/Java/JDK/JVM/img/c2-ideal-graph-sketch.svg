@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="102" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Ideal 图：控制显式、内存显式、类型格驱动，NodeHash 做运行期 hash-cons</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">节点从 node arena 分配永不单独释放；相等性 = hash 表查找循环（req、Opcode、逐输入指针、cmp）</text>
+  <rect x="60" y="112" width="490" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">一个循环块的 Ideal 图形状</text>
+  <rect x="84" y="154" width="110" height="44" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="139.0" y="179.816" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">Root/Start</text>
+  <rect x="240" y="154" width="120" height="44" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="300.0" y="179.816" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">Region/Loop</text>
+  <rect x="420" y="154" width="110" height="44" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="475.0" y="179.816" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">If</text>
+  <rect x="240" y="220" width="120" height="44" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="300.0" y="238.692" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">Phi</text>
+  <text x="300.0" y="257.692" font-size="8.6" fill="#33424F" text-anchor="middle">循环变量合并</text>
+  <rect x="240" y="286" width="120" height="44" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="300.0" y="304.692" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">LoadI</text>
+  <text x="300.0" y="323.692" font-size="8.6" fill="#33424F" text-anchor="middle">内存链读出</text>
+  <rect x="420" y="286" width="110" height="44" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="475.0" y="304.692" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">StoreI</text>
+  <text x="475.0" y="323.692" font-size="8.6" fill="#33424F" text-anchor="middle">成为新 slice 头</text>
+  <rect x="84" y="286" width="110" height="44" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="139.0" y="304.728" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">MergeMem</text>
+  <text x="139.0" y="323.728" font-size="8.4" fill="#33424F" text-anchor="middle">NO_HASH</text>
+  <path d="M184 176 H 236" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M360 176 H 416" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M300 202 V 216" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M300 266 V 282" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M420 176 L 360 240" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M194 308 H 236" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M360 308 H 416" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="84" y="360" font-size="10.2" fill="#33424F" text-anchor="start">控制流：Region 合并、If + Proj 分流；内存流：MemNode 串成链，</text>
+  <text x="84" y="384" font-size="10.2" fill="#33424F" text-anchor="start">按 alias slice 分区；MergeMem 故意不进 hash 表（不可 GVN）。</text>
+  <text x="84" y="414" font-size="10.2" fill="#33424F" text-anchor="start">安全点节点（Call/Allocate/Lock）挂 JVMState 链，scl 段携带标量替换字段。</text>
+  <rect x="570" y="112" width="490" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">NodeHash 与 GVN 去重</text>
+  <text x="594" y="154" font-size="10.4" fill="#33424F" text-anchor="start">Node::hash() = 输入指针左移累加 + _cnt + Opcode</text>
+  <text x="594" y="180" font-size="10.4" fill="#33424F" text-anchor="start">cmp() 基类恒 true，子类覆盖比较特殊位（如常量值）</text>
+  <text x="594" y="208" font-size="10.4" fill="#33424F" text-anchor="start">NodeHash（phaseX）：开放寻址、素数步长、sentinel 删除</text>
+  <text x="594" y="236" font-size="10.4" fill="#8F2D2D" text-anchor="start">hash()==NO_HASH(0) 的节点不进表（MergeMem 即如此）</text>
+  <text x="594" y="264" font-size="11.0" fill="#16232E" text-anchor="start" font-weight="600">Iterative GVN transform_old 五关：</text>
+  <text x="594" y="290" font-size="10.3" fill="#33424F" text-anchor="start">hash_delete → apply_ideal 循环 → Value/raise_bottom_type</text>
+  <text x="594" y="314" font-size="10.3" fill="#33424F" text-anchor="start">→ 常量折叠 → Identity → hash_find_insert</text>
+  <text x="594" y="344" font-size="10.3" fill="#33424F" text-anchor="start">命中旧代表则 subsume 新节点；死节点两阶段摘除，</text>
+  <text x="594" y="368" font-size="10.3" fill="#33424F" text-anchor="start">SafePoint 先 disconnect_from_root；deep_revisit 照顾 Load/CmpP。</text>
+  <text x="594" y="402" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">512 个 macro() opcode 集中在 classes.hpp，_last_machine_leaf 切分理想/机器。</text>
+  <rect x="60" y="462" width="1000" height="328" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="492" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">Type 格与内存 alias</text>
+  <text x="84" y="504" font-size="10.6" fill="#33424F" text-anchor="start">• Type::meet_helper 遵守交换律与格对称性；join 由对偶定义；指针家族 TypePtr → TypeOopPtr → TypeInstPtr/TypeAryPtr。</text>
+  <text x="84" y="534" font-size="10.6" fill="#33424F" text-anchor="start">• speculative type 是独立指针 _speculative + _inline_depth，不是位；推测失效走 uncommon trap 去优化。</text>
+  <text x="84" y="564" font-size="10.6" fill="#33424F" text-anchor="start">• 内存访问：make_load 先 get_alias_index 取 slice → memory(adr_idx) → LoadNode::make；store 成为新 slice 头。</text>
+  <text x="84" y="594" font-size="10.6" fill="#33424F" text-anchor="start">• alias 判定 find_alias_type（must_alias / can_alias）是 load/store 消除与写屏障消除的基础。</text>
+  <text x="84" y="632" font-size="10.6" fill="#16232E" text-anchor="start" font-weight="600">读图技巧：classes.hpp 按类名排序，先查 opcode 是否登记；再看 xxxnode.cpp 的 Ideal / Value / Identity 与 hash/cmp。</text>
+  <text x="84" y="664" font-size="10.6" fill="#33424F" text-anchor="start">Node 的语义没有集中说明书：行为分散在 Ideal（图变换）、Value（类型推导）、Identity（代数化简）三处。</text>
+  <text x="84" y="696" font-size="10.6" fill="#33424F" text-anchor="start">内存合并点 MergeMem 不可 GVN 是刻意设计；节点永不 delete，hash-cons 只是复用同构节点。</text>
+  <text x="84" y="728" font-size="10.5" fill="#4E5D69" text-anchor="start">Compile 结束 arena 整体回收——不要试图在编译外持有 Node 指针。</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

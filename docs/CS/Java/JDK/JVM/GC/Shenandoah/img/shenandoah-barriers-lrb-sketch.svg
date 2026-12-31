@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="870" viewBox="0 0 1120 870" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="502" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="870" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">LRB：两次短路检查和一次自愈回写</text>
+  <text x="60" y="84" font-size="13.4" fill="#33424F" text-anchor="start">汇编先看 gc_state 的 HAS_FORWARDED（弱引用再加 WEAK_ROOTS），再看对象是否落在 CSet</text>
+  <rect x="60" y="112" width="1000" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">快路径：绝大多数读不会进入慢路径</text>
+  <rect x="84" y="158" width="240" height="100" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="204.0" y="198.028" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">1 testb gc_state, flags</text>
+  <text x="204.0" y="217.028" font-size="8.5" fill="#33424F" text-anchor="middle">HAS_FORWARDED → 0</text>
+  <text x="204.0" y="230.328" font-size="8.5" fill="#33424F" text-anchor="middle">直接使用加载值</text>
+  <rect x="354" y="158" width="290" height="100" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="499.0" y="198.028" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">2 strong 路径：in_cset_fast_test</text>
+  <text x="499.0" y="217.028" font-size="8.5" fill="#33424F" text-anchor="middle">对象不在 CSet → not_cset</text>
+  <text x="499.0" y="230.328" font-size="8.5" fill="#33424F" text-anchor="middle">同样直接使用加载值</text>
+  <rect x="674" y="158" width="350" height="100" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="849.0" y="198.028" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">3 慢路径：调运行时函数</text>
+  <text x="849.0" y="217.028" font-size="8.5" fill="#33424F" text-anchor="middle">strong / weak / phantom</text>
+  <text x="849.0" y="230.328" font-size="8.5" fill="#33424F" text-anchor="middle">各自进入对应 runtime 入口</text>
+  <path d="M328 208 H 350" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M648 208 H 670" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="84" y="306" font-size="10.0" fill="#33424F" text-anchor="start">• flags 未命中：`testb` + `jcc` 到 heap_stable，无函数调用、无额外写操作。</text>
+  <text x="84" y="338" font-size="10.0" fill="#33424F" text-anchor="start">• strong 路径额外做 CSet 快速测试；weak/phantom 走 WEAK_ROOTS 分支，避免错误 resurrect。</text>
+  <text x="84" y="370" font-size="9.9" fill="#33424F" text-anchor="start">• 慢路径按强度分派：strong_narrow/strong、weak_narrow/weak、phantom。</text>
+  <text x="84" y="402" font-size="10.0" fill="#16232E" text-anchor="start" font-weight="600">• `heap_stable` 之后：如果带 load_addr 且 fwd != obj，会调 `atomic_update_oop` 自愈字段。</text>
+  <rect x="60" y="462" width="1000" height="270" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="492" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">C++ 慢路径：解析到哪里去</text>
+  <rect x="84" y="506" width="300" height="140" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="234.0" y="540.092" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">load_reference_barrier(obj)</text>
+  <text x="234.0" y="559.092" font-size="8.3" fill="#33424F" text-anchor="middle">if has_forwarded_objects()</text>
+  <text x="234.0" y="572.192" font-size="8.3" fill="#33424F" text-anchor="middle">  &amp;&amp; in_collection_set(obj):</text>
+  <text x="234.0" y="585.292" font-size="8.3" fill="#33424F" text-anchor="middle">  fwd = resolve_forwarded_not_null(obj)</text>
+  <text x="234.0" y="598.3919999999999" font-size="8.3" fill="#33424F" text-anchor="middle">  if obj == fwd &amp;&amp; evac in progress:</text>
+  <text x="234.0" y="611.492" font-size="8.3" fill="#33424F" text-anchor="middle">    EvacOOMScope + evacuate_object(obj)</text>
+  <text x="234.0" y="624.592" font-size="8.3" fill="#33424F" text-anchor="middle">  return fwd</text>
+  <rect x="418" y="506" width="300" height="140" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="568.0" y="546.642" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">load_reference_barrier(decorators,...)</text>
+  <text x="568.0" y="565.642" font-size="8.3" fill="#33424F" text-anchor="middle">弱/虚引用先判断是否已被标记：</text>
+  <text x="568.0" y="578.7420000000001" font-size="8.3" fill="#33424F" text-anchor="middle">未标记的弱/虚引用可返回 null</text>
+  <text x="568.0" y="591.8420000000001" font-size="8.3" fill="#33424F" text-anchor="middle">（防止 resurrect）</text>
+  <text x="568.0" y="604.942" font-size="8.3" fill="#33424F" text-anchor="middle">否则解析 forwarded</text>
+  <text x="568.0" y="618.042" font-size="8.3" fill="#33424F" text-anchor="middle">再决定是否自愈回写</text>
+  <rect x="752" y="506" width="280" height="140" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="892.0" y="546.642" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">keep_alive_if_weak</text>
+  <text x="892.0" y="565.642" font-size="8.3" fill="#33424F" text-anchor="middle">非 strong 且非 peek：</text>
+  <text x="892.0" y="578.7420000000001" font-size="8.3" fill="#33424F" text-anchor="middle">satb_enqueue(value)</text>
+  <text x="892.0" y="591.8420000000001" font-size="8.3" fill="#33424F" text-anchor="middle">若并发标记进行中且</text>
+  <text x="892.0" y="604.942" font-size="8.3" fill="#33424F" text-anchor="middle">requires_marking(value)</text>
+  <text x="892.0" y="618.042" font-size="8.3" fill="#33424F" text-anchor="middle">→ 入 SATB 队列</text>
+  <path d="M386 556 H 414" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M720 556 H 748" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="60" y="752" width="1000" height="80" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="782" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">一句话记法</text>
+  <text x="84" y="788" font-size="10.1" fill="#33424F" text-anchor="start">读：先判断「有没有转发」，有则解析；带地址就读后自愈；弱引用顺手把对象塞进 SATB 队列，防止标记未完先被回收。</text>
+  <text x="34" y="854" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahBarrierSet*.hpp / .cpp 为准。</text>
+</svg>

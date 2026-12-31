@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="304" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">四种退化机制对照：谁保留了收集器自身逻辑</text>
+  <text x="60" y="84" font-size="13.4" fill="#33424F" text-anchor="start">共同点是都可能 STW 兜底；关键差异是退化后是否仍由原收集器完成、暂停模型是否可控</text>
+  <rect x="60" y="112" width="235" height="510" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="76" y="150" font-size="12.2" fill="#8F2D2D" text-anchor="start" font-weight="700">CMS · CMF</text>
+  <text x="76" y="190" font-size="9.4" fill="#33424F" text-anchor="start">触发：老年代分配失败</text>
+  <text x="76" y="214" font-size="9.4" fill="#33424F" text-anchor="start">后台周期未完成</text>
+  <text x="76" y="258" font-size="9.6" fill="#16232E" text-anchor="start" font-weight="600">处理：foreground CMS 接管</text>
+  <text x="76" y="302" font-size="9.6" fill="#33424F" text-anchor="start">STW 完成标记-清除</text>
+  <text x="76" y="346" font-size="9.6" fill="#33424F" text-anchor="start">默认 compact：GenMarkSweep</text>
+  <text x="76" y="390" font-size="9.6" fill="#33424F" text-anchor="start">可选不压缩前台 mark-sweep</text>
+  <text x="76" y="434" font-size="9.6" fill="#33424F" text-anchor="start">不切换成 Serial Old 收集器</text>
+  <rect x="305" y="112" width="235" height="510" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="321" y="150" font-size="12.2" fill="#8A5A1E" text-anchor="start" font-weight="700">G1 · Evacuation Failure</text>
+  <text x="321" y="190" font-size="9.4" fill="#33424F" text-anchor="start">触发：疏散时没有空闲 Region</text>
+  <text x="321" y="214" font-size="9.4" fill="#33424F" text-anchor="start">（to-space exhausted）</text>
+  <text x="321" y="258" font-size="9.6" fill="#16232E" text-anchor="start" font-weight="600">处理：对象留在原 Region</text>
+  <text x="321" y="302" font-size="9.6" fill="#33424F" text-anchor="start">就地晋升 / 记录失败 Region</text>
+  <text x="321" y="346" font-size="9.6" fill="#33424F" text-anchor="start">必要时 G1 自己的 Full GC</text>
+  <text x="321" y="390" font-size="9.6" fill="#33424F" text-anchor="start">仍由 G1 的 Region 逻辑完成</text>
+  <text x="321" y="434" font-size="9.6" fill="#33424F" text-anchor="start">不切换收集器</text>
+  <rect x="550" y="112" width="235" height="510" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="566" y="150" font-size="12.2" fill="#2F6B4F" text-anchor="start" font-weight="700">Shenandoah · Degenerated GC</text>
+  <text x="566" y="190" font-size="9.4" fill="#33424F" text-anchor="start">触发：并发周期被取消</text>
+  <text x="566" y="214" font-size="9.4" fill="#33424F" text-anchor="start">/ 疏散失败</text>
+  <text x="566" y="258" font-size="9.6" fill="#16232E" text-anchor="start" font-weight="600">处理：从 degen point 以 STW 续跑</text>
+  <text x="566" y="302" font-size="9.6" fill="#33424F" text-anchor="start">已完成阶段保留</text>
+  <text x="566" y="346" font-size="9.6" fill="#33424F" text-anchor="start">完全失败才升级 Full GC</text>
+  <text x="566" y="390" font-size="9.6" fill="#33424F" text-anchor="start">Full GC 仍走 Shenandoah 标记/疏散</text>
+  <text x="566" y="434" font-size="9.6" fill="#33424F" text-anchor="start">不切换收集器</text>
+  <rect x="795" y="112" width="235" height="510" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="811" y="150" font-size="12.2" fill="#2F5F8A" text-anchor="start" font-weight="700">ZGC · Allocation Stall</text>
+  <text x="811" y="190" font-size="9.4" fill="#33424F" text-anchor="start">触发：分配速度超过回收速度</text>
+  <text x="811" y="214" font-size="9.4" fill="#33424F" text-anchor="start">/ 并发周期来不及</text>
+  <text x="811" y="258" font-size="9.6" fill="#16232E" text-anchor="start" font-weight="600">处理：分配线程 stall 等 GC</text>
+  <text x="811" y="302" font-size="9.6" fill="#33424F" text-anchor="start">必要时更紧急的回收周期</text>
+  <text x="811" y="346" font-size="9.6" fill="#33424F" text-anchor="start">必要时 Full GC</text>
+  <text x="811" y="390" font-size="9.6" fill="#33424F" text-anchor="start">仍由 ZGC 自身并发算法完成</text>
+  <text x="811" y="434" font-size="9.6" fill="#33424F" text-anchor="start">不切换收集器</text>
+  <rect x="60" y="646" width="1000" height="160" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="676" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">一句话记住差别</text>
+  <text x="84" y="686" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">• CMS 的 CMF 是「同一收集器的前台 STW 路径」，不是另请 Serial Old；默认会 compact，所以代价接近一次 Full GC。</text>
+  <text x="84" y="718" font-size="10.3" fill="#33424F" text-anchor="start">• G1/Shenandoah/ZGC 的退化更像「同一条算法换挡」：暂停或兜底 Full GC 仍由各自收集器完成，不切换算法家族。</text>
+  <text x="84" y="750" font-size="10.2" fill="#4E5D69" text-anchor="start">• 这使 CMS 的延迟承诺最脆弱：一次分配突增就能把并发周期打断成全堆 STW；G1 则有 Region 级疏散失败与渐进 mixed GC 可调。</text>
+  <text x="84" y="782" font-size="10.0" fill="#4E5D69" text-anchor="start">• 源码口径：CMS 取 JDK 8/11；G1/Shenandoah/ZGC 描述以 JDK 25 行为为参照，不复用 JDK 8 细节。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JDK 8/11 cmsg 源码与 JEP 291 / 363 为准。</text>
+</svg>

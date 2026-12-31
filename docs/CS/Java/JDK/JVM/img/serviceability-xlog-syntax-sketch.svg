@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="92" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">统一日志语法：what : who : decorators : output-options 四段怎么读</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">-Xlog[:[selections][:[output][:[decorators][:output-options]]]]；标签来自 logTag.hpp 的 LOG_TAG_LIST</text>
+  <rect x="60" y="112" width="1000" height="216" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">选择器语法与组合语义</text>
+  <rect x="84" y="152" width="220" height="76" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="194.0" y="172.61599999999999" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">what：选什么</text>
+  <text x="194.0" y="191.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">tag1+tag2... [*][=level]</text>
+  <text x="194.0" y="205.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">逗号分隔多个选择器</text>
+  <text x="194.0" y="219.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">trace/debug/info/warning/error</text>
+  <rect x="316" y="152" width="220" height="76" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="426.0" y="172.61599999999999" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">who：发到哪</text>
+  <text x="426.0" y="191.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">stdout / stderr / file=...</text>
+  <text x="426.0" y="205.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">或 VM.log 运行时输出</text>
+  <text x="426.0" y="219.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">默认 stdout</text>
+  <rect x="548" y="152" width="220" height="76" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="658.0" y="172.61599999999999" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">decorators：前缀什么</text>
+  <text x="658.0" y="191.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">uptime,levels,tags</text>
+  <text x="658.0" y="205.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">或 none 关闭全部装饰</text>
+  <text x="658.0" y="219.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">jit+inlining 默认无装饰</text>
+  <rect x="780" y="152" width="256" height="76" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="908.0" y="172.61599999999999" font-size="11.3" fill="#16232E" text-anchor="middle" font-weight="600">output-options：文件选项</text>
+  <text x="908.0" y="191.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">filecount=5, filesize=32m</text>
+  <text x="908.0" y="205.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">%p / %t / %hn 占位符</text>
+  <text x="908.0" y="219.61599999999999" font-size="9.0" fill="#33424F" text-anchor="middle">只有按大小轮换</text>
+  <text x="84" y="270" font-size="11.1" fill="#33424F" text-anchor="start">• -Xlog:gc,safepoint 是“或”：只带 gc 或只带 safepoint 的记录，两者同时带的反而不记。</text>
+  <text x="84" y="296" font-size="11.1" fill="#33424F" text-anchor="start">• -Xlog:gc+ref=debug 是“与”：必须同时带 gc 与 ref；* 是前缀通配，gc*=debug 匹配 gc 及所有 gc+xxx。</text>
+  <rect x="60" y="348" width="490" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="378" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">常用标签与级别</text>
+  <text x="84" y="392" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="700">gc</text>
+  <text x="136" y="392" font-size="8.8" fill="#4E5D69" text-anchor="start">91</text>
+  <text x="168" y="392" font-size="8.6" fill="#33424F" text-anchor="start">GC 阶段，可细分 gc+phases/heap/ref</text>
+  <text x="319" y="392" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="700">safepoint</text>
+  <text x="371" y="392" font-size="8.8" fill="#4E5D69" text-anchor="start">180</text>
+  <text x="403" y="392" font-size="8.6" fill="#33424F" text-anchor="start">安全点停顿与参与线程</text>
+  <text x="84" y="436" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="700">ergo</text>
+  <text x="136" y="436" font-size="8.8" fill="#4E5D69" text-anchor="start">81</text>
+  <text x="168" y="436" font-size="8.6" fill="#33424F" text-anchor="start">自动选型决策</text>
+  <text x="319" y="436" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="700">arguments</text>
+  <text x="371" y="436" font-size="8.8" fill="#4E5D69" text-anchor="start">42</text>
+  <text x="403" y="436" font-size="8.6" fill="#33424F" text-anchor="start">命令行解析与改写</text>
+  <text x="84" y="480" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="700">cds</text>
+  <text x="136" y="480" font-size="8.8" fill="#4E5D69" text-anchor="start">52</text>
+  <text x="168" y="480" font-size="8.6" fill="#33424F" text-anchor="start">类数据共享</text>
+  <text x="319" y="480" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="700">metaspace</text>
+  <text x="371" y="480" font-size="8.8" fill="#4E5D69" text-anchor="start">129</text>
+  <text x="403" y="480" font-size="8.6" fill="#33424F" text-anchor="start">Metaspace 与 chunk</text>
+  <text x="84" y="524" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="700">nmt</text>
+  <text x="136" y="524" font-size="8.8" fill="#4E5D69" text-anchor="start">142</text>
+  <text x="168" y="524" font-size="8.6" fill="#33424F" text-anchor="start">NMT 自身行为与降级</text>
+  <text x="319" y="524" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="700">attach</text>
+  <text x="371" y="524" font-size="8.8" fill="#4E5D69" text-anchor="start">45</text>
+  <text x="403" y="524" font-size="8.6" fill="#33424F" text-anchor="start">attach 触发与命令分发</text>
+  <rect x="570" y="348" width="490" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="378" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">轮换与异步</text>
+  <text x="594" y="390" font-size="10.8" fill="#33424F" text-anchor="start">• 文件名占位：%p=JVM PID，%t=启动时刻时间戳，%hn=主机名。</text>
+  <text x="594" y="418" font-size="10.8" fill="#33424F" text-anchor="start">• 轮换：filesize 单文件大小；filecount 保留历史文件数（不含活动文件）。</text>
+  <text x="594" y="446" font-size="10.8" fill="#33424F" text-anchor="start">• 只有按大小轮换，没有按天/小时；按时间归档需外挂 logrotate。</text>
+  <text x="594" y="474" font-size="10.8" fill="#33424F" text-anchor="start">• 异步：-Xlog:async[:drop|stall]，缓冲区 AsyncLogBufferSize 默认 2M。</text>
+  <text x="594" y="502" font-size="10.8" fill="#33424F" text-anchor="start">• drop 缓冲满丢新消息保低停顿；stall 等待不丢但意义退化。</text>
+  <text x="594" y="540" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="600">实战：-Xlog:safepoint,gc*=debug:file=gc-%p-%t.log:</text>
+  <text x="594" y="562" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="600">uptime,levels,tags:filecount=5,filesize=32m</text>
+  <rect x="60" y="614" width="1000" height="146" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="644" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">两个易踩坑</text>
+  <text x="84" y="656" font-size="11.0" fill="#33424F" text-anchor="start">• 标签存在 ≠ 有输出：如 deoptimization 定义在 logTag.hpp，但 share/ 内没有任何 LOG_TAGS/deoptimization 或 log_xxx(deoptimization) 调用点。</text>
+  <text x="84" y="684" font-size="11.0" fill="#33424F" text-anchor="start">• 旧 GC 标志只是语法糖：PrintGC → -Xlog:gc，PrintGCDetails → -Xlog:gc*；显式 -Xlog:gc 存在时旧标志翻译不生效。</text>
+  <text x="84" y="712" font-size="11.0" fill="#33424F" text-anchor="start">• 运行时改配置：jcmd &lt;pid&gt; VM.log list 查看，VM.log what=gc*=debug output=stdout 现场提升级别。</text>
+  <text x="84" y="740" font-size="11.0" fill="#16232E" text-anchor="start" font-weight="600">• 判断标签可用三步：定义、调用点、构建条件（NOT_PRODUCT/DEBUG_ONLY/COMPILER2_PRESENT）。</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

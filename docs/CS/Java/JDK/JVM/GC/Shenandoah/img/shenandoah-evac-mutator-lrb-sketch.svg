@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="504" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Mutator 也被拉来搬对象：LRB 命中未疏散引用时的五步</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">并发疏散期间 mutator 读到 CSet 内对象，会在读屏障里亲自调用 evacuate_object 并把字段 CAS 成新地址</text>
+  <rect x="60" y="112" width="590" height="430" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">load_reference_barrier_mutator 路径</text>
+  <rect x="84" y="152" width="542" height="62" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="355.0" y="173.128" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">① 解析已转发</text>
+  <text x="355.0" y="192.128" font-size="8.4" fill="#33424F" text-anchor="middle">resolve_forwarded_not_null_mutator(obj)</text>
+  <text x="355.0" y="205.32799999999997" font-size="8.4" fill="#33424F" text-anchor="middle">若已转发直接返回新地址</text>
+  <path d="M355 216 V 222" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="226" width="542" height="62" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="355.0" y="247.128" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">② 判断是否还在 from-region</text>
+  <text x="355.0" y="266.128" font-size="8.4" fill="#33424F" text-anchor="middle">obj == fwd 且 is_evacuation_in_progress()</text>
+  <text x="355.0" y="279.328" font-size="8.4" fill="#33424F" text-anchor="middle">说明对象未搬走</text>
+  <path d="M355 290 V 296" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="300" width="542" height="62" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="355.0" y="321.12800000000004" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">③ 建 EvacOOMScope</text>
+  <text x="355.0" y="340.12800000000004" font-size="8.4" fill="#33424F" text-anchor="middle">登记线程进入疏散协议</text>
+  <text x="355.0" y="353.32800000000003" font-size="8.4" fill="#33424F" text-anchor="middle">防 OOM 期间重复申请空间</text>
+  <path d="M355 364 V 370" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="374" width="542" height="62" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="355.0" y="395.12800000000004" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">④ 调用 evacuate_object</text>
+  <text x="355.0" y="414.12800000000004" font-size="8.4" fill="#33424F" text-anchor="middle">_heap-&gt;evacuate_object(obj, t)</text>
+  <text x="355.0" y="427.32800000000003" font-size="8.4" fill="#33424F" text-anchor="middle">得到新地址（或竞争者副本）</text>
+  <path d="M355 438 V 444" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="448" width="542" height="62" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="355.0" y="469.12800000000004" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">⑤ 回写字段</text>
+  <text x="355.0" y="488.12800000000004" font-size="8.4" fill="#33424F" text-anchor="middle">atomic_update_oop(fwd, load_addr, obj)</text>
+  <text x="355.0" y="501.32800000000003" font-size="8.4" fill="#33424F" text-anchor="middle">CAS 把旧引用改成新地址</text>
+  <rect x="680" y="112" width="380" height="430" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="698" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">为什么不需要「疏散写屏障」</text>
+  <text x="704" y="156" font-size="9.9" fill="#33424F" text-anchor="start">• 所有对旧对象的读都要先过 LRB；</text>
+  <text x="704" y="186" font-size="9.9" fill="#33424F" text-anchor="start">  LRB 会把旧地址解析到新副本，</text>
+  <text x="704" y="216" font-size="9.9" fill="#33424F" text-anchor="start">  必要时直接触发搬运。</text>
+  <text x="704" y="256" font-size="9.9" fill="#16232E" text-anchor="start" font-weight="600">• 读路径就是疏散入口，</text>
+  <text x="704" y="286" font-size="9.9" fill="#16232E" text-anchor="start" font-weight="600">  写路径无需再单独拦一层。</text>
+  <text x="704" y="330" font-size="9.7" fill="#33424F" text-anchor="start">• 回写字段用 atomic_update_oop</text>
+  <text x="704" y="360" font-size="9.7" fill="#33424F" text-anchor="start">  把「读到的旧引用」CAS 成新地址；</text>
+  <text x="704" y="390" font-size="9.7" fill="#33424F" text-anchor="start">  其他线程也在读同字段时</text>
+  <text x="704" y="420" font-size="9.7" fill="#33424F" text-anchor="start">  不会把已更新的值覆盖回去。</text>
+  <text x="704" y="466" font-size="9.7" fill="#33424F" text-anchor="start">• 若 CAS 失败说明字段已被改，</text>
+  <text x="704" y="496" font-size="9.7" fill="#33424F" text-anchor="start">  重读即可，不是正确性问题。</text>
+  <rect x="60" y="562" width="1000" height="248" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="592" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">读图要点与边界</text>
+  <text x="84" y="602" font-size="10.4" fill="#33424F" text-anchor="start">• LRB 不是「只返回新地址」这么简单：它在并发疏散阶段会升级为「参与疏散」，这是 Shenandoah 并发重定位的关键。</text>
+  <text x="84" y="634" font-size="10.4" fill="#33424F" text-anchor="start">• 步骤 ② 的 obj == fwd 是「还没转发」的信号；若已转发，resolve 就给出新地址，不需要进 evacuate_object。</text>
+  <text x="84" y="666" font-size="10.4" fill="#33424F" text-anchor="start">• 步骤 ③④ 必须成对：进入 evacuate_object 前要登记 EvacOOMScope，否则 OOM 协议无法判断哪些线程在搬对象。</text>
+  <text x="84" y="698" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">• 回写字段是优化不是正确性前提：即使这里不 CAS，后续 Concurrent Update Refs / Final Update Refs 也会修正它；早改可以少留旧引用。</text>
+  <text x="84" y="730" font-size="10.2" fill="#33424F" text-anchor="start">• 读源码时把 LRB（读路径）与 Update Refs（全堆修复）配合看：前者是懒更新，后者是兜底收口；两者合起来才是完整引用修复。</text>
+  <text x="84" y="762" font-size="10.2" fill="#4E5D69" text-anchor="start">• 与 G1 的对照：G1 疏散在 STW 完成，mutator 不会遇到 from-region 对象；Shenandoah 则把这一责任分给了 LRB。</text>
+  <text x="84" y="790" font-size="10.0" fill="#4E5D69" text-anchor="start">• 排查「并发疏散期间卡顿/退化」时，先看 LRB 是否触发了大量 evacuate_object，再看 CSet 与 reserve 是否匹配。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahHeap.cpp / shenandoahGenerationalHeap.cpp 为准。</text>
+</svg>

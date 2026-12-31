@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="203" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">CMS 失败链：从一次并发周期到 Full GC mark-compact</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">CMS 的并发周期只有两次 STW；一旦并发阶段跑不赢分配速度，就退回整堆压缩</text>
+  <rect x="60" y="112" width="1000" height="260" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">触发路径：占用率与浮动垃圾共同决定是否 CMF</text>
+  <rect x="84" y="154" width="172" height="112" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="170.0" y="200.092" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">初始标记 STW</text>
+  <text x="170.0" y="219.092" font-size="8.5" fill="#33424F" text-anchor="middle">标记 GC Roots 直接引用</text>
+  <text x="170.0" y="232.39200000000002" font-size="8.5" fill="#33424F" text-anchor="middle">耗时短</text>
+  <path d="M258 210 H 280" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="284" y="154" width="172" height="112" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="370.0" y="200.092" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">并发标记</text>
+  <text x="370.0" y="219.092" font-size="8.5" fill="#33424F" text-anchor="middle">与 mutator 并行</text>
+  <text x="370.0" y="232.39200000000002" font-size="8.5" fill="#33424F" text-anchor="middle">增量更新写屏障记录新引用</text>
+  <path d="M458 210 H 480" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="484" y="154" width="172" height="112" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="570.0" y="200.092" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">重新标记 STW</text>
+  <text x="570.0" y="219.092" font-size="8.5" fill="#33424F" text-anchor="middle">处理漏标</text>
+  <text x="570.0" y="232.39200000000002" font-size="8.5" fill="#33424F" text-anchor="middle">停顿通常比初始标记长</text>
+  <path d="M658 210 H 680" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="684" y="154" width="172" height="112" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="770.0" y="200.092" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">并发清除</text>
+  <text x="770.0" y="219.092" font-size="8.5" fill="#33424F" text-anchor="middle">与 mutator 并行</text>
+  <text x="770.0" y="232.39200000000002" font-size="8.5" fill="#33424F" text-anchor="middle">不移动对象，不压缩</text>
+  <path d="M858 210 H 880" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="884" y="154" width="172" height="112" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="970.0" y="200.092" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">下一轮开始前</text>
+  <text x="970.0" y="219.092" font-size="8.5" fill="#33424F" text-anchor="middle">分配继续 + 浮动垃圾</text>
+  <text x="970.0" y="232.39200000000002" font-size="8.5" fill="#33424F" text-anchor="middle">老年代占用持续上升</text>
+  <rect x="84" y="318" width="430" height="116" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="299.0" y="365.856" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">触发 A：浮动垃圾堆积 → 并发模式失败</text>
+  <text x="299.0" y="384.856" font-size="8.8" fill="#33424F" text-anchor="middle">标记期新产生的垃圾本轮无法回收；</text>
+  <text x="299.0" y="398.456" font-size="8.8" fill="#33424F" text-anchor="middle">清除尚未完成，老年代已无空间分配 → CMF</text>
+  <rect x="580" y="318" width="450" height="116" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="805.0" y="365.856" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">触发 B：碎片化 → 大对象分配失败</text>
+  <text x="805.0" y="384.856" font-size="8.8" fill="#33424F" text-anchor="middle">总空闲足够但没有连续块；</text>
+  <text x="805.0" y="398.456" font-size="8.8" fill="#33424F" text-anchor="middle">CMS 无法压缩，只能走 Full GC mark-compact</text>
+  <path d="M970 266 V 292 H 300 V 314" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M970 266 V 292 H 805 V 314" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="312" y="470" width="456" height="112" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="540.0" y="515.712" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">Full GC：整堆 STW mark-compact</text>
+  <text x="540.0" y="534.712" font-size="9.2" fill="#33424F" text-anchor="middle">放弃 CMS 的并发承诺：停顿长、吞吐差，</text>
+  <text x="540.0" y="548.712" font-size="9.2" fill="#33424F" text-anchor="middle">但能把存活对象压紧并回收浮动垃圾</text>
+  <path d="M300 434 C 300 468 420 450 420 466" stroke="#8F2D2D" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M800 434 C 800 468 660 450 660 466" stroke="#8F2D2D" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="60" y="620" width="1000" height="172" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="650" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">继任者为什么不走这条路</text>
+  <text x="84" y="660" font-size="10.7" fill="#33424F" text-anchor="start">• G1：SATB 保证快照可达性，标记与清除以 Region 为单位；最坏退化到 Full GC，但 young/mixed GC 的 evacuation 本身就会压缩。</text>
+  <text x="84" y="692" font-size="10.7" fill="#33424F" text-anchor="start">• Shenandoah：并发 evacuation，退化路径叫 Degenerated GC（STW 并发撤离），仍保留自己的 Region 逻辑，不会「退回 Full GC mark-compact」。</text>
+  <text x="84" y="724" font-size="10.7" fill="#33424F" text-anchor="start">• ZGC：染色指针 + 自愈读屏障，并发重定位；Emergency Collection 仍是 ZGC 自身的 STW 路径。</text>
+  <text x="84" y="758" font-size="10.7" fill="#16232E" text-anchor="start" font-weight="600">关键差别：CMS 的兜底是「换一种收集器」，继任者的兜底是「把自身的 STW 模式拉长」——后者能保住压缩与碎片控制。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JEP 291 / JEP 363 为准。</text>
+</svg>

@@ -4,6 +4,21 @@ Class 文件是 Java 「一次编写，到处运行」的载体：编译器把 J
 
 但「结构」只是一半，另一半是**HotSpot 拿到这串字节后到底读走了什么**：常量池里哪些 tag 会真的建出运行时条目、哪些属性被解析、哪些属性连同字节一起被丢弃、什么情况下整份文件被拒绝。本篇按 `share/classfile/classFileParser.cpp` 与 `share/classfile/verifier.cpp` 的实际代码逐条核对，凡是只出现在旧书里而本树已不存在的开关或数字，会在正文点名。
 
+## Mental Model
+
+> [!TIP]
+> 读 class 文件可以把问题拆成四层：**字节怎么排 → 常量池怎么存 → 属性怎么筛 → 验证器怎么信**。下面五张图分别对应解析器最关键的五个断面：
+
+| 断面 | 要回答的问题 | 关键代码/机制 | 对应图 |
+| :-- | :-- | :-- | :-- |
+| 二进制布局 | 一段字节流按什么顺序切开，边界怎么防 | `parse_stream`、`guarantee_more`、u2 自然宽度 | 图 1 |
+| 常量池 | 哪些 tag 会落成运行时条目，Utf8 去哪 | `parse_constant_pool_entries`、`SymbolTable`、私有 tag | 图 2 |
+| 属性表 | 四层属性谁认、版本门限在哪、未知项怎么处理 | `vmSymbols` 指针比较链、`skip_u1`、注解白名单 | 图 3 |
+| 验证 | 格式检查与类型检查何时跑，major 50 为什么特殊 | `_need_verify`、`ClassVerifier`、`inference_verify` | 图 4 |
+| 交接 | 解析完变成什么、调用指令与调试属性怎么落位 | `InstanceKlass`、CP cache 重写、invoke* / 调试表 | 图 5 |
+
+一句话记住：**class 文件格式的稳定性来自「不认识就跳过、版本不够就拒绝、字段宽度天然封顶」，而 HotSpot 的真正取舍发生在「哪些东西值得读进 Metaspace」。**
+
 ## Version Baseline
 
 > [!NOTE]
@@ -60,30 +75,60 @@ ClassFile {
 
 `parse_stream()` 严格按上表顺序读，每读一段先 `guarantee_more()` 保证流里还剩够字节，读不完就报 `ClassFormatError: Truncated class file`（`classfile/classFileStream.cpp`）。
 
+![ClassFile 二进制布局](./img/classfile-binary-layout-sketch.svg)
+
+<p style="text-align: center;">图 1. ClassFile 二进制布局：读上方色块看 magic 到 super_class 的顺序与字段宽度，读下方三张卡看顺序流保护、1 起始常量池/双槽位、u2 自然宽度上限与版本检查的优先级。</p>
+
+
 用 [jclasslib bytecode editor](https://github.com/ingokegel/jclasslib) 可以直观查看 class 文件的每个字段。
 
 ## access flags
 
-`access_flags` 描述类/接口的访问级别与特性，是 16 位掩码：
+`access_flags` 是 16 位掩码，但**同一个字段在 class、field、method 三个位置含义并不相同**，不能混成一张表。HotSpot 在 `classFileParser.cpp` 里分别用 `JVM_RECOGNIZED_CLASS_MODIFIERS`、`JVM_RECOGNIZED_FIELD_MODIFIERS`、`JVM_RECOGNIZED_METHOD_MODIFIERS` 与读到的 u2 求与，不认识的位静默清零。
 
-| 标志 | 含义 |
-| :-- | :-- |
-| `ACC_PUBLIC` (0x0001) | public |
-| `ACC_PRIVATE` / `ACC_PROTECTED` / `ACC_PACKAGE` | 访问级别（三者互斥） |
-| `ACC_STATIC` | static（接口方法不允许） |
-| `ACC_FINAL` | final |
-| `ACC_SUPER` / `ACC_SYNCHRONIZED` | 同步相关 |
-| `ACC_VOLATILE` / `ACC_BRIDGE` | 协变返回的桥接方法 |
-| `ACC_VARARGS` | 可变参数（`...`） |
-| `ACC_INTERFACE` | 标志这是接口 |
-| `ACC_ABSTRACT` | 抽象类/方法 |
-| `ACC_SYNTHETIC` | 编译器生成（非源码） |
-| `ACC_ANNOTATION` | 标志这是注解类型 |
-| `ACC_ENUM` | 标志这是枚举 |
-| `ACC_MODULE` (0x8000) | 这是 `module-info` |
+### Class Access Flags
+
+| 标志 | 值 | 含义 |
+| :-- | :--: | :-- |
+| `ACC_PUBLIC` | `0x0001` | public |
+| `ACC_FINAL` | `0x0010` | 不允许有子类 |
+| `ACC_SUPER` | `0x0020` | 调用 super 方法时使用新的 `invokespecial` 语义 |
+| `ACC_INTERFACE` | `0x0200` | 接口 |
+| `ACC_ABSTRACT` | `0x0400` | 抽象类 |
+| `ACC_SYNTHETIC` | `0x1000` | 编译器生成，源码不可见 |
+| `ACC_ANNOTATION` | `0x2000` | 注解类型 |
+| `ACC_ENUM` | `0x4000` | 枚举类 |
+| `ACC_MODULE` | `0x8000` | `module-info`，仅 major ≥ 53 参与掩码 |
+
+### Field Access Flags
+
+| 标志 | 值 | 含义 |
+| :-- | :--: | :-- |
+| `ACC_PUBLIC` / `ACC_PRIVATE` / `ACC_PROTECTED` | `0x0001` / `0x0002` / `0x0004` | 访问级别（三者互斥） |
+| `ACC_STATIC` | `0x0008` | 静态字段 |
+| `ACC_FINAL` | `0x0010` | 常量/不可重新赋值 |
+| `ACC_VOLATILE` | `0x0040` | 可见性与有序性语义 |
+| `ACC_TRANSIENT` | `0x0080` | 默认序列化忽略 |
+| `ACC_SYNTHETIC` | `0x1000` | 编译器生成 |
+| `ACC_ENUM` | `0x4000` | 枚举常量 |
+
+### Method Access Flags
+
+| 标志 | 值 | 含义 |
+| :-- | :--: | :-- |
+| `ACC_PUBLIC` / `ACC_PRIVATE` / `ACC_PROTECTED` | `0x0001` / `0x0002` / `0x0004` | 访问级别（三者互斥） |
+| `ACC_STATIC` | `0x0008` | 静态方法 |
+| `ACC_FINAL` | `0x0010` | 不可覆写 |
+| `ACC_SYNCHRONIZED` | `0x0020` | 方法级 `synchronized` |
+| `ACC_BRIDGE` | `0x0040` | 编译器生成的桥接方法 |
+| `ACC_VARARGS` | `0x0080` | 可变参数 |
+| `ACC_NATIVE` | `0x0100` | native 方法 |
+| `ACC_ABSTRACT` | `0x0400` | 无方法体 |
+| `ACC_STRICT` | `0x0800` | FP-strict（旧语义） |
+| `ACC_SYNTHETIC` | `0x1000` | 编译器生成 |
 
 > [!NOTE]
-> `ACC_SUPER` 是历史包袱：JDK 1.0.2 之前没有它，用于改变 `invokespecial` 对 `super` 的处理语义。现在几乎所有编译产物都置上它，**判断一个类是不是「老式」时可以看这个位**。HotSpot 读到的 flags 会立刻和掩码求与，只保留它认识的位：`flags = stream->get_u2_fast() & (JVM_RECOGNIZED_CLASS_MODIFIERS | JVM_ACC_MODULE)`，其中 `JVM_ACC_MODULE` 只在 major ≥ 53 时才参与（`classFileParser.cpp`）——**未知的高位被静默清零，而不是报错**，这是 class 文件向后兼容的关键手段。
+> `ACC_SUPER` 是历史包袱：JDK 1.0.2 之前没有它，用于改变 `invokespecial` 对 `super` 的处理语义。现在几乎所有编译产物都置上它，**判断一个类是不是「老式」时可以看这个位**。HotSpot 读到的 flags 会立刻和掩码求与，只保留它认识的位：`flags = stream->get_u2_fast() & (JVM_RECOGNIZED_CLASS_MODIFIERS | JVM_ACC_MODULE)`，其中 `JVM_ACC_MODULE` 只在 major ≥ 53 时才参与（`classFileParser.cpp`）——**未知的高位被静默清零，而不是报错**，这是 class 文件向后兼容的关键手段。注意 `InnerClasses` 属性里的 inner class access_flags 用的是另一份 `RECOGNIZED_INNER_CLASS_MODIFIERS`，允许 `private` / `protected` / `static` 等成员视角的位，不要和顶层 class 的 `access_flags` 混为一谈。
 
 ## Constant Pool
 
@@ -217,6 +262,10 @@ HotSpot **不为 Utf8 条目分配 `Utf8Info` 对象**：常量池里对应槽�
 
 私有 tag 的存在还能看到解析的分阶段进行：常量池条目读完后还有「第二遍格式检查」，其 `switch (tag)` 里 `CONSTANT_Class` 槽位此时已经是 `JVM_CONSTANT_UnresolvedClass`（`classFileParser.cpp`），即 Class 条目经历了「存 `name_index` → 临时 tag `ClassIndex` → 未解析态」三步，而 `constantTag.hpp` 的注释 `Temporary tag while constructing constant pool` 就是在描述中间那一步。
 
+![常量池 tag 地图](./img/classfile-constant-pool-tags-sketch.svg)
+
+<p style="text-align: center;">图 2. 常量池 tag 地图：读上三层看字面量、符号引用、动态句柄各自的装载动作与版本门限，读底部看 Utf8 驻留成 Symbol 的批处理路径、19/20 特殊处理以及 100..106 私有运行时 tag。</p>
+
 > [!NOTE]
 > **Valhalla 相关的新常量池 tag 在本版本尚未引入**。本树 `constantTag.hpp` 与 `parse_constant_pool_entries()` 都不存在值类型 / 原始类相关 tag（`JVM_CONSTANT_*Value`、`*Flattened`、`*Primitive` 全树 grep 无命中），私有 tag 区间仍停在 106。markWord 里预留的 Valhalla 位属于对象头，见 [Object_Header](/docs/CS/Java/JDK/JVM/Object_Header.md)。
 
@@ -263,6 +312,10 @@ HotSpot **不为 Utf8 条目分配 `Utf8Info` 对象**：常量池里对应槽�
 
 > [!TIP]
 > 「丢弃」是精确含义：**属性不会占用 Metaspace，也不会被 InstanceKlass 记住**，JVMTI 之外没有第二条路能拿回它。唯一的前置校验是属性名索引必须是合法 `Symbol`，否则 `Invalid field attribute index %u in class file %s`（`classFileParser.cpp`）；属性**长度**则只在 `_need_verify` 为真时才与实际读掉的字节数核对（`Code segment has wrong length in class file %s`，`classFileParser.cpp`）。这也解释了为什么「加一个自定义属性不影响 JVM 运行」：HotSpot 不认识的属性，代价只是流指针前进。
+
+![属性表解析流程](./img/classfile-attribute-parsing-sketch.svg)
+
+<p style="text-align: center;">图 3. 属性表解析：读左侧四层看 class / field / method / Code 各自认识的属性，读右侧看 name_index → length → Symbol* if-else 匹配流程、版本门限与内部注解白名单的双重检查。</p>
 
 ### The VM Internal Annotation Whitelist
 
@@ -398,6 +451,10 @@ bool Verifier::should_verify_for(oop class_loader) {
 >
 > 另一个容易提前套用 27 口径的开关是 `NeverActAsServerClassMachine`：**JDK 25 中它仍是正常的 `product_pd` flag**（`gc/shared/gc_globals.hpp`，`compilerDefinitions.cpp` 还会在默认时把它置 true），可显式设置；它到后续版本才进入 obsolete 表，不在本篇的 25 基线上。
 
+![字节码验证流水线](./img/classfile-verification-pipeline-sketch.svg)
+
+<p style="text-align: center;">图 4. 字节码验证流水线：读上方看版本检查、解析期格式检查与 major 50 分叉，读中间看旧推理验证器与 StackMapTable 类型检查的差异，读底部看 _need_verify 来源与 -Xverify 在 JDK 25 的状态。</p>
+
 ## Method Invocation Instructions
 
 class 文件里最关键的一组字节码是方法调用，它们决定了方法分派走哪条路：
@@ -442,6 +499,10 @@ class 文件只是「原料」，从它到可执行代码要经过 [ClassLoader]
 - **加载（load）**：把字节流读成 `Class` 的内部表示（对应 [Oop-Klass](/docs/CS/Java/JDK/JVM/Oop-Klass.md) 的 Klass 层级）；
 - **链接（link）**：验证字节码、准备静态字段、把常量池中的符号引用**解析**为直接引用；
 - **初始化（initialize）**：执行 `<clinit>()`，给静态字段赋真实值。
+
+![解析后的运行时交接](./img/classfile-runtime-handoff-sketch.svg)
+
+<p style="text-align: center;">图 5. 解析后的运行时交接：读上方看字节流到 InstanceKlass、链接重写、解释器/JIT 的主链路，读中间看五条 invoke* 指令的分派差异，读底部看调试属性、develop 开关与硬上限的分工。</p>
 
 ## Links
 

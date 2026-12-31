@@ -23,6 +23,27 @@
 本文只覆盖 HotSpot 侧的实现与真实命令名，工具层的用法见 [Arthas](/docs/CS/Java/Tools/Arthas.md)，
 事件型剖析见 [JFR](/docs/CS/Java/Tools/JFR.md)，标准管理接口（MBean / MXBean / 远程连接器）见 [JMX](/docs/CS/Java/JDK/JMX.md)。
 
+## Mental Model
+
+把 Serviceability 看成**"运输通道 + 三类观测原语"**，就不容易在概念之间打转：
+
+| 层 | 角色 | 载体 | 记住什么 |
+| :--- | :--- | :--- | :--- |
+| 通道层 | 把外部请求送进 JVM | attach（`.attach_pid` 触发、`.java_pid` AF_UNIX 套接字） | jcmd 走套接字、jps 走 hsperfdata，两条独立通道 |
+| 时间轴 | 回答"过去发生过什么" | 统一日志 `-Xlog` | 标签与级别组合是选择器，文件只按大小轮换，可异步 pop |
+| 账本 | 回答"堆外内存去哪了" | NMT `VM.native_memory` | tag 是账本行名，summary/detail 两档，只记 reserved/committed |
+| 快照 | 回答"现在这一刻是什么状态" | 诊断命令 DCmd（`VM.*`/`GC.*`/`Thread.*` 等） | 注册即一次性挂链表；影响级别与 "名字=值" 参数要分清 |
+| 带外调试 | 在外部进程重建对象图 | VMStructs + Serviceability Agent / hsdb | 能读 core，但与内核结构强耦合，非日常观测主路径 |
+
+两条排查原则：
+
+1. **先有操作再下结论**：内存问题先 `baseline` 再 `diff`，日志与 NMT 各管一段时间轴与一类账本，最后用 `System.map` 对真实映射。
+2. **观测本身有成本**：`detail` NMT 抓栈、`Thread.print` 触发安全点、`GC.heap_dump` 是 High 影响；高频轮询会把被观测系统拖坏。
+
+![Serviceability 三块底座与排查闭环](./img/serviceability-three-pillars-sketch.svg)
+
+<p style="text-align: center;">图 1. Serviceability 三块底座：统一日志提供时间轴，NMT 记堆外账本，诊断命令 + attach 提供瞬时快照；下方是一个内存增长排查把 baseline、日志、diff 与 System.map 串起来的顺序。</p>
+
 ## Version Baseline
 
 > [!NOTE]
@@ -221,6 +242,10 @@ const char* gc_conf = PrintGCDetails ? "gc*" : "gc";
 定义在 `src/hotspot/share/logging/logDiagnosticCommand.cpp`，注册名 `VM.log`
 （`logDiagnosticCommand.hpp`）。
 
+![统一日志四段语法与组合语义](./img/serviceability-xlog-syntax-sketch.svg)
+
+<p style="text-align: center;">图 2. 统一日志语法：what/who/decorators/output-options 四段职责，逗号是“或”、加号是“与”、星号是前缀通配；下方是常用标签、轮换占位符与异步模式。</p>
+
 ## Native Memory Tracking
 
 NMT 的思路是给 VM 自己的每一笔 `malloc` / `mmap` 打上标签，累计成一张**堆外**账本。它不是剖析器，
@@ -364,6 +389,10 @@ NMT 的开销与两个量成正比：分配次数、以及是否 detail。summar
 
 所以 NMT 与进程 RSS 对不上是常态。标准收尾动作是拿 `System.map` 做进程级映射清单，与 NMT 汇总逐项
 核对——这条 dcmd 见下一节。
+
+![NMT 等级、tag 与盲区](./img/serviceability-nmt-accounting-sketch.svg)
+
+<p style="text-align: center;">图 3. NMT 记账：off/summary/detail 三档与自动降级、VM.native_memory 互斥选项、常用 tag，以及只统计已打点路径、不记 RSS 的盲区。</p>
 
 ## Diagnostic Commands
 
@@ -509,6 +538,10 @@ if (ret == -1) {
 `/tmp` 不是同一个挂载点或 `TMPDIR` 在 JVM 与客户端之间不一致，两个通道会同时或分别断掉。
 `jcmd -l` 的输出等于「perfdata 列表 + 主类名」，它同样不依赖 attach 成功。
 
+![诊断命令注册与 attach 惰性握手](./img/serviceability-dcmd-attach-sketch.svg)
+
+<p style="text-align: center;">图 4. attach 与 DCmd：客户端创建触发文件并发送信号，目标线程建立 AF_UNIX 套接字后由 jcmd 送达名字=值命令；下方是 DCmdFactory 来源位、命名分组以及 jps 读 hsperfdata 的另一条通道。</p>
+
 ## Version Traps and Boundaries
 
 ### Flags and hsdis
@@ -548,6 +581,10 @@ REPL。它的价值是能读 core dump，代价是**对内核改动极度敏感*
 - **Arthas** 等工具全部是这两层的消费者：`javaagent` 注入 + dcmd/attach 通信，
   见 [Arthas](/docs/CS/Java/Tools/Arthas.md)。
 
+![版本陷阱与 Serviceability Agent 边界](./img/serviceability-traps-boundaries-sketch.svg)
+
+<p style="text-align: center;">图 5. 版本陷阱与边界：VM.flags 只剩 -all、PrintFlags 隐藏未解锁标志、hsdis 是外部库，以及历史含义 Serviceability Agent 通过 VMStructs 在外部重建对象图的定位。</p>
+
 ## Links
 
 - [JVM](/docs/CS/Java/JDK/JVM/JVM.md)
@@ -561,6 +598,6 @@ REPL。它的价值是能读 core dump，代价是**对内核改动极度敏感*
 
 - [JEP 158: Unified JVM Logging](https://openjdk.org/jeps/158)
 - [JEP 271: Unified GC Logging](https://openjdk.org/jeps/271)
-- [Native Memory Tracking](https://docs.oracle.com/en/java/javase/27/vm/native-memory-tracking.html)
-- [jcmd](https://docs.oracle.com/en/java/javase/27/tools/jcmd.html)
-- [Managing System-Level Observability](https://docs.oracle.com/en/java/javase/27/vm/managing-system-level-observability.html)
+- [Native Memory Tracking](https://docs.oracle.com/en/java/javase/25/vm/native-memory-tracking.html)
+- [jcmd](https://docs.oracle.com/en/java/javase/25/tools/jcmd.html)
+- [Managing System-Level Observability](https://docs.oracle.com/en/java/javase/25/vm/managing-system-level-observability.html)

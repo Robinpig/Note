@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="301" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">CMF 在哪发生：并发周期还没收尾，老年代先被分配打满</text>
+  <text x="60" y="84" font-size="13.4" fill="#33424F" text-anchor="start">CMS 的承诺是「在老年代耗尽前完成并发标记-清除」；CMF 是这个承诺被分配速率打破的那一刻</text>
+  <rect x="60" y="112" width="1000" height="420" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">两条时间线：正常完成 vs CMF 接管</text>
+  <text x="84" y="168" font-size="11.2" fill="#2F6B4F" text-anchor="start" font-weight="700">正常：并发周期跑完，sweep 释放空间</text>
+  <rect x="100" y="184" width="170" height="94" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="185.0" y="227.80599999999998" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Initial Mark</text>
+  <text x="185.0" y="246.80599999999998" font-size="8.5" fill="#33424F" text-anchor="middle">STW 初始标记</text>
+  <path d="M272 231 H 276" stroke="#2F6B4F" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="280" y="184" width="230" height="94" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="395.0" y="227.80599999999998" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Concurrent Mark</text>
+  <text x="395.0" y="246.80599999999998" font-size="8.5" fill="#33424F" text-anchor="middle">并发标记，mutator 继续分配</text>
+  <path d="M512 231 H 516" stroke="#2F6B4F" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="520" y="184" width="170" height="94" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="605.0" y="227.80599999999998" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Remark</text>
+  <text x="605.0" y="246.80599999999998" font-size="8.5" fill="#33424F" text-anchor="middle">STW 重新标记</text>
+  <path d="M692 231 H 696" stroke="#2F6B4F" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="700" y="184" width="240" height="94" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="820.0" y="227.80599999999998" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Concurrent Sweep</text>
+  <text x="820.0" y="246.80599999999998" font-size="8.5" fill="#33424F" text-anchor="middle">并发清除，回收老年代</text>
+  <path d="M942 231 H 946" stroke="#2F6B4F" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="950" y="184" width="80" height="94" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="990.0" y="227.80599999999998" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">完成</text>
+  <text x="990.0" y="246.80599999999998" font-size="8.5" fill="#33424F" text-anchor="middle">回到 Idling</text>
+  <text x="84" y="332" font-size="11.2" fill="#8F2D2D" text-anchor="start" font-weight="700">异常：sweep 未完成，老年代分配失败 → foreground 接管</text>
+  <rect x="100" y="348" width="170" height="94" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="185.0" y="391.806" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Initial Mark</text>
+  <text x="185.0" y="410.806" font-size="8.5" fill="#33424F" text-anchor="middle">STW 初始标记</text>
+  <path d="M272 395 H 276" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="280" y="348" width="230" height="94" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="395.0" y="391.806" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Concurrent Mark</text>
+  <text x="395.0" y="410.806" font-size="8.5" fill="#33424F" text-anchor="middle">并发标记仍在进行</text>
+  <path d="M512 395 H 516" stroke="#8F2D2D" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="520" y="348" width="190" height="94" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="615.0" y="391.806" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">分配失败</text>
+  <text x="615.0" y="410.806" font-size="8.5" fill="#33424F" text-anchor="middle">老年代空闲块不足</text>
+  <path d="M712 395 H 716" stroke="#8F2D2D" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="720" y="348" width="190" height="94" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="815.0" y="391.806" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Foreground GC</text>
+  <text x="815.0" y="410.806" font-size="8.5" fill="#33424F" text-anchor="middle">CMS 前台收集器接管</text>
+  <path d="M912 395 H 916" stroke="#8F2D2D" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="920" y="348" width="110" height="94" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="975.0" y="391.806" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">STW 收尾</text>
+  <text x="975.0" y="410.806" font-size="8.5" fill="#33424F" text-anchor="middle">sleep 前完成回收</text>
+  <text x="84" y="482" font-size="10.4" fill="#16232E" text-anchor="start" font-weight="600">日志里的「(concurrent mode failure)」来自前台接管时的分类，不是分配失败函数里写了个 _cmf 标志。</text>
+  <text x="84" y="512" font-size="10.2" fill="#33424F" text-anchor="start">触发点之后还分两条路：默认走 STW mark-compact；关闭 UseCMSCompactAtFullCollection 时走前台 mark-sweep。</text>
+  <rect x="60" y="552" width="1000" height="190" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="582" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">读图要点</text>
+  <text x="84" y="592" font-size="10.3" fill="#33424F" text-anchor="start">• 并发标记、并发清除都必须和 mutator 抢时间；一旦分配速率超过回收速率，周期还没结束空间就没了。</text>
+  <text x="84" y="624" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="600">• CMF 的代价不是「一次普通 young GC」，而是把整个堆拉进 STW 的 foreground collection；是否 compact 决定暂停量级。</text>
+  <text x="84" y="656" font-size="10.1" fill="#4E5D69" text-anchor="start">• 日志顺序通常是：一条 CMS 周期开始 → young GC 若干 → `CMS: (concurrent mode failure)` 或 `[CMS (concurrent mode failure): ...]`。</text>
+  <text x="84" y="688" font-size="10.1" fill="#4E5D69" text-anchor="start">• 真实源码里没有 `_cmf = true` 这种字段；判断入口是 report_concurrent_mode_interruption 与 decide_foreground_collection_type。</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JDK 8/11 cmsg 源码与 JEP 291 / 363 为准。</text>
+</svg>

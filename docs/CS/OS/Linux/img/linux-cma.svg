@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="721" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">CMA：预留的连续内存，平时借给可移动分配，用时再搬空</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">启动时以 MIGRATE_CMA 还给 buddy 供可移动页复用；cma_alloc 时隔离区间并把占住的页迁走，交给 DMA/GPU 设备</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 启动预留：预约但不独占</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">cma_declare_contiguous_nid()</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  → memblock 预留物理连续区间</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  → cma_init_reserved_mem() 建 ranges[] 与 bitmap</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">激活 cma_activate_area()：</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  逐 pageblock 调 init_cma_reserved_pageblock()</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  标成 MIGRATE_CMA 后 __free_pages() 还给 buddy</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">于是 buddy 可把 CMA 区当 MOVABLE 内存分配</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  （page cache、匿名页等可迁移页）</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">struct cma 支持多段 ranges[]（物理空洞）</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">cma=size[@start] 由 early_cma 解析；cma=0 关闭</text>
+<text x="52" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">CMA area 也可由 DT memory-region 声明</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② cma_alloc：先占坑，再搬空</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">cma_alloc() → __cma_alloc_frozen()</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  → 遍历 ranges 调 cma_range_alloc()</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  1) bitmap_set 先占位</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  2) alloc_contig_frozen_range():</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">     start_isolate_page_range() 从 buddy 隔离</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">     逐个 pageblock 摘离，阻止新分配</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">     isolate_migratepages_range() 收集已分配页</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">     migrate_pages(MR_CONTIG_RANGE) 搬走</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  3) 返回起始 PFN，bitmap 标记 used</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">失败：清理 bitmap，重试或返回 NULL</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">cma_release() → free_contig_frozen_range()</text>
+<text x="436" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  + cma_clear_bitmap，pageblock 复原</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 为什么失败 / 如何观测</text>
+<text x="820" y="160" font-size="13" fill="#1E2A35" text-anchor="start">迁移失败 = 区间里有不可迁移页：</text>
+<text x="820" y="181" font-size="13" fill="#1E2A35" text-anchor="start">  GUP pin 住（O_DIRECT、RDMA、VFIO、vmsplice）</text>
+<text x="820" y="202" font-size="13" fill="#1E2A35" text-anchor="start">  mlock 锁页、SLUB 不可移对象、ZONE_MOVABLE 外</text>
+<text x="820" y="223" font-size="13" fill="#1E2A35" text-anchor="start">失败路径会记录 tracepoint：</text>
+<text x="820" y="244" font-size="13" fill="#1E2A35" text-anchor="start">  cma_alloc_busy_retry：区间忙</text>
+<text x="820" y="265" font-size="13" fill="#1E2A35" text-anchor="start">  cma_alloc_finish：带耗时与结果</text>
+<text x="820" y="286" font-size="13" fill="#1E2A35" text-anchor="start">sysfs /sys/kernel/mm/cma/&lt;name&gt;/：</text>
+<text x="820" y="307" font-size="13" fill="#1E2A35" text-anchor="start">  alloc_pages_success / alloc_pages_fail</text>
+<text x="820" y="328" font-size="13" fill="#1E2A35" text-anchor="start">  total_pages / available_pages</text>
+<text x="820" y="349" font-size="13" fill="#1E2A35" text-anchor="start">debugfs /sys/kernel/debug/cma/&lt;name&gt;/：</text>
+<text x="820" y="370" font-size="13" fill="#1E2A35" text-anchor="start">  used / maxchunk / count / order_per_bit</text>
+<text x="820" y="391" font-size="13" fill="#1E2A35" text-anchor="start">  ranges/N/{base_pfn,bitmap}</text>
+<text x="820" y="412" font-size="13" fill="#1E2A35" text-anchor="start">allocate 对齐：对齐到 alignment 与 pageblock</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">与 MM 各子系统的耦合点：排障先看“页能不能搬”</text>
+<text x="54" y="606" font-size="14.6" fill="#1E2A35" text-anchor="start">• buddy（pm）：MIGRATE_CMA 是独立 migratetype，fallback 列表不会随意把 CMA 区当成别的类型“吞掉”，只给可移动分配</text>
+<text x="54" y="634" font-size="14.6" fill="#1E2A35" text-anchor="start">• Compaction / Page Migration：共享隔离扫描器 isolate_migratepages_block 与 migrate_pages 迁移引擎；MR_CONTIG_RANGE 表示“为连续区间腾空”</text>
+<text x="54" y="662" font-size="14.6" fill="#1E2A35" text-anchor="start">• GUP：被 pin 的页不可迁移；O_DIRECT/RDMA 长时 pin 常让 cma_alloc 失败，dma_alloc 时报 allocation fail 先查 /proc/pagetypeinfo 与 GUP 持有者</text>
+<text x="54" y="690" font-size="14.6" fill="#1E2A35" text-anchor="start">• DMA：dma_alloc_contiguous() 按 dev-&gt;cma_area → per-numa CMA → 全局 CMA 顺序取；&lt;=PAGE_SIZE 走普通页，不经过 CMA</text>
+<text x="54" y="718" font-size="14.4" fill="#3E4C59" text-anchor="start">• 观测：/sys/kernel/debug/page_owner /proc/pagetypeinfo 看 CMA 区剩余与碎片；dmesg 搜 cma: 与 alloc_contig_range 失败</text>
+</svg>

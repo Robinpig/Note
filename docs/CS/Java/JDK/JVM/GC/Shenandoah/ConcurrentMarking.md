@@ -4,6 +4,20 @@ Shenandoah 的并发标记建立在 **SATB（Snapshot-At-The-Beginning）** 之�
 
 JDK 25 的一个关键变化是**阶段拆分**：`ShenandoahConcurrentGC::collect` 依次执行 Init Mark、Concurrent Mark、Final Mark、Concurrent Evacuate、Concurrent Update Refs、Final Update Refs。引用更新（Update References）是疏散之后独立的并发阶段，不再和标记合在一起。
 
+## Mental Model
+
+把一轮 Shenandoah 并发周期拆成五层来读：
+
+| 层 | 关键对象 / 函数 | 要回答的问题 | 对应章节 |
+| :-- | :-- | :-- | :-- |
+| 周期层 | `ShenandoahConcurrentGC::collect`、`entry_*`、`vmop_entry_*` | 一轮 GC 分哪些阶段、哪些是 STW、哪些可以跳过？ | GC Cycle Overview / Two Pauses vs Three Pauses |
+| 快照层 | SATB barrier、SATB 队列、remembered set | 并发标记怎么保证「快照时刻活着的对象不漏标」？ | SATB Marking |
+| 标记层 | `ShenandoahMarkBitMap` / marking context、mark queue、`mark_loop` | 三色抽象怎么落到位图与任务队列上？ | Three-Color Abstraction / Concurrent Marking Details |
+| 暂停层 | Init Mark、Final Mark、Init/Final Update Refs | 每次 STW 各做什么、耗时由什么决定？ | Initial Mark / Final Mark / Two Pauses vs Three Pauses |
+| 退化层 | `ShenandoahDegenPoint`、`check_cancellation_and_abort`、Degenerated GC | 并发阶段跑不赢分配时怎么收场？ | Concurrent Marking Details |
+
+一条主线：**Init Mark 只划快照边界并推根 → Concurrent Mark 填位图 → Final Mark 排空队列并选 CSet → Concurrent Evacuate 在转发指针里搬对象 → Update Refs 修全堆引用 → Final Update Refs 同步收尾**。任何并发阶段跑不赢分配速率，就在对应的 degen point 转成 STW 的 Degenerated GC，从断点续跑而不是从头再来。
+
 ## GC Cycle Overview
 
 `ShenandoahConcurrentGC::collect`（节选）把整轮周期的顺序写得非常清楚：
@@ -59,6 +73,10 @@ bool ShenandoahConcurrentGC::collect(GCCause::Cause cause) {
 
 这意味着「标记阶段」只负责确定存活对象和 CSet；真正的引用修复在疏散之后才进行。
 
+![Shenandoah 并发周期全景](./img/shenandoah-cm-cycle-overview-sketch.svg)
+
+<p style="text-align: center;">图 1. Shenandoah 并发周期全景：读法先沿上排完成标记与选 CSet，再沿下排看疏散、引用修复与收尾；红框是 STW。</p>
+
 ## Three-Color Abstraction
 
 Shenandoah 的标记用 **marking bitmap / marking context** 记录对象是否被标记，而不是直接在对象头里染色（对象头 mark word 要留给锁和转发指针）。抽象上仍是三色：
@@ -91,9 +109,13 @@ Init Mark 不遍历整个对象图，所以暂停时间与堆大小无关；对�
 
 SATB 写屏障的源码（见 [Barriers](/docs/CS/Java/JDK/JVM/GC/Shenandoah/Barriers.md)）在写之前读旧值；如果当前没有在并发标记，`ShenandoahSATBBarrier` 标志位会让屏障直接跳过。
 
+![三色抽象与 SATB](./img/shenandoah-cm-satb-three-color-sketch.svg)
+
+<p style="text-align: center;">图 2. 三色抽象与 SATB：读法为先看左上三色对应位图/队列的哪一侧，再看右上写前读旧值的 SATB 屏障，最后看下方三条队列来源如何汇流。</p>
+
 ### Immediate Garbage Region (IGR)
 
-如果一个 Region 在标记过程中被发现完全不可达（Region 内没有存活对象），它称为 **Immediate Garbage Region**。IGR 不需要等到疏散阶段，Final Mark 之后可以直接回收/回收其空间，这也是 Shenandoah「暂停短、并发回收快」的一个细节。
+如果一个 Region 在标记过程中被发现完全不可达（Region 内没有存活对象），它称为 **Immediate Garbage Region**。IGR 不需要等到疏散阶段，Final Mark 之后可以直接回收其空间，这也是 Shenandoah「暂停短、并发回收快」的一个细节。
 
 ## Final Mark (STW)
 
@@ -105,6 +127,10 @@ Final Mark 暂停做四件事：
 4. **启动并发疏散**：如果 CSet 非空，将堆状态推进到 evacuation 阶段（`entry_evacuate()` 紧接着执行）
 
 Final Mark 完成后，标记阶段的对象图工作结束；但引用字段里仍可能指向 CSet 中的旧对象，所以需要后面的 Update Refs 阶段。
+
+![Init Mark 与 Final Mark](./img/shenandoah-cm-init-final-sketch.svg)
+
+<p style="text-align: center;">图 3. Init Mark 与 Final Mark：读法为左右两列分别对照两次 STW 的工作清单，再看下方两次暂停之间的衔接与耗时预算。</p>
 
 ## Concurrent Marking Details
 
@@ -122,6 +148,10 @@ Final Mark 完成后，标记阶段的对象图工作结束；但引用字段里
 - `_degenerated_evac`：并发疏散阶段取消
 - `_degenerated_update_refs`：并发引用更新阶段取消
 
+![并发标记循环与退化点](./img/shenandoah-cm-mark-loop-degen-sketch.svg)
+
+<p style="text-align: center;">图 4. 并发标记循环与退化点：读法为先看左侧 mark_loop 五个步骤，再看右上四个 degen point，最后看下方取消后如何转 STW Degenerated GC。</p>
+
 ## Two Pauses vs Three Pauses
 
 旧资料常写「Shenandoah 只有两个 STW 暂停：Init Mark 和 Final Mark」。在 JDK 25 的源码里，标准并发周期至少还有第三个暂停 `vmop_entry_final_update_refs()`；另外在开启 `ShenandoahVerify` 或 `ShenandoahPacing` 时还会有 `vmop_entry_init_update_refs()`。因此更准确的说法是：
@@ -132,6 +162,10 @@ Final Mark 完成后，标记阶段的对象图工作结束；但引用字段里
 | Final Mark | 每轮 | 排空 SATB、弱引用处理、敲定 CSet |
 | Init Update Refs | `ShenandoahVerify` / `ShenandoahPacing` 时 | 引用更新阶段的准备同步点 |
 | Final Update Refs | 每轮（CSet 非空时） | 更新引用收尾、完成清理前的同步 |
+
+![Shenandoah 暂停次数核对](./img/shenandoah-cm-pauses-sketch.svg)
+
+<p style="text-align: center;">图 5. Shenandoah 暂停次数核对：读法为从左上的旧说法对比右上的 JDK 25 实际，再对照下方四次暂停的触发条件与源码入口。</p>
 
 ## Links
 

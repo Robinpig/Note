@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="742" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">PSI：量的是资源稀缺让任务排队的时间，不是利用率</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜CPU 跑满不等于卡；some=至少一个任务被阻塞，full=没有任何有产出的任务能跑，才是真正的失速</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① some / full 判定（test_states）</text>
+<text x="52" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">struct psi_group_cpu 每 CPU 一份：</text>
+<text x="52" y="181.4" font-size="13.4" fill="#1E2A35" text-anchor="start">  tasks[NR_PSI_TASK_COUNTS] 任务计数数组</text>
+<text x="52" y="202.8" font-size="13.4" fill="#1E2A35" text-anchor="start">  NR_IOWAIT / NR_MEMSTALL / NR_RUNNING /</text>
+<text x="52" y="224.2" font-size="13.4" fill="#1E2A35" text-anchor="start">  NR_MEMSTALL_RUNNING（正在回收的 task）</text>
+<text x="52" y="245.6" font-size="13.4" fill="#1E2A35" text-anchor="start">  state_mask + times[] + state_start</text>
+<text x="52" y="267" font-size="13.4" fill="#1E2A35" text-anchor="start">SOME：有任务被该资源阻塞即置位</text>
+<text x="52" y="288.4" font-size="13.4" fill="#1E2A35" text-anchor="start">FULL：没有有产出的任务在跑</text>
+<text x="52" y="309.8" font-size="13.4" fill="#1E2A35" text-anchor="start">  IO：tasks[NR_RUNNING] == 0</text>
+<text x="52" y="331.2" font-size="13.4" fill="#1E2A35" text-anchor="start">  MEM：tasks[NR_RUNNING] ==</text>
+<text x="52" y="352.6" font-size="13.4" fill="#1E2A35" text-anchor="start">       tasks[NR_MEMSTALL_RUNNING]</text>
+<text x="52" y="374" font-size="13.4" fill="#1E2A35" text-anchor="start">  CPU：tasks[NR_RUNNING] &amp;&amp; !oncpu</text>
+<text x="52" y="395.4" font-size="13.4" fill="#1E2A35" text-anchor="start">系统级 /proc/pressure/cpu 只有 some，</text>
+<text x="52" y="416.8" font-size="13.4" fill="#1E2A35" text-anchor="start">  full 在整机层面无定义，被抑制</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 驱动点：调度与 memstall</text>
+<text x="436" y="160" font-size="13" fill="#1E2A35" text-anchor="start">调度器触发（kernel/sched/stats.h 包裹）：</text>
+<text x="436" y="180.4" font-size="13" fill="#1E2A35" text-anchor="start">  psi_enqueue / psi_dequeue</text>
+<text x="436" y="200.8" font-size="13" fill="#1E2A35" text-anchor="start">  psi_ttwu_dequeue（唤醒迁移）</text>
+<text x="436" y="221.2" font-size="13" fill="#1E2A35" text-anchor="start">  psi_sched_switch（上下文切换）</text>
+<text x="436" y="241.6" font-size="13" fill="#1E2A35" text-anchor="start">  → 真实实现在 kernel/sched/psi.c</text>
+<text x="436" y="262" font-size="13" fill="#1E2A35" text-anchor="start">  psi_task_change / psi_task_switch</text>
+<text x="436" y="282.4" font-size="13" fill="#1E2A35" text-anchor="start">内存失速标记 psi_memstall_enter/leave：</text>
+<text x="436" y="302.8" font-size="13" fill="#1E2A35" text-anchor="start">  __alloc_pages_direct_reclaim（直接回收）</text>
+<text x="436" y="323.2" font-size="13" fill="#1E2A35" text-anchor="start">  __alloc_pages_direct_compact（同步压缩）</text>
+<text x="436" y="343.6" font-size="13" fill="#1E2A35" text-anchor="start">  balance_pgdat（kswapd 后台回收）</text>
+<text x="436" y="364" font-size="13" fill="#1E2A35" text-anchor="start">  __node_reclaim（节点本地回收）</text>
+<text x="436" y="384.4" font-size="13" fill="#1E2A35" text-anchor="start">  swap_read_folio（refault 换入等待）</text>
+<text x="436" y="404.8" font-size="13" fill="#1E2A35" text-anchor="start">  → 对应 PSI_MEM 而非 PSI_IO</text>
+<text x="436" y="425.2" font-size="13" fill="#1E2A35" text-anchor="start">kswapd 在 CPU 上跑却代表 stall：</text>
+<text x="436" y="445.6" font-size="13" fill="#1E2A35" text-anchor="start">  统计成 NR_MEMSTALL_RUNNING 而不是 RUNNING</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ 聚合成 avg10 / avg60 / avg300</text>
+<text x="820" y="160" font-size="13.2" fill="#1E2A35" text-anchor="start">周期：PSI_FREQ = 2*HZ+1（约 2 秒）</text>
+<text x="820" y="181" font-size="13.2" fill="#1E2A35" text-anchor="start">  psi_period = jiffies_to_nsecs(PSI_FREQ)</text>
+<text x="820" y="202" font-size="13.2" fill="#1E2A35" text-anchor="start">每 CPU → 全局：</text>
+<text x="820" y="223" font-size="13.2" fill="#1E2A35" text-anchor="start">  get_recent_times() 快照 times[]</text>
+<text x="820" y="244" font-size="13.2" fill="#1E2A35" text-anchor="start">  活跃状态补 now - state_start</text>
+<text x="820" y="265" font-size="13.2" fill="#1E2A35" text-anchor="start">  collect_percpu_times() 遍历各 CPU</text>
+<text x="820" y="286" font-size="13.2" fill="#1E2A35" text-anchor="start">  按各 CPU non-idle 时间加权累加</text>
+<text x="820" y="307" font-size="13.2" fill="#1E2A35" text-anchor="start">  total = 累计 stall 纳秒</text>
+<text x="820" y="328" font-size="13.2" fill="#1E2A35" text-anchor="start">calc_avgs() 用 EXP_10s/EXP_60s/EXP_300s</text>
+<text x="820" y="349" font-size="13.2" fill="#1E2A35" text-anchor="start">  更新 avg[][3] → avg10/avg60/avg300</text>
+<text x="820" y="370" font-size="13.2" fill="#1E2A35" text-anchor="start">输出格式：some/full 各一行，含 avg10</text>
+<text x="820" y="391" font-size="13.2" fill="#1E2A35" text-anchor="start">  avg60 avg300 total（微秒口径）</text>
+<text x="820" y="412" font-size="13.2" fill="#1E2A35" text-anchor="start">资源维度：io / memory / cpu（+irq）</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">接口、触发与排障用法</text>
+<text x="54" y="606" font-size="14.6" fill="#1E2A35" text-anchor="start">• 接口：/proc/pressure/{cpu,memory,io,irq} 整机聚合；cgroup v2 的 *.pressure 为该组统计，均 rw（写=注册 poll trigger，不改统计）</text>
+<text x="54" y="634" font-size="14.6" fill="#1E2A35" text-anchor="start">• 阈值告警：some avg10 &gt; 10~30 说明竞争显性化；full avg10 持续 &gt; 5~10 说明任务在 stall，优先看 memory full（direct reclaim/swap 抖动）</text>
+<text x="54" y="662" font-size="14.6" fill="#1E2A35" text-anchor="start">• 容器/K8s：memory.pressure 是 OOMKilled 之前的前置信号；配合 memory.high 节流与 memory.events 的 high/low/max 计数，定位是慢回收还是强限流</text>
+<text x="54" y="690" font-size="14.6" fill="#1E2A35" text-anchor="start">• 反馈控制：damon_reclaim 可用 PSI 反馈自动调回收力度；PSI 只观测不驱动回收——调 watermark_scale_factor 或开 MGLRU 后看 memory full 是否下降</text>
+<text x="54" y="718" font-size="14.4" fill="#3E4C59" text-anchor="start">• 注意区分：PSI_IO 统计块设备等待，swap_read_folio 的 refault 等待计入 PSI_MEM；IRQ 维度需 CONFIG_IRQ_TIME_ACCOUNTING</text>
+</svg>

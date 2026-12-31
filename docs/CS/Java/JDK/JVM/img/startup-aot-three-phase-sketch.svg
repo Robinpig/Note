@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="83" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">AOT 三阶段：record 写 preimage，create 组装 final image，生产运行只读 cache</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">AOTMode 是统一入口，内部把经典 -Xshare / SharedArchiveFile 选项做别名翻译；三态由 cdsConfig 的 predicate 区分</text>
+  <rect x="60" y="112" width="1000" height="240" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">训练 → 组装 → 生产</text>
+  <rect x="84" y="152" width="270" height="116" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="219.0" y="185.77599999999998" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">1. record（训练）</text>
+  <text x="219.0" y="204.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">-XX:AOTMode=record</text>
+  <text x="219.0" y="218.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">-XX:AOTConfiguration=app.aotconfig</text>
+  <text x="219.0" y="232.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">写 preimage：加载过的类 + profile</text>
+  <text x="219.0" y="246.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">不含 Java 堆对象、不含 aot-linked 类</text>
+  <path d="M358 210 H 388" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="392" y="152" width="300" height="116" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="542.0" y="185.77599999999998" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">2. create（组装）</text>
+  <text x="542.0" y="204.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">-XX:AOTMode=create</text>
+  <text x="542.0" y="218.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">-XX:AOTConfiguration=... -XX:AOTCache=app.aot</text>
+  <text x="542.0" y="232.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">加载 preimage、补链接、跑 &lt;clinit&gt;</text>
+  <text x="542.0" y="246.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">禁用全部 JVMTI agent</text>
+  <path d="M696 210 H 726" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="730" y="152" width="306" height="116" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="883.0" y="185.77599999999998" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">3. 生产运行</text>
+  <text x="883.0" y="204.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">-XX:AOTCache=app.aot</text>
+  <text x="883.0" y="218.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">或者 -XX:AOTMode=on / auto</text>
+  <text x="883.0" y="232.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">auto 没 cache 就退回经典流程</text>
+  <text x="883.0" y="246.77599999999998" font-size="9.0" fill="#33424F" text-anchor="middle">on 必须有 cache，否则退出</text>
+  <text x="84" y="318" font-size="10.8" fill="#33424F" text-anchor="start">preimage magic 0xcafea07c，缺 Java heap 对象与 aot-linked 类；final image 才补全这些内容。</text>
+  <rect x="60" y="372" width="1000" height="190" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="402" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">AOTMode 五个合法取值</text>
+  <rect x="84" y="412" width="178" height="104" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="173.0" y="453.968" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">off</text>
+  <text x="173.0" y="472.968" font-size="9.0" fill="#33424F" text-anchor="middle">关 CDS/AOT</text>
+  <text x="173.0" y="486.968" font-size="9.0" fill="#33424F" text-anchor="middle">两个 flag=false</text>
+  <rect x="276" y="412" width="178" height="104" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="365.0" y="446.968" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">record</text>
+  <text x="365.0" y="465.968" font-size="9.0" fill="#33424F" text-anchor="middle">训练：写 preimage</text>
+  <text x="365.0" y="479.968" font-size="9.0" fill="#33424F" text-anchor="middle">要求 Configuration</text>
+  <text x="365.0" y="493.968" font-size="9.0" fill="#33424F" text-anchor="middle">禁给 AOTCache</text>
+  <rect x="468" y="412" width="178" height="104" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="557.0" y="446.968" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">create</text>
+  <text x="557.0" y="465.968" font-size="9.0" fill="#33424F" text-anchor="middle">组装：读 preimage</text>
+  <text x="557.0" y="479.968" font-size="9.0" fill="#33424F" text-anchor="middle">写 AOTCache</text>
+  <text x="557.0" y="493.968" font-size="9.0" fill="#33424F" text-anchor="middle">JvmtiAgentList 禁用</text>
+  <rect x="660" y="412" width="178" height="104" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="749.0" y="446.968" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">auto</text>
+  <text x="749.0" y="465.968" font-size="9.0" fill="#33424F" text-anchor="middle">有 cache 就用</text>
+  <text x="749.0" y="479.968" font-size="9.0" fill="#33424F" text-anchor="middle">没 cache 退回经典</text>
+  <text x="749.0" y="493.968" font-size="9.0" fill="#33424F" text-anchor="middle">不许给 Configuration</text>
+  <rect x="852" y="412" width="178" height="104" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="941.0" y="453.968" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">on</text>
+  <text x="941.0" y="472.968" font-size="9.0" fill="#33424F" text-anchor="middle">必须有可用 cache</text>
+  <text x="941.0" y="486.968" font-size="9.0" fill="#33424F" text-anchor="middle">RequireSharedSpaces=true</text>
+  <rect x="60" y="582" width="1000" height="196" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="612" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">联动 ergonomics 与互斥边界</text>
+  <text x="84" y="626" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="600">AOTMode 非默认 → AOTClassLinking 自动开 → AOTInvokeDynamicLinking 自动开（check_vm_args_consistency 写死）</text>
+  <text x="84" y="656" font-size="10.9" fill="#33424F" text-anchor="start">• 只给 -XX:AOTCacheOutput 时自动选 AOTMode=record（single-command training，生成 AOTCacheOutput+&quot;.config&quot;）</text>
+  <text x="84" y="682" font-size="10.9" fill="#33424F" text-anchor="start">• AOTMode 与 -Xshare 互斥；新 AOT flag 不得与 -Xshare:dump 等经典 CDS flag 混用（CHECK_NEW_FLAG）</text>
+  <text x="84" y="708" font-size="10.9" fill="#33424F" text-anchor="start">• %p / %t 占位名各最多出现一次；single-command 下 %p 是训练进程 pid</text>
+  <text x="84" y="740" font-size="10.9" fill="#33424F" text-anchor="start">• record 阶段会关闭 optimized module handling / full module graph，退出时由组装阶段重建</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

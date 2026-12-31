@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="201" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">CMS 十六年生命周期：从首个并发收集器到第一个被整体移除</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">横轴按 JDK 版本排列；黑色为 CMS 自身，绿色为继任者，红色为弃用与移除</text>
+  <rect x="84" y="122" width="228" height="154" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="198.0" y="182.098" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">JDK 5 · 2004</text>
+  <text x="198.0" y="201.098" font-size="8.9" fill="#33424F" text-anchor="middle">引入 CMS（实验性）</text>
+  <text x="198.0" y="214.798" font-size="8.9" fill="#33424F" text-anchor="middle">-XX:+UseConcMarkSweepGC</text>
+  <text x="198.0" y="228.49800000000002" font-size="8.9" fill="#33424F" text-anchor="middle">老年代并发标记-清除</text>
+  <path d="M314 198 H 338" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="312" y="122" width="228" height="154" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="426.0" y="175.248" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">JDK 9 · 2017</text>
+  <text x="426.0" y="194.248" font-size="8.9" fill="#33424F" text-anchor="middle">JEP 291 弃用 CMS</text>
+  <text x="426.0" y="207.94799999999998" font-size="8.9" fill="#33424F" text-anchor="middle">-XX:+UseConcMarkSweepGC</text>
+  <text x="426.0" y="221.648" font-size="8.9" fill="#33424F" text-anchor="middle">开始打印弃用警告</text>
+  <text x="426.0" y="235.34799999999998" font-size="8.9" fill="#33424F" text-anchor="middle">G1 成为默认收集器</text>
+  <path d="M542 198 H 566" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="540" y="122" width="228" height="154" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="654.0" y="182.098" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">JDK 11 · 2018</text>
+  <text x="654.0" y="201.098" font-size="8.9" fill="#33424F" text-anchor="middle">JEP 333 ZGC 实验性</text>
+  <text x="654.0" y="214.798" font-size="8.9" fill="#33424F" text-anchor="middle">Linux/x64，暂停 &lt;10ms</text>
+  <text x="654.0" y="228.49800000000002" font-size="8.9" fill="#33424F" text-anchor="middle">并发重定位 + 染色指针</text>
+  <path d="M770 198 H 794" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="768" y="122" width="228" height="154" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="882.0" y="182.098" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">JDK 12 · 2019</text>
+  <text x="882.0" y="201.098" font-size="8.9" fill="#33424F" text-anchor="middle">JEP 189 Shenandoah</text>
+  <text x="882.0" y="214.798" font-size="8.9" fill="#33424F" text-anchor="middle">实验性：并发重定位</text>
+  <text x="882.0" y="228.49800000000002" font-size="8.9" fill="#33424F" text-anchor="middle">Brooks pointer</text>
+  <rect x="312" y="318" width="228" height="144" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="426.0" y="366.248" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">JDK 14 · 2020</text>
+  <text x="426.0" y="385.248" font-size="8.9" fill="#33424F" text-anchor="middle">JEP 363 移除 CMS</text>
+  <text x="426.0" y="398.948" font-size="8.9" fill="#33424F" text-anchor="middle">gc/cms/ 整目录删除</text>
+  <text x="426.0" y="412.64799999999997" font-size="8.9" fill="#33424F" text-anchor="middle">选项忽略并告警</text>
+  <text x="426.0" y="426.34799999999996" font-size="8.9" fill="#33424F" text-anchor="middle">回退默认收集器</text>
+  <rect x="540" y="318" width="456" height="144" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="768.0" y="379.94800000000004" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">JDK 15 · 2020</text>
+  <text x="768.0" y="398.94800000000004" font-size="8.9" fill="#33424F" text-anchor="middle">JEP 377：ZGC 转正    JEP 379：Shenandoah 转正</text>
+  <text x="768.0" y="412.648" font-size="8.9" fill="#33424F" text-anchor="middle">低延迟继任者在 CMS 移除后一年内全部就绪</text>
+  <path d="M540 198 L 540 314" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M768 198 L 768 314" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M540 390 H 440" stroke="#8F2D2D" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="60" y="492" width="1000" height="290" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="522" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">为什么弃用后又隔了 5 年才移除</text>
+  <rect x="84" y="536" width="224" height="218" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="196.0" y="628.184" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">迁移成本高</text>
+  <text x="196.0" y="647.184" font-size="8.8" fill="#33424F" text-anchor="middle">大量生产系统仍依赖 CMS；</text>
+  <text x="196.0" y="660.784" font-size="8.8" fill="#33424F" text-anchor="middle">暂停语义、调优参数与日志都不同，</text>
+  <text x="196.0" y="674.384" font-size="8.8" fill="#33424F" text-anchor="middle">需要缓冲期让用户做回归。</text>
+  <rect x="328" y="536" width="224" height="218" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="440.0" y="634.9839999999999" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">G1 刚转正</text>
+  <text x="440.0" y="653.9839999999999" font-size="8.8" fill="#33424F" text-anchor="middle">JDK 9 才成默认，自身也有</text>
+  <text x="440.0" y="667.584" font-size="8.8" fill="#33424F" text-anchor="middle">学习曲线；需要先让人用稳。</text>
+  <rect x="572" y="536" width="224" height="218" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="684.0" y="628.184" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">继任者尚未就绪</text>
+  <text x="684.0" y="647.184" font-size="8.8" fill="#33424F" text-anchor="middle">ZGC 在 JDK 11 实验、Shenandoah 在</text>
+  <text x="684.0" y="660.784" font-size="8.8" fill="#33424F" text-anchor="middle">JDK 12 实验；JDK 15 才双双转正，</text>
+  <text x="684.0" y="674.384" font-size="8.8" fill="#33424F" text-anchor="middle">时间线与移除几乎重合。</text>
+  <rect x="816" y="536" width="224" height="218" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="928.0" y="628.184" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">没有维护者</text>
+  <text x="928.0" y="647.184" font-size="8.8" fill="#33424F" text-anchor="middle">JEP 291 明言没有可信的贡献者</text>
+  <text x="928.0" y="660.784" font-size="8.8" fill="#33424F" text-anchor="middle">接手 CMS 维护，继续留下的</text>
+  <text x="928.0" y="674.384" font-size="8.8" fill="#33424F" text-anchor="middle">收益低于维护成本。</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JEP 291 / JEP 363 为准。</text>
+</svg>

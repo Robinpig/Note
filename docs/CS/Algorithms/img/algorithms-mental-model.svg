@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9121" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9132" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="620" fill="#FDFCF8"/>
+  <rect width="1000" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="20" width="5" height="24" rx="2" fill="#B0661A"/>
+  <text x="50" y="40" font-size="22" fill="#16232E" font-weight="700">算法：一条主线、三根轴与两道判据</text>
+  <text x="50" y="66" font-size="12.5" fill="#44515E">把问题实例映射为正确解，并度量代价；三根轴交叉处落成具体算法，正确性与复杂度横贯全程</text>
+
+  <rect x="40" y="88" width="170" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="88" width="170" height="6" rx="3" fill="#2F5F8F"/>
+  <text x="125" y="118" font-size="14.5" fill="#16232E" font-weight="700" text-anchor="middle">问题实例</text>
+  <text x="125" y="140" font-size="11.5" fill="#2B3A47" text-anchor="middle">规模 n、输入约束</text>
+
+  <path d="M214 121 L244 121" fill="none" stroke="#2B3A47" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="250" y="88" width="480" height="66" rx="9" fill="#FFFDF8" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="250" y="88" width="480" height="6" rx="3" fill="#A83226"/>
+  <text x="490" y="114" font-size="15" fill="#16232E" font-weight="700" text-anchor="middle">算法 = 问题形态 × 构造方式 × 支撑结构</text>
+  <text x="490" y="138" font-size="11.5" fill="#2B3A47" text-anchor="middle">在「要解什么」「怎么解」「拿什么解」的交叉点上定出一个算法</text>
+
+  <path d="M734 121 L764 121" fill="none" stroke="#2B3A47" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="770" y="88" width="190" height="66" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="770" y="88" width="190" height="6" rx="3" fill="#1F6648"/>
+  <text x="865" y="118" font-size="14.5" fill="#16232E" font-weight="700" text-anchor="middle">正确解 + 代价</text>
+  <text x="865" y="140" font-size="11.5" fill="#2B3A47" text-anchor="middle">时间 / 空间 / 通信 / I/O</text>
+
+  <text x="40" y="186" font-size="13" fill="#44515E" font-weight="700">三根轴：任何算法都可以拆成这三个问题</text>
+
+  <rect x="40" y="198" width="292" height="266" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="198" width="292" height="7" rx="3.5" fill="#2F5F8F"/>
+  <text x="58" y="229" font-size="15" fill="#16232E" font-weight="700">① 问题形态 · 要解什么</text>
+  <text x="58" y="250" font-size="11.5" fill="#44515E">按问题本身分类</text>
+  <line x1="58" y1="262" x2="314" y2="262" stroke="#D9D2C3" stroke-width="1.2"/>
+  <text x="58" y="287" font-size="11.8" fill="#2B3A47">· 判定与构造：可计算性、NP 完全性</text>
+  <text x="58" y="311" font-size="11.8" fill="#2B3A47">· 搜索：二分、DFS / BFS、字符串匹配</text>
+  <text x="58" y="335" font-size="11.8" fill="#2B3A47">· 排序与选择：比较 / 非比较排序</text>
+  <text x="58" y="359" font-size="11.8" fill="#2B3A47">· 最优化：最短路、MST、匹配、流、LP</text>
+  <text x="58" y="383" font-size="11.8" fill="#2B3A47">· 计数与统计：PageRank、基数 / 频次估计</text>
+  <text x="58" y="407" font-size="11.8" fill="#2B3A47">· 几何与游戏：凸包、扫描线、Minimax</text>
+  <text x="58" y="431" font-size="11.8" fill="#2B3A47">· 在线与压缩：竞争比、JPEG</text>
+
+  <rect x="354" y="198" width="292" height="266" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="354" y="198" width="292" height="7" rx="3.5" fill="#A83226"/>
+  <text x="372" y="229" font-size="15" fill="#16232E" font-weight="700">② 构造方式 · 怎么解</text>
+  <text x="372" y="250" font-size="11.5" fill="#44515E">设计范式与常用技巧</text>
+  <line x1="372" y1="262" x2="628" y2="262" stroke="#D9D2C3" stroke-width="1.2"/>
+  <text x="372" y="287" font-size="11.8" fill="#2B3A47">· 枚举 / 回溯：穷举 + 剪枝</text>
+  <text x="372" y="311" font-size="11.8" fill="#2B3A47">· 贪心：局部最优 + 交换论证</text>
+  <text x="372" y="335" font-size="11.8" fill="#2B3A47">· 动态规划：重叠子问题 + 表格</text>
+  <text x="372" y="359" font-size="11.8" fill="#2B3A47">· 分治 / 递归：分解 → 求解 → 合并</text>
+  <text x="372" y="383" font-size="11.8" fill="#2B3A47">· 随机化：用随机性换期望代价</text>
+  <text x="372" y="407" font-size="11.8" fill="#2B3A47">· 技巧：双指针、位运算、前缀和 / 差分</text>
+  <text x="372" y="431" font-size="11.8" fill="#2B3A47">· 分析工具：摊还分析（聚合 / 核算 / 势能）</text>
+
+  <rect x="668" y="198" width="292" height="266" rx="10" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="668" y="198" width="292" height="7" rx="3.5" fill="#6B4FA3"/>
+  <text x="686" y="229" font-size="15" fill="#16232E" font-weight="700">③ 支撑结构 · 拿什么解</text>
+  <text x="686" y="250" font-size="11.5" fill="#44515E">数据结构与概率型结构</text>
+  <line x1="686" y1="262" x2="942" y2="262" stroke="#D9D2C3" stroke-width="1.2"/>
+  <text x="686" y="287" font-size="11.8" fill="#2B3A47">· 线性表：数组、链表、栈、队列</text>
+  <text x="686" y="311" font-size="11.8" fill="#2B3A47">· 堆：完全二叉树、优先队列</text>
+  <text x="686" y="335" font-size="11.8" fill="#2B3A47">· 哈希与概率结构：哈希表、布隆过滤器</text>
+  <text x="686" y="359" font-size="11.8" fill="#2B3A47">· 树：BST、平衡树、B / B+ 树、Trie</text>
+  <text x="686" y="383" font-size="11.8" fill="#2B3A47">· 区间与集合：线段树、树状数组、并查集</text>
+  <text x="686" y="407" font-size="11.8" fill="#2B3A47">· 图：邻接表 / 矩阵、拓扑、SCC</text>
+  <text x="686" y="431" font-size="11.8" fill="#2B3A47">· 变体：跳表、单调栈、HyperLogLog</text>
+
+  <rect x="40" y="482" width="452" height="72" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40" y="482" width="7" height="72" rx="3.5" fill="#2F5F8F"/>
+  <text x="62" y="509" font-size="14" fill="#16232E" font-weight="700">判据一：正确性 · 为什么对</text>
+  <text x="62" y="534" font-size="11.8" fill="#2B3A47">归纳法（分治 / 递归）· 交换论证（贪心 / 排序）· 反证法 · 循环不变式</text>
+
+  <rect x="508" y="482" width="452" height="72" rx="9" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="508" y="482" width="7" height="72" rx="3.5" fill="#1F6648"/>
+  <text x="530" y="509" font-size="14" fill="#16232E" font-weight="700">判据二：复杂度 · 花多少</text>
+  <text x="530" y="534" font-size="11.8" fill="#2B3A47">大 O / Ω / Θ ｜ 最坏 · 期望 · 均摊 ｜ 时间 · 空间 · I/O</text>
+
+  <text x="40" y="592" font-size="12" fill="#44515E">三轴交叉示例：最短路 = 最优化 × 贪心 × 图　｜　KMP = 搜索 × 前缀复用 × 线性表　｜　PageRank = 计数与统计 × 迭代 × 图</text>
+</svg>

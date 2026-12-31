@@ -48,7 +48,7 @@ fork 只造出一个与父任务相同的副本，要运行另一个程序得靠
 
 **② 普通任务调度器**（[fair](/docs/CS/OS/Linux/proc/fair.md)）：这是绝大多数进程走的类。它按 [vruntime 与权重](/docs/CS/OS/Linux/proc/fair.md?id=vruntime-and-weight)公平分配 CPU，nice 值映射为权重；6.6+ 调度核心是 [EEVDF](/docs/CS/OS/Linux/proc/fair.md?id=eevdf)，用 lag 记账、virtual deadline 兼顾响应性，由 [pick_next_entity](/docs/CS/OS/Linux/proc/fair.md?id=pick_next_entity) 选任务，唤醒时的抢占判断见 [check_preempt_wakeup](/docs/CS/OS/Linux/proc/fair.md?id=check_preempt_wakeup)，[CFS 带宽控制](/docs/CS/OS/Linux/proc/fair.md?id=cfs-bandwidth-control)则限制一个组在周期内最多占用多少 CPU。
 
-**③ 实时与其他调度器**：[rt](/docs/CS/OS/Linux/proc/rt.md) 处理 [实时策略](/docs/CS/OS/Linux/proc/rt.md?id=realtime-policy) SCHED_FIFO/RR，配合 [RT throttling](/docs/CS/OS/Linux/proc/rt.md?id=rt-throttling) 防止实时任务独占系统；sche.md 还介绍了 [dl](/docs/CS/OS/Linux/proc/sche.md?id=dl)（Deadline）、[idle](/docs/CS/OS/Linux/proc/sche.md?id=idle) 两类。
+**③ 实时与其他调度器**：[rt](/docs/CS/OS/Linux/proc/rt.md) 处理 [实时策略](/docs/CS/OS/Linux/proc/rt.md?id=real-time-policies) SCHED_FIFO/RR，配合 [RT throttling](/docs/CS/OS/Linux/proc/rt.md?id=rt-throttling-and-bandwidth) 防止实时任务独占系统；sche.md 还介绍了 [dl](/docs/CS/OS/Linux/proc/sche.md?id=dl)（Deadline）、[idle](/docs/CS/OS/Linux/proc/sche.md?id=idle) 两类。
 
 **④ 可编程调度**（[sched_ext](/docs/CS/OS/Linux/proc/sched_ext.md)）：6.12 起可以用 BPF 程序自己实现调度策略并在线装载——内核只提供可扩展调度类与兜底，选谁运行交给 BPF 决定。它排在类链表中 fair 之后、idle 之前，实时类仍在其上；调度器卡死会被看门狗检出并自动卸载回落。这是"不改内核换调度器"的出口。
 

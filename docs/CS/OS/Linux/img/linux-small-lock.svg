@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="770" viewBox="0 0 1200 770" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="712" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">内核小原语：qrwlock / bit_spin_lock / local_lock / lockref / percpu_rwsem</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">为省内存、可追踪、读写比例极端等特定场景定制的小锁；共同的约束是能否睡眠与中断上下文，选型前先问「会不会睡、读多还是写多」</text>
+<rect x="34" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① qrwlock 与 bit_spin_lock</text>
+<text x="52" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">rwlock_t = qrwlock（kernel/locking/qrwlock.c）：</text>
+<text x="52" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  原子字：低字节读者计数 + _QW_WAITING +</text>
+<text x="52" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  _QW_LOCKED；经典实现只在 x86/arm64 等</text>
+<text x="52" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">写者设 WAITING 后新读者不再走快路径，</text>
+<text x="52" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  wait_lock 排队 → 公平，不会写饥饿</text>
+<text x="52" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">适用：读多写少、临界区极短、不可睡眠</text>
+<text x="52" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">bit_spin_lock(bitnum, addr)：</text>
+<text x="52" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  把某字的一位当自旋锁；preempt_disable +</text>
+<text x="52" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  test_and_set_bit_lock；抢不到 cpu_relax</text>
+<text x="52" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  省独立 spinlock 内存；无排队、不能睡眠</text>
+<text x="52" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  用于 buffer_head 等；lockdep 以</text>
+<text x="52" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  __bitlock(bitnum, addr) 合成锁类追踪</text>
+<text x="52" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  注释提醒：非必要不用，真的更慢</text>
+<rect x="418" y="96" width="362" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② local_lock（RT 与 lockdep）</text>
+<text x="436" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">local_lock / _bh / _irq / _irqsave：</text>
+<text x="436" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  非 RT 内核：本质 preempt_disable（+关中断）</text>
+<text x="436" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  把「当前 CPU 本地临界区」变成显式对象</text>
+<text x="436" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">两大价值：</text>
+<text x="436" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  1. lockdep 看得见：有 lockdep_map，</text>
+<text x="436" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">     能参与依赖图/检测同 CPU 上下文死锁</text>
+<text x="436" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  2. PREEMPT_RT 下变为 per-CPU spinlock_t：</text>
+<text x="436" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">     RT 不让关中断里持锁，但仍需同 CPU 互斥</text>
+<text x="436" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">     local_lock 语义 = 每任务/CPU 专属锁，</text>
+<text x="436" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">     不会跨 CPU 竞争</text>
+<text x="436" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">适用：per-CPU 数据保护、替代手写 local_irq_save</text>
+<text x="436" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">变体：local_lock_nested_bh 等对应软中断上下文</text>
+<rect x="802" y="96" width="364" height="420" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ lockref 与 percpu_rwsem</text>
+<text x="820" y="160" font-size="13.6" fill="#1E2A35" text-anchor="start">struct lockref = spinlock_t + int count：</text>
+<text x="820" y="182.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  ARCH_USE_CMPXCHG_LOCKREF 且锁 ≤4B 时，</text>
+<text x="820" y="204.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  打包成 64 位 lock_count，一次 cmpxchg 改</text>
+<text x="820" y="226.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  get/put 快路径无需真正拿锁；</text>
+<text x="820" y="248.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  竞争或检查 dead 才落锁</text>
+<text x="820" y="271" font-size="13.6" fill="#1E2A35" text-anchor="start">  典型：dcache/namei 路径查找热点</text>
+<text x="820" y="293.2" font-size="13.6" fill="#1E2A35" text-anchor="start">percpu_rw_semaphore（percpu-rwsem.c）：</text>
+<text x="820" y="315.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  读者快路径：__this_cpu_inc 本 CPU 计数，</text>
+<text x="820" y="337.6" font-size="13.6" fill="#1E2A35" text-anchor="start">  纯 per-CPU、无需全局原子，读者可睡眠</text>
+<text x="820" y="359.8" font-size="13.6" fill="#1E2A35" text-anchor="start">  写者：先拿内嵌 rwsem，再冻结所有 CPU 读者，</text>
+<text x="820" y="382" font-size="13.6" fill="#1E2A35" text-anchor="start">  逼后续读者走慢路径排队</text>
+<text x="820" y="404.2" font-size="13.6" fill="#1E2A35" text-anchor="start">  写代价 &gt; 普通 rwsem，是「读极多写极少」</text>
+<text x="820" y="426.4" font-size="13.6" fill="#1E2A35" text-anchor="start">  专用（CPU hotplug、freeze_super、cgroup）</text>
+<text x="820" y="448.6" font-size="13.6" fill="#1E2A35" text-anchor="start">seqlock：读侧重试、写者独占有版本号</text>
+<rect x="34" y="536" width="1132" height="194" rx="14" fill="#F4F8FB" stroke="#C4D4E2" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="568" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">选型速记</text>
+<text x="54" y="598" font-size="15" fill="#1E2A35" text-anchor="start">• 短临界区多读/单写、不可睡眠：qrwlock；只需要「每 CPU 本地的关抢占/关中断」：local_lock（lockdep + RT 兼容）</text>
+<text x="54" y="626" font-size="15" fill="#1E2A35" text-anchor="start">• 对象太多、每对象一把 spinlock 太浪费：bit_spin_lock；计数+锁焊死的热点（dcache/namei）：lockref</text>
+<text x="54" y="654" font-size="15" fill="#1E2A35" text-anchor="start">• 读极多写极少且读侧可睡眠：percpu_rwsem（接受写侧冻结全部 CPU 的代价）；读多写少可容忍重试：seqlock</text>
+<text x="54" y="682" font-size="15" fill="#1E2A35" text-anchor="start">• 查不到锁或怀疑死锁：先确认 lockdep 是否知道它（bit 锁/lockref 有专门标注），RT 内核里关中断路径是否误用了普通 spinlock</text>
+<text x="54" y="704" font-size="14.8" fill="#3E4C59" text-anchor="start">• 详见各专题：spinlock、rwlock/rwsem/seqlock、mutex、futex、percpu、lockdep</text>
+</svg>

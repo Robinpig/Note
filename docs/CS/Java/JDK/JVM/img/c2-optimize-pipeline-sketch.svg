@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="104" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Optimize 总装线：GVN 打底、内联/EA/Loop 三轮推进、MacroExpand 与 Barrier 收尾</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">按 Compile::Optimize 源码顺序分组；igvn 作用域覆盖前半段，matcher 不在 Optimize 里而在 Code_Gen</text>
+  <rect x="60" y="112" width="300" height="380" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="13.4" fill="#16232E" text-anchor="start" font-weight="700">① GVN 与基础清理</text>
+  <text x="80" y="152" font-size="9.3" fill="#33424F" text-anchor="start">• 1 初始 IGVN optimize(true)</text>
+  <text x="80" y="186" font-size="9.3" fill="#33424F" text-anchor="start">• 2 process_for_unstable_if_traps</text>
+  <text x="80" y="220" font-size="9.3" fill="#33424F" text-anchor="start">• 3 inline_incrementally 增量内联</text>
+  <text x="80" y="254" font-size="9.3" fill="#33424F" text-anchor="start">• 4 inline_boxing_calls + vector box</text>
+  <text x="80" y="288" font-size="9.3" fill="#33424F" text-anchor="start">• 5 remove_speculative_types</text>
+  <text x="80" y="322" font-size="9.3" fill="#33424F" text-anchor="start">• 6 cleanup_expensive_nodes</text>
+  <text x="80" y="356" font-size="9.3" fill="#33424F" text-anchor="start">• 7 PhaseRenumberLive + 重跑 IGVN</text>
+  <text x="80" y="390" font-size="9.3" fill="#33424F" text-anchor="start">• 8 remove_root_to_sfpts_edges</text>
+  <rect x="376" y="112" width="280" height="380" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="394" y="142" font-size="13.4" fill="#16232E" text-anchor="start" font-weight="700">② 逃逸分析 EA</text>
+  <text x="396" y="154" font-size="8.7" fill="#33424F" text-anchor="start">判据：do_escape_analysis &amp;&amp; has_candidates</text>
+  <text x="396" y="182" font-size="9.3" fill="#16232E" text-anchor="start" font-weight="600">do_analysis 六步：</text>
+  <text x="396" y="206" font-size="8.4" fill="#33424F" text-anchor="start">1. add_node_to_connection_graph</text>
+  <text x="396" y="234" font-size="8.4" fill="#33424F" text-anchor="start">2. complete_connection_graph</text>
+  <text x="396" y="262" font-size="8.4" fill="#33424F" text-anchor="start">3. adjust_scalar_replaceable_state</text>
+  <text x="396" y="290" font-size="8.4" fill="#33424F" text-anchor="start">4. optimize_ideal_graph</text>
+  <text x="396" y="318" font-size="8.4" fill="#33424F" text-anchor="start">5. split_unique_types</text>
+  <text x="396" y="346" font-size="8.4" fill="#33424F" text-anchor="start">6. reduce_phi_on_safepoints</text>
+  <text x="396" y="390" font-size="8.6" fill="#33424F" text-anchor="start">状态：NoEscape / ArgEscape / GlobalEscape</text>
+  <text x="396" y="420" font-size="8.6" fill="#2F6B4F" text-anchor="start" font-weight="600">标记：_is_scalar_replaceable = true</text>
+  <text x="396" y="448" font-size="8.8" fill="#8F2D2D" text-anchor="start" font-weight="600">Allocate 此刻仍在图中！</text>
+  <text x="396" y="474" font-size="8.7" fill="#33424F" text-anchor="start">删除在 MacroExpand 阶段</text>
+  <rect x="672" y="112" width="388" height="380" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="690" y="142" font-size="13.4" fill="#16232E" text-anchor="start" font-weight="700">③ Loop opts 三轮</text>
+  <text x="692" y="154" font-size="9.2" fill="#33424F" text-anchor="start">LoopOptsDefault → SkipSplitIf ×2</text>
+  <text x="692" y="184" font-size="8.8" fill="#33424F" text-anchor="start">• build_loop_tree / beautify_loops</text>
+  <text x="692" y="214" font-size="8.8" fill="#33424F" text-anchor="start">• Dominators / check_safepts</text>
+  <text x="692" y="244" font-size="8.8" fill="#33424F" text-anchor="start">• counted_loop</text>
+  <text x="692" y="274" font-size="8.8" fill="#33424F" text-anchor="start">• reassociate_invariants + RCE 标记</text>
+  <text x="692" y="304" font-size="8.8" fill="#33424F" text-anchor="start">• split_if_with_blocks / loop predication</text>
+  <text x="692" y="334" font-size="8.8" fill="#33424F" text-anchor="start">• do_intrinsify_fill</text>
+  <text x="692" y="364" font-size="8.8" fill="#33424F" text-anchor="start">• iteration_split_impl</text>
+  <text x="692" y="394" font-size="8.8" fill="#33424F" text-anchor="start">• auto_vectorize / SuperWord</text>
+  <text x="692" y="434" font-size="8.9" fill="#16232E" text-anchor="start" font-weight="600">iteration_split_impl 总调度：</text>
+  <text x="692" y="458" font-size="8.5" fill="#33424F" text-anchor="start">should_rce / should_unroll / peel_only；</text>
+  <text x="692" y="480" font-size="8.4" fill="#33424F" text-anchor="start">RCE 与 unroll 共享 pre/main/post，unroll 与 peel 互斥。</text>
+  <rect x="60" y="508" width="1000" height="272" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="538" font-size="13.4" fill="#16232E" text-anchor="start" font-weight="700">④ 后半段：CCP → 循环再优化 → MacroExpand → Barrier → Reshape</text>
+  <rect x="84" y="548" width="152" height="138" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="160.0" y="600.72" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">11 CCP</text>
+  <text x="160.0" y="619.72" font-size="8.4" fill="#33424F" text-anchor="middle">PhaseCCP::do_transform</text>
+  <text x="160.0" y="632.9200000000001" font-size="8.4" fill="#33424F" text-anchor="middle">从 Root 与 safepoints</text>
+  <text x="160.0" y="646.12" font-size="8.4" fill="#33424F" text-anchor="middle">双起点遍历</text>
+  <path d="M238 616 H 256" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="260" y="548" width="152" height="138" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="336.0" y="607.3199999999999" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">12 IGVN2</text>
+  <text x="336.0" y="626.3199999999999" font-size="8.4" fill="#33424F" text-anchor="middle">igvn.reset_from_igvn(&amp;ccp)</text>
+  <text x="336.0" y="639.52" font-size="8.4" fill="#33424F" text-anchor="middle">igvn.optimize(true)</text>
+  <path d="M414 616 H 432" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="436" y="548" width="152" height="138" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="512.0" y="600.72" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">13 optimize_loops</text>
+  <text x="512.0" y="619.72" font-size="8.4" fill="#33424F" text-anchor="middle">major_progress &amp;&amp;</text>
+  <text x="512.0" y="632.9200000000001" font-size="8.4" fill="#33424F" text-anchor="middle">_loop_opts_cnt &gt; 0</text>
+  <text x="512.0" y="646.12" font-size="8.4" fill="#33424F" text-anchor="middle">继续循环优化</text>
+  <path d="M590 616 H 608" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="612" y="548" width="152" height="138" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="688.0" y="594.12" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">14-19 展开与清理</text>
+  <text x="688.0" y="613.12" font-size="8.4" fill="#33424F" text-anchor="middle">reachability fence</text>
+  <text x="688.0" y="626.32" font-size="8.4" fill="#33424F" text-anchor="middle">merge_stores → MacroExpand</text>
+  <text x="688.0" y="639.52" font-size="8.4" fill="#33424F" text-anchor="middle">Barrier expand</text>
+  <text x="688.0" y="652.72" font-size="8.4" fill="#33424F" text-anchor="middle">logic cones / late inline</text>
+  <path d="M766 616 H 784" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="844" y="548" width="152" height="138" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="920.0" y="607.3199999999999" font-size="11.0" fill="#16232E" text-anchor="middle" font-weight="600">20 Graph reshaping</text>
+  <text x="920.0" y="626.3199999999999" font-size="8.4" fill="#33424F" text-anchor="middle">final_graph_reshaping_impl</text>
+  <text x="920.0" y="639.52" font-size="8.4" fill="#33424F" text-anchor="middle">最后规整图</text>
+  <text x="84" y="714" font-size="10.2" fill="#33424F" text-anchor="start">增量内联：IGVN 收敛后逐个内联热点调用点，新图再触发 GVN；bailout 消息是排查“为什么不内联”的第一手资料。</text>
+  <text x="84" y="742" font-size="10.2" fill="#33424F" text-anchor="start">循环谓词三类：Reason_predicate / Reason_profile_predicate / Reason_auto_vectorization_check（解析期插入）。</text>
+  <text x="84" y="768" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="600">EA 两段式：EA 只标记可标量替换，MacroExpand 的 eliminate_allocate_node 才真正删 Allocate 与字段 Store。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

@@ -4,20 +4,36 @@ CMS（Concurrent Mark Sweep）是 HotSpot 家族中**首个把并发引入生产
 
 但 CMS 的设计是**过渡性的**——它的并发标记（增量更新）和标记-清除本质上无法解决**浮动垃圾 → CMF → Full GC**的问题链。G1（Region 化）、Shenandoah（并发重定位）、ZGC（着色指针+读屏障）分别从不同方向突破了 CMS 的限制。
 
+## Mental Model
+
+CMS 的移除不是一则版本公告，而是一条完整的因果链。可以按五层来读：
+
+| 层 | 要回答的问题 | 关键事实 | 对应章节 |
+| :-- | :-- | :-- | :-- |
+| 时间层 | 为什么是这 5 年、这个版本？ | JDK 5 引入 → JDK 9 弃用且 G1 转正 → JDK 11/12 继任者实验 → JDK 14 移除 → JDK 15 继任者转正 | JEP Timeline / Why Removed in JDK 14, Not Earlier |
+| 机制层 | 为什么不能靠修 bug 救回来？ | 不压缩、浮动垃圾、长期占 CPU、与 ParNew 紧耦合，四条结构性缺陷互相放大 | Four Structural Flaws |
+| 失败层 | CMS 撑不住时会发生什么？ | 浮动垃圾或碎片触发 CMF / 大对象分配失败 → Full GC mark-compact，等于放弃低延迟承诺 | Flaw 1 / Flaw 2 |
+| 继任层 | 后来者各自改了什么？ | G1 缩成 Region + STW evacuation；Shenandoah/ZGC 做并发重定位，兜底仍保留自身压缩语义 | Four Structural Flaws |
+| 迁移层 | JDK 14+ 传旧参数会怎样？ | 选项被忽略并告警，回退默认 G1；迁移要换调优目标、日志解析与压测口径 | Removal Scope / Migration Path |
+
+一句话：CMS 的兜底是**换一种收集器**（退回 Full GC mark-compact），而继任者的兜底是**把自身的 STW 模式拉长**——后者的失败路径仍然保留压缩与碎片控制，这是范式差别，不是参数差别。
+
 ### JEP Timeline
 
-| JEP | Release | 动作 |
-| --- | --- | --- |
-| **JEP 140** | JDK 5 | 首次引入 CMS（实验性，`-XX:+UseConcMarkSweepGC`） |
-| — | JDK 1.4.2 | CMS 被标记为"可用于生产" |
-| **JEP 189** | JDK 12 | Shenandoah 实验性（`-XX:+UseShenandoahGC`） |
-| **JEP 274** | JDK 12 | ZGC 实验性（`-XX:+UseZGC`） |
-| **JEP 291** | JDK 9 | **弃用 CMS**：`-XX:+UseConcMarkSweepGC` 开始打印弃用警告 |
-| **JEP 363** | **JDK 14** | **移除 CMS**：`gc/cms` 源码目录整体删除，命令行选项被忽略（回退到默认收集器） |
-| **JEP 377** | JDK 15 | ZGC 转正 |
-| **JEP 379** | JDK 15 | Shenandoah 转正 |
+| 版本 | JEP / 动作 |
+| --- | --- |
+| **JDK 5（2004）** | 首次引入 CMS（实验性，`-XX:+UseConcMarkSweepGC`），HotSpot 第一个并发收集器 |
+| **JDK 9（2017）** | **JEP 291 弃用 CMS**：`-XX:+UseConcMarkSweepGC` 开始打印弃用警告；同年 G1 成为默认收集器（JEP 248） |
+| **JDK 11（2018）** | **JEP 333 ZGC（实验性）**：`-XX:+UseZGC`，Linux/x64，暂停目标 <10ms |
+| **JDK 12（2019）** | **JEP 189 Shenandoah（实验性）**：`-XX:+UseShenandoahGC`，并发 evacuation |
+| **JDK 14（2020）** | **JEP 363 移除 CMS**：`gc/cms` 源码目录整体删除，命令行选项被忽略并告警（回退到默认收集器） |
+| **JDK 15（2020）** | **JEP 377** ZGC 转正；**JEP 379** Shenandoah 转正 |
 
 CMS 的移除与 ZGC/Shenandoah 转正几乎在同一年完成——这不是巧合。
+
+![CMS 十六年生命周期](./img/cms-removal-timeline-sketch.svg)
+
+<p style="text-align: center;">图 1. CMS 十六年生命周期：读法从左上的版本卡片顺时间线向右下，再看下方为什么弃用后又隔了 5 年。</p>
 
 ## Four Structural Flaws
 
@@ -43,15 +59,19 @@ CMS 的问题不是"实现 bug"，而是**架构设计缺陷**。G1/ZGC/Shenando
   - **Shenandoah/ZGC**：SATB + 并发重定位 → 即使有浮动垃圾（实际也很少），evacuation/relocation 阶段**顺手搬掉**
   - **所有现役收集器**：**没有 CMF 这种退化机制**——最差也是 Shenandoah Degenerated GC（STW 并发 evacuation）或 ZGC Emergency Collection，不放弃自身逻辑
 
+![CMS 失败链：从并发周期到 Full GC](./img/cms-removal-cmf-chain-sketch.svg)
+
+<p style="text-align: center;">图 3. CMS 失败链：读法沿上方并发周期从左到右，再看浮动垃圾与碎片两条触发路径如何汇入 Full GC mark-compact。</p>
+
 ### Flaw 3: High CPU Usage
 
 - **表现**：CMS 并发阶段持续占用 **1 ~ ceil(N/4)** 个处理器（N = CPU 核数）
-- **根因**：CMS 必须全程维持并发标记线程——增量更新写屏障 + SATB marker queue 是持续写入的
-- **与 G1 对比**：G1 也有并发标记线程，但 mixed GC 可以在标记完成后停止；CMS 的并发标记-清除**贯穿整个老年代占用周期**
+- **根因**：CMS 必须全程维持并发标记线程——增量更新写屏障 + 并发标记线程的标记队列持续工作
+- **与 G1 对比**：G1 也有并发标记线程，但并发标记由堆占用阈值触发、只在标记周期内运行；young GC 本身仍是 STW 的 evacuation。CMS 的并发标记-清除则**贯穿整个老年代占用周期**
 - **继任者怎么解**：
-  - **G1**：young GC 不并发标记（只有 Full GC 和 mixed GC 才需要），减少并发阶段时长
-  - **Shenandoah**：并发重定位与 mutator 并发，读屏障（LRB）极低开销，写屏障也被优化到 fast path 极快
-  - **ZGC**：load barrier fast path 1-2 条指令，store barrier（分代模式）act-once 语义——mutator 开销在所有现役收集器中最低
+  - **G1**：并发标记按占用阈值触发、有明确的周期边界，减少并发阶段常驻时间
+  - **Shenandoah**：并发重定位与 mutator 并发，读屏障（LRB）开销低，写屏障 fast path 很短
+  - **ZGC**：load barrier fast path 1-2 条指令；JDK 25 上默认分代 ZGC，分代模式的写屏障具有 act-once 语义——mutator 开销在所有现役收集器中最低
 
 ### Flaw 4: Maintenance Cost + Tight ParNew Coupling
 
@@ -61,6 +81,10 @@ CMS 的问题不是"实现 bug"，而是**架构设计缺陷**。G1/ZGC/Shenando
   - **G1**：与 Parallel GC 共享新生代框架（ParNew 退役后），现代 GC 接口
   - **Shenandoah/ZGC**：从头设计在现代 GC 框架上，不依赖任何历史遗留
   - **最终结果**：CMS 源码树中 `gc/cms/` 目录整个删除（JEP 363 描述），JDK 源码中再无 CMS 代码
+
+![CMS 四个结构性缺陷](./img/cms-removal-four-flaws-sketch.svg)
+
+<p style="text-align: center;">图 2. CMS 四个结构性缺陷：读法为每个方框按「表现 → 根因 → 继任者」推进，再看下方四条缺陷如何互相放大。</p>
 
 ## Why Removed in JDK 14, Not Earlier
 
@@ -97,6 +121,10 @@ java -XX:+UseShenandoahGC
 java -XX:+UseZGC
 ```
 
+![CMS 迁移路线](./img/cms-removal-migration-sketch.svg)
+
+<p style="text-align: center;">图 4. CMS 迁移路线：读法从顶部决策点分三支，再看下方 G1、ZGC/Shenandoah 各自的调优要点与上线检查清单。</p>
+
 ## Removal Scope of JEP 363
 
 JEP 363（JDK 14）移除的内容：
@@ -108,13 +136,9 @@ JEP 363（JDK 14）移除的内容：
 
 ⚠️ 回退到默认收集器容易被忽略——JDK 14 上跑着的 CMS 应用，把 `-XX:+UseConcMarkSweepGC` 去掉就是 G1，加回去只是打印警告然后继续 G1。
 
-## References
+![JEP 363 移除范围与回退路径](./img/cms-removal-jdk14-fallback-sketch.svg)
 
-1. [JEP 291: Deprecate CMS](https://openjdk.org/jeps/291) — 弃用 CMS 的设计动机
-2. [JEP 363: Remove CMS](https://openjdk.org/jeps/363) — 移除 CMS 的具体范围
-3. [JEP 377: ZGC Production](https://openjdk.org/jeps/377) — ZGC 转正时间线
-4. [JEP 379: Shenandoah Production](https://openjdk.org/jeps/379) — Shenandoah 转正时间线
-5. [CMS Documentation (Java 8)](https://docs.oracle.com/javase/8/docs/technotes/guides/vm/gctuning/cms.html) — 官方文档，现已归档
+<p style="text-align: center;">图 5. JEP 363 移除范围与回退路径：读法为左侧编译期删掉什么、右侧运行时传旧参数会发生什么，最后看下方最容易踩的坑。</p>
 
 ## Links
 
@@ -124,3 +148,13 @@ JEP 363（JDK 14）移除的内容：
 - [G1 Garbage Collector（CMS 的继任者）](/docs/CS/Java/JDK/JVM/GC/G1.md)
 - [ZGC（并发重定位解决了 CMS 的碎片问题）](/docs/CS/Java/JDK/JVM/GC/ZGC.md)
 - [Shenandoah（并发重定位 + Brooks pointer）](/docs/CS/Java/JDK/JVM/GC/Shenandoah.md)
+
+## References
+
+1. [JEP 291: Deprecate CMS](https://openjdk.org/jeps/291) — 弃用 CMS 的设计动机
+2. [JEP 363: Remove CMS](https://openjdk.org/jeps/363) — 移除 CMS 的具体范围
+3. [JEP 333: ZGC: A Scalable Low-Latency Garbage Collector (Experimental)](https://openjdk.org/jeps/333) — ZGC 在 JDK 11 以实验性引入
+4. [JEP 189: Shenandoah: A Low-Pause-Time Garbage Collector (Experimental)](https://openjdk.org/jeps/189) — Shenandoah 在 JDK 12 以实验性引入
+5. [JEP 377: ZGC: A Scalable Low-Latency Garbage Collector (Production)](https://openjdk.org/jeps/377) — ZGC 转正时间线
+6. [JEP 379: Shenandoah: A Low-Pause-Time Garbage Collector (Production)](https://openjdk.org/jeps/379) — Shenandoah 转正时间线
+7. [CMS Documentation (Java 8)](https://docs.oracle.com/javase/8/docs/technotes/guides/vm/gctuning/cms.html) — 官方文档，现已归档

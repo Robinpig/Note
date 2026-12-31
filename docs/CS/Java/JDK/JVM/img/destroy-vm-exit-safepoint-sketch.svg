@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="800" viewBox="0 0 1120 800" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="63" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="800" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">vm_exit → VM_Exit：把 VM 冻在安全点里，然后一去不回</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">所有从 Java 侧或 VM 内部触发的有序退出，都通过 VM_Exit 这个特殊 VM operation 停住其余线程</text>
+  <rect x="60" y="112" width="490" height="316" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">vm_exit(code) 的三条分支</text>
+  <rect x="84" y="152" width="194" height="80" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="181.0" y="181.112" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">TLS 未初始化 / 无 thread</text>
+  <text x="181.0" y="200.112" font-size="9.6" fill="#33424F" text-anchor="middle">Thread::current_or_null()</text>
+  <text x="181.0" y="214.712" font-size="9.6" fill="#33424F" text-anchor="middle">== nullptr</text>
+  <text x="300" y="198" font-size="11.6" fill="#8F2D2D" text-anchor="start" font-weight="600">→ vm_direct_exit(code)</text>
+  <rect x="84" y="252" width="194" height="80" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="181.0" y="281.112" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">VMThread == nullptr</text>
+  <text x="181.0" y="300.112" font-size="9.6" fill="#33424F" text-anchor="middle">VM 线程已死</text>
+  <text x="181.0" y="314.71200000000005" font-size="9.6" fill="#33424F" text-anchor="middle">极晚期或异常</text>
+  <text x="300" y="298" font-size="11.6" fill="#8F2D2D" text-anchor="start" font-weight="600">→ vm_direct_exit(code)</text>
+  <rect x="84" y="352" width="194" height="88" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="181.0" y="378.112" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">正常：VMThread 存活</text>
+  <text x="181.0" y="397.112" font-size="9.4" fill="#33424F" text-anchor="middle">VM_Exit op(code)</text>
+  <text x="181.0" y="411.512" font-size="9.4" fill="#33424F" text-anchor="middle">MutexLocker(Heap_lock)</text>
+  <text x="181.0" y="425.91200000000003" font-size="9.4" fill="#33424F" text-anchor="middle">VMThread::execute(&amp;op)</text>
+  <path d="M300 396 H 330" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="338" y="390" font-size="11.6" fill="#2F6B4F" text-anchor="start" font-weight="600">进入 VM_Exit::doit()</text>
+  <text x="338" y="414" font-size="11.2" fill="#33424F" text-anchor="start">若 execute 意外返回 → 兜底</text>
+  <text x="338" y="436" font-size="11.2" fill="#8F2D2D" text-anchor="start">vm_direct_exit(code)</text>
+  <rect x="570" y="112" width="490" height="480" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">VM_Exit::doit()：无 prologue/epilogue，自带安全点语义</text>
+  <text x="592" y="148" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="700">① 停编译器线程</text>
+  <text x="592" y="169.0" font-size="10.3" fill="#33424F" text-anchor="start">CompileBroker::set_should_block()</text>
+  <text x="592" y="185.5" font-size="10.3" fill="#33424F" text-anchor="start">调用者已持 Threads_lock 且在安全点</text>
+  <text x="592" y="202.0" font-size="10.3" fill="#33424F" text-anchor="start">编译器线程在 maybe_block 自锁</text>
+  <text x="592" y="227.5" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="700">② 等 native 线程安静</text>
+  <text x="592" y="248.5" font-size="10.3" fill="#33424F" text-anchor="start">wait_for_threads_in_native_to_block()</text>
+  <text x="592" y="265.0" font-size="10.3" fill="#33424F" text-anchor="start">指数退避 10µs → 10ms</text>
+  <text x="592" y="281.5" font-size="10.3" fill="#33424F" text-anchor="start">普通线程上限 UserThreadWaitAttemptsAtExit×10ms（≤10s）</text>
+  <text x="592" y="298.0" font-size="10.3" fill="#33424F" text-anchor="start">编译器线程至少等 10s</text>
+  <text x="592" y="323.5" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="700">③ 标记 VM 已退出</text>
+  <text x="592" y="344.5" font-size="10.3" fill="#33424F" text-anchor="start">set_vm_exited()</text>
+  <text x="592" y="361.0" font-size="10.3" fill="#33424F" text-anchor="start">置全局 _vm_exited 与线程级标记</text>
+  <text x="592" y="377.5" font-size="10.3" fill="#33424F" text-anchor="start">返回 active native 线程数</text>
+  <text x="592" y="403.0" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="700">④ 终结子系统</text>
+  <text x="592" y="424.0" font-size="10.3" fill="#33424F" text-anchor="start">ObjectSynchronizer audit</text>
+  <text x="592" y="440.5" font-size="10.3" fill="#33424F" text-anchor="start">+ exit_globals()</text>
+  <text x="592" y="457.0" font-size="10.3" fill="#33424F" text-anchor="start">+ LogConfiguration::finalize()</text>
+  <text x="592" y="482.5" font-size="12.2" fill="#16232E" text-anchor="start" font-weight="700">⑤ 调 exit hook 或直接退出</text>
+  <text x="592" y="503.5" font-size="10.3" fill="#33424F" text-anchor="start">Arguments::exit_hook() != nullptr</text>
+  <text x="592" y="520.0" font-size="10.3" fill="#33424F" text-anchor="start">→ exit_hook(code)（应自行 exit）</text>
+  <text x="592" y="536.5" font-size="10.3" fill="#33424F" text-anchor="start">→ 未退出则兜底 vm_direct_exit(code)</text>
+  <rect x="60" y="448" width="490" height="142" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="478" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">为什么一进 VM_Exit 就再也出不来</text>
+  <text x="84" y="488" font-size="11.2" fill="#33424F" text-anchor="start">VMThread 退出时自身要进安全点，且 VM operation 队列不再被消费</text>
+  <text x="84" y="512" font-size="11.2" fill="#33424F" text-anchor="start">所有 GC / 编译类 vm_operation 都卡在队列或安全点</text>
+  <text x="84" y="536" font-size="11.2" fill="#33424F" text-anchor="start">VM_Exit::set_vm_exited() 给 native 线程打上 terminated 标记</text>
+  <text x="84" y="560" font-size="11.2" fill="#8F2D2D" text-anchor="start">它们回到 Java/VM 时在 barrier 里被 block_if_vm_exited 挂住</text>
+  <text x="84" y="582" font-size="11.2" fill="#33424F" text-anchor="start">因此代码在 VM_Exit 后不能再做需要安全点协助的操作</text>
+  <rect x="60" y="610" width="490" height="142" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="640" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">vm_direct_exit 的最短路径</text>
+  <text x="84" y="650" font-size="11.2" fill="#33424F" text-anchor="start">notify_vm_shutdown()（dtrace probe）</text>
+  <text x="84" y="674" font-size="11.2" fill="#33424F" text-anchor="start">→ os::wait_for_keypress_at_exit()</text>
+  <text x="84" y="698" font-size="11.2" fill="#33424F" text-anchor="start">→ os::exit(code)（libc exit）</text>
+  <text x="84" y="722" font-size="11.1" fill="#8F2D2D" text-anchor="start">会跑 C 层 atexit，但不会给 Java shutdown hook 任何机会</text>
+  <text x="34" y="784" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

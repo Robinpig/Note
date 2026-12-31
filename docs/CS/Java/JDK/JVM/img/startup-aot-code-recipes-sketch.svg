@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="85" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">AOT 方法代码与 FinalImageRecipes：训练期记菜谱，组装期按菜谱补链接</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">代码缓存存 nmethod / adapter / stub 并重定位；菜谱存 CP 解析结果与初始化标记；装不下只告警不失败</text>
+  <rect x="60" y="112" width="1000" height="220" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">方法级 AOT：训练-回放模型</text>
+  <rect x="84" y="152" width="288" height="116" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="228.0" y="192.068" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">训练 preimage</text>
+  <text x="228.0" y="211.068" font-size="9.6" fill="#33424F" text-anchor="middle">Record=true Replay=false</text>
+  <text x="228.0" y="225.668" font-size="9.6" fill="#33424F" text-anchor="middle">AOTCodeCache::disable_caching</text>
+  <text x="228.0" y="240.268" font-size="9.6" fill="#33424F" text-anchor="middle">只记录 profile 数据</text>
+  <path d="M374 210 H 394" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="400" y="152" width="288" height="116" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="544.0" y="192.068" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">组装 final image</text>
+  <text x="544.0" y="211.068" font-size="9.6" fill="#33424F" text-anchor="middle">Record=false Replay=true</text>
+  <text x="544.0" y="225.668" font-size="9.6" fill="#33424F" text-anchor="middle">enable_caching + disable_dumping</text>
+  <text x="544.0" y="240.268" font-size="9.6" fill="#33424F" text-anchor="middle">等元数据/堆落盘后再写</text>
+  <path d="M690 210 H 710" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="716" y="152" width="288" height="116" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="860.0" y="192.068" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">生产用 cache</text>
+  <text x="860.0" y="211.068" font-size="9.6" fill="#33424F" text-anchor="middle">Record=false Replay=true</text>
+  <text x="860.0" y="225.668" font-size="9.6" fill="#33424F" text-anchor="middle">enable_caching</text>
+  <text x="860.0" y="240.268" font-size="9.6" fill="#33424F" text-anchor="middle">加载并按新地址重定位</text>
+  <text x="84" y="298" font-size="10.9" fill="#33424F" text-anchor="start">前置条件：can_dump_profile_and_compiled_code = AOTClassLinking &amp;&amp; new_aot_flags_used()；经典 CDS 不产 AOT code。</text>
+  <rect x="60" y="352" width="1000" height="240" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="382" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">AOT Code Cache 条目与菜谱标志</text>
+  <text x="84" y="394" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="700">AOTCodeEntry::Kind</text>
+  <rect x="84" y="410" width="130" height="58" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="149.0" y="435.728" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">None</text>
+  <text x="149.0" y="454.728" font-size="8.2" fill="#33424F" text-anchor="middle">空槽</text>
+  <rect x="229" y="410" width="130" height="58" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="294.0" y="435.728" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">Adapter</text>
+  <text x="294.0" y="454.728" font-size="8.2" fill="#33424F" text-anchor="middle">i2c/c2i 桩</text>
+  <rect x="374" y="410" width="130" height="58" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="439.0" y="435.728" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">SharedBlob</text>
+  <text x="439.0" y="454.728" font-size="8.2" fill="#33424F" text-anchor="middle">runtime stub/shared blob</text>
+  <rect x="519" y="410" width="130" height="58" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="584.0" y="435.728" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">C1Blob</text>
+  <text x="584.0" y="454.728" font-size="8.2" fill="#33424F" text-anchor="middle">C1 nmethod</text>
+  <rect x="664" y="410" width="130" height="58" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="729.0" y="435.728" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">C2Blob</text>
+  <text x="729.0" y="454.728" font-size="8.2" fill="#33424F" text-anchor="middle">C2 nmethod</text>
+  <rect x="809" y="410" width="130" height="58" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="874.0" y="435.728" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">StubGenBlob</text>
+  <text x="874.0" y="454.728" font-size="8.2" fill="#33424F" text-anchor="middle">StubRoutines 产物</text>
+  <text x="84" y="500" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="700">FinalImageRecipes flags（逐类记录 CP 解析结果）</text>
+  <rect x="84" y="518" width="210" height="52" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="189.0" y="540.1" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">CP_RESOLVE_CLASS</text>
+  <text x="189.0" y="559.1" font-size="9.2" fill="#33424F" text-anchor="middle">0x1 类项</text>
+  <rect x="309" y="518" width="210" height="52" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="414.0" y="540.1" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">CP_RESOLVE_FIELD_AND_METHOD</text>
+  <text x="414.0" y="559.1" font-size="9.2" fill="#33424F" text-anchor="middle">0x2 字段/方法</text>
+  <rect x="534" y="518" width="210" height="52" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="639.0" y="540.1" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">CP_RESOLVE_INDY</text>
+  <text x="639.0" y="559.1" font-size="9.2" fill="#33424F" text-anchor="middle">0x4 indy 项</text>
+  <rect x="759" y="518" width="210" height="52" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="864.0" y="540.1" font-size="10.0" fill="#16232E" text-anchor="middle" font-weight="600">WAS_INITED</text>
+  <text x="864.0" y="559.1" font-size="9.2" fill="#33424F" text-anchor="middle">0x8 已初始化</text>
+  <text x="84" y="592" font-size="10.6" fill="#4E5D69" text-anchor="start">菜谱无条件记录，开关没开时对应部分在组装期忽略；_dumptime_content_start_addr 用于载入时重定位，支持并行重定位。</text>
+  <rect x="60" y="612" width="1000" height="164" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="642" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">容量与失败兜底</text>
+  <text x="84" y="654" font-size="11.0" fill="#33424F" text-anchor="start">• AOTCodeMaxSize 默认 10 MB（DIAGNOSTIC），按分配粒度对齐；满了写条目时 log_warning 并跳过该项。</text>
+  <text x="84" y="682" font-size="11.0" fill="#33424F" text-anchor="start">• 默认缺 AOT code 继续执行并退回 JIT；-XX:+AbortVMOnAOTCodeFailure 才会因失败中止。</text>
+  <text x="84" y="710" font-size="11.0" fill="#33424F" text-anchor="start">• 常见配置：-XX:+AOTAdapterCaching / -XX:+AOTStubCaching 需有 AOTCache，否则被忽略并记日志。</text>
+  <text x="84" y="742" font-size="11.0" fill="#16232E" text-anchor="start" font-weight="600">• 组装阶段提交非阻塞编译并等待全部完成；遇到 -Xcomp 会切回 mixed 执行模式。</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

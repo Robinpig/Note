@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="502" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">单个对象怎么搬：try_evacuate_object 的七步协议</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">先分配副本，再拷贝、老化、处理 stack chunk，最后用 CAS 竞争安装 forwardee；失败必须清理孤儿副本</text>
+  <rect x="60" y="112" width="540" height="520" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">try_evacuate_object 主路径</text>
+  <rect x="84" y="152" width="492" height="64" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="330.0" y="174.22799999999998" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">1 分配副本空间</text>
+  <text x="330.0" y="193.22799999999998" font-size="8.3" fill="#33424F" text-anchor="middle">从 GCLAB 或共享内存拿 size 字节；失败按目标代处理</text>
+  <text x="330.0" y="206.32799999999997" font-size="8.3" fill="#33424F" text-anchor="middle">晋升失败回退 young 再试，彻底失败走 evacuation OOM 协议</text>
+  <path d="M330 218 V 224" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="226" width="492" height="64" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="330.0" y="248.22799999999998" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">2 拷贝对象内容</text>
+  <text x="330.0" y="267.22799999999995" font-size="8.3" fill="#33424F" text-anchor="middle">Copy::aligned_disjoint_words 复制；</text>
+  <text x="330.0" y="280.328" font-size="8.3" fill="#33424F" text-anchor="middle">若目标为 young 且 aging cycle：increase_object_age</text>
+  <path d="M330 292 V 298" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="300" width="492" height="64" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="330.0" y="322.228" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">3 发布前修 stack chunk</text>
+  <text x="330.0" y="341.228" font-size="8.3" fill="#33424F" text-anchor="middle">目标涉及 stack chunk 时先 relativize_stack_chunk，</text>
+  <text x="330.0" y="354.32800000000003" font-size="8.3" fill="#33424F" text-anchor="middle">避免 mutator 通过快路径看到未处理 chunk</text>
+  <path d="M330 366 V 372" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="374" width="492" height="64" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="330.0" y="396.228" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">4 安装转发指针</text>
+  <text x="330.0" y="415.228" font-size="8.3" fill="#33424F" text-anchor="middle">ShenandoahForwarding::try_update_forwardee(p, copy_val)</text>
+  <text x="330.0" y="428.32800000000003" font-size="8.3" fill="#33424F" text-anchor="middle">CAS 竞争把原对象 mark word 指向副本</text>
+  <path d="M330 440 V 446" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="448" width="492" height="64" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="330.0" y="470.228" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">5 竞争成功</text>
+  <text x="330.0" y="489.228" font-size="8.3" fill="#33424F" text-anchor="middle">返回副本地址 copy_val；</text>
+  <text x="330.0" y="502.32800000000003" font-size="8.3" fill="#33424F" text-anchor="middle">后续 LRB 读到旧地址也解析到这里</text>
+  <path d="M330 514 V 520" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="84" y="522" width="492" height="64" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="330.0" y="544.2280000000001" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">6 竞争失败</text>
+  <text x="330.0" y="563.2280000000001" font-size="8.3" fill="#33424F" text-anchor="middle">撤销本次分配：LAB undo_allocation /</text>
+  <text x="330.0" y="576.3280000000001" font-size="8.3" fill="#33424F" text-anchor="middle">非 LAB fill_with_object，返回竞争者 forwardee</text>
+  <rect x="620" y="112" width="440" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="638" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">入口守卫：evacuate_object 先看什么</text>
+  <text x="644" y="156" font-size="9.9" fill="#16232E" text-anchor="start" font-weight="600">① is_oom_during_evac(thread)？</text>
+  <text x="644" y="180" font-size="9.1" fill="#33424F" text-anchor="start">是 → 直接 resolve_forwarded(p)，不再申请内存/搬对象</text>
+  <text x="644" y="214" font-size="9.9" fill="#16232E" text-anchor="start" font-weight="600">② 必须在 OOM-evac scope 内（is_evac_allowed）</text>
+  <text x="644" y="238" font-size="9.9" fill="#16232E" text-anchor="start" font-weight="600">③ humongous 永不疏散</text>
+  <text x="644" y="262" font-size="9.9" fill="#16232E" text-anchor="start" font-weight="600">④ 已转发（mark.is_marked）→ 返回 forwardee</text>
+  <text x="644" y="292" font-size="9.9" fill="#2F6B4F" text-anchor="start" font-weight="600">⑤ 分代 young 且年龄达阈值 → 先试 OLD</text>
+  <text x="644" y="316" font-size="9.1" fill="#33424F" text-anchor="start">晋升 try 失败 → fall through 继续搬 young</text>
+  <text x="644" y="346" font-size="9.4" fill="#33424F" text-anchor="start">⑥ else try_evacuate_object(p, thread, target_gen)</text>
+  <rect x="620" y="382" width="440" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="638" y="412" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">evacuation OOM 协议</text>
+  <text x="644" y="424" font-size="9.8" fill="#33424F" text-anchor="start">• 线程一旦被标记为 OOM during evac：</text>
+  <text x="644" y="452" font-size="9.6" fill="#33424F" text-anchor="start">  后续只能返回 forwardee，</text>
+  <text x="644" y="478" font-size="9.6" fill="#33424F" text-anchor="start">  不得再分配内存或搬运对象。</text>
+  <text x="644" y="512" font-size="9.6" fill="#33424F" text-anchor="start">• 目的：避免多个线程在内存不足时</text>
+  <text x="644" y="538" font-size="9.6" fill="#33424F" text-anchor="start">  互相抢占剩余空间，把失败放大。</text>
+  <text x="644" y="574" font-size="9.6" fill="#33424F" text-anchor="start">• ShenandoahEvacOOMScope 负责登记与</text>
+  <text x="644" y="600" font-size="9.6" fill="#33424F" text-anchor="start">  等待正在疏散的线程退出。</text>
+  <rect x="60" y="652" width="1000" height="158" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="682" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">读图要点</text>
+  <text x="84" y="692" font-size="10.3" fill="#33424F" text-anchor="start">• 步骤 1 的失败不是终点：分代先尝试晋升 old，失败回退 young，只有两条路都失败才进入 OOM 协议。</text>
+  <text x="84" y="724" font-size="10.3" fill="#33424F" text-anchor="start">• 步骤 3 很关键：stack chunk 里存的是相对地址，转发前不修会被 mutator 的快路径绕过，读到旧结构。</text>
+  <text x="84" y="756" font-size="10.3" fill="#16232E" text-anchor="start" font-weight="600">• 步骤 4 是唯一的发布点：CAS 之前副本对别人不可见；CAS 失败时副本已经存在，必须靠步骤 6 撤销或填充。</text>
+  <text x="84" y="786" font-size="10.1" fill="#4E5D69" text-anchor="start">• 与 G1 的 evacuation 对照：G1 在 STW evacuation 里搬对象，没有并发 LRB 与 CAS 竞争问题；Shenandoah 为此付出协议复杂度。</text>
+  <text x="34" y="844" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahHeap.cpp / shenandoahGenerationalHeap.cpp 为准。</text>
+</svg>

@@ -8,6 +8,24 @@ JDK 25 的 Shenandoah 只有两类运行期读/写屏障，外加一个用于分
 
 旧资料里的「Shenandoah 疏散写屏障（evacuation write barrier）」在 JDK 25 的 `shenandoahBarrierSet.inline.hpp` 和 x86 汇编实现中已经不存在：store 路径只做 SATB pre-barrier、真正写入、card post-barrier。并发疏散期间「不允许从 from-region 对象字段读/写旧值」靠的是 **LRB 把每次读到的引用都解析到 to-region**，以及暂停阶段对根集的更新，而不是写屏障。
 
+## Mental Model
+
+Shenandoah 屏障按五层来记：
+
+| 层 | 关键函数 / 标志 | 要回答的问题 | 对应章节 |
+| :-- | :-- | :-- | :-- |
+| 路径层 | `oop_load`、`oop_store`、`oop_cmpxchg` | 读、写、原子操作分别经过哪些屏障？ | Barrier Map |
+| 读层 | LRB、`gc_state`、`in_cset_fast_test`、`load_addr` | 读引用时如何解析 forwarded、何时触发疏散、何时自愈回写？ | Load Reference Barrier |
+| 写前层 | `satb_barrier`、`ShenandoahSATBBarrier`、`is_concurrent_mark_in_progress` | 写字段前如何保存被覆盖的旧值？哪些装饰器要排除？ | SATB Pre-Barrier |
+| 写后层 | `write_ref_field_post`、`ShenandoahCardBarrier` | 分代模式如何记录 old→young 引用？三道过滤顺序是什么？ | Card Post-Barrier |
+| 原子层 | `oop_cmpxchg`、`oop_xchg`、`satb_enqueue` | 原子写如何比较 forwarded 对象并保留旧值？ | CAS / Atomic Write Barriers |
+
+一句话：**读路径靠 LRB 解转发并自愈，写路径靠 SATB 保快照、分代再靠 card 记跨代引用，原子路径把旧值先解析再入 SATB 队列**。
+
+![Shenandoah 屏障地图](./img/shenandoah-barriers-map-sketch.svg)
+
+<p style="text-align: center;">图 1. Shenandoah 屏障地图：读法为看上方读、写、原子三条路径各经过哪些屏障，再看下方为什么 JDK 25 不再需要单独的疏散写屏障。</p>
+
 ## Load Reference Barrier
 
 x86 的 LRB 汇编入口先检查线程本地的 `gc_state`，绝大多数时间 GC 没有转发对象，直接跳过：
@@ -39,7 +57,7 @@ void ShenandoahBarrierSetAssembler::load_reference_barrier(MacroAssembler* masm,
 }
 ```
 
-快路径是一条 `testb` + 条件跳转：`HAS_FORWARDED` 没置位就直接使用加载值。慢路径根据引用强度进入 `ShenandoahRuntime::load_reference_barrier_strong/weak/phantom`，C++ 逻辑对应 `ShenandoahBarrierSet::load_reference_barrier`（见 [BrooksPointer](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)）。
+快路径先是一条 `testb` + 条件跳转：`HAS_FORWARDED` 没置位就直接使用加载值。strong 引用还有第二道短路检查——`in_cset_fast_test` 判断对象是否落在 CSet，不在 CSet 就跳到 `not_cset` 同样直接返回。只有 flags 命中且对象在 CSet 时才进入慢路径，按引用强度调用 `ShenandoahRuntime::load_reference_barrier_strong/weak/phantom`；C++ 逻辑对应 `ShenandoahBarrierSet::load_reference_barrier`（见 [BrooksPointer](/docs/CS/Java/JDK/JVM/GC/Shenandoah/BrooksPointer.md)）。
 
 `oop_load` 在 LRB 之后还调用 `keep_alive_if_weak`：对弱引用/软引用在并发标记期间把对象加入 SATB 队列，防止它在标记还没完成时被提前回收：
 
@@ -54,6 +72,10 @@ inline oop ShenandoahBarrierSet::oop_load(DecoratorSet decorators, T* addr) {
 ```
 
 带 `load_addr` 的重载还有一个副作用：当发现 `fwd != obj` 时，会原子地把根字段/对象字段从旧对象更新为 forwardee。因此「读」既是解析也是自愈，下一次读同一字段就能直接得到新地址。
+
+![LRB 快慢路径与自愈回写](./img/shenandoah-barriers-lrb-sketch.svg)
+
+<p style="text-align: center;">图 2. LRB 快慢路径与自愈回写：读法为上方看 `gc_state` 标志与 CSet 快速测试两道短路检查，再看下方 C++ 慢路径如何解析 forwarded、触发疏散并回写字段。</p>
 
 ## SATB Pre-Barrier
 
@@ -103,6 +125,10 @@ inline void ShenandoahBarrierSet::enqueue(oop obj) {
 - `IS_DEST_UNINITIALIZED`（刚分配对象的字段初始化）与 `AS_NO_KEEPALIVE` 不需要保留旧值
 - 写弱引用/虚引用字段不需要 SATB pre-barrier：旧值如果本就不可达，不能因为写屏障让它复活
 - 只有 `is_concurrent_mark_in_progress()` 为真时才真正读取旧值并入队；其他阶段 `ShenandoahSATBBarrier` 的标志位可被动态关闭，快路径直接绕过
+
+![SATB pre-barrier 的判定链](./img/shenandoah-barriers-satb-sketch.svg)
+
+<p style="text-align: center;">图 3. SATB pre-barrier 的判定链：读法为沿上方三个判定看装饰器过滤、并发标记阶段判断与旧值读取，再看 `enqueue` 如何用 `requires_marking` 过滤后进入线程本地队列。</p>
 
 ## Card Post-Barrier (Generational)
 
@@ -168,6 +194,10 @@ if (ShenandoahBarrierSet::need_card_barrier(decorators, type) && storing_non_nul
 }
 ```
 
+![写路径三段顺序与 Card 后屏障过滤](./img/shenandoah-barriers-store-card-sketch.svg)
+
+<p style="text-align: center;">图 4. 写路径三段顺序与 Card 后屏障过滤：读法为上方看 SATB pre-barrier、Raw store、card post-barrier 的先后顺序，再看下方四道过滤如何只让 old→young 写入把 card 标脏。</p>
+
 ## CAS / Atomic Write Barriers
 
 原子写（CAS、xchg）在 JDK 25 里的处理原则是「先解析旧值、再 SATB 入队」：
@@ -191,6 +221,12 @@ inline oop ShenandoahBarrierSet::oop_cmpxchg(DecoratorSet decorators, T* addr, o
 
 CAS 循环在比较时用 `resolve_forwarded` 处理「compare_value 是旧对象、字段里已经是 forwardee」的假失败；返回前把结果经 LRB 解析、`satb_enqueue` 保留旧值。这也是并发疏散期间 CAS 不会误判的关键。
 
+`oop_xchg` 的处理同构，但没有比较循环：`RawAccess<>::oop_atomic_xchg(addr, new_value)` 返回 previous，随后 `load_reference_barrier` 解析、`satb_enqueue(previous)` 入队。堆内的 `oop_atomic_cmpxchg_in_heap` / `oop_atomic_xchg_in_heap` 在操作成功且结果非 null 时，还会调用 `write_ref_field_post` 补上分代卡表后屏障。
+
+![原子写屏障与屏障总结](./img/shenandoah-barriers-atomic-summary-sketch.svg)
+
+<p style="text-align: center;">图 5. 原子写屏障与屏障总结：读法为沿上方四步看 CAS 如何用 resolve_forwarded 比较、LRB 解析旧值并 satb_enqueue，再看下方四类屏障的快路径与慢路径对照。</p>
+
 ## Barrier Summary
 
 | 屏障 | 触发时机 | 快路径 | 慢路径/动作 |
@@ -205,10 +241,10 @@ CAS 循环在比较时用 `resolve_forwarded` 处理「compare_value 是旧对�
 | 能力 | Shenandoah（JDK 25） | ZGC（JDK 25） |
 | --- | --- | --- |
 | 读屏障 | LRB 检查 `gc_state` + forwarded | load-good 掩码 + remap/relocate + self-heal |
-| 标记 | SATB 标记 + 写前屏障 | SATB 风格的 store/mark barrier（分代模式） |
-| 转发 | 对象 mark word 存 forwardee | forwarding 表 + 指针元数据 |
-| 分代 RSet | card table + 并发 RSet 扫描 | store barrier 字段级 remember + 双缓冲位图 |
-| 疏散写屏障 | 无（靠 LRB 按需解析/疏散） | 无（靠 load barrier + forwarding 表） |
+| 标记 | SATB 标记 + 写前屏障 | load barrier + 染色指针辅助标记（分代另有 store barrier 记跨代） |
+| 转发 | 对象 mark word 存 forwardee | 染色指针 + 转发表/自愈 |
+| 分代 RSet | card table + 并发 RSet 扫描 | store barrier 字段级 remember + 位图式 remembered set |
+| 疏散写屏障 | 无（靠 LRB 按需解析/疏散） | 无（靠 load barrier + 转发机制） |
 
 ## Links
 

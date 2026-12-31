@@ -9,6 +9,24 @@
 - old→young 的卡表记录与并发 remembered set 扫描
 - young / old / global 三类收集周期，以及 mixed evacuation
 
+## Mental Model
+
+分代 Shenandoah 是在单代底盘上做增量，按五层来记：
+
+| 层 | 关键对象 / 参数 | 要回答的问题 | 对应章节 |
+| :-- | :-- | :-- | :-- |
+| 开关层 | `ShenandoahGCMode=generational`、`ShenandoahGCHeuristics` | JDK 25 怎么开分代？默认为什么还是 satb？ | How to Enable |
+| 归属层 | `ShenandoahAffiliation`、`ShenandoahGenerationType`、`ShenandoahGenerationalHeap` | 这块 Region 属于 young 还是 old？这一轮收哪些代？ | Generation Model |
+| 晋升层 | `ShenandoahAgeCensus`、`is_tenurable`、`evacuate_object` | 对象年龄怎么累加？什么时候尝试晋升 old？失败怎么办？ | Age Census and Tenuring |
+| 跨代层 | 卡表、`write_ref_field_post`、`entry_scan_remembered_set` | young GC 如何找到 old 对象里指向 young 的引用？ | Remembered Set and Card Table |
+| 周期层 | Young / Global / Mixed、old 状态机、`ShenandoahGenerationalControlThread` | 什么时候只收 young、什么时候带 old？ | Collection Types |
+
+一句话：**Region 归属决定回收范围，Age Census 决定晋升，卡表决定跨代可见性，old 状态机决定周期编排**；LRB、SATB、转发 mark word、Degenerated 流程则原样复用。
+
+![分代 Shenandoah 的增量式改造](./img/shenandoah-gen-delta-sketch.svg)
+
+<p style="text-align: center;">图 1. 分代 Shenandoah 的增量式改造：读法为左侧列出复用的四件底盘、右侧列出新增的四块零件，再看下方三种 GCMode 由哪个堆实现负责。</p>
+
 ## How to Enable
 
 ```shell
@@ -57,6 +75,10 @@ enum ShenandoahGenerationType {
 
 `GLOBAL` 是覆盖 young+old 的全局代（用于 full/global 周期或全局标记），`YOUNG` 与 `OLD` 分别对应单独的年轻代/老年代收集。这与 G1 的固定分区不同：Shenandoah 的 young/old 按 Region 动态归属，边界可以随周期调整。
 
+![开启方式与代模型](./img/shenandoah-gen-model-sketch.svg)
+
+<p style="text-align: center;">图 2. 开启方式与代模型：读法为左上怎么开分代、右上堆实现与两个枚举，再看下方 Region 归属如何随周期切换。</p>
+
 ## Age Census and Tenuring
 
 分代 Shenandoah 不是一次性把 `eden` 对象晋升到 old，而是维护每个对象的年龄，并用 `ShenandoahAgeCensus` 计算十进阈值：
@@ -97,6 +119,10 @@ if (age_census()->is_tenurable(r->age() + mark.age())) {
 
 年龄阈值的边界由一组 EXPERIMENTAL 参数控制（需要 unlock 才能调）：`ShenandoahGenerationalMinTenuringAge`（默认 1）、`ShenandoahGenerationalMaxTenuringAge`（默认 15）、`ShenandoahGenerationalTenuringMortalityRateThreshold`、`ShenandoahGenerationalTenuringCohortPopulationThreshold`。`ShenandoahExpeditePromotionsThreshold`（默认 5）则用于「预计会晋升大量 young 对象时提前触发一次 young collection」，避免晋升压力堆积。
 
+![年龄与晋升](./img/shenandoah-gen-age-tenuring-sketch.svg)
+
+<p style="text-align: center;">图 3. 年龄与晋升：读法为左上年龄来源与 Age Census，再看右上 evacuate_object 的晋升判定与失败回退，最后看下方阈值参数与因果链。</p>
+
 ## Remembered Set and Card Table
 
 分代模式必须追踪 **old → young** 的引用，否则 young GC 无法从 old 对象找到指向 young 的活对象。JDK 25 Shenandoah 用卡表实现：
@@ -106,6 +132,10 @@ if (age_census()->is_tenurable(r->age() + mark.age())) {
 - 扫描完成后清脏卡，等待下一轮写入重新标脏
 
 卡表是粗粒度（一个 card 覆盖多个字段），相比 ZGC 的字段级 remembered set 精度低，但实现与维护成本低；代价是扫描时会多读一些同卡上的非跨代字段。
+
+![跨代引用：卡表与并发 RSet 扫描](./img/shenandoah-gen-rset-card-sketch.svg)
+
+<p style="text-align: center;">图 4. 跨代引用：读法为先沿左上四步看写屏障标脏到清卡的循环，再看右上卡表如何汇入标记队列，最后看下方为什么用卡表。</p>
 
 ## Collection Types
 
@@ -117,7 +147,11 @@ if (age_census()->is_tenurable(r->age() + mark.age())) {
 | Global cycle | young + old 一起标记与回收 | old 代需要回收或全局触发（full/global GC） |
 | Mixed evacuations | 在 old 周期中夹带一部分 young/old Region 疏散 | `ShenandoahExpediteMixedThreshold` 等策略驱动，old 状态机协调 |
 
-`ShenandoahOldGeneration` 维护 old 回收的状态机：`FILLING` → `WAITING_FOR_BOOTSTRAP` → `BOOTSTRAPPING` → `MARKING`；`ShenandoahGenerationalControlThread` 在这些状态之间调度，并决定何时发起 old cycle 或 mixed evacuation。
+`ShenandoahOldGeneration` 维护 old 回收的状态机：`FILLING` → `WAITING_FOR_BOOTSTRAP` → `BOOTSTRAPPING` → `MARKING` → `EVACUATING` → `EVACUATING_AFTER_GLOBAL`；`ShenandoahGenerationalControlThread` 在这些状态之间调度，并决定何时发起 old cycle 或 mixed evacuation。
+
+![三类周期与 old 状态机](./img/shenandoah-gen-collections-oldstates-sketch.svg)
+
+<p style="text-align: center;">图 5. 三类周期与 old 状态机：读法为先看上方 Young / Global / Mixed 的分工，再沿下方状态链读 old 周期的推进与收尾。</p>
 
 ## Reused Mechanisms
 

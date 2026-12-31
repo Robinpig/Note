@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="740" viewBox="0 0 1120 740" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="65" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="740" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">halt / fatal error / SIGKILL：跳过用户 hook 之后，还剩下多少 VM 收尾</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">强度从弱到强递增：Runtime.halt 仍走 VM_Exit；崩溃只出 hs_err；SIGKILL 什么都不给</text>
+  <rect x="60" y="112" width="300" height="230" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="210.0" y="184.98" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">Runtime.halt(n)</text>
+  <text x="210.0" y="203.98" font-size="10.5" fill="#33424F" text-anchor="middle">Java 层不进 Shutdown.shutdown()</text>
+  <text x="210.0" y="219.48" font-size="10.5" fill="#33424F" text-anchor="middle">→ JVM_Halt → before_exit(thread, true)</text>
+  <text x="210.0" y="234.98" font-size="10.5" fill="#33424F" text-anchor="middle">→ vm_exit(n) → VM_Exit 安全点</text>
+  <text x="210.0" y="250.48" font-size="10.5" fill="#33424F" text-anchor="middle">→ exit_globals → os::exit(n)</text>
+  <text x="210.0" y="265.98" font-size="10.5" fill="#33424F" text-anchor="middle"></text>
+  <text x="210.0" y="281.48" font-size="10.5" fill="#33424F" text-anchor="middle">hook 不跑，但 JFR / JVMTI / GC 停线程正常</text>
+  <rect x="390" y="112" width="300" height="230" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="540.0" y="184.98" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">FatalError / 崩溃</text>
+  <text x="540.0" y="203.98" font-size="10.5" fill="#33424F" text-anchor="middle">VMError::report_and_die()</text>
+  <text x="540.0" y="219.48" font-size="10.5" fill="#33424F" text-anchor="middle">→ 写 hs_err_pid*.log</text>
+  <text x="540.0" y="234.98" font-size="10.5" fill="#33424F" text-anchor="middle">→ os::abort + core dump</text>
+  <text x="540.0" y="250.48" font-size="10.5" fill="#33424F" text-anchor="middle">→ 若 abort 没结束再 os::die()</text>
+  <text x="540.0" y="265.98" font-size="10.5" fill="#33424F" text-anchor="middle"></text>
+  <text x="540.0" y="281.48" font-size="10.5" fill="#33424F" text-anchor="middle">不走 before_exit、不走 VM_Exit</text>
+  <rect x="720" y="112" width="300" height="230" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="870.0" y="192.73" font-size="14" fill="#16232E" text-anchor="middle" font-weight="600">SIGKILL</text>
+  <text x="870.0" y="211.73" font-size="10.5" fill="#33424F" text-anchor="middle">操作系统直接终止进程</text>
+  <text x="870.0" y="227.23" font-size="10.5" fill="#33424F" text-anchor="middle">没有任何 JVM 代码执行</text>
+  <text x="870.0" y="242.73" font-size="10.5" fill="#33424F" text-anchor="middle">没有 hook、没有 hs_err</text>
+  <text x="870.0" y="258.23" font-size="10.5" fill="#33424F" text-anchor="middle">JFR 未落盘缓冲直接丢</text>
+  <text x="870.0" y="273.73" font-size="10.5" fill="#33424F" text-anchor="middle">只有 OS 回收地址空间和 fd</text>
+  <rect x="60" y="370" width="1000" height="170" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="400" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">崩溃路径的最后几步（VMError::report_and_die）</text>
+  <text x="84" y="410" font-size="11.5" fill="#33424F" text-anchor="start">• Step 收尾：os::abort(dump_core &amp;&amp; CreateCoredumpOnCrash, _siginfo, _context) 先尝试 abort hooks + core</text>
+  <text x="84" y="436" font-size="11.5" fill="#33424F" text-anchor="start">• 兜底：若 os::abort 返回，再调 os::die()，确保进程一定死透</text>
+  <text x="84" y="462" font-size="11.5" fill="#33424F" text-anchor="start">• vmError.cpp 中没有 before_exit / vm_exit 调用点；仅读取 VM_Exit::vm_exited() 给 hs_err 打尾注</text>
+  <text x="84" y="488" font-size="11.5" fill="#33424F" text-anchor="start">• OnError 只能通过 os::fork_and_exec 执行外部命令；hs_err 尾注 (shutting down) 就是 VM_Exit 标记</text>
+  <text x="84" y="514" font-size="11.4" fill="#4E5D69" text-anchor="start">• ExitOnFullCodeCache 仅 #ifndef PRODUCT，在 CodeCache 满时 before_exit → exit_globals → vm_direct_exit(1)</text>
+  <rect x="60" y="562" width="1000" height="122" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="84" y="598" font-size="13.2" fill="#16232E" text-anchor="start" font-weight="700">工程结论</text>
+  <text x="84" y="628" font-size="12.0" fill="#33424F" text-anchor="start">凡是“必须完成”的落盘/释放，都不能只挂在 shutdown hook 上：halt、崩溃、SIGKILL 都可能让 hook 完全不执行。</text>
+  <text x="84" y="656" font-size="12.0" fill="#33424F" text-anchor="start">关键状态要随时持久化或使用事务/临时文件 + 启动恢复；deleteOnExit 只能当锦上添花，不能当唯一清理手段。</text>
+  <text x="34" y="724" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

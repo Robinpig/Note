@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="840" viewBox="0 0 1120 840" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="303" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="840" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Init Mark 与 Final Mark：两次 STW 各做什么</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">共同点：暂停时长不随堆大小线性增长；差别在于 Final Mark 要处理弱引用与最终 CSet，往往更贵</text>
+  <rect x="60" y="112" width="480" height="340" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">Init Mark STW：只做根集与边界</text>
+  <text x="84" y="166" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">① 扫描根集</text>
+  <text x="84" y="188" font-size="9.4" fill="#33424F" text-anchor="start">线程栈、JNI 句柄、全局根、类加载器、代码根：</text>
+  <text x="84" y="206" font-size="9.4" fill="#33424F" text-anchor="start">遇到未标记对象就标记并入队</text>
+  <text x="84" y="236" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">② 武装 SATB 屏障</text>
+  <text x="84" y="258" font-size="9.4" fill="#33424F" text-anchor="start">把 SATB 状态置 active；此后写操作前的旧值都会入队</text>
+  <text x="84" y="306" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">③ 初步记录 CSet</text>
+  <text x="84" y="328" font-size="9.4" fill="#33424F" text-anchor="start">按当前 Region 垃圾比例做第一版收集集估计</text>
+  <text x="84" y="376" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">④ 不遍历对象图</text>
+  <text x="84" y="398" font-size="9.4" fill="#33424F" text-anchor="start">暂停与堆大小无关；遍历留给 Concurrent Mark</text>
+  <rect x="570" y="112" width="490" height="340" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">Final Mark STW：收口标记并启动疏散</text>
+  <text x="594" y="166" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">① 排空 SATB 队列</text>
+  <text x="594" y="188" font-size="9.3" fill="#33424F" text-anchor="start">处理积压的旧引用，确保快照可达对象全部标上</text>
+  <text x="594" y="240" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">② 弱引用/软/虚/FinalReference</text>
+  <text x="594" y="262" font-size="9.3" fill="#33424F" text-anchor="start">按标记结果决定清除还是保留；往往是 Final Mark 主要耗时</text>
+  <text x="594" y="314" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">③ 敲定 CSet</text>
+  <text x="594" y="336" font-size="9.3" fill="#33424F" text-anchor="start">按最终存活数据计算每个 Region 垃圾比例并选收集集</text>
+  <text x="594" y="388" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">④ 推进到疏散阶段</text>
+  <text x="594" y="410" font-size="9.3" fill="#33424F" text-anchor="start">CSet 非空则 heap 进入 evacuation，随后 entry_evacuate；</text>
+  <text x="594" y="428" font-size="9.3" fill="#33424F" text-anchor="start">CSet 为空则走 abbreviated cycle</text>
+  <rect x="60" y="470" width="1000" height="174" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="500" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">两次暂停之间与之后的衔接</text>
+  <text x="84" y="510" font-size="10.5" fill="#33424F" text-anchor="start">• Init Mark 只负责「划快照边界 + 把根推入队列」；真正的对象图遍历在 Concurrent Mark，由并发线程与 mutator 并行完成。</text>
+  <text x="84" y="542" font-size="10.5" fill="#33424F" text-anchor="start">• Final Mark 完成对象图标记，但不修引用：引用字段仍可能指向 CSet 中的旧对象，所以后面必须走 Update Refs。</text>
+  <text x="84" y="574" font-size="10.5" fill="#33424F" text-anchor="start">• Final Mark 之后 entry_cleanup_early 会立刻回收已确认全空的 IGR（Immediate Garbage Region），不必等疏散阶段。</text>
+  <text x="84" y="606" font-size="10.5" fill="#4E5D69" text-anchor="start">• 代码阅读锚点：vmop_entry_init_mark / vmop_entry_final_mark 是 VM_Operation 包装，真正工作在同文件的 entry_init_mark / entry_final_mark。</text>
+  <rect x="60" y="664" width="1000" height="120" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="694" font-size="13.6" fill="#16232E" text-anchor="start" font-weight="700">暂停时间预算怎么估</text>
+  <text x="84" y="704" font-size="10.5" fill="#16232E" text-anchor="start" font-weight="600">Init Mark ≈ 根数量 × 扫根成本；Final Mark ≈ SATB 积压 + 弱引用数量 + Region 数（选 CSet）。</text>
+  <text x="84" y="736" font-size="10.3" fill="#33424F" text-anchor="start">若 Final Mark 偏长，先看弱引用/类卸载与 SATB 积压；若 Init Mark 偏长，先看线程数、JNI 全局句柄数与代码根规模，而不是盲调堆大小。</text>
+  <text x="84" y="764" font-size="10.2" fill="#4E5D69" text-anchor="start">ShenandoahVerify / ShenandoahPacing 还会在疏散后的引用更新前插入 Init Update Refs 暂停（见图 5）。</text>
+  <text x="34" y="824" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahConcurrentGC.cpp 为准。</text>
+</svg>

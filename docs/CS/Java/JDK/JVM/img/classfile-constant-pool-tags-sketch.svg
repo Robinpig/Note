@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="52" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="790" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">常量池 tag 地图：读进什么、怎么存、什么版本才允许</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">tag 决定解析分支与 ConstantPool 槽位类型；19/20 是合法 tag 但不进运行时常量池</text>
+  <rect x="60" y="106" width="1000" height="142" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="136" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">字面量与字符串</text>
+  <rect x="84" y="148" width="180" height="84" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="174.0" y="178.94" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">3 Integer</text>
+  <text x="174.0" y="197.94" font-size="9.9" fill="#33424F" text-anchor="middle">cp-&gt;int_at_put</text>
+  <text x="174.0" y="212.84" font-size="9.9" fill="#33424F" text-anchor="middle">4 字节大端有符号</text>
+  <rect x="276" y="148" width="180" height="84" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="366.0" y="178.94" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">4 Float</text>
+  <text x="366.0" y="197.94" font-size="9.9" fill="#33424F" text-anchor="middle">按位重解释为 float</text>
+  <text x="366.0" y="212.84" font-size="9.9" fill="#33424F" text-anchor="middle">不经过十进制解析</text>
+  <rect x="468" y="148" width="180" height="84" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="558.0" y="178.94" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">5 Long</text>
+  <text x="558.0" y="197.94" font-size="9.9" fill="#33424F" text-anchor="middle">8 字节</text>
+  <text x="558.0" y="212.84" font-size="9.9" fill="#33424F" text-anchor="middle">index++ 占两槽</text>
+  <rect x="660" y="148" width="180" height="84" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="750.0" y="178.94" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">6 Double</text>
+  <text x="750.0" y="197.94" font-size="9.9" fill="#33424F" text-anchor="middle">8 字节</text>
+  <text x="750.0" y="212.84" font-size="9.9" fill="#33424F" text-anchor="middle">index++ 占两槽</text>
+  <rect x="852" y="148" width="180" height="84" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="942.0" y="178.94" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">8 String</text>
+  <text x="942.0" y="197.94" font-size="9.9" fill="#33424F" text-anchor="middle">string_index</text>
+  <text x="942.0" y="212.84" font-size="9.9" fill="#33424F" text-anchor="middle">指向 Utf8</text>
+  <rect x="60" y="264" width="1000" height="142" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="294" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">符号引用与名字类型</text>
+  <rect x="84" y="306" width="180" height="84" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="174.0" y="336.876" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">7 Class</text>
+  <text x="174.0" y="355.876" font-size="9.9" fill="#33424F" text-anchor="middle">先存 name_index</text>
+  <text x="174.0" y="370.77599999999995" font-size="9.9" fill="#33424F" text-anchor="middle">临时 tag ClassIndex</text>
+  <rect x="270" y="306" width="180" height="84" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="360.0" y="336.876" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">9 Fieldref</text>
+  <text x="360.0" y="355.876" font-size="9.9" fill="#33424F" text-anchor="middle">class + NameAndType</text>
+  <text x="360.0" y="370.77599999999995" font-size="9.9" fill="#33424F" text-anchor="middle">字段符号引用</text>
+  <rect x="456" y="306" width="180" height="84" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="546.0" y="336.876" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">10 Methodref</text>
+  <text x="546.0" y="355.876" font-size="9.9" fill="#33424F" text-anchor="middle">class + NameAndType</text>
+  <text x="546.0" y="370.77599999999995" font-size="9.9" fill="#33424F" text-anchor="middle">类方法引用</text>
+  <rect x="642" y="306" width="180" height="84" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="732.0" y="336.876" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">11 InterfaceMethodref</text>
+  <text x="732.0" y="355.876" font-size="9.9" fill="#33424F" text-anchor="middle">接口方法引用</text>
+  <text x="732.0" y="370.77599999999995" font-size="9.9" fill="#33424F" text-anchor="middle">与 Methodref 分开</text>
+  <rect x="828" y="306" width="204" height="84" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="930.0" y="336.876" font-size="11.8" fill="#16232E" text-anchor="middle" font-weight="600">12 NameAndType</text>
+  <text x="930.0" y="355.876" font-size="9.9" fill="#33424F" text-anchor="middle">name_index</text>
+  <text x="930.0" y="370.77599999999995" font-size="9.9" fill="#33424F" text-anchor="middle">+ descriptor_index</text>
+  <rect x="60" y="422" width="1000" height="142" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="452" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">动态与句柄类（有版本门限）</text>
+  <rect x="84" y="464" width="200" height="84" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="184.0" y="495.068" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">15 MethodHandle</text>
+  <text x="184.0" y="514.068" font-size="9.9" fill="#33424F" text-anchor="middle">ref_kind + ref_index</text>
+  <text x="184.0" y="528.968" font-size="9.9" fill="#33424F" text-anchor="middle">major ≥ 51</text>
+  <rect x="300" y="464" width="200" height="84" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="400.0" y="495.068" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">16 MethodType</text>
+  <text x="400.0" y="514.068" font-size="9.9" fill="#33424F" text-anchor="middle">descriptor_index</text>
+  <text x="400.0" y="528.968" font-size="9.9" fill="#33424F" text-anchor="middle">major ≥ 51</text>
+  <rect x="516" y="464" width="200" height="84" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="616.0" y="495.068" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">17 Dynamic</text>
+  <text x="616.0" y="514.068" font-size="9.9" fill="#33424F" text-anchor="middle">bootstrap + NameAndType</text>
+  <text x="616.0" y="528.968" font-size="9.9" fill="#33424F" text-anchor="middle">major ≥ 55（condy）</text>
+  <rect x="732" y="464" width="200" height="84" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="832.0" y="495.068" font-size="12.4" fill="#16232E" text-anchor="middle" font-weight="600">18 InvokeDynamic</text>
+  <text x="832.0" y="514.068" font-size="9.9" fill="#33424F" text-anchor="middle">bootstrap + NameAndType</text>
+  <text x="832.0" y="528.968" font-size="9.9" fill="#33424F" text-anchor="middle">major ≥ 51（invokedynamic）</text>
+  <rect x="950" y="464" width="90" height="84" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="995.0" y="495.312" font-size="11.6" fill="#16232E" text-anchor="middle" font-weight="600">19 / 20</text>
+  <text x="995.0" y="514.312" font-size="9.4" fill="#33424F" text-anchor="middle">Module/Package</text>
+  <text x="995.0" y="528.712" font-size="9.4" fill="#33424F" text-anchor="middle">不落池</text>
+  <rect x="60" y="580" width="480" height="138" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="610" font-size="13.4" fill="#16232E" text-anchor="start" font-weight="700">Utf8(1) 的特殊路径：直接驻留成 Symbol*</text>
+  <text x="84" y="634" font-size="11.3" fill="#33424F" text-anchor="start">SymbolTable::lookup_only() 查已有 Symbol</text>
+  <text x="84" y="656" font-size="11.3" fill="#33424F" text-anchor="start">未命中则攒批 names[]/lengths[]/hash[]</text>
+  <text x="84" y="678" font-size="11.3" fill="#33424F" text-anchor="start">满 symbol_alloc_batch_size → new_symbols()</text>
+  <text x="84" y="700" font-size="11.3" fill="#8F2D2D" text-anchor="start">非法 modified-UTF8 在驻留前被 verify_legal_utf8 拒绝</text>
+  <rect x="560" y="580" width="500" height="138" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="578" y="610" font-size="13.4" fill="#16232E" text-anchor="start" font-weight="700">私有运行时 tag（100..106）与非法 tag</text>
+  <text x="584" y="634" font-size="11.1" fill="#33424F" text-anchor="start">100 UnresolvedClass / 101 ClassIndex / 102 StringIndex</text>
+  <text x="584" y="656" font-size="11.1" fill="#33424F" text-anchor="start">103 UnresolvedClassInError / 104-106 *InError</text>
+  <text x="584" y="678" font-size="11.1" fill="#33424F" text-anchor="start">不进 class 字节，只存在于运行时 ConstantPool 状态</text>
+  <text x="584" y="700" font-size="11.1" fill="#8F2D2D" text-anchor="start">tag 2 / 14 / 其他值 → Unknown constant tag 报错</text>
+  <text x="34" y="774" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="690" viewBox="0 0 1120 690" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="51" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="690" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">ClassFile 二进制布局：顺序流、1 起始常量池、自然宽度上限</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">没有对齐、没有页头：parse_stream() 按固定顺序一段段 guarantee_more() 往前读</text>
+  <rect x="60" y="120" width="105" height="82" rx="7" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="112.5" y="148" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="700">magic</text>
+  <text x="112.5" y="169" font-size="11.2" fill="#33424F" text-anchor="middle">u4</text>
+  <text x="112.5" y="188" font-size="9.9" fill="#33424F" text-anchor="middle">0xCAFEBABE</text>
+  <rect x="165" y="120" width="72" height="82" rx="7" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="201.0" y="148" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="700">minor</text>
+  <text x="201.0" y="169" font-size="11.2" fill="#33424F" text-anchor="middle">u2</text>
+  <text x="201.0" y="188" font-size="9.9" fill="#33424F" text-anchor="middle">0 / 65535</text>
+  <rect x="237" y="120" width="72" height="82" rx="7" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="273.0" y="148" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="700">major</text>
+  <text x="273.0" y="169" font-size="11.2" fill="#33424F" text-anchor="middle">u2</text>
+  <text x="273.0" y="188" font-size="9.9" fill="#33424F" text-anchor="middle">45..69</text>
+  <rect x="309" y="120" width="105" height="82" rx="7" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="361.5" y="148" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="700">cp_count</text>
+  <text x="361.5" y="169" font-size="11.2" fill="#33424F" text-anchor="middle">u2</text>
+  <text x="361.5" y="188" font-size="9.9" fill="#33424F" text-anchor="middle">条目数 + 1</text>
+  <rect x="414" y="120" width="336" height="82" rx="7" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="582.0" y="148" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="700">constant_pool[1 .. count-1]</text>
+  <text x="582.0" y="169" font-size="11.2" fill="#33424F" text-anchor="middle">变长</text>
+  <text x="582.0" y="188" font-size="9.9" fill="#33424F" text-anchor="middle">tag + 负载；Long/Double 占两槽</text>
+  <rect x="750" y="120" width="100" height="82" rx="7" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="800.0" y="148" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="700">access</text>
+  <text x="800.0" y="169" font-size="11.2" fill="#33424F" text-anchor="middle">u2</text>
+  <text x="800.0" y="188" font-size="9.9" fill="#33424F" text-anchor="middle">类修饰符</text>
+  <rect x="850" y="120" width="100" height="82" rx="7" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="900.0" y="148" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="700">this</text>
+  <text x="900.0" y="169" font-size="11.2" fill="#33424F" text-anchor="middle">u2</text>
+  <text x="900.0" y="188" font-size="9.9" fill="#33424F" text-anchor="middle">类索引</text>
+  <rect x="950" y="120" width="110" height="82" rx="7" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="1005.0" y="148" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="700">super</text>
+  <text x="1005.0" y="169" font-size="11.2" fill="#33424F" text-anchor="middle">u2</text>
+  <text x="1005.0" y="188" font-size="9.9" fill="#33424F" text-anchor="middle">0 = Object</text>
+  <path d="M1050 292 V 270 H 60 V 226" stroke="#4E5D69" stroke-width="2.0" fill="none" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+  <text x="555" y="310" font-size="12.3" fill="#33424F" text-anchor="middle">随后依次是 interfaces[] → fields[] → methods[] → attributes[]，每段先读 u2 计数，再循环读表项</text>
+  <rect x="60" y="336" width="320" height="170" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="366" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">① 顺序流，读不完就报错</text>
+  <text x="84" y="388" font-size="11.6" fill="#33424F" text-anchor="start">parse_stream 每段先 guarantee_more()</text>
+  <text x="84" y="414" font-size="11.6" fill="#33424F" text-anchor="start">剩余字节不够 → ClassFormatError:</text>
+  <text x="84" y="438" font-size="11.4" fill="#8F2D2D" text-anchor="start">  &quot;Truncated class file&quot;</text>
+  <text x="84" y="466" font-size="11.6" fill="#33424F" text-anchor="start">classFileStream 只做边界保护，</text>
+  <text x="84" y="490" font-size="11.6" fill="#33424F" text-anchor="start">不做语义检查（交给 parser/verifier）</text>
+  <rect x="400" y="336" width="320" height="170" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="418" y="366" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">② 索引 1 开始 + 双槽位</text>
+  <text x="424" y="388" font-size="11.6" fill="#33424F" text-anchor="start">cp_info[0] 不存在；count = 实项 + 1</text>
+  <text x="424" y="414" font-size="11.6" fill="#33424F" text-anchor="start">Long(5) / Double(6) 占两个槽</text>
+  <text x="424" y="438" font-size="11.6" fill="#33424F" text-anchor="start">解析时读完后手动 index++</text>
+  <text x="424" y="466" font-size="11.6" fill="#8F2D2D" text-anchor="start">否则后续索引全部错位</text>
+  <text x="424" y="490" font-size="11.6" fill="#33424F" text-anchor="start">super_class = 0 仅适用于 Object</text>
+  <rect x="740" y="336" width="320" height="170" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="758" y="366" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">③ 上限来自字段宽度</text>
+  <text x="764" y="388" font-size="11.6" fill="#33424F" text-anchor="start">u2 计数天然 ≤ 65535</text>
+  <text x="764" y="414" font-size="11.6" fill="#8F2D2D" text-anchor="start">没有 class 文件总大小 32MB 限制</text>
+  <text x="764" y="438" font-size="11.6" fill="#33424F" text-anchor="start">code_length 必须 0 &lt; n ≤ 65535</text>
+  <text x="764" y="466" font-size="11.6" fill="#33424F" text-anchor="start">方法参数槽位 ≤ 255</text>
+  <text x="764" y="490" font-size="11.6" fill="#33424F" text-anchor="start">总大小只受 Metaspace 与流边界约束</text>
+  <rect x="60" y="530" width="1000" height="92" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="84" y="562" font-size="12.6" fill="#16232E" text-anchor="start" font-weight="700">版本检查在解析最开头</text>
+  <text x="84" y="594" font-size="11.8" fill="#33424F" text-anchor="start">magic 校验 → major 在 [45, 69] → minor 只允许 0 / 65535（预览特性要求 major 等于当前上限且开启 --enable-preview）→ 再读常量池</text>
+  <text x="84" y="608" font-size="11.6" fill="#33424F" text-anchor="start">即使关闭字节码验证（-Xverify:none），verify_class_version() 仍然执行：版本不匹配不会因为运行验证器开关而放行</text>
+  <text x="34" y="674" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

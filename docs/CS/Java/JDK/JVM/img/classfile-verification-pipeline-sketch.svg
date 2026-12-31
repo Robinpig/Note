@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="750" viewBox="0 0 1120 750" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="54" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="750" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">字节码验证：版本检查永远先跑，major 50 是两套验证器的分水岭</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">验证分两层：解析期格式检查（_need_verify）与链接期类型检查（Verifier::verify_class）</text>
+  <rect x="60" y="112" width="190" height="86" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="155.0" y="144.16" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">class 字节流</text>
+  <text x="155.0" y="163.16" font-size="10.0" fill="#33424F" text-anchor="middle">magic / major / minor</text>
+  <text x="155.0" y="178.16" font-size="10.0" fill="#33424F" text-anchor="middle">常量池 / 表项</text>
+  <path d="M254 155 H 292" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="296" y="112" width="220" height="86" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="406.0" y="144.03199999999998" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">verify_class_version</text>
+  <text x="406.0" y="163.03199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">先于一切解析</text>
+  <text x="406.0" y="178.03199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">不归验证器开关管</text>
+  <path d="M520 155 H 558" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="562" y="112" width="210" height="86" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="667.0" y="144.16" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">parse_stream</text>
+  <text x="667.0" y="163.16" font-size="10.0" fill="#33424F" text-anchor="middle">_need_verify → 格式检查</text>
+  <text x="667.0" y="178.16" font-size="10.0" fill="#33424F" text-anchor="middle">Utf8 / 索引 / 长度</text>
+  <path d="M776 155 H 814" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="818" y="112" width="242" height="86" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="939.0" y="144.03199999999998" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">major 版本分叉</text>
+  <text x="939.0" y="163.03199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">major &lt; 50：推理验证</text>
+  <text x="939.0" y="178.03199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">major ≥ 50：类型检查</text>
+  <path d="M939 202 V 236 H 760 V 272" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M939 202 V 236 H 280 V 272" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="60" y="276" width="440" height="140" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="280.0" y="318.96000000000004" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">major &lt; 50：inference_verify</text>
+  <text x="280.0" y="337.96000000000004" font-size="10.6" fill="#33424F" text-anchor="middle">旧式推理验证器，不在 HotSpot 主二进制里</text>
+  <text x="280.0" y="353.56000000000006" font-size="10.6" fill="#33424F" text-anchor="middle">通过 os::dll_load(&quot;...verify&quot;) 加载外部库</text>
+  <text x="280.0" y="369.16" font-size="10.6" fill="#33424F" text-anchor="middle">查 VerifyClassForMajorVersion 符号</text>
+  <text x="280.0" y="384.76000000000005" font-size="10.6" fill="#33424F" text-anchor="middle">加载失败 → VerifyError</text>
+  <rect x="520" y="276" width="480" height="140" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="760.0" y="318.96000000000004" font-size="13.0" fill="#16232E" text-anchor="middle" font-weight="600">major ≥ 50：ClassVerifier 类型检查</text>
+  <text x="760.0" y="337.96000000000004" font-size="10.6" fill="#33424F" text-anchor="middle">按 StackMapTable 声明的帧类型逐条比对</text>
+  <text x="760.0" y="353.56000000000006" font-size="10.6" fill="#33424F" text-anchor="middle">线性复杂度；帧类型不符 → VerifyError</text>
+  <text x="760.0" y="369.16" font-size="10.6" fill="#33424F" text-anchor="middle">StackMapTable 缺失本身不一定是错误</text>
+  <text x="760.0" y="384.76000000000005" font-size="10.6" fill="#33424F" text-anchor="middle">只对 major == 50 允许失败后回退旧验证器</text>
+  <rect x="60" y="446" width="480" height="226" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="476" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">_need_verify 从哪来</text>
+  <text x="84" y="500" font-size="11.4" fill="#33424F" text-anchor="start">boot loader（null）：BytecodeVerificationLocal</text>
+  <text x="84" y="523" font-size="11.2" fill="#4E5D69" text-anchor="start">  默认 false（本地 trusted）</text>
+  <text x="84" y="546" font-size="11.4" fill="#33424F" text-anchor="start">其他 loader：BytecodeVerificationRemote</text>
+  <text x="84" y="569" font-size="11.2" fill="#4E5D69" text-anchor="start">  默认 true（远程不可信）</text>
+  <text x="84" y="594" font-size="11.4" fill="#8F2D2D" text-anchor="start" font-weight="600">ClassFileLoadHook 改写过：强制 true</text>
+  <text x="84" y="617" font-size="11.2" fill="#33424F" text-anchor="start">  记录到 ik-&gt;set_should_verify_class()</text>
+  <text x="84" y="642" font-size="11.4" fill="#16232E" text-anchor="start" font-weight="600">结论：关掉验证 ≠ 不检查；格式检查仍随 _need_verify 执行</text>
+  <rect x="560" y="446" width="500" height="226" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="578" y="476" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">-Xverify 在 JDK 25 的状态</text>
+  <text x="584" y="500" font-size="11.4" fill="#33424F" text-anchor="start">裸写 / :all  → Local=true, Remote=true</text>
+  <text x="584" y="524" font-size="11.4" fill="#33424F" text-anchor="start">:remote      → Local=false, Remote=true</text>
+  <text x="584" y="548" font-size="11.4" fill="#8F2D2D" text-anchor="start">:none        → 两者 false，仍有弃用告警</text>
+  <text x="584" y="572" font-size="11.4" fill="#33424F" text-anchor="start">只开 Local 不开 Remote 会被归一化打开 Remote</text>
+  <text x="584" y="596" font-size="11.4" fill="#33424F" text-anchor="start">两个 flag 都是 DIAGNOSTIC，需 UnlockDiagnosticVMOptions</text>
+  <text x="584" y="634" font-size="11.3" fill="#16232E" text-anchor="start" font-weight="600">-Xverify:none 在 JDK 25 可用但已弃用；不要按更高版本口径写</text>
+  <text x="584" y="646" font-size="11.3" fill="#33424F" text-anchor="start">split verifier 失败回退旧验证器会把类踢出 CDS 归档</text>
+  <text x="34" y="734" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

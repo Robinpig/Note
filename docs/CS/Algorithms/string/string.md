@@ -75,21 +75,48 @@
 
 
 ## Palindrome
-**回文串** 是正着写和倒着写相同的字符串，即满足 $\forall 1\le i\le|s|, s[i]=s[|s|+1-i]]$ 的 s
 
-
+**回文串** 是正着写和倒着写相同的字符串，即满足 $\forall 1\le i\le|s|,\ s[i]=s[|s|+1-i]$ 的字符串。回文问题通常利用对称性：从中心向两侧扩展、或利用已匹配回文的前后缀信息加速。常见统计对象包括最长回文子串、回文子串总数、不同回文串个数、最少回文划分数等。
 
 ## Palindromic Tree
- 回文树（EER Tree，Palindromic Tree，也被称为回文自动机）是一种可以存储一个串中所有回文子串的高效数据结构
- 最初由 Mikhail Rubinchik 和 Arseny M. Shur 在 2015 年发表
- 它的灵感来源于后缀树等字符串后缀数据结构，使用回文树可以简单高效地解决一系列涉及回文串的问题
 
-
-
+**回文树**（Eertree，Palindromic Tree，又称回文自动机）存储一个字符串中的全部**不同回文子串**：每个节点对应一个回文串，节点维护长度、最长回文真后缀链接（`link`）与两端加字符的转移；每次在字符串末尾添加一个字符，至多新增一个回文节点，因此总节点数不超过 $n+2$。借助出现次数累加与 `link` 链，可求不同回文串个数、每个回文串出现次数、最长回文子串，以及配合 DP 做回文划分。构造、代码与复杂度分析见 [Eertree](/docs/CS/Algorithms/string/Eertree.md)。
 
 ## Manacher Algorithm
-给定一个长度为 n 的字符串 [s，请找到所有对 (i, j) 使得子串 $s[i \dots j]$ 为一个回文串
-当 $t = t_{rev}$ 时，字符串 t 是一个回文串( $ t_{rev}$ 是 t 的反转字符串)
+
+**Manacher 算法**在 $O(n)$ 时间内求出每个中心的最长回文半径，从而得到最长回文子串与所有回文子串统计。核心是维护当前最右回文边界 `[l, r]` 与中心 `c`：
+
+- 对位置 $i$，若 $i \le r$，利用回文的对称性，令 $p[i] = \min(p[2c-i], r-i)$ 作为初始半径，避免重复比较；
+- 再从 $p[i]$ 处向两侧扩展，更新 `[l, r]` 与中心 `c`；
+- 为避免奇偶长度分类，可在字符间插入不在字母表中的分隔符（如 `#`），把偶回文统一成奇回文处理。
+
+```java
+// 变换后字符串 t（首尾及字符间插入 '#'），p[i] 为以 i 为中心的回文半径
+int[] manacher(String s) {
+    StringBuilder sb = new StringBuilder("#");
+    for (char ch : s.toCharArray()) sb.append(ch).append('#');
+    String t = sb.toString();
+    int n = t.length(), c = 0, r = 0;
+    int[] p = new int[n];
+    for (int i = 0; i < n; i++) {
+        if (i <= r) p[i] = Math.min(p[2 * c - i], r - i);
+        while (i - p[i] - 1 >= 0 && i + p[i] + 1 < n
+                && t.charAt(i - p[i] - 1) == t.charAt(i + p[i] + 1)) {
+            p[i]++;
+        }
+        if (i + p[i] > r) { c = i; r = i + p[i]; }
+    }
+    return p;
+}
+```
+
+- 时间 $O(n)$，空间 $O(n)$；每个字符最多被扩展成功一次，均摊线性。
+- 答案：`max(p[i])` 为变换后最长回文半径，原串最长回文长度为 `max(p[i]) - 1`（或按分隔符换算）；若要输出起点，中心 `i` 对应原串位置 `(i - p[i]) / 2`。
+- Manacher 擅长「以中心统计回文」，不擅长按回文**种类**去重与聚合出现次数（那正是 [Eertree](/docs/CS/Algorithms/string/Eertree.md) 的强项）。
+
+## Full-Text Indexing
+
+当需要对一个固定文本反复查询大量模式时，可建立全文索引：后缀数组、后缀树、后缀自动机与 FM-index 等。FM-index 基于 BWT 与 LF 映射，在压缩空间内支持后向搜索与出现位置定位，适合基因组比对等场景，见 [FM-Index](/docs/CS/Algorithms/string/FM-Index.md)。
 
 
 

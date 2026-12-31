@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="640" viewBox="0 0 1120 640" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="204" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="640" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">JEP 363 的移除范围：编译期删干净，运行时只警告并回退</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">JDK 14+ 传 -XX:+UseConcMarkSweepGC 不会启动失败，而是打印告警后按默认收集器继续跑</text>
+  <rect x="60" y="112" width="480" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">编译期：从源码树里消失</text>
+  <text x="84" y="166" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">① 源码目录</text>
+  <text x="84" y="188" font-size="9.4" fill="#33424F" text-anchor="start">src/hotspot/share/gc/cms/ 整体删除</text>
+  <text x="84" y="206" font-size="9.4" fill="#33424F" text-anchor="start">不再有 CMS 的实现与构建目标</text>
+  <text x="84" y="236" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">② 专属选项</text>
+  <text x="84" y="258" font-size="9.4" fill="#33424F" text-anchor="start">UseConcMarkSweepGC / CMSIncrementalMode /</text>
+  <text x="84" y="276" font-size="9.4" fill="#33424F" text-anchor="start">UseCMSCompactAtFullCollection 等从 VM 移除</text>
+  <text x="84" y="306" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">③ 统计与日志</text>
+  <text x="84" y="328" font-size="9.4" fill="#33424F" text-anchor="start">CMS-* 日志、专属计数器与诊断输出一并移除</text>
+  <text x="84" y="376" font-size="10.8" fill="#16232E" text-anchor="start" font-weight="600">④ 相关代码</text>
+  <text x="84" y="398" font-size="9.4" fill="#33424F" text-anchor="start">与 ParNew 的耦合路径随 CMS 一起删除</text>
+  <rect x="570" y="112" width="490" height="330" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">运行时：JDK 14+ 的命令行处理</text>
+  <rect x="594" y="154" width="442" height="64" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="815.0" y="182.592" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">java -XX:+UseConcMarkSweepGC ...</text>
+  <text x="815.0" y="201.592" font-size="8.8" fill="#33424F" text-anchor="middle">用户沿用旧启动脚本</text>
+  <path d="M815 220 V 244" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="594" y="248" width="442" height="64" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="815.0" y="269.892" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">识别为已移除的选项</text>
+  <text x="815.0" y="288.892" font-size="8.7" fill="#33424F" text-anchor="middle">打印 warning：support was removed in 14.0</text>
+  <text x="815.0" y="302.392" font-size="8.7" fill="#33424F" text-anchor="middle">（不报错退出）</text>
+  <path d="M815 314 V 338" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="594" y="342" width="442" height="74" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="815.0" y="368.892" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">忽略该选项，按默认收集器继续</text>
+  <text x="815.0" y="387.892" font-size="8.7" fill="#33424F" text-anchor="middle">JDK 14+ 默认 G1：应用能起来，</text>
+  <text x="815.0" y="401.392" font-size="8.7" fill="#33424F" text-anchor="middle">但 GC 行为已经和 CMS 完全不同</text>
+  <text x="594" y="436" font-size="9.6" fill="#8F2D2D" text-anchor="start" font-weight="600">隐患：压测没看启动日志，就不会发现换了 GC。</text>
+  <rect x="60" y="466" width="1000" height="136" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="496" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">最容易踩的坑</text>
+  <text x="84" y="506" font-size="10.9" fill="#8F2D2D" text-anchor="start" font-weight="600">把 -XX:+UseConcMarkSweepGC 加回去只是打印警告然后继续 G1；它不会帮你恢复 CMS，也不等于「已迁移」。</text>
+  <text x="84" y="540" font-size="10.7" fill="#33424F" text-anchor="start">真正的迁移动作：删掉 CMS 专属选项 → 重写 GC 日志解析（-Xlog:gc*）→ 重新评估停顿目标与堆大小 → 压测验证。</text>
+  <text x="84" y="574" font-size="10.6" fill="#33424F" text-anchor="start">版本回退只对「仍在 JDK 8 且必须用 i-cms」的场景成立；i-cms 早在 JDK 8 就已弃用，不要在 JDK 14+ 上期待兼容层。</text>
+  <text x="34" y="624" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；JDK 25 已无 CMS 源码，历史口径以 JEP 291 / JEP 363 为准。</text>
+</svg>

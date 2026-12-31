@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="780" viewBox="0 0 1120 780" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="91" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="780" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">Serviceability 三块底座：统一日志讲过去、NMT 算堆外账、jcmd 看现在</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">历史含义 Serviceability Agent 是带外调试器；今天的 Serviceability 是 JVM 自己把内部状态暴露出来</text>
+  <rect x="84" y="116" width="300" height="176" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="234.0" y="178.096" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">统一日志 Unified Logging</text>
+  <text x="234.0" y="197.096" font-size="10.0" fill="#33424F" text-anchor="middle">载体：-Xlog / VM.log</text>
+  <text x="234.0" y="212.096" font-size="10.0" fill="#33424F" text-anchor="middle">回答：过去发生过什么</text>
+  <text x="234.0" y="227.096" font-size="10.0" fill="#33424F" text-anchor="middle">侵入性低，可在生产常开</text>
+  <text x="234.0" y="242.096" font-size="10.0" fill="#33424F" text-anchor="middle">JEP 158 + JEP 271</text>
+  <rect x="410" y="116" width="300" height="176" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="560.0" y="178.096" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">Native Memory Tracking</text>
+  <text x="560.0" y="197.096" font-size="10.0" fill="#33424F" text-anchor="middle">载体：-XX:NativeMemoryTracking</text>
+  <text x="560.0" y="212.096" font-size="10.0" fill="#33424F" text-anchor="middle">命令：VM.native_memory</text>
+  <text x="560.0" y="227.096" font-size="10.0" fill="#33424F" text-anchor="middle">回答：堆外 native 内存去哪了</text>
+  <text x="560.0" y="242.096" font-size="10.0" fill="#33424F" text-anchor="middle">中开销，detail 更贵</text>
+  <rect x="736" y="116" width="300" height="176" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="886.0" y="178.096" font-size="12.8" fill="#16232E" text-anchor="middle" font-weight="600">诊断命令 + attach</text>
+  <text x="886.0" y="197.096" font-size="10.0" fill="#33424F" text-anchor="middle">载体：jcmd / AttachListener</text>
+  <text x="886.0" y="212.096" font-size="10.0" fill="#33424F" text-anchor="middle">命令：VM.* GC.* Thread.*</text>
+  <text x="886.0" y="227.096" font-size="10.0" fill="#33424F" text-anchor="middle">回答：现在这一刻是什么状态</text>
+  <text x="886.0" y="242.096" font-size="10.0" fill="#33424F" text-anchor="middle">开销取决于具体 dcmd</text>
+  <rect x="60" y="318" width="1000" height="220" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="348" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">一个内存增长排查怎么把三者串起来</text>
+  <rect x="84" y="360" width="188" height="104" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="178.0" y="401.44800000000004" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">① NMT baseline</text>
+  <text x="178.0" y="420.44800000000004" font-size="9.2" fill="#33424F" text-anchor="middle">定下堆外基线</text>
+  <text x="178.0" y="434.648" font-size="9.2" fill="#33424F" text-anchor="middle">记下当前每个 tag</text>
+  <path d="M274 412 H 300" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="300" y="360" width="188" height="104" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="394.0" y="401.44800000000004" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">② -Xlog:gc*,safepoint</text>
+  <text x="394.0" y="420.44800000000004" font-size="9.2" fill="#33424F" text-anchor="middle">观察增长节奏</text>
+  <text x="394.0" y="434.648" font-size="9.2" fill="#33424F" text-anchor="middle">对齐 GC 与停顿时间轴</text>
+  <path d="M490 412 H 516" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="516" y="360" width="188" height="104" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="610.0" y="401.12800000000004" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">③ summary.diff / detail.diff</text>
+  <text x="610.0" y="420.12800000000004" font-size="9.2" fill="#33424F" text-anchor="middle">定位到 tag 与调用点</text>
+  <text x="610.0" y="434.32800000000003" font-size="9.2" fill="#33424F" text-anchor="middle">需要 detail baseline 对齐</text>
+  <path d="M706 412 H 732" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="732" y="360" width="188" height="104" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="826.0" y="401.44800000000004" font-size="11.4" fill="#16232E" text-anchor="middle" font-weight="600">④ System.map</text>
+  <text x="826.0" y="420.44800000000004" font-size="9.2" fill="#33424F" text-anchor="middle">把 NMT 账本与进程级</text>
+  <text x="826.0" y="434.648" font-size="9.2" fill="#33424F" text-anchor="middle">虚拟内存映射逐项核对</text>
+  <text x="84" y="504" font-size="11.3" fill="#33424F" text-anchor="start">排查闭环：先有基线 → 用日志看时间轴 → 用 diff 定位账目 → 用 System.map 对真实映射，避免只盯单一数字。</text>
+  <rect x="60" y="558" width="1000" height="180" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="588" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">边界：底座 vs 上层消费者</text>
+  <text x="84" y="600" font-size="11.2" fill="#33424F" text-anchor="start">• JFR：事件型环形缓冲剖析，复用 attach + JFR.* dcmd 通道；事件定义与开销归 JFR 专页。</text>
+  <text x="84" y="628" font-size="11.2" fill="#33424F" text-anchor="start">• JMX / MXBean：标准管理接口，dcmd 的 MBean 来源之一；远程连接与 MBean 语义归 JMX 专页。</text>
+  <text x="84" y="656" font-size="11.2" fill="#33424F" text-anchor="start">• Arthas / jstack / jmap：都是 javaagent 注入 + dcmd/attach 通信的上层消费者。</text>
+  <text x="84" y="684" font-size="11.2" fill="#33424F" text-anchor="start">• Serviceability Agent / hsdb：靠 VMStructs 在外部进程重建对象图，读 core dump，对内核结构强耦合。</text>
+  <text x="84" y="714" font-size="11.3" fill="#16232E" text-anchor="start" font-weight="600">• 三者分工：attach 是运输通道，dcmd 是快照查询，统一日志是时间轴，NMT 是堆外账本。</text>
+  <text x="34" y="764" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

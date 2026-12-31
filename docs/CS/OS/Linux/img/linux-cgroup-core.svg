@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+<defs>
+<filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="741" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker>
+</defs>
+<rect x="34" y="24" width="5" height="26" rx="2" fill="#D9822B"/>
+<text x="50" y="44" font-size="22" fill="#111A22" text-anchor="start" font-weight="700">cgroup core：把进程按层级分组，控制器沿层级生效</text>
+<text x="50" y="72" font-size="15" fill="#3E4C59" text-anchor="start">Linux v7.2.7｜task_struct → css_set → cgroup_subsys_state；core 负责组织与层级，controller 负责 CPU/内存/IO 等具体资源</text>
+<rect x="34" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="48" y="97" width="334" height="4" rx="3" fill="#21618C"/>
+<text x="52" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">① 数据结构：任务如何关联分组</text>
+<text x="52" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">struct task_struct：</text>
+<text x="52" y="182" font-size="13.4" fill="#1E2A35" text-anchor="start">  cgroups → struct css_set *</text>
+<text x="52" y="204" font-size="13.4" fill="#1E2A35" text-anchor="start">  cg_list → 挂进 css_set-&gt;tasks 链表</text>
+<text x="52" y="226" font-size="13.4" fill="#1E2A35" text-anchor="start">struct css_set：</text>
+<text x="52" y="248" font-size="13.4" fill="#1E2A35" text-anchor="start">  subsys[CGROUP_SUBSYS_COUNT] 指针数组</text>
+<text x="52" y="270" font-size="13.4" fill="#1E2A35" text-anchor="start">  创建后不可变，任务可共享同一 css_set</text>
+<text x="52" y="292" font-size="13.4" fill="#1E2A35" text-anchor="start">  fork/exit 只做一次引用计数加减</text>
+<text x="52" y="314" font-size="13.4" fill="#1E2A35" text-anchor="start">struct cgroup_subsys_state：</text>
+<text x="52" y="336" font-size="13.4" fill="#1E2A35" text-anchor="start">  cpu → task_group（调度器侧带宽/权重）</text>
+<text x="52" y="358" font-size="13.4" fill="#1E2A35" text-anchor="start">  memory → mem_cgroup（记账与限额）</text>
+<text x="52" y="380" font-size="13.4" fill="#1E2A35" text-anchor="start">  io / cpuset / pids / rdma / misc ...</text>
+<text x="52" y="402" font-size="13.4" fill="#1E2A35" text-anchor="start">  struct cgroup 下 subsys[] 指向各状态</text>
+<rect x="418" y="96" width="362" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="432" y="97" width="334" height="4" rx="3" fill="#1E7A55"/>
+<text x="436" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">② 层级规则：一棵树与约束</text>
+<text x="436" y="160" font-size="13.4" fill="#1E2A35" text-anchor="start">每个进程有且仅属于一个 cgroup；</text>
+<text x="436" y="182" font-size="13.4" fill="#1E2A35" text-anchor="start">  线程同属一组，创进程继承父 cgroup</text>
+<text x="436" y="204" font-size="13.4" fill="#1E2A35" text-anchor="start">  echo pid &gt; cgroup.procs 迁移，不影响后代</text>
+<text x="436" y="226" font-size="13.4" fill="#1E2A35" text-anchor="start">所有 controller 行为都是层级化的：</text>
+<text x="436" y="248" font-size="13.4" fill="#1E2A35" text-anchor="start">  某节点启用 → 作用于整棵子树</text>
+<text x="436" y="270" font-size="13.4" fill="#1E2A35" text-anchor="start">  嵌套节点只能进一步收紧，不能放宽</text>
+<text x="436" y="292" font-size="13.4" fill="#1E2A35" text-anchor="start">  越靠近根的限制越不可被覆盖</text>
+<text x="436" y="314" font-size="13.4" fill="#1E2A35" text-anchor="start">v2 no-internal-process：</text>
+<text x="436" y="336" font-size="13.4" fill="#1E2A35" text-anchor="start">  有进程的 cgroup 不能再启用 controller</text>
+<text x="436" y="358" font-size="13.4" fill="#1E2A35" text-anchor="start">  （threaded 模式例外，供线程粒度控制）</text>
+<text x="436" y="380" font-size="13.4" fill="#1E2A35" text-anchor="start">cgroup.subtree_control 控制下放给子节点的</text>
+<text x="436" y="402" font-size="13.4" fill="#1E2A35" text-anchor="start">  controller 列表；根节点由 systemd 管理</text>
+<rect x="802" y="96" width="364" height="430" rx="14" fill="#FFFFFF" stroke="#CBD5DF" stroke-width="1.5" filter="url(#rough)"/>
+<rect x="816" y="97" width="336" height="4" rx="3" fill="#A45F0A"/>
+<text x="820" y="129" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">③ v1 与 v2 的接口对照</text>
+<text x="820" y="160" font-size="13" fill="#1E2A35" text-anchor="start">挂载：v1 每控制器一棵树（cpu,memory）</text>
+<text x="820" y="180.2" font-size="13" fill="#1E2A35" text-anchor="start">  v2 统一 /sys/fs/cgroup 一棵树</text>
+<text x="820" y="200.4" font-size="13" fill="#1E2A35" text-anchor="start">CPU 限额：v1 cpu.cfs_quota_us/period_us</text>
+<text x="820" y="220.6" font-size="13" fill="#1E2A35" text-anchor="start">  v2 cpu.max（"max 100000" 一文件）</text>
+<text x="820" y="240.8" font-size="13" fill="#1E2A35" text-anchor="start">CPU 权重：v1 cpu.shares（2~262144）</text>
+<text x="820" y="261" font-size="13" fill="#1E2A35" text-anchor="start">  v2 cpu.weight（1~10000，默认 100）</text>
+<text x="820" y="281.2" font-size="13" fill="#1E2A35" text-anchor="start">内存：v1 memory.limit_in_bytes</text>
+<text x="820" y="301.4" font-size="13" fill="#1E2A35" text-anchor="start">  v2 memory.max + memory.high（软限）</text>
+<text x="820" y="321.6" font-size="13" fill="#1E2A35" text-anchor="start">冻结：v1 freezer.state（FROZEN/THAWED）</text>
+<text x="820" y="341.8" font-size="13" fill="#1E2A35" text-anchor="start">  v2 cgroup.freeze（1/0）</text>
+<text x="820" y="362" font-size="13" fill="#1E2A35" text-anchor="start">整组终止：v2 cgroup.kill（O(1) kill_seq）</text>
+<text x="820" y="382.2" font-size="13" fill="#1E2A35" text-anchor="start">进程/线程：v2 cgroup.procs + cgroup.threads</text>
+<text x="820" y="402.4" font-size="13" fill="#1E2A35" text-anchor="start">克隆：v1 cgroup.clone_children，v2 无</text>
+<rect x="34" y="546" width="1132" height="208" rx="14" fill="#FFF8EC" stroke="#E4C79A" stroke-width="1.5" filter="url(#rough)"/>
+<text x="54" y="578" font-size="18" fill="#111A22" text-anchor="start" font-weight="700">控制器的落地路径与排障</text>
+<text x="54" y="606" font-size="14.6" fill="#1E2A35" text-anchor="start">• CPU：docker --cpus=1.5 / K8s limits.cpu=1500m → cpu.max 写 quota/period；task_group 下每 CPU 一个 cfs_rq，配额耗尽即 throttle 整组暂停</text>
+<text x="54" y="634" font-size="14.6" fill="#1E2A35" text-anchor="start">• 内存：memcg 沿层级记账；memory.high 节流、memory.max 先组内回收再组内 OOM kill；容器退出码 137 = OOMKilled，先查 memory.events 的 oom_kill</text>
+<text x="54" y="662" font-size="14.6" fill="#1E2A35" text-anchor="start">• RT 与 CFS 分开：RT 任务受 kernel.sched_rt_runtime_us（默认 950/1000ms）约束；开启 CONFIG_RT_GROUP_SCHED 后可由 cgroup cpu.rt.max 按组限制</text>
+<text x="54" y="690" font-size="14.6" fill="#1E2A35" text-anchor="start">• v2 控制器注册：v7.2.7 已无 cgroup_subsys_register()/DEFINE_CGROUP_SUBSYS，改为 cgroup.c 编译期静态数组；控制器列表看 cgroup.controllers</text>
+<text x="54" y="718" font-size="14.4" fill="#3E4C59" text-anchor="start">• 容器运行时：Docker 20.10+ / containerd 1.6+（K8s 1.25+）默认 v2；容器内 top/free 仍可能显示宿主机数据，需 lxcfs 修正 /proc</text>
+</svg>

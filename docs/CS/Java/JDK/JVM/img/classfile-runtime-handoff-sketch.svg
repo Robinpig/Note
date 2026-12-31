@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="750" viewBox="0 0 1120 750" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="55" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="750" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">从字节到运行：ClassFileParser 之后交给谁，调试属性与调用指令怎么落位</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">class 文件只是原料；解析器输出运行时常量池、InstanceKlass、FieldInfo 与 Method</text>
+  <rect x="60" y="112" width="176" height="122" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="148.0" y="154.53199999999998" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">class 字节流</text>
+  <text x="148.0" y="173.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">parse_stream</text>
+  <text x="148.0" y="188.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">常量池 / 属性 / 字段</text>
+  <text x="148.0" y="203.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">方法</text>
+  <path d="M240 173 H 252" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="256" y="112" width="176" height="122" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="344.0" y="154.53199999999998" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">InstanceKlass</text>
+  <text x="344.0" y="173.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">FieldInfo[] / Method[]</text>
+  <text x="344.0" y="188.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">ConstantPool</text>
+  <text x="344.0" y="203.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">嵌套/记录/密封元数据</text>
+  <path d="M436 173 H 448" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="452" y="112" width="176" height="122" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="540.0" y="154.53199999999998" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">链接与重写</text>
+  <text x="540.0" y="173.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">验证 / 准备 / 解析</text>
+  <text x="540.0" y="188.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">CP 索引 → CP cache 下标</text>
+  <text x="540.0" y="203.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">invokedynamic 链接</text>
+  <path d="M632 173 H 644" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="648" y="112" width="176" height="122" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="736.0" y="154.53199999999998" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">执行</text>
+  <text x="736.0" y="173.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">解释器 → C1 → C2</text>
+  <text x="736.0" y="188.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">invoke* 分派</text>
+  <text x="736.0" y="203.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">vtable / itable</text>
+  <path d="M828 173 H 840" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="844" y="112" width="176" height="122" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="932.0" y="154.53199999999998" font-size="12.6" fill="#16232E" text-anchor="middle" font-weight="600">元数据与调试</text>
+  <text x="932.0" y="173.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">LineNumberTable</text>
+  <text x="932.0" y="188.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">LocalVariableTable</text>
+  <text x="932.0" y="203.53199999999998" font-size="10.0" fill="#33424F" text-anchor="middle">JVMTI / 异常栈</text>
+  <rect x="60" y="266" width="1000" height="196" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="296" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">五条方法调用指令：分派路径不同</text>
+  <rect x="84" y="306" width="176" height="132" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="172.0" y="360.94" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">invokestatic</text>
+  <text x="172.0" y="379.94" font-size="9.9" fill="#33424F" text-anchor="middle">static 方法</text>
+  <text x="172.0" y="394.84" font-size="9.9" fill="#33424F" text-anchor="middle">无 this，不查 vtable</text>
+  <rect x="282" y="306" width="176" height="132" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="370.0" y="360.94" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">invokespecial</text>
+  <text x="370.0" y="379.94" font-size="9.9" fill="#33424F" text-anchor="middle">构造器 / private</text>
+  <text x="370.0" y="394.84" font-size="9.9" fill="#33424F" text-anchor="middle">super 调用，编译期绑定</text>
+  <rect x="480" y="306" width="176" height="132" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="568.0" y="360.94" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">invokevirtual</text>
+  <text x="568.0" y="379.94" font-size="9.9" fill="#33424F" text-anchor="middle">非 static / 非 final</text>
+  <text x="568.0" y="394.84" font-size="9.9" fill="#33424F" text-anchor="middle">查 vtable 分派</text>
+  <rect x="678" y="306" width="176" height="132" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="766.0" y="360.94" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">invokeinterface</text>
+  <text x="766.0" y="379.94" font-size="9.9" fill="#33424F" text-anchor="middle">接口方法</text>
+  <text x="766.0" y="394.84" font-size="9.9" fill="#33424F" text-anchor="middle">查 itable 分派</text>
+  <rect x="876" y="306" width="176" height="132" rx="10" fill="#FBECEC" stroke="#8F2D2D" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="964.0" y="360.94" font-size="12.0" fill="#16232E" text-anchor="middle" font-weight="600">invokedynamic</text>
+  <text x="964.0" y="379.94" font-size="9.9" fill="#33424F" text-anchor="middle">Lambda / 字符串拼接</text>
+  <text x="964.0" y="394.84" font-size="9.9" fill="#33424F" text-anchor="middle">首次执行链接 CallSite</text>
+  <rect x="60" y="484" width="480" height="180" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="514" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">调试属性：不影响语义但影响可观测性</text>
+  <text x="84" y="538" font-size="11.3" fill="#33424F" text-anchor="start">LineNumberTable：字节码偏移 → 源码行号，异常栈靠它</text>
+  <text x="84" y="560" font-size="11.3" fill="#33424F" text-anchor="start">LocalVariableTable：槽位 → 变量名/类型，调试器靠它</text>
+  <text x="84" y="582" font-size="11.3" fill="#33424F" text-anchor="start">-g:none 可省略，但栈回溯会失去行号</text>
+  <text x="84" y="610" font-size="11.3" fill="#8F2D2D" text-anchor="start" font-weight="600">Load* 开关是 develop 标志、默认 true</text>
+  <text x="84" y="632" font-size="11.3" fill="#33424F" text-anchor="start">产品构建没有这些开关，别指望运行时关表省内存</text>
+  <text x="84" y="654" font-size="11.3" fill="#33424F" text-anchor="start">LocalVariableTypeTable 还要求 major ≥ 49</text>
+  <rect x="560" y="484" width="500" height="180" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="578" y="514" font-size="13.8" fill="#16232E" text-anchor="start" font-weight="700">解析结束后的分工与上限</text>
+  <text x="584" y="538" font-size="11.3" fill="#33424F" text-anchor="start">InstanceKlass → ClassLoader / Method / Oop-Klass</text>
+  <text x="584" y="560" font-size="11.3" fill="#33424F" text-anchor="start">Utf8 → SymbolTable 驻留与回收</text>
+  <text x="584" y="582" font-size="11.3" fill="#33424F" text-anchor="start">谁写属性 → Javac；怎么执行 → interpreter / JIT</text>
+  <text x="584" y="610" font-size="11.3" fill="#33424F" text-anchor="start">上限：cp_count / code_length / 参数槽位均为 65535 / 255</text>
+  <text x="584" y="632" font-size="11.3" fill="#33424F" text-anchor="start">field/method/interface 计数天然 u2 ≤ 65535</text>
+  <text x="584" y="654" font-size="11.3" fill="#8F2D2D" text-anchor="start">总大小无 32MB 硬限制，由流边界与 Metaspace 兜底</text>
+  <text x="34" y="734" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

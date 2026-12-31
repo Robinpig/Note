@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="84" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="820" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">AOT 堆归档：mapped 镜像快但脆，streamed 通用但要物化</text>
+  <text x="60" y="84" font-size="14" fill="#33424F" text-anchor="start">-XX:+AOTStreamableObjects 二选一；默认由 !UseCompressedOops 决定，ZGC 强制 streaming</text>
+  <rect x="60" y="112" width="490" height="430" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">mapped（默认压缩指针开启时）</text>
+  <text x="84" y="158" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">核心文件</text>
+  <text x="150" y="158" font-size="10.2" fill="#33424F" text-anchor="start">aotMappedHeap{,Loader,Writer}.cpp</text>
+  <text x="84" y="188" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">头部</text>
+  <text x="150" y="188" font-size="10.2" fill="#33424F" text-anchor="start">AOTMappedHeapHeader</text>
+  <text x="150" y="210" font-size="10.0" fill="#33424F" text-anchor="start">_ptrmap_start_pos / _oopmap_start_pos</text>
+  <text x="150" y="232" font-size="10.0" fill="#33424F" text-anchor="start">HeapRootSegments</text>
+  <text x="84" y="262" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">位图</text>
+  <text x="150" y="262" font-size="10.2" fill="#33424F" text-anchor="start">两张：_oopmap 与 _ptrmap</text>
+  <text x="84" y="292" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">载入动作</text>
+  <text x="150" y="292" font-size="10.2" fill="#33424F" text-anchor="start">mmap 进堆地址即完成</text>
+  <text x="150" y="314" font-size="10.0" fill="#33424F" text-anchor="start">维护 _narrow_oop_base / _shift</text>
+  <text x="84" y="344" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">硬限制</text>
+  <text x="150" y="344" font-size="10.0" fill="#8F2D2D" text-anchor="start">超过 MIN_GC_REGION_ALIGNMENT 的对象不可归档</text>
+  <text x="150" y="366" font-size="10.0" fill="#33424F" text-anchor="start">region 收集器要填 region 间隙</text>
+  <text x="84" y="396" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">GC 耦合</text>
+  <text x="150" y="396" font-size="10.0" fill="#33424F" text-anchor="start">强：绑压缩 oop 移位基数与 region 对齐</text>
+  <text x="84" y="434" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">ZGC</text>
+  <text x="150" y="434" font-size="10.2" fill="#8F2D2D" text-anchor="start">明确禁止：Never write mapped heap with ZGC</text>
+  <rect x="570" y="112" width="490" height="430" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="588" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">streamed（+AOTStreamableObjects）</text>
+  <text x="594" y="158" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">核心文件</text>
+  <text x="660" y="158" font-size="10.2" fill="#33424F" text-anchor="start">aotStreamedHeap{,Loader,Writer}.cpp</text>
+  <text x="594" y="188" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">头部</text>
+  <text x="660" y="188" font-size="10.2" fill="#33424F" text-anchor="start">AOTStreamedHeapHeader</text>
+  <text x="660" y="210" font-size="10.0" fill="#33424F" text-anchor="start">_forwarding_offset / _roots_offset</text>
+  <text x="660" y="232" font-size="10.0" fill="#33424F" text-anchor="start">_num_roots / _num_archived_objects</text>
+  <text x="594" y="262" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">位图</text>
+  <text x="660" y="262" font-size="10.2" fill="#33424F" text-anchor="start">一张：只有 _oopmap</text>
+  <text x="594" y="292" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">载入动作</text>
+  <text x="660" y="292" font-size="10.2" fill="#33424F" text-anchor="start">逐个对象物化：copy + 修引用</text>
+  <text x="660" y="314" font-size="10.0" fill="#33424F" text-anchor="start">AOTStreamedHeapLoader 支持迭代/并发</text>
+  <text x="594" y="344" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">尺寸限制</text>
+  <text x="660" y="344" font-size="10.2" fill="#2F6B4F" text-anchor="start">无尺寸限制</text>
+  <text x="660" y="366" font-size="10.0" fill="#33424F" text-anchor="start">is_too_large_to_archive() 直接 false</text>
+  <text x="594" y="396" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">GC 耦合</text>
+  <text x="660" y="396" font-size="10.2" fill="#2F6B4F" text-anchor="start">弱：格式与 GC 无关</text>
+  <text x="594" y="434" font-size="11.2" fill="#16232E" text-anchor="start" font-weight="700">ZGC</text>
+  <text x="660" y="434" font-size="10.2" fill="#2F6B4F" text-anchor="start">允许，且是唯一选择</text>
+  <rect x="60" y="562" width="1000" height="190" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="592" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">选择规则与 AOTThread</text>
+  <text x="84" y="604" font-size="11.1" fill="#33424F" text-anchor="start">• 默认：FLAG_IS_DEFAULT(AOTStreamableObjects) 时设为 !UseCompressedOops（开压缩指针→mapped，关→streamed）。</text>
+  <text x="84" y="630" font-size="11.1" fill="#33424F" text-anchor="start">• 显式关 streamed 但用 ZGC：dump 期告警并 FLAG_SET_ERGO(true) 强制 streamed。</text>
+  <text x="84" y="656" font-size="11.1" fill="#33424F" text-anchor="start">• 非 dump 进程指定该 flag 只提示 only used for writing the AOT cache，读取模式看归档头。</text>
+  <text x="84" y="682" font-size="11.1" fill="#33424F" text-anchor="start">• AOTThread：is_hidden_from_external_view=true 的 JavaThread，负责物化归档对象，不出现在线程枚举与 MXBean。</text>
+  <text x="84" y="714" font-size="11.0" fill="#4E5D69" text-anchor="start">• 关闭并发物化用 -XX:+AOTEagerlyLoadObjects（同步加载），默认允许迭代/并发。</text>
+  <text x="34" y="804" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · jdk-25.0.5-ga 为准。</text>
+</svg>

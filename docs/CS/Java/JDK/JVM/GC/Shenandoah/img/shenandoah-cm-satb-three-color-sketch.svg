@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" font-family="'Kaiti SC',KaiTi,'STKaiti','Songti SC',serif" font-weight="500">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="302" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.75" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3A47"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="860" fill="#FDFCF8"/>
+  <text x="60" y="56" font-size="24" fill="#16232E" text-anchor="start" font-weight="700">三色抽象与 SATB：快照边界一划，旧引用由写屏障送进队列</text>
+  <text x="60" y="84" font-size="13.6" fill="#33424F" text-anchor="start">Shenandoah 不在对象头染色：mark word 要留给锁与转发指针，标记状态放在按 Region 组织的 marking bitmap / marking context</text>
+  <rect x="60" y="112" width="430" height="300" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">三色只是抽象，落地是位图 + 队列</text>
+  <rect x="84" y="156" width="180" height="88" rx="10" fill="#F3F6F8" stroke="#526673" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="174.0" y="189.984" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">White 白</text>
+  <text x="174.0" y="208.984" font-size="8.8" fill="#33424F" text-anchor="middle">bitmap = 0</text>
+  <text x="174.0" y="222.584" font-size="8.8" fill="#33424F" text-anchor="middle">尚未标记，可能不可达</text>
+  <rect x="286" y="156" width="180" height="88" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="376.0" y="189.984" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Gray 灰</text>
+  <text x="376.0" y="208.984" font-size="8.8" fill="#33424F" text-anchor="middle">已标记、已入队</text>
+  <text x="376.0" y="222.584" font-size="8.8" fill="#33424F" text-anchor="middle">字段还没扫完</text>
+  <rect x="84" y="272" width="382" height="88" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="275.0" y="305.98400000000004" font-size="11.2" fill="#16232E" text-anchor="middle" font-weight="600">Black 黑</text>
+  <text x="275.0" y="324.98400000000004" font-size="8.8" fill="#33424F" text-anchor="middle">bitmap = 1，且所有引用字段都已扫描</text>
+  <text x="275.0" y="338.58400000000006" font-size="8.8" fill="#33424F" text-anchor="middle">子引用已标灰或已黑（或入队等待）</text>
+  <path d="M266 200 H 282" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <path d="M376 248 C 376 268 300 266 300 270" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="84" y="390" font-size="9.5" fill="#33424F" text-anchor="start">并发线程从队列取灰对象 → 扫字段 → 标灰入队，直到队列空且终止探测完成。</text>
+  <rect x="510" y="112" width="550" height="300" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="528" y="142" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">SATB：标记开始时的「活对象快照」</text>
+  <text x="534" y="154" font-size="10.2" fill="#16232E" text-anchor="start" font-weight="600">时间轴：</text>
+  <text x="534" y="182" font-size="9.6" fill="#33424F" text-anchor="start">Init Mark 结束（快照边界）          并发标记中                   Final Mark</text>
+  <text x="534" y="214" font-size="9.8" fill="#33424F" text-anchor="start">A 在快照时可达，被标黑；随后 mutator 执行 A.f = null，原来指向的 B 被覆盖。</text>
+  <rect x="534" y="234" width="240" height="94" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="654.0" y="264.442" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">写屏障（写前读旧值）</text>
+  <text x="654.0" y="283.442" font-size="8.5" fill="#33424F" text-anchor="middle">旧值 old = A.f</text>
+  <text x="654.0" y="296.742" font-size="8.5" fill="#33424F" text-anchor="middle">若 SATB active 且 old 非空</text>
+  <text x="654.0" y="310.04200000000003" font-size="8.5" fill="#33424F" text-anchor="middle">→ enqueue old 到 SATB 队列</text>
+  <rect x="804" y="234" width="232" height="94" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="920.0" y="264.442" font-size="10.6" fill="#16232E" text-anchor="middle" font-weight="600">标记线程后续消费</text>
+  <text x="920.0" y="283.442" font-size="8.5" fill="#33424F" text-anchor="middle">若 B 还没被标记：</text>
+  <text x="920.0" y="296.742" font-size="8.5" fill="#33424F" text-anchor="middle">标灰并扫描它的字段</text>
+  <text x="920.0" y="310.04200000000003" font-size="8.5" fill="#33424F" text-anchor="middle">→ 保证快照可达性</text>
+  <path d="M776 280 H 800" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <text x="534" y="356" font-size="9.7" fill="#33424F" text-anchor="start">SATB 语义：宁可多标快照里活着的对象，也不漏标；多标出来的浮动垃圾等疏散/清理阶段再收。</text>
+  <text x="534" y="386" font-size="9.7" fill="#33424F" text-anchor="start">屏障开关：未处于并发标记时直接跳过；线程本地队列满则溢出到 global SATB queue。</text>
+  <rect x="60" y="444" width="1000" height="250" rx="12" fill="#FFFFFF" stroke="#AAB4BB" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="78" y="474" font-size="14.0" fill="#16232E" text-anchor="start" font-weight="700">三条来源，汇聚到同一条标记队列</text>
+  <rect x="84" y="490" width="280" height="116" rx="10" fill="#E9F1FA" stroke="#2F5F8A" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="224.0" y="531.356" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Concurrent Mark Roots</text>
+  <text x="224.0" y="550.356" font-size="8.6" fill="#33424F" text-anchor="middle">entry_mark_roots()</text>
+  <text x="224.0" y="563.756" font-size="8.6" fill="#33424F" text-anchor="middle">线程栈 / JNI 句柄 / 全局根 /</text>
+  <text x="224.0" y="577.156" font-size="8.6" fill="#33424F" text-anchor="middle">类加载器 / 代码根</text>
+  <path d="M224 608 V 638" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="384" y="490" width="280" height="116" rx="10" fill="#FFF3D6" stroke="#8A5A1E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="524.0" y="531.356" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">SATB 队列</text>
+  <text x="524.0" y="550.356" font-size="8.6" fill="#33424F" text-anchor="middle">写屏障 push 被覆盖的旧引用</text>
+  <text x="524.0" y="563.756" font-size="8.6" fill="#33424F" text-anchor="middle">本地队列 → 溢出 global 队列</text>
+  <text x="524.0" y="577.156" font-size="8.6" fill="#33424F" text-anchor="middle">标记线程定期 drain</text>
+  <path d="M524 608 V 638" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="684" y="490" width="280" height="116" rx="10" fill="#E7F3EB" stroke="#2F6B4F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="824.0" y="531.356" font-size="10.8" fill="#16232E" text-anchor="middle" font-weight="600">Remembered Set</text>
+  <text x="824.0" y="550.356" font-size="8.6" fill="#33424F" text-anchor="middle">分代模式下</text>
+  <text x="824.0" y="563.756" font-size="8.6" fill="#33424F" text-anchor="middle">exit_scan_remembered_set()</text>
+  <text x="824.0" y="577.156" font-size="8.6" fill="#33424F" text-anchor="middle">把 old→young 引用推入队列</text>
+  <path d="M824 608 V 638" stroke="#2B3A47" stroke-width="2.0" fill="none" marker-end="url(#ar)"/>
+  <rect x="384" y="644" width="440" height="36" rx="10" fill="#F1ECF8" stroke="#5A3F88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="604.0" y="665.744" font-size="10.4" fill="#16232E" text-anchor="middle" font-weight="600">ShenandoahMarkBitMap + 标记队列（mark_loop 消费）</text>
+  <text x="84" y="740" font-size="9.8" fill="#33424F" text-anchor="start">注意：remembered set 在 mark roots 之前扫描，所以 collect() 在 scan_remembered_set 之前重置 task queue 统计，避免把已 push 的计数清掉。</text>
+  <text x="84" y="770" font-size="9.8" fill="#16232E" text-anchor="start" font-weight="600">读图顺序：先在左图确认三色对应 bitmap/queue 的哪一侧，再看右上 SATB 写屏障的「写前读旧值」，最后看下方三队列汇流。</text>
+  <text x="34" y="844" font-size="11.4" fill="#4E5D69" text-anchor="start">图注：手绘风格示意；源码口径以 JDK 25 · shenandoahConcurrentGC.cpp 为准。</text>
+</svg>
